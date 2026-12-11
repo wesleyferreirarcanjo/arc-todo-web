@@ -20,6 +20,7 @@ import { ChatbotTestingPage } from './pages/ChatbotTestingPage';
 import { DiagramsHubPage } from './pages/DiagramsHubPage';
 import { DownloadPage } from './pages/DownloadPage';
 import { ExtensionLabPage } from './pages/ExtensionLabPage';
+import { MobileEvidenceUploadPage } from './pages/MobileEvidenceUploadPage';
 import { LoginPage } from './pages/LoginPage';
 import { McpToolsSettingsPage } from './pages/McpToolsSettingsPage';
 import { StorageSettingsPage } from './pages/StorageSettingsPage';
@@ -55,6 +56,7 @@ export default function App() {
         <BrowserRouter>
           <Routes>
             <Route path="/login" element={<LoginPage />} />
+            <Route path="/qa/mobile-upload" element={<MobileEvidenceUploadPage />} />
             <Route
               element={
                 <>
