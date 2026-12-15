@@ -1,24 +1,4 @@
-import type { DesignNode } from '../../types/design';
-
-/** Layout fields added by the layout card; read loosely so older docs still inspect. */
-interface LayoutLike {
-  type: 'flex' | 'grid';
-  direction?: string;
-  wrap?: boolean;
-  gap?: { row: number; column: number };
-  padding?: number[];
-  alignItems?: string;
-  justifyContent?: string;
-  columns?: { kind: string; value: number }[];
-  rows?: { kind: string; value: number }[];
-}
-
-type Inspectable = DesignNode & {
-  layout?: LayoutLike;
-  layoutItem?: { sizingH?: string; sizingV?: string; absolute?: boolean };
-  path?: { d: string; fillRule?: string };
-  bool?: { d: string };
-};
+import type { DesignLayout, DesignNode, GridTrack } from '../../types/design';
 
 const FLEX_KEYWORD: Record<string, string> = { start: 'flex-start', end: 'flex-end' };
 const px = (n: number) => `${Math.round(n * 100) / 100}px`;
@@ -29,47 +9,47 @@ function rgba(hex: string, opacity: number): string {
   return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${Math.round(opacity * 100) / 100})`;
 }
 
-function track(t: { kind: string; value: number }): string {
+function track(t: GridTrack): string {
   if (t.kind === 'fr') return `${t.value}fr`;
   if (t.kind === 'percent') return `${t.value}%`;
   if (t.kind === 'auto') return 'auto';
   return px(t.value);
 }
 
-function layoutLines(layout: LayoutLike): string[] {
+function layoutLines(layout: DesignLayout): string[] {
   const out: string[] = [];
   if (layout.type === 'grid') {
     out.push('display: grid;');
-    if (layout.columns?.length) out.push(`grid-template-columns: ${layout.columns.map(track).join(' ')};`);
-    if (layout.rows?.length) out.push(`grid-template-rows: ${layout.rows.map(track).join(' ')};`);
+    if (layout.columns.length) out.push(`grid-template-columns: ${layout.columns.map(track).join(' ')};`);
+    if (layout.rows.length) out.push(`grid-template-rows: ${layout.rows.map(track).join(' ')};`);
   } else {
     out.push('display: flex;');
-    if (layout.direction) out.push(`flex-direction: ${layout.direction};`);
+    out.push(`flex-direction: ${layout.direction};`);
     if (layout.wrap) out.push('flex-wrap: wrap;');
   }
-  const { row = 0, column = 0 } = layout.gap ?? {};
+  const { row, column } = layout.gap;
   if (row || column) out.push(`gap: ${row === column ? px(row) : `${px(row)} ${px(column)}`};`);
   const pad = layout.padding;
-  if (pad && pad.some((v) => v)) {
+  if (pad.some((v) => v)) {
     const same = pad.every((v) => v === pad[0]);
     out.push(`padding: ${same ? px(pad[0]) : pad.map(px).join(' ')};`);
   }
-  if (layout.alignItems) out.push(`align-items: ${FLEX_KEYWORD[layout.alignItems] ?? layout.alignItems};`);
-  if (layout.justifyContent) out.push(`justify-content: ${FLEX_KEYWORD[layout.justifyContent] ?? layout.justifyContent};`);
+  out.push(`align-items: ${FLEX_KEYWORD[layout.alignItems] ?? layout.alignItems};`);
+  if (layout.type === 'flex') {
+    out.push(`justify-content: ${FLEX_KEYWORD[layout.justifyContent] ?? layout.justifyContent};`);
+  }
   return out;
 }
 
 /** One `property: value;` per line, only non-default values. */
-export function nodeToCss(node: DesignNode, parent: DesignNode | null): string {
-  const n = node as Inspectable;
-  const p = parent as Inspectable | null;
+export function nodeToCss(n: DesignNode, p: DesignNode | null): string {
   const lines: string[] = [];
   const flexParent = p?.layout?.type === 'flex' && !n.layoutItem?.absolute ? p.layout : null;
   const inFlow = Boolean(p?.layout) && !n.layoutItem?.absolute;
 
   if (p && !inFlow) lines.push('position: absolute;', `left: ${px(n.x)};`, `top: ${px(n.y)};`);
 
-  const rowMain = flexParent ? !flexParent.direction?.startsWith('column') : false;
+  const rowMain = flexParent ? !flexParent.direction.startsWith('column') : false;
   const sizing = { w: n.layoutItem?.sizingH, h: n.layoutItem?.sizingV };
   let flexGrow = false;
   let stretch = false;
@@ -118,9 +98,8 @@ export function nodeToCss(node: DesignNode, parent: DesignNode | null): string {
 }
 
 /** Paths and boolean shapes only; null for everything else. */
-export function nodeToSvg(node: DesignNode): string | null {
-  const n = node as Inspectable;
-  const d = (n.type as string) === 'path' ? n.path?.d : (n.type as string) === 'bool' ? n.bool?.d : undefined;
+export function nodeToSvg(n: DesignNode): string | null {
+  const d = n.type === 'path' ? n.path?.d : n.type === 'bool' ? n.bool?.d : undefined;
   if (!d) return null;
   const w = Math.round(n.w * 100) / 100;
   const h = Math.round(n.h * 100) / 100;
