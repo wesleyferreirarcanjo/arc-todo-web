@@ -6,15 +6,30 @@ import {
   BRAND_MARK_VIEWBOX,
 } from '../lib/brand/brandMark';
 import {
+  ArrowClockwise,
+  ArrowCounterClockwise,
   ArrowLeft,
   Bell,
+  CaretDown,
+  CaretRight,
+  Circle,
+  Cursor,
+  Eye,
+  EyeSlash,
+  FrameCorners,
+  Image,
+  Lock,
+  LockOpen,
+  PenNib,
+  Square,
+  Stack,
+  TextT,
   ChatCircle,
   ClipboardText,
   Copy,
   Desktop,
   DotsThreeVertical,
   DownloadSimple,
-  Eye,
   Flask,
   Funnel,
   GearSix,
@@ -436,3 +451,22 @@ export function CheckIcon({ className = 'arc-icon' }: ArcIconProps) {
     </svg>
   );
 }
+
+/** Design editor glyphs (Phosphor duotone, DS-ARC-PRIM-ICON). */
+export const DesignIcon = phosphor(PenNib);
+export const ToolSelectIcon = phosphor(Cursor);
+export const ToolBoardIcon = phosphor(FrameCorners);
+export const ToolRectIcon = phosphor(Square);
+export const ToolEllipseIcon = phosphor(Circle);
+export const ToolTextIcon = phosphor(TextT);
+export const ToolImageIcon = phosphor(Image);
+export const ToolGroupIcon = phosphor(Stack);
+export const UndoIcon = phosphor(ArrowCounterClockwise);
+export const RedoIcon = phosphor(ArrowClockwise);
+export const LockIcon = phosphor(Lock);
+export const UnlockIcon = phosphor(LockOpen);
+export const HideIcon = phosphor(EyeSlash);
+export const ShowIcon = phosphor(Eye);
+export const CaretRightIcon = phosphor(CaretRight);
+export const CaretDownIcon = phosphor(CaretDown);
+

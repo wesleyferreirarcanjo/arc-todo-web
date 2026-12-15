@@ -148,7 +148,9 @@ export function DesignSystemsHubPage() {
     try {
       await upsertDesignSystem(createOrgId, createProjectId, {});
       setCreateOpen(false);
-      navigate(`/organizations/${createOrgId}/projects/${createProjectId}/design`);
+      navigate(
+        `/organizations/${createOrgId}/projects/${createProjectId}/design-system`,
+      );
     } catch (err) {
       setCreateError(
         userMessage(err, WEB_ERROR.CREATE, { thing: 'this design system' }),
@@ -203,7 +205,7 @@ export function DesignSystemsHubPage() {
         <ul className="diagrams-grid">
           {items.map(({ design, org, project, components, pages }) => {
             const accent = getProjectColor(project);
-            const path = `/organizations/${org.id}/projects/${project.id}/design`;
+            const path = `/organizations/${org.id}/projects/${project.id}/design-system`;
             return (
               <li
                 key={design.id}

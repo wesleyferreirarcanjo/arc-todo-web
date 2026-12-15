@@ -1,0 +1,553 @@
+import {
+  forwardRef,
+  useCallback,
+  useEffect,
+  useImperativeHandle,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type Dispatch,
+  type PointerEvent as ReactPointerEvent,
+} from 'react';
+import {
+  editorReducer,
+  indexDoc,
+  type EditorAction,
+  type EditorState,
+  type NodeInfo,
+} from '../../lib/design/editorReducer';
+import {
+  pointInRect,
+  rectContains,
+  resizeRect,
+  snap,
+  unionRect,
+  type Guide,
+  type Handle,
+  type Rect,
+} from '../../lib/design/geometry';
+import { createNode, DEFAULT_BOARD } from '../../lib/design/nodeDefaults';
+import type { DesignNode } from '../../types/design';
+import { DesignViewContext } from './NodeView';
+import { NodeView } from './NodeView';
+import { GuideLines, SelectionOverlay } from './SelectionOverlay';
+
+export type DesignTool = 'select' | 'board' | 'rect' | 'ellipse' | 'text';
+
+export interface CanvasHandle {
+  fit: () => void;
+  zoomTo100: () => void;
+  zoomBy: (factor: number) => void;
+  /** Stops an in-flight drag or draw. Returns true when one was active. */
+  cancelGesture: () => boolean;
+  /** Where to drop a new element so it lands in view. */
+  getPlacement: () => { parentId: string | null; x: number; y: number; parentSize: { w: number; h: number } | null };
+}
+
+interface CanvasProps {
+  editor: EditorState;
+  dispatch: Dispatch<EditorAction>;
+  tool: DesignTool;
+  onToolChange: (tool: DesignTool) => void;
+  readOnly: boolean;
+  orgId: string;
+  projectId: string;
+  editingId: string | null;
+  onEditText: (id: string, isNew: boolean) => void;
+  onTextCommit: (id: string, content: string) => void;
+  /** Changing this value re-fits the view (page switch). */
+  fitKey: string;
+  onZoomChange: (zoom: number) => void;
+}
+
+type Gesture =
+  | { kind: 'pan'; sx: number; sy: number; vx: number; vy: number }
+  | { kind: 'move'; start: { x: number; y: number }; ids: string[]; base: Rect; candidates: Rect[]; moved: boolean }
+  | { kind: 'resize'; id: string; handle: Handle; start: { x: number; y: number }; rect: Rect }
+  | { kind: 'rotate'; id: string; center: { x: number; y: number } }
+  | { kind: 'marquee'; start: { x: number; y: number }; additive: boolean; boardId: string | null }
+  | { kind: 'draw'; tool: Exclude<DesignTool, 'select'>; start: { x: number; y: number } };
+
+interface View {
+  x: number;
+  y: number;
+  zoom: number;
+}
+
+const MIN_ZOOM = 0.02;
+const MAX_ZOOM = 64;
+const SNAP_PX = 4;
+const DRAG_SLOP_PX = 3;
+const FIT_PADDING = 64;
+
+const clampZoom = (z: number) => Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, z));
+
+function rectFrom(a: { x: number; y: number }, b: { x: number; y: number }): Rect {
+  return { x: Math.min(a.x, b.x), y: Math.min(a.y, b.y), w: Math.abs(a.x - b.x), h: Math.abs(a.y - b.y) };
+}
+
+/** Outermost group that has not been entered; else the node itself. */
+function resolveSelectable(index: Map<string, NodeInfo>, hitId: string, entered: Set<string>): string {
+  const chain: string[] = [];
+  for (let cur: string | null = hitId; cur; cur = index.get(cur)?.parentId ?? null) chain.push(cur);
+  for (let i = chain.length - 1; i >= 0; i -= 1) {
+    if (index.get(chain[i])?.node.type === 'group' && !entered.has(chain[i])) return chain[i];
+  }
+  return hitId;
+}
+
+function deepestBoardAt(index: Map<string, NodeInfo>, p: { x: number; y: number }): NodeInfo | null {
+  let best: NodeInfo | null = null;
+  for (const info of index.values()) {
+    if (info.node.type !== 'board' || !info.shown || info.node.locked) continue;
+    if (!pointInRect(p.x, p.y, info.abs)) continue;
+    if (!best || info.abs.w * info.abs.h <= best.abs.w * best.abs.h) best = info;
+  }
+  return best;
+}
+
+export const Canvas = forwardRef<CanvasHandle, CanvasProps>(function Canvas(
+  {
+    editor,
+    dispatch,
+    tool,
+    onToolChange,
+    readOnly,
+    orgId,
+    projectId,
+    editingId,
+    onEditText,
+    onTextCommit,
+    fitKey,
+    onZoomChange,
+  },
+  ref,
+) {
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const [view, setView] = useState<View>({ x: 0, y: 0, zoom: 1 });
+  const viewRef = useRef(view);
+  viewRef.current = view;
+  const [spaceDown, setSpaceDown] = useState(false);
+  const [draft, setDraft] = useState<EditorAction | null>(null);
+  const [guides, setGuides] = useState<Guide[]>([]);
+  const [marquee, setMarquee] = useState<Rect | null>(null);
+  const [drawing, setDrawing] = useState<{ tool: DesignTool; rect: Rect } | null>(null);
+  const [panning, setPanning] = useState(false);
+  const [entered, setEntered] = useState<Set<string>>(() => new Set());
+  const gesture = useRef<Gesture | null>(null);
+
+  const baseIndex = useMemo(() => indexDoc(editor.doc), [editor.doc]);
+  const displayDoc = useMemo(
+    () => (draft ? editorReducer(editor, draft).doc : editor.doc),
+    [draft, editor],
+  );
+  const displayIndex = useMemo(() => indexDoc(displayDoc), [displayDoc]);
+
+  const applyView = useCallback(
+    (next: View) => {
+      viewRef.current = next;
+      setView(next);
+      onZoomChange(next.zoom);
+    },
+    [onZoomChange],
+  );
+
+  const toWorld = useCallback((clientX: number, clientY: number) => {
+    const r = wrapRef.current!.getBoundingClientRect();
+    const v = viewRef.current;
+    return { x: (clientX - r.left - v.x) / v.zoom, y: (clientY - r.top - v.y) / v.zoom };
+  }, []);
+
+  const zoomAt = useCallback(
+    (factor: number, cx: number, cy: number) => {
+      const v = viewRef.current;
+      const zoom = clampZoom(v.zoom * factor);
+      const k = zoom / v.zoom;
+      applyView({ zoom, x: cx - (cx - v.x) * k, y: cy - (cy - v.y) * k });
+    },
+    [applyView],
+  );
+
+  const fit = useCallback(() => {
+    const el = wrapRef.current;
+    if (!el) return;
+    const { width, height } = el.getBoundingClientRect();
+    const box = unionRect(
+      editor.doc.nodes.filter((n) => n.visible).map((n) => ({ x: n.x, y: n.y, w: n.w, h: n.h })),
+    );
+    if (!box || width === 0) {
+      applyView({ x: width / 2, y: height / 2, zoom: 1 });
+      return;
+    }
+    const zoom = clampZoom(
+      Math.min(2, (width - FIT_PADDING * 2) / Math.max(1, box.w), (height - FIT_PADDING * 2) / Math.max(1, box.h)),
+    );
+    applyView({
+      zoom,
+      x: width / 2 - (box.x + box.w / 2) * zoom,
+      y: height / 2 - (box.y + box.h / 2) * zoom,
+    });
+  }, [applyView, editor.doc.nodes]);
+
+  const cancelGesture = useCallback(() => {
+    const active = gesture.current !== null;
+    gesture.current = null;
+    setDraft(null);
+    setGuides([]);
+    setMarquee(null);
+    setDrawing(null);
+    setPanning(false);
+    return active;
+  }, []);
+
+  useImperativeHandle(
+    ref,
+    () => ({
+      fit,
+      zoomTo100: () => {
+        const r = wrapRef.current!.getBoundingClientRect();
+        zoomAt(1 / viewRef.current.zoom, r.width / 2, r.height / 2);
+      },
+      zoomBy: (factor) => {
+        const r = wrapRef.current!.getBoundingClientRect();
+        zoomAt(factor, r.width / 2, r.height / 2);
+      },
+      cancelGesture,
+      getPlacement: () => {
+        const r = wrapRef.current!.getBoundingClientRect();
+        const c = toWorld(r.left + r.width / 2, r.top + r.height / 2);
+        const board = deepestBoardAt(baseIndex, c);
+        if (!board) return { parentId: null, x: c.x, y: c.y, parentSize: null };
+        return {
+          parentId: board.node.id,
+          x: c.x - board.abs.x,
+          y: c.y - board.abs.y,
+          parentSize: { w: board.abs.w, h: board.abs.h },
+        };
+      },
+    }),
+    [fit, zoomAt, cancelGesture, toWorld, baseIndex],
+  );
+
+  // Fit when the page changes (and once the viewport has a size).
+  useLayoutEffect(() => {
+    fit();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fitKey]);
+
+  // Measure auto-sized text after layout and fonts load.
+  useLayoutEffect(() => {
+    if (readOnly) return;
+    const measure = () => {
+      const sizes: Record<string, { w: number; h: number }> = {};
+      wrapRef.current?.querySelectorAll<HTMLElement>('[data-autosize]').forEach((el) => {
+        const id = el.dataset.nodeId;
+        if (id) sizes[id] = { w: el.offsetWidth, h: el.offsetHeight };
+      });
+      if (Object.keys(sizes).length > 0) dispatch({ type: 'measure', sizes });
+    };
+    measure();
+    void document.fonts?.ready.then(measure);
+  }, [editor.doc, dispatch, readOnly]);
+
+  // Wheel: Ctrl/Cmd zooms at the cursor, plain wheel pans. Needs a non-passive listener.
+  useEffect(() => {
+    const el = wrapRef.current;
+    if (!el) return undefined;
+    const onWheel = (e: WheelEvent) => {
+      e.preventDefault();
+      if (e.ctrlKey || e.metaKey) {
+        const r = el.getBoundingClientRect();
+        zoomAt(Math.exp(-e.deltaY * 0.0025), e.clientX - r.left, e.clientY - r.top);
+      } else {
+        const v = viewRef.current;
+        applyView({ ...v, x: v.x - e.deltaX, y: v.y - e.deltaY });
+      }
+    };
+    el.addEventListener('wheel', onWheel, { passive: false });
+    return () => el.removeEventListener('wheel', onWheel);
+  }, [zoomAt, applyView]);
+
+  // Space held pans with the pointer, like Penpot.
+  useEffect(() => {
+    const typing = (t: EventTarget | null) =>
+      t instanceof HTMLElement && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));
+    const down = (e: KeyboardEvent) => {
+      if (e.code === 'Space' && !typing(e.target)) {
+        if (e.target instanceof HTMLButtonElement) return;
+        e.preventDefault();
+        setSpaceDown(true);
+      }
+    };
+    const up = (e: KeyboardEvent) => {
+      if (e.code === 'Space') setSpaceDown(false);
+    };
+    window.addEventListener('keydown', down);
+    window.addEventListener('keyup', up);
+    return () => {
+      window.removeEventListener('keydown', down);
+      window.removeEventListener('keyup', up);
+    };
+  }, []);
+
+  function snapCandidates(ids: string[]): Rect[] {
+    const first = baseIndex.get(ids[0]);
+    if (!first) return [];
+    const parent = first.parentId ? baseIndex.get(first.parentId) : null;
+    const out: Rect[] = [];
+    for (const info of baseIndex.values()) {
+      if (!info.shown || ids.includes(info.node.id) || info.parentId !== first.parentId) continue;
+      out.push(info.abs);
+    }
+    if (parent && parent.node.type === 'board') out.push(parent.abs);
+    return out;
+  }
+
+  function onPointerDown(e: ReactPointerEvent<HTMLDivElement>) {
+    wrapRef.current?.focus({ preventScroll: true });
+    const target = e.target as HTMLElement;
+    const startPan = () => {
+      const v = viewRef.current;
+      gesture.current = { kind: 'pan', sx: e.clientX, sy: e.clientY, vx: v.x, vy: v.y };
+      setPanning(true);
+      e.currentTarget.setPointerCapture(e.pointerId);
+    };
+    if (e.button === 1 || spaceDown || readOnly) {
+      if (e.button === 0 || e.button === 1) startPan();
+      return;
+    }
+    if (e.button !== 0) return;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    const world = toWorld(e.clientX, e.clientY);
+
+    const handleEl = target.closest<HTMLElement>('[data-handle]');
+    if (handleEl && editor.selection.length === 1) {
+      const id = editor.selection[0];
+      const info = baseIndex.get(id);
+      if (!info) return;
+      if (handleEl.dataset.handle === 'rotate') {
+        gesture.current = {
+          kind: 'rotate',
+          id,
+          center: { x: info.abs.x + info.abs.w / 2, y: info.abs.y + info.abs.h / 2 },
+        };
+      } else {
+        gesture.current = {
+          kind: 'resize',
+          id,
+          handle: handleEl.dataset.handle as Handle,
+          start: world,
+          rect: { x: info.node.x, y: info.node.y, w: info.node.w, h: info.node.h },
+        };
+      }
+      return;
+    }
+
+    if (tool !== 'select') {
+      gesture.current = { kind: 'draw', tool, start: world };
+      setDrawing({ tool, rect: { ...world, w: 0, h: 0 } });
+      return;
+    }
+
+    const hitEl = target.closest<HTMLElement>('[data-node-id]');
+    let hitId = hitEl?.dataset.nodeId ?? null;
+    if (hitId && baseIndex.get(hitId)?.node.type === 'board' && !target.closest('[data-board-label]')) {
+      hitId = null; // empty board area starts a marquee, like Penpot
+    }
+
+    if (!hitId) {
+      const board = deepestBoardAt(baseIndex, world);
+      if (!e.shiftKey) dispatch({ type: 'select', ids: [] });
+      setEntered(new Set());
+      gesture.current = { kind: 'marquee', start: world, additive: e.shiftKey, boardId: board?.node.id ?? null };
+      return;
+    }
+
+    const id = resolveSelectable(baseIndex, hitId, entered);
+    if (e.shiftKey) {
+      const set = new Set(editor.selection);
+      if (set.has(id)) set.delete(id);
+      else set.add(id);
+      dispatch({ type: 'select', ids: [...set] });
+      return;
+    }
+    const ids = editor.selection.includes(id) ? editor.selection : [id];
+    if (!editor.selection.includes(id)) dispatch({ type: 'select', ids: [id] });
+    const base = unionRect(ids.map((i) => baseIndex.get(i)?.abs).filter((r): r is Rect => Boolean(r)));
+    if (!base) return;
+    gesture.current = { kind: 'move', start: world, ids, base, candidates: snapCandidates(ids), moved: false };
+  }
+
+  function onPointerMove(e: ReactPointerEvent<HTMLDivElement>) {
+    const g = gesture.current;
+    if (!g) return;
+    const zoom = viewRef.current.zoom;
+    if (g.kind === 'pan') {
+      applyView({ ...viewRef.current, x: g.vx + e.clientX - g.sx, y: g.vy + e.clientY - g.sy });
+      return;
+    }
+    const w = toWorld(e.clientX, e.clientY);
+    switch (g.kind) {
+      case 'move': {
+        let dx = w.x - g.start.x;
+        let dy = w.y - g.start.y;
+        if (!g.moved && Math.hypot(dx, dy) * zoom < DRAG_SLOP_PX) return;
+        g.moved = true;
+        if (e.altKey) {
+          setGuides([]);
+        } else {
+          const s = snap({ ...g.base, x: g.base.x + dx, y: g.base.y + dy }, g.candidates, SNAP_PX, zoom);
+          dx += s.dx;
+          dy += s.dy;
+          setGuides(s.guides);
+        }
+        setDraft({ type: 'move', ids: g.ids, dx, dy });
+        break;
+      }
+      case 'resize': {
+        const rect = resizeRect(g.rect, g.handle, w.x - g.start.x, w.y - g.start.y, e.shiftKey);
+        setDraft({ type: 'resize', id: g.id, rect, keepRatio: e.shiftKey });
+        break;
+      }
+      case 'rotate': {
+        let deg = (Math.atan2(w.y - g.center.y, w.x - g.center.x) * 180) / Math.PI + 90;
+        if (e.shiftKey) deg = Math.round(deg / 15) * 15;
+        setDraft({ type: 'rotate', id: g.id, deg });
+        break;
+      }
+      case 'marquee':
+        setMarquee(rectFrom(g.start, w));
+        break;
+      case 'draw':
+        setDrawing({ tool: g.tool, rect: rectFrom(g.start, w) });
+        break;
+    }
+  }
+
+  function finishDraw(g: Extract<Gesture, { kind: 'draw' }>, rect: Rect) {
+    const zoom = viewRef.current.zoom;
+    const dragged = rect.w * zoom >= 4 && rect.h * zoom >= 4;
+    const parent = g.tool === 'board' ? null : deepestBoardAt(baseIndex, g.start);
+    const origin = parent ? { x: parent.abs.x, y: parent.abs.y } : { x: 0, y: 0 };
+    const local = { x: rect.x - origin.x, y: rect.y - origin.y };
+    let node: DesignNode;
+    if (g.tool === 'board') {
+      node = createNode('board', {
+        x: rect.x,
+        y: rect.y,
+        ...(dragged ? { w: rect.w, h: rect.h } : { w: DEFAULT_BOARD.w, h: DEFAULT_BOARD.h }),
+      });
+    } else if (g.tool === 'text') {
+      node = createNode('text', {
+        x: local.x,
+        y: local.y,
+        ...(dragged ? { w: rect.w, text: { ...createNode('text').text!, autoSize: 'height' } } : {}),
+      });
+    } else {
+      node = createNode(g.tool, { x: local.x, y: local.y, ...(dragged ? { w: rect.w, h: rect.h } : {}) });
+    }
+    dispatch({ type: 'add', node, parentId: parent?.node.id ?? null });
+    onToolChange('select');
+    if (g.tool === 'text') onEditText(node.id, true);
+  }
+
+  function onPointerUp(e: ReactPointerEvent<HTMLDivElement>) {
+    const g = gesture.current;
+    gesture.current = null;
+    if (e.currentTarget.hasPointerCapture(e.pointerId)) e.currentTarget.releasePointerCapture(e.pointerId);
+    setPanning(false);
+    if (!g) return;
+    const w = toWorld(e.clientX, e.clientY);
+    if (g.kind === 'move' || g.kind === 'resize' || g.kind === 'rotate') {
+      if (draft) dispatch(draft);
+    } else if (g.kind === 'marquee') {
+      const box = rectFrom(g.start, w);
+      if (box.w * viewRef.current.zoom >= 3 || box.h * viewRef.current.zoom >= 3) {
+        const pool = [...baseIndex.values()].filter(
+          (i) => i.shown && !i.node.locked && i.parentId === g.boardId,
+        );
+        const picked = pool.filter((i) => rectContains(box, i.abs)).map((i) => i.node.id);
+        dispatch({ type: 'select', ids: g.additive ? [...new Set([...editor.selection, ...picked])] : picked });
+      }
+    } else if (g.kind === 'draw') {
+      finishDraw(g, rectFrom(g.start, w));
+    }
+    setDraft(null);
+    setGuides([]);
+    setMarquee(null);
+    setDrawing(null);
+  }
+
+  function onDoubleClick(e: ReactPointerEvent<HTMLDivElement> | React.MouseEvent<HTMLDivElement>) {
+    if (readOnly || tool !== 'select') return;
+    const hitId = (e.target as HTMLElement).closest<HTMLElement>('[data-node-id]')?.dataset.nodeId;
+    const info = hitId ? baseIndex.get(hitId) : undefined;
+    if (!hitId || !info) return;
+    if (info.node.type === 'text') {
+      onEditText(hitId, false);
+      return;
+    }
+    const selectable = resolveSelectable(baseIndex, hitId, entered);
+    if (selectable !== hitId) {
+      setEntered((prev) => new Set(prev).add(selectable));
+      dispatch({ type: 'select', ids: [hitId] });
+    }
+  }
+
+  const selected = editor.selection
+    .map((id) => displayIndex.get(id))
+    .filter((i): i is NodeInfo => Boolean(i));
+  const box = unionRect(selected.map((i) => i.abs));
+  const single = selected.length === 1 ? selected[0] : null;
+  const interactive = Boolean(single && !single.node.locked && !readOnly && single.shown);
+
+  const cursorClass = panning || spaceDown || readOnly ? 'is-pan' : tool !== 'select' ? 'is-draw' : '';
+
+  return (
+    <div
+      ref={wrapRef}
+      className={`design-canvas ${cursorClass}`}
+      tabIndex={0}
+      role="application"
+      aria-label="Design canvas"
+      onPointerDown={onPointerDown}
+      onPointerMove={onPointerMove}
+      onPointerUp={onPointerUp}
+      onPointerCancel={cancelGesture}
+      onDoubleClick={onDoubleClick}
+    >
+      <div
+        className="design-world"
+        style={
+          {
+            transform: `translate(${view.x}px, ${view.y}px) scale(${view.zoom})`,
+            '--design-zoom': view.zoom,
+          } as React.CSSProperties
+        }
+      >
+        <DesignViewContext.Provider value={{ orgId, projectId, editingId, onTextCommit }}>
+          {displayDoc.nodes.map((n) => (
+            <NodeView key={n.id} node={n} />
+          ))}
+        </DesignViewContext.Provider>
+        {box && !readOnly && (
+          <SelectionOverlay rect={box} rotation={single?.node.rotation ?? 0} interactive={interactive} />
+        )}
+        <GuideLines guides={guides} />
+        {marquee && (
+          <div
+            className="design-marquee"
+            style={{ left: marquee.x, top: marquee.y, width: marquee.w, height: marquee.h }}
+          />
+        )}
+        {drawing && (
+          <div
+            className="design-marquee design-draw-ghost"
+            style={{ left: drawing.rect.x, top: drawing.rect.y, width: drawing.rect.w, height: drawing.rect.h }}
+          />
+        )}
+      </div>
+    </div>
+  );
+});
