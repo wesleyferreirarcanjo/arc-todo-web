@@ -44,12 +44,30 @@ interface ToolbarProps {
   onBoolean: (op: DesignBoolOp) => void;
   /** Two or more shapes are selected. */
   canBoolean: boolean;
+  commentsMode: boolean;
+  historyOpen: boolean;
+  onToggleComments: () => void;
+  onToggleHistory: () => void;
   message: string | null;
   /** Lets the K shortcut open the same picker. */
   pickerRef: React.MutableRefObject<(() => void) | null>;
 }
 
-export function Toolbar({ tool, onToolChange, onImageFile, onGroup, canGroup, onBoolean, canBoolean, message, pickerRef }: ToolbarProps) {
+export function Toolbar({
+  tool,
+  onToolChange,
+  onImageFile,
+  onGroup,
+  canGroup,
+  onBoolean,
+  canBoolean,
+  commentsMode,
+  historyOpen,
+  onToggleComments,
+  onToggleHistory,
+  message,
+  pickerRef,
+}: ToolbarProps) {
   const input = useRef<HTMLInputElement>(null);
   pickerRef.current = () => input.current?.click();
 
@@ -60,7 +78,8 @@ export function Toolbar({ tool, onToolChange, onImageFile, onGroup, canGroup, on
           key={t}
           type="button"
           className={`design-tool${tool === t ? ' is-active' : ''}`}
-          aria-pressed={tool === t}
+          aria-pressed={tool === t && !commentsMode}
+          disabled={commentsMode}
           aria-keyshortcuts={key}
           title={`${label} (${key})`}
           onClick={() => onToolChange(t)}
@@ -73,6 +92,7 @@ export function Toolbar({ tool, onToolChange, onImageFile, onGroup, canGroup, on
         type="button"
         className="design-tool"
         aria-keyshortcuts="K"
+        disabled={commentsMode}
         title="Image (K)"
         onClick={() => input.current?.click()}
       >
@@ -96,7 +116,7 @@ export function Toolbar({ tool, onToolChange, onImageFile, onGroup, canGroup, on
       <button
         type="button"
         className="design-tool"
-        disabled={!canGroup}
+        disabled={!canGroup || commentsMode}
         aria-keyshortcuts="Control+G"
         title="Group (Ctrl+G)"
         onClick={onGroup}
@@ -118,6 +138,26 @@ export function Toolbar({ tool, onToolChange, onImageFile, onGroup, canGroup, on
           <span className="sr-only">{label}</span>
         </button>
       ))}
+      <span className="design-toolbar-sep" aria-hidden="true" />
+      <button
+        type="button"
+        className={`design-tool design-tool-text${commentsMode ? ' is-active' : ''}`}
+        aria-pressed={commentsMode}
+        aria-keyshortcuts="C"
+        title="Comments (C)"
+        onClick={onToggleComments}
+      >
+        Comments
+      </button>
+      <button
+        type="button"
+        className={`design-tool design-tool-text${historyOpen ? ' is-active' : ''}`}
+        aria-pressed={historyOpen}
+        title="History"
+        onClick={onToggleHistory}
+      >
+        History
+      </button>
       <p className="design-toolbar-message" role="status" aria-live="polite">
         {message}
       </p>

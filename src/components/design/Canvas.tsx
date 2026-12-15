@@ -9,6 +9,7 @@ import {
   useState,
   type Dispatch,
   type PointerEvent as ReactPointerEvent,
+  type ReactNode,
 } from 'react';
 import {
   editorReducer,
@@ -48,6 +49,8 @@ export interface CanvasHandle {
   cancelGesture: () => boolean;
   /** Enters point editing for the selected path. Returns true when it did. */
   editSelectedPath: () => boolean;
+  /** Centers the view on a page point. */
+  centerOn: (x: number, y: number) => void;
   /** Where to drop a new element so it lands in view. */
   getPlacement: () => { parentId: string | null; x: number; y: number; parentSize: { w: number; h: number } | null };
 }
@@ -71,6 +74,11 @@ interface CanvasProps {
   liveMains: LiveMains;
   /** A component dragged from Assets was dropped; `parent` is the board under the drop. */
   onDropComponent?: (componentId: string, at: { x: number; y: number }, parentId: string | null) => void;
+  /** Comments mode: a click drops a pin instead of selecting or drawing. */
+  commentsMode?: boolean;
+  onCommentPoint?: (point: { boardId: string | null; x: number; y: number }) => void;
+  /** Drawn inside the page space, e.g. comment pins. */
+  overlay?: ReactNode;
 }
 
 export const COMPONENT_DRAG_TYPE = 'application/x-arc-design-component';
@@ -174,6 +182,9 @@ export const Canvas = forwardRef<CanvasHandle, CanvasProps>(function Canvas(
     components,
     liveMains,
     onDropComponent,
+    commentsMode = false,
+    onCommentPoint,
+    overlay,
   },
   ref,
 ) {
@@ -312,6 +323,11 @@ export const Canvas = forwardRef<CanvasHandle, CanvasProps>(function Canvas(
         zoomAt(factor, r.width / 2, r.height / 2);
       },
       cancelGesture,
+      centerOn: (x, y) => {
+        const r = wrapRef.current!.getBoundingClientRect();
+        const zoom = viewRef.current.zoom;
+        applyView({ zoom, x: r.width / 2 - x * zoom, y: r.height / 2 - y * zoom });
+      },
       getPlacement: () => {
         const r = wrapRef.current!.getBoundingClientRect();
         const c = toWorld(r.left + r.width / 2, r.top + r.height / 2);
@@ -325,7 +341,7 @@ export const Canvas = forwardRef<CanvasHandle, CanvasProps>(function Canvas(
         };
       },
     }),
-    [fit, zoomAt, cancelGesture, toWorld, baseIndex, editSelectedPath],
+    [fit, zoomAt, cancelGesture, toWorld, applyView, baseIndex, editSelectedPath],
   );
 
   // Fit when the page changes (and once the viewport has a size).
@@ -509,8 +525,17 @@ export const Canvas = forwardRef<CanvasHandle, CanvasProps>(function Canvas(
     }
     if (e.button !== 0) return;
     if (tool === 'pen') return; // the pen layer owns the pointer
-    e.currentTarget.setPointerCapture(e.pointerId);
     const world = toWorld(e.clientX, e.clientY);
+    if (commentsMode) {
+      const board = deepestBoardAt(baseIndex, world);
+      onCommentPoint?.({
+        boardId: board?.node.id ?? null,
+        x: world.x - (board?.abs.x ?? 0),
+        y: world.y - (board?.abs.y ?? 0),
+      });
+      return;
+    }
+    e.currentTarget.setPointerCapture(e.pointerId);
 
     const handleEl = target.closest<HTMLElement>('[data-handle]');
     if (handleEl && editor.selection.length === 1) {
@@ -709,7 +734,7 @@ export const Canvas = forwardRef<CanvasHandle, CanvasProps>(function Canvas(
   }
 
   function onDoubleClick(e: ReactPointerEvent<HTMLDivElement> | React.MouseEvent<HTMLDivElement>) {
-    if (readOnly || tool !== 'select') return;
+    if (readOnly || commentsMode || tool !== 'select') return;
     const hitId = (e.target as HTMLElement).closest<HTMLElement>('[data-node-id]')?.dataset.nodeId;
     const info = hitId ? baseIndex.get(hitId) : undefined;
     if (!hitId || !info) return;
@@ -751,7 +776,7 @@ export const Canvas = forwardRef<CanvasHandle, CanvasProps>(function Canvas(
   );
   const editing = editPathId ? displayIndex.get(editPathId) : undefined;
 
-  const cursorClass = panning || spaceDown || readOnly ? 'is-pan' : tool !== 'select' ? 'is-draw' : '';
+  const cursorClass = panning || spaceDown || readOnly ? 'is-pan' : tool !== 'select' || commentsMode ? 'is-draw' : '';
 
   return (
     <div
@@ -812,6 +837,7 @@ export const Canvas = forwardRef<CanvasHandle, CanvasProps>(function Canvas(
         {gridGeo && !readOnly && <GridCells cols={gridGeo.cols} rows={gridGeo.rows} />}
         {dropMark && <DropLine rect={dropMark} />}
         <GuideLines guides={guides} />
+        {overlay}
         {marquee && (
           <div
             className="design-marquee"

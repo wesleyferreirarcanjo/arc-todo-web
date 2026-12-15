@@ -30,13 +30,11 @@ import { OrganizationProjectsPage } from './pages/OrganizationProjectsPage';
 import { OrganizationsPage } from './pages/OrganizationsPage';
 import { ProjectDiagramEditorPage } from './pages/ProjectDiagramEditorPage';
 import { ProjectDiagramsPage } from './pages/ProjectDiagramsPage';
-import { DesignSystemsHubPage } from './pages/DesignSystemsHubPage';
 import { DesignsHubPage } from './pages/DesignsHubPage';
 // Lazy so paper.js (path booleans) ships only with the editor route.
 const ProjectDesignEditorPage = lazy(() =>
   import('./pages/ProjectDesignEditorPage').then((m) => ({ default: m.ProjectDesignEditorPage })),
 );
-import { ProjectDesignSystemPage } from './pages/ProjectDesignSystemPage';
 import { ProjectWireframePreviewPage } from './pages/ProjectWireframePreviewPage';
 import { ProjectWireframesPage } from './pages/ProjectWireframesPage';
 import { ProjectVideoEditorPage } from './pages/ProjectVideoEditorPage';
@@ -92,14 +90,6 @@ export default function App() {
                 }
               />
               <Route
-                path="/organizations/:orgId/projects/:projectId/design-system"
-                element={
-                  <WorkspaceProvider>
-                    <ProjectDesignSystemPage />
-                  </WorkspaceProvider>
-                }
-              />
-              <Route
                 path="/organizations/:orgId/projects/:projectId/design"
                 element={
                   <WorkspaceProvider>
@@ -128,7 +118,6 @@ export default function App() {
                 <Route path="/board" element={<AllTasksBoardPage />} />
                 <Route path="/diagrams" element={<DiagramsHubPage />} />
                 <Route path="/wireframes" element={<WireframesHubPage />} />
-                <Route path="/design-systems" element={<DesignSystemsHubPage />} />
                 <Route path="/designs" element={<DesignsHubPage />} />
                 <Route path="/videos" element={<VideosHubPage />} />
                 <Route path="/names" element={<NamesHubPage />} />

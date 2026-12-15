@@ -3,11 +3,16 @@ import type {
   Design,
   DesignComponent,
   DesignAsset,
+  DesignComment,
+  DesignCommentStatus,
+  DesignCommentThread,
   DesignConflict,
   DesignDoc,
   DesignPage,
   DesignPageSummary,
   DesignSaveResult,
+  DesignVersion,
+  DesignVersionSummary,
 } from '../../types/design';
 
 function basePath(orgId: string, projectId: string): string {
@@ -103,15 +108,113 @@ export async function saveDesignDoc(
       { method: 'PUT', body: { doc, base_version: baseVersion } },
     );
   } catch (err) {
-    if (err instanceof ApiError && err.status === 409 && err.details) {
-      const d = err.details as Partial<DesignConflict>;
-      throw new DesignConflictError({
-        current_version: Number(d.current_version ?? baseVersion),
-        updated_by_name: d.updated_by_name ?? null,
-        updated_at: String(d.updated_at ?? ''),
-      });
-    }
-    throw err;
+    throw asConflict(err, baseVersion);
+  }
+}
+
+/** Turns a 409 into `DesignConflictError`; anything else passes through. */
+function asConflict(err: unknown, baseVersion: number): unknown {
+  if (err instanceof ApiError && err.status === 409 && err.details) {
+    const d = err.details as Partial<DesignConflict>;
+    return new DesignConflictError({
+      current_version: Number(d.current_version ?? baseVersion),
+      updated_by_name: d.updated_by_name ?? null,
+      updated_at: String(d.updated_at ?? ''),
+    });
+  }
+  return err;
+}
+
+export function fetchDesignComments(
+  orgId: string,
+  projectId: string,
+): Promise<DesignCommentThread[]> {
+  return apiRequest<DesignCommentThread[]>(`${basePath(orgId, projectId)}/comments`);
+}
+
+export function createDesignComment(
+  orgId: string,
+  projectId: string,
+  input: { page_id: string; board_id: string | null; x: number; y: number; body: string },
+): Promise<DesignCommentThread> {
+  return apiRequest<DesignCommentThread>(`${basePath(orgId, projectId)}/comments`, {
+    method: 'POST',
+    body: input,
+  });
+}
+
+export function replyDesignComment(
+  orgId: string,
+  projectId: string,
+  commentId: string,
+  body: string,
+): Promise<DesignComment> {
+  return apiRequest<DesignComment>(
+    `${basePath(orgId, projectId)}/comments/${commentId}/replies`,
+    { method: 'POST', body: { body } },
+  );
+}
+
+export function patchDesignComment(
+  orgId: string,
+  projectId: string,
+  commentId: string,
+  input: { status?: DesignCommentStatus; body?: string },
+): Promise<DesignComment> {
+  return apiRequest<DesignComment>(`${basePath(orgId, projectId)}/comments/${commentId}`, {
+    method: 'PATCH',
+    body: input,
+  });
+}
+
+export function fetchDesignVersions(
+  orgId: string,
+  projectId: string,
+  pageId: string,
+): Promise<DesignVersionSummary[]> {
+  return apiRequest<DesignVersionSummary[]>(
+    `${basePath(orgId, projectId)}/pages/${pageId}/versions`,
+  );
+}
+
+export function createDesignVersion(
+  orgId: string,
+  projectId: string,
+  pageId: string,
+  input: { name?: string; auto: boolean },
+): Promise<DesignVersionSummary> {
+  return apiRequest<DesignVersionSummary>(
+    `${basePath(orgId, projectId)}/pages/${pageId}/versions`,
+    { method: 'POST', body: input },
+  );
+}
+
+export function fetchDesignVersion(
+  orgId: string,
+  projectId: string,
+  pageId: string,
+  versionId: string,
+): Promise<DesignVersion> {
+  return apiRequest<DesignVersion>(
+    `${basePath(orgId, projectId)}/pages/${pageId}/versions/${versionId}`,
+  );
+}
+
+/** Rejects with `DesignConflictError` when the page moved on (409). */
+export async function restoreDesignVersion(
+  orgId: string,
+  projectId: string,
+  pageId: string,
+  versionId: string,
+  baseVersion: number,
+): Promise<DesignSaveResult> {
+  try {
+    return await apiRequest<DesignSaveResult>(
+      `${basePath(orgId, projectId)}/pages/${pageId}/versions/${versionId}/restore`,
+      { method: 'POST', body: { base_version: baseVersion } },
+    );
+  } catch (err) {
+    throw asConflict(err, baseVersion);
   }
 }
 

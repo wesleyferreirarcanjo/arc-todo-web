@@ -15,6 +15,7 @@ import { ChoiceGroup } from '../ChoiceGroup';
 import { Select, type SelectOption } from '../Select';
 import { isInFlow } from '../../lib/design/layout';
 import { ConstraintsSection, LayoutItemSection, LayoutSection } from './LayoutPanels';
+import { InspectTab, type InspectItem } from './InspectTab';
 
 const MIXED = Symbol('mixed');
 type Maybe<T> = T | typeof MIXED;
@@ -133,6 +134,8 @@ export interface ComponentPanelProps {
 interface PropertiesPanelProps {
   nodes: DesignNode[];
   pageName: string;
+  /** Selection with parents, for the Inspect tab. */
+  inspectItems: InspectItem[];
   onUpdate: (ids: string[], patch: NodePatch) => void;
   onDuplicateAtSize: (boardId: string, width: number) => void;
   onBooleanOp: (id: string, op: DesignBoolOp) => void;
@@ -233,9 +236,28 @@ const BOOL_OPS: { op: DesignBoolOp; label: string }[] = [
 ];
 const ROUNDABLE = new Set(['rect', 'board', 'image']);
 
+function PanelTabs({ tab, onTab }: { tab: 'design' | 'inspect'; onTab: (t: 'design' | 'inspect') => void }) {
+  return (
+    <div className="design-tabs" role="group" aria-label="Panel">
+      {(['design', 'inspect'] as const).map((t) => (
+        <button
+          key={t}
+          type="button"
+          className="design-tab"
+          aria-pressed={tab === t}
+          onClick={() => onTab(t)}
+        >
+          {t === 'design' ? 'Design' : 'Inspect'}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 export function PropertiesPanel({
   nodes,
   pageName,
+  inspectItems,
   onUpdate,
   onDuplicateAtSize,
   onBooleanOp,
@@ -247,6 +269,7 @@ export function PropertiesPanel({
   onSetConstraints,
   component,
 }: PropertiesPanelProps) {
+  const [tab, setTab] = useState<'design' | 'inspect'>('design');
   const [cloneWidth, setCloneWidth] = useState('375');
   const [perCorner, setPerCorner] = useState(false);
 
@@ -255,8 +278,13 @@ export function PropertiesPanel({
       <aside className="design-panel design-props" aria-label="Properties">
         <header className="design-panel-head">
           <h2>{pageName}</h2>
+          <PanelTabs tab={tab} onTab={setTab} />
         </header>
-        <p className="design-panel-empty">Select an element to edit it.</p>
+        {tab === 'inspect' ? (
+          <InspectTab items={inspectItems} />
+        ) : (
+          <p className="design-panel-empty">Select an element to edit it.</p>
+        )}
       </aside>
     );
   }
@@ -298,7 +326,11 @@ export function PropertiesPanel({
     <aside className="design-panel design-props" aria-label="Properties">
       <header className="design-panel-head">
         <h2>{title}</h2>
+        <PanelTabs tab={tab} onTab={setTab} />
       </header>
+      {tab === 'inspect' ? (
+        <InspectTab items={inspectItems} />
+      ) : (
       <div className="design-props-body">
         {component && only && <ComponentSection node={only} c={component} />}
         {component && !viaMain && !nodes.some((n) => n.mainComponentId) && component.canCreate && (
@@ -655,6 +687,7 @@ export function PropertiesPanel({
           </section>
         )}
       </div>
+      )}
     </aside>
   );
 }

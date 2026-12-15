@@ -7,6 +7,8 @@ interface PagesPanelProps {
   pages: DesignPageSummary[];
   currentId: string | null;
   readOnly: boolean;
+  /** Open comment threads per page id. */
+  commentCounts?: Record<string, number>;
   onSelect: (id: string) => void;
   onAdd: (name: string) => void;
   onRename: (id: string, name: string) => void;
@@ -19,6 +21,7 @@ export function PagesPanel({
   pages,
   currentId,
   readOnly,
+  commentCounts,
   onSelect,
   onAdd,
   onRename,
@@ -137,6 +140,11 @@ export function PagesPanel({
                 onKeyDown={(e) => onRowKey(e, page, index)}
               >
                 {page.name}
+                {(commentCounts?.[page.id] ?? 0) > 0 && (
+                  <span className="design-page-badge" aria-label={`${commentCounts?.[page.id]} open comments`}>
+                    {commentCounts?.[page.id]}
+                  </span>
+                )}
               </button>
             )}
             {!readOnly && renamingId !== page.id && (

@@ -24,6 +24,10 @@ export interface Autosave {
   flush: () => Promise<void>;
   /** After a 409: overwrite with the local doc on top of the server version. */
   keepMine: () => void;
+  /** Version the server holds for the loaded page, as far as this editor knows. */
+  version: () => number;
+  /** Shows the conflict banner for a 409 that came from another request (restore). */
+  markConflict: (conflict: DesignConflict) => void;
 }
 
 export function useAutosave({ pageId, doc, save, enabled }: UseAutosaveOptions): Autosave {
@@ -126,5 +130,13 @@ export function useAutosave({ pageId, doc, save, enabled }: UseAutosaveOptions):
     void run();
   }, [conflict, run]);
 
-  return { status, conflict, reset, flush, keepMine };
+  const getVersion = useCallback(() => version.current, []);
+
+  const markConflict = useCallback((next: DesignConflict) => {
+    conflicted.current = true;
+    setConflict(next);
+    setStatus('conflict');
+  }, []);
+
+  return { status, conflict, reset, flush, keepMine, version: getVersion, markConflict };
 }

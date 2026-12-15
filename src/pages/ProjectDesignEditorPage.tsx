@@ -1,7 +1,10 @@
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { Link, Navigate, useParams } from 'react-router-dom';
 import { Canvas, type CanvasHandle, type DesignTool } from '../components/design/Canvas';
+import { CommentsLayer, pinPosition, type PinPoint } from '../components/design/CommentsLayer';
+import { CommentsPanel } from '../components/design/CommentsPanel';
 import { ConflictBanner } from '../components/design/ConflictBanner';
+import { HistoryPanel } from '../components/design/HistoryPanel';
 import { LayersPanel } from '../components/design/LayersPanel';
 import { AssetsPanel } from '../components/design/AssetsPanel';
 import { PagesPanel } from '../components/design/PagesPanel';
@@ -9,20 +12,26 @@ import { PropertiesPanel } from '../components/design/PropertiesPanel';
 import { SaveIndicator } from '../components/design/SaveIndicator';
 import { Toolbar } from '../components/design/Toolbar';
 import { useAutosave } from '../components/design/useAutosave';
+import { useDesignComments } from '../components/design/useDesignComments';
+import { useDesignHistory } from '../components/design/useDesignHistory';
 import { useDesignShortcuts } from '../components/design/useDesignShortcuts';
 import { Button } from '../components/Button';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { ErrorAlert } from '../components/ErrorAlert';
 import { RedoIcon, UndoIcon } from '../components/icons';
+import { useAuth } from '../context/AuthContext';
 import { SHELL_MOBILE_QUERY, useMediaQuery } from '../hooks/useMediaQuery';
 import { ApiError } from '../lib/api/client';
 import {
   createDesignPage,
+  createDesignVersion,
+  DesignConflictError,
   deleteDesignPage,
   fetchDesign,
   fetchDesignComponents,
   fetchDesignPage,
   fetchDesignPages,
+  restoreDesignVersion,
   saveDesignDoc,
   updateDesignComponent,
   updateDesignPage,
@@ -94,6 +103,11 @@ export function ProjectDesignEditorPage() {
   const [imageMessage, setImageMessage] = useState<string | null>(null);
   const [deleting, setDeleting] = useState<DesignPageSummary | null>(null);
   const [deleteBusy, setDeleteBusy] = useState(false);
+  const [panel, setPanel] = useState<'edit' | 'comments' | 'history'>('edit');
+  const [draftPin, setDraftPin] = useState<PinPoint | null>(null);
+  const [threadId, setThreadId] = useState<string | null>(null);
+  const [restoring, setRestoring] = useState(false);
+  const { user } = useAuth();
   const canvasRef = useRef<CanvasHandle>(null);
   const pickerRef = useRef<(() => void) | null>(null);
   const clipboard = useRef<{ nodes: DesignNode[]; parentId: string | null; x: number; y: number } | null>(null);
@@ -113,6 +127,10 @@ export function ProjectDesignEditorPage() {
   const save = useCallback(
     async (id: string, doc: Parameters<typeof saveDesignDoc>[3], version: number) => {
       const result = await saveDesignDoc(orgId ?? '', projectId ?? '', id, doc, version);
+      // The server keeps at most one automatic version per 10 minutes; failures never block editing.
+      createDesignVersion(orgId ?? '', projectId ?? '', id, { auto: true }).catch((err: unknown) =>
+        console.warn('Design: automatic version not saved', err),
+      );
       void refreshComponents();
       return result;
     },
@@ -146,6 +164,34 @@ export function ProjectDesignEditorPage() {
     [editor, liveMains, componentMap],
   );
   const currentPage = pages.find((p) => p.id === pageId) ?? null;
+
+  const comments = useDesignComments(orgId ?? '', projectId ?? '');
+  const history = useDesignHistory(orgId ?? '', projectId ?? '', pageId, panel === 'history');
+  const commentsMode = panel === 'comments';
+  const previewing = panel === 'history' && history.preview !== null;
+  const pageThreads = useMemo(
+    () => comments.threads.filter((t) => t.page_id === pageId),
+    [comments.threads, pageId],
+  );
+  const commentCounts = useMemo(() => {
+    const counts: Record<string, number> = {};
+    for (const t of comments.threads) {
+      if (t.status === 'open') counts[t.page_id] = (counts[t.page_id] ?? 0) + 1;
+    }
+    return counts;
+  }, [comments.threads]);
+  const shownEditor = useMemo(
+    () => (history.preview ? { ...editor, doc: history.preview.doc, selection: [] } : editor),
+    [editor, history.preview],
+  );
+  const { refresh: refreshComments } = comments;
+  useEffect(() => {
+    if (design && !readOnly) void refreshComments();
+  }, [design, readOnly, refreshComments]);
+  useEffect(() => {
+    setThreadId(null);
+    setDraftPin(null);
+  }, [pageId]);
 
   const fail = useCallback((err: unknown, code: string, thing: string) => {
     if (err instanceof ApiError && err.code === ACL_PROJECT) {
@@ -324,6 +370,33 @@ export function ProjectDesignEditorPage() {
     },
     [resolvedIndex, dispatch],
   );
+
+  function togglePanel(next: 'comments' | 'history') {
+    setDraftPin(null);
+    setThreadId(null);
+    history.clearPreview();
+    setTool('select');
+    setPanel((cur) => (cur === next ? 'edit' : next));
+  }
+
+  async function restoreVersion() {
+    if (!orgId || !projectId || !pageId || !history.preview) return;
+    setRestoring(true);
+    try {
+      await autosave.flush();
+      await restoreDesignVersion(orgId, projectId, pageId, history.preview.id, autosave.version());
+      const page = await fetchDesignPage(orgId, projectId, pageId);
+      dispatch({ type: 'load', doc: page.doc });
+      autosave.reset(page.doc, page.version);
+      history.clearPreview();
+      await history.refresh();
+    } catch (err) {
+      if (err instanceof DesignConflictError) autosave.markConflict(err.conflict);
+      else fail(err, WEB_ERROR.SAVE, 'this page');
+    } finally {
+      setRestoring(false);
+    }
+  }
 
   const startEdit = useCallback((id: string, isNew: boolean) => {
     newTextId.current = isNew ? id : null;
@@ -528,6 +601,8 @@ export function ProjectDesignEditorPage() {
 
   useDesignShortcuts({
     enabled: !readOnly && Boolean(pageId) && !editingId,
+    locked: panel !== 'edit',
+    toggleComments: () => togglePanel('comments'),
     hasSelection: editor.selection.length > 0,
     setTool,
     pickImage: () => pickerRef.current?.(),
@@ -548,6 +623,10 @@ export function ProjectDesignEditorPage() {
     backward: () => shiftOrder(-1),
     nudge: (dx, dy) => dispatch({ type: 'move', ids: editor.selection, dx, dy }),
     escape: () => {
+      if (panel === 'comments') {
+        togglePanel('comments');
+        return;
+      }
       if (canvasRef.current?.cancelGesture()) return;
       if (tool !== 'select') setTool('select');
       else dispatch({ type: 'select', ids: [] });
@@ -656,6 +735,7 @@ export function ProjectDesignEditorPage() {
               pages={pages}
               currentId={pageId}
               readOnly={readOnly}
+              commentCounts={commentCounts}
               onSelect={(id) => void openPage(id)}
               onAdd={(name) => void addPage(name)}
               onRename={(id, name) => void renamePage(id, name)}
@@ -709,17 +789,51 @@ export function ProjectDesignEditorPage() {
                 canGroup={canGroup}
                 onBoolean={booleanize}
                 canBoolean={editor.selection.length >= 2}
+                commentsMode={commentsMode}
+                historyOpen={panel === 'history'}
+                onToggleComments={() => togglePanel('comments')}
+                onToggleHistory={() => togglePanel('history')}
                 message={editor.error ?? notice ?? imageMessage}
                 pickerRef={pickerRef}
               />
             )}
+            {previewing && history.preview && (
+              <div className="design-preview-bar" role="status">
+                <span>Viewing {history.preview.name ?? 'Autosaved version'}</span>
+                <Button size="sm" disabled={restoring} onClick={() => void restoreVersion()}>
+                  {restoring ? 'Restoring...' : 'Restore this version'}
+                </Button>
+                <Button size="sm" variant="secondary" onClick={history.clearPreview}>
+                  Back to current
+                </Button>
+              </div>
+            )}
             <Canvas
               ref={canvasRef}
-              editor={editor}
+              editor={shownEditor}
               dispatch={dispatch}
               tool={tool}
               onToolChange={setTool}
-              readOnly={readOnly}
+              readOnly={readOnly || previewing}
+              commentsMode={commentsMode}
+              onCommentPoint={(pin) => {
+                setThreadId(null);
+                setDraftPin(pin);
+              }}
+              overlay={
+                commentsMode ? (
+                  <CommentsLayer
+                    threads={pageThreads.filter((t) => t.status === 'open' || t.id === threadId)}
+                    index={index}
+                    selectedId={threadId}
+                    draft={draftPin}
+                    onSelect={(id) => {
+                      setDraftPin(null);
+                      setThreadId(id);
+                    }}
+                  />
+                ) : null
+              }
               orgId={orgId}
               projectId={projectId}
               editingId={editingId}
@@ -732,10 +846,14 @@ export function ProjectDesignEditorPage() {
               onDropComponent={(id, at, parentId) => place(id, at, parentId)}
             />
           </main>
-          {!readOnly && (
+          {!readOnly && panel === 'edit' && (
             <PropertiesPanel
               nodes={selected}
               pageName={currentPage?.name ?? 'Page'}
+              inspectItems={selected.map((node) => ({
+                node,
+                parent: index.get(node.id)?.parentId ? (index.get(index.get(node.id)!.parentId!)?.node ?? null) : null,
+              }))}
               onUpdate={update}
               onBooleanOp={(id, op) => dispatch({ type: 'setBooleanOp', id, op })}
               onFlatten={(id) => dispatch({ type: 'flatten', id })}
@@ -760,6 +878,46 @@ export function ProjectDesignEditorPage() {
                 onDetach: detach,
                 onRestore: (id) => void restoreMain(id),
               }}
+            />
+          )}
+          {!readOnly && commentsMode && (
+            <CommentsPanel
+              threads={pageThreads}
+              selectedId={threadId}
+              hasDraft={draftPin !== null}
+              userId={user?.id ?? null}
+              busy={comments.busy}
+              error={comments.error}
+              onSelect={(id) => {
+                setDraftPin(null);
+                setThreadId(id);
+                const thread = pageThreads.find((t) => t.id === id);
+                if (thread) {
+                  const at = pinPosition(index, { boardId: thread.board_id, x: thread.x, y: thread.y });
+                  canvasRef.current?.centerOn(at.x, at.y);
+                }
+              }}
+              onPost={async (body) => {
+                if (!pageId || !draftPin) return;
+                const created = await comments.post(pageId, draftPin, body);
+                setDraftPin(null);
+                setThreadId(created.id);
+              }}
+              onCancelDraft={() => setDraftPin(null)}
+              onReply={comments.reply}
+              onSetStatus={comments.setStatus}
+              onEdit={comments.edit}
+            />
+          )}
+          {!readOnly && panel === 'history' && (
+            <HistoryPanel
+              versions={history.versions}
+              loading={history.loading}
+              error={history.error}
+              selectedId={history.preview?.id ?? null}
+              saving={history.saving}
+              onSelect={(id) => void history.select(id)}
+              onSave={history.save}
             />
           )}
         </div>

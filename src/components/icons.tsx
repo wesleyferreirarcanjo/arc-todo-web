@@ -222,18 +222,6 @@ export function WireframesIcon({ className = 'arc-icon' }: ArcIconProps) {
   );
 }
 
-export function DesignSystemIcon({ className = 'arc-icon' }: ArcIconProps) {
-  return (
-    <DuotoneIcon className={className}>
-      <rect {...mass} x="3.5" y="3.5" width="7.5" height="7.5" rx="1.6" />
-      <rect x="3.5" y="3.5" width="7.5" height="7.5" rx="1.6" />
-      <rect x="13" y="3.5" width="7.5" height="7.5" rx="3.75" />
-      <rect x="3.5" y="13" width="17" height="7.5" rx="1.6" />
-      <path d="M7 16.8h5" />
-    </DuotoneIcon>
-  );
-}
-
 export function VideosIcon({ className = 'arc-icon' }: ArcIconProps) {
   return (
     <DuotoneIcon className={className}>
