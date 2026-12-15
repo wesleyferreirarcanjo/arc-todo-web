@@ -139,7 +139,6 @@ describe('MobileBoardFab Navigate labels', () => {
       'Back',
       'Diagrams',
       'Wireframes',
-      'Design system',
       'Design',
       'Videos',
       'Names',
