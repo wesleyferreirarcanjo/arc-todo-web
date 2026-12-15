@@ -33,6 +33,7 @@ import {
   type NodePatch,
 } from '../lib/design/editorReducer';
 import { unionRect } from '../lib/design/geometry';
+import { defaultFlex } from '../lib/design/layout';
 import { createNode } from '../lib/design/nodeDefaults';
 import { catalogMessage, userMessage, WEB_ERROR } from '../lib/errors/messages';
 import type { Design, DesignNode, DesignPageSummary } from '../types/design';
@@ -322,6 +323,17 @@ export function ProjectDesignEditorPage() {
     dispatch({ type: 'paste', nodes: clip.nodes, at: { x: clip.x, y: clip.y, parentId } });
   };
 
+  /** A lone board gets the layout itself; anything else is wrapped in a new flex board. */
+  const addFlexLayout = () => {
+    if (editor.selection.length === 0) return;
+    const only = editor.selection.length === 1 ? index.get(editor.selection[0]) : undefined;
+    if (only?.node.type === 'board') {
+      if (!only.node.layout) dispatch({ type: 'setLayout', boardId: only.node.id, layout: defaultFlex() });
+    } else {
+      dispatch({ type: 'wrapInFlexLayout', ids: editor.selection });
+    }
+  };
+
   useDesignShortcuts({
     enabled: !readOnly && Boolean(pageId) && !editingId,
     hasSelection: editor.selection.length > 0,
@@ -348,6 +360,7 @@ export function ProjectDesignEditorPage() {
     },
     zoom100: () => canvasRef.current?.zoomTo100(),
     zoomFit: () => canvasRef.current?.fit(),
+    addFlexLayout,
   });
 
   if (!orgId || !projectId) return <Navigate to="/organizations" replace />;
@@ -499,6 +512,14 @@ export function ProjectDesignEditorPage() {
               pageName={currentPage?.name ?? 'Page'}
               onUpdate={update}
               onDuplicateAtSize={(id, width) => dispatch({ type: 'duplicateBoardAtSize', boardId: id, width })}
+              parentOf={(id) => {
+                const parent = index.get(index.get(id)?.parentId ?? '');
+                return parent?.node.type === 'board' ? parent.node : null;
+              }}
+              onAddFlex={addFlexLayout}
+              onSetLayout={(boardId, layout) => dispatch({ type: 'setLayout', boardId, layout })}
+              onSetLayoutItem={(id, patch) => dispatch({ type: 'setLayoutItem', id, patch })}
+              onSetConstraints={(id, constraints) => dispatch({ type: 'setConstraints', id, constraints })}
             />
           )}
         </div>

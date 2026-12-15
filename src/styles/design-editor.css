@@ -827,3 +827,19 @@ button.design-layer-caret {
     transition: none;
   }
 }
+
+.design-grid-cell {
+  position: absolute;
+  box-sizing: border-box;
+  border: calc(1px / var(--design-zoom)) dashed var(--accent);
+  opacity: 0.6;
+  pointer-events: none;
+}
+
+.design-drop-line {
+  position: absolute;
+  box-sizing: border-box;
+  background: var(--accent);
+  opacity: 0.35;
+  pointer-events: none;
+}

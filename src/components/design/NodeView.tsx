@@ -7,7 +7,8 @@ import {
   useState,
   type CSSProperties,
 } from 'react';
-import type { DesignNode, DesignRadius } from '../../types/design';
+import type { DesignLayout, DesignNode, DesignRadius } from '../../types/design';
+import { isInFlow, layoutItemToCss, layoutToCss } from '../../lib/design/layout';
 import { fetchDesignAssetUrl } from '../../lib/api/design';
 import { fontStack } from '../../lib/design/nodeDefaults';
 
@@ -47,6 +48,29 @@ function frameStyle(node: DesignNode): CSSProperties {
   };
 }
 
+/** In-flow children are placed by CSS; the canvas measures them back into x/y/w/h. */
+function flowStyle(node: DesignNode, parent: DesignLayout): CSSProperties {
+  const item = node.layoutItem ?? { sizingH: 'fixed' as const, sizingV: 'fixed' as const, absolute: false };
+  const t = node.type === 'text' ? node.text : undefined;
+  // Auto-sized text keeps its natural size on an axis that is Fixed.
+  const size =
+    t?.autoSize === 'width' ? {} : t?.autoSize === 'height' ? { w: node.w } : { w: node.w, h: node.h };
+  return {
+    position: 'relative',
+    opacity: node.opacity,
+    transform: node.rotation ? `rotate(${node.rotation}deg)` : undefined,
+    ...layoutItemToCss(item, parent, size),
+  };
+}
+
+function hugAxes(node: DesignNode, parent: DesignLayout | null): { h: boolean; v: boolean } {
+  if (node.type !== 'board' || !node.layout) return { h: false, v: false };
+  const flow = isInFlow(node, parent) ? node.layoutItem : undefined;
+  const h = flow ? flow.sizingH : node.sizing?.h;
+  const v = flow ? flow.sizingV : node.sizing?.v;
+  return { h: h === 'hug', v: v === 'hug' };
+}
+
 function paintStyle(node: DesignNode): CSSProperties {
   return {
     background: node.fill ? hexToRgba(node.fill.color, node.fill.opacity) : undefined,
@@ -77,10 +101,20 @@ function useAssetUrl(assetId: string | undefined): string | null {
   return url;
 }
 
-function ImageNode({ node, className, style }: { node: DesignNode; className: string; style: CSSProperties }) {
+function ImageNode({
+  node,
+  className,
+  style,
+  measure,
+}: {
+  node: DesignNode;
+  className: string;
+  style: CSSProperties;
+  measure?: string;
+}) {
   const url = useAssetUrl(node.image?.assetId);
   return (
-    <div className={`${className} design-image`} style={style} data-node-id={node.id}>
+    <div className={`${className} design-image`} style={style} data-node-id={node.id} data-measure={measure}>
       {url ? (
         <img
           src={url}
@@ -98,6 +132,7 @@ function TextNode({ node, className, style }: { node: DesignNode; className: str
   const ref = useRef<HTMLDivElement>(null);
   const t = node.text!;
   const editing = editingId === node.id;
+  const flow = style.position === 'relative';
 
   useEffect(() => {
     const el = ref.current;
@@ -123,8 +158,8 @@ function TextNode({ node, className, style }: { node: DesignNode; className: str
     letterSpacing: t.letterSpacing,
     textAlign: t.align,
     whiteSpace: t.autoSize === 'width' ? 'pre' : 'pre-wrap',
-    width: t.autoSize === 'width' ? 'max-content' : node.w,
-    height: t.autoSize === 'fixed' ? node.h : 'auto',
+    width: flow ? (style.width ?? 'max-content') : t.autoSize === 'width' ? 'max-content' : node.w,
+    height: flow ? (style.height ?? (t.autoSize === 'fixed' ? node.h : 'auto')) : t.autoSize === 'fixed' ? node.h : 'auto',
     overflow: t.autoSize === 'fixed' ? 'hidden' : undefined,
     minWidth: editing ? '1ch' : undefined,
     background: undefined,
@@ -160,6 +195,7 @@ function TextNode({ node, className, style }: { node: DesignNode; className: str
       style={textStyle}
       data-node-id={node.id}
       data-autosize={t.autoSize !== 'fixed' ? t.autoSize : undefined}
+      data-measure={flow ? 'flow' : undefined}
     >
       {t.content}
     </div>
@@ -170,18 +206,29 @@ interface NodeViewProps {
   node: DesignNode;
   /** An ancestor is locked, so the whole subtree ignores the pointer. */
   parentLocked?: boolean;
+  /** Layout of the parent board, when it has one. */
+  parentLayout?: DesignLayout | null;
 }
 
-function NodeViewBase({ node, parentLocked = false }: NodeViewProps) {
+function NodeViewBase({ node, parentLocked = false, parentLayout = null }: NodeViewProps) {
   if (!node.visible) return null;
   const locked = node.locked || parentLocked;
   const className = `design-node design-node-${node.type}${locked ? ' is-locked' : ''}`;
-  const frame = { ...frameStyle(node), pointerEvents: locked ? ('none' as const) : undefined };
+  const flow = parentLayout && isInFlow(node, parentLayout) ? parentLayout : null;
+  const hug = hugAxes(node, parentLayout);
+  const base = flow ? flowStyle(node, flow) : frameStyle(node);
+  const frame: CSSProperties = {
+    ...base,
+    ...(hug.h ? { width: 'fit-content' } : {}),
+    ...(hug.v ? { height: 'auto' } : {}),
+    pointerEvents: locked ? ('none' as const) : undefined,
+  };
+  const measure = flow ? 'flow' : hug.h || hug.v ? 'size' : undefined;
 
   switch (node.type) {
     case 'board':
       return (
-        <div className={`${className} design-board`} style={frame} data-node-id={node.id}>
+        <div className={`${className} design-board`} style={frame} data-node-id={node.id} data-measure={measure}>
           <div className="design-board-label" data-board-label={node.id}>
             {node.name} — {Math.round(node.w)} × {Math.round(node.h)}
           </div>
@@ -190,9 +237,20 @@ function NodeViewBase({ node, parentLocked = false }: NodeViewProps) {
             style={{
               ...paintStyle(node),
               overflow: node.clip === false ? 'visible' : 'hidden',
+              ...(node.layout
+                ? {
+                    ...layoutToCss(node.layout),
+                    position: 'relative' as const,
+                    inset: 'auto',
+                    width: hug.h ? 'auto' : '100%',
+                    height: hug.v ? 'auto' : '100%',
+                  }
+                : {}),
             }}
           >
-            {node.children?.map((c) => <NodeView key={c.id} node={c} parentLocked={locked} />)}
+            {node.children?.map((c) => (
+              <NodeView key={c.id} node={c} parentLocked={locked} parentLayout={node.layout ?? null} />
+            ))}
           </div>
         </div>
       );
@@ -209,10 +267,22 @@ function NodeViewBase({ node, parentLocked = false }: NodeViewProps) {
     case 'text':
       return <TextNode node={node} className={className} style={frame} />;
     case 'image':
-      return <ImageNode node={node} className={className} style={{ ...frame, ...paintStyle(node) }} />;
+      return (
+        <ImageNode
+          node={node}
+          className={className}
+          style={{ ...frame, ...paintStyle(node) }}
+          measure={measure}
+        />
+      );
     default:
       return (
-        <div className={className} style={{ ...frame, ...paintStyle(node) }} data-node-id={node.id} />
+        <div
+          className={className}
+          style={{ ...frame, ...paintStyle(node) }}
+          data-node-id={node.id}
+          data-measure={measure}
+        />
       );
   }
 }

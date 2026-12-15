@@ -27,11 +27,12 @@ import {
   type Handle,
   type Rect,
 } from '../../lib/design/geometry';
+import { isInFlow } from '../../lib/design/layout';
 import { createNode, DEFAULT_BOARD } from '../../lib/design/nodeDefaults';
 import type { DesignNode } from '../../types/design';
 import { DesignViewContext } from './NodeView';
 import { NodeView } from './NodeView';
-import { GuideLines, SelectionOverlay } from './SelectionOverlay';
+import { DropLine, GridCells, GuideLines, SelectionOverlay } from './SelectionOverlay';
 
 export type DesignTool = 'select' | 'board' | 'rect' | 'ellipse' | 'text';
 
@@ -63,11 +64,46 @@ interface CanvasProps {
 
 type Gesture =
   | { kind: 'pan'; sx: number; sy: number; vx: number; vy: number }
-  | { kind: 'move'; start: { x: number; y: number }; ids: string[]; base: Rect; candidates: Rect[]; moved: boolean }
+  | {
+      kind: 'move';
+      start: { x: number; y: number };
+      ids: string[];
+      base: Rect;
+      candidates: Rect[];
+      moved: boolean;
+      /** Set when the dragged node is an in-flow child of this layout board. */
+      flowParent?: string;
+      drop?: FlowDrop | null;
+      /** Alt-drag: leave the layout and move freely by this delta. */
+      free?: { dx: number; dy: number };
+    }
   | { kind: 'resize'; id: string; handle: Handle; start: { x: number; y: number }; rect: Rect }
   | { kind: 'rotate'; id: string; center: { x: number; y: number } }
   | { kind: 'marquee'; start: { x: number; y: number }; additive: boolean; boardId: string | null }
   | { kind: 'draw'; tool: Exclude<DesignTool, 'select'>; start: { x: number; y: number } };
+
+type FlowDrop =
+  | { kind: 'order'; index: number; mark: Rect }
+  | { kind: 'cell'; column: number; row: number; mark: Rect };
+
+interface GridGeo {
+  boardId: string;
+  cols: { x: number; w: number }[];
+  rows: { y: number; h: number }[];
+}
+
+const nearestSpan = (spans: { a: number; b: number }[], pos: number): number => {
+  let best = 0;
+  let bestD = Infinity;
+  spans.forEach((s, i) => {
+    const d = pos < s.a ? s.a - pos : pos > s.b ? pos - s.b : 0;
+    if (d < bestD) {
+      bestD = d;
+      best = i;
+    }
+  });
+  return best;
+};
 
 interface View {
   x: number;
@@ -134,6 +170,8 @@ export const Canvas = forwardRef<CanvasHandle, CanvasProps>(function Canvas(
   const [marquee, setMarquee] = useState<Rect | null>(null);
   const [drawing, setDrawing] = useState<{ tool: DesignTool; rect: Rect } | null>(null);
   const [panning, setPanning] = useState(false);
+  const [dropMark, setDropMark] = useState<Rect | null>(null);
+  const [gridGeo, setGridGeo] = useState<GridGeo | null>(null);
   const [entered, setEntered] = useState<Set<string>>(() => new Set());
   const gesture = useRef<Gesture | null>(null);
 
@@ -197,6 +235,7 @@ export const Canvas = forwardRef<CanvasHandle, CanvasProps>(function Canvas(
     setGuides([]);
     setMarquee(null);
     setDrawing(null);
+    setDropMark(null);
     setPanning(false);
     return active;
   }, []);
@@ -251,6 +290,62 @@ export const Canvas = forwardRef<CanvasHandle, CanvasProps>(function Canvas(
     void document.fonts?.ready.then(measure);
   }, [editor.doc, dispatch, readOnly]);
 
+  // Layout boards place their in-flow children with CSS; store the real boxes back in the tree.
+  // ponytail: offset* values are whole pixels; use getBoundingClientRect / zoom for sub-pixel fidelity.
+  useLayoutEffect(() => {
+    if (readOnly) return;
+    const run = () => {
+      const boxes: Record<string, Partial<Rect>> = {};
+      wrapRef.current?.querySelectorAll<HTMLElement>('[data-measure]').forEach((el) => {
+        const id = el.dataset.nodeId;
+        if (!id) return;
+        const size = { w: el.offsetWidth, h: el.offsetHeight };
+        boxes[id] = el.dataset.measure === 'flow' ? { x: el.offsetLeft, y: el.offsetTop, ...size } : size;
+      });
+      if (Object.keys(boxes).length > 0) dispatch({ type: 'applyMeasuredBoxes', boxes });
+    };
+    run();
+    void document.fonts?.ready.then(run);
+  }, [editor.doc, dispatch, readOnly]);
+
+  // Track geometry of the grid board in focus, for the cell overlay and cell drops.
+  const gridBoardId = useMemo(() => {
+    const info = editor.selection.length === 1 ? baseIndex.get(editor.selection[0]) : undefined;
+    if (!info) return null;
+    if (info.node.layout?.type === 'grid') return info.node.id;
+    const parent = info.parentId ? baseIndex.get(info.parentId) : undefined;
+    return parent?.node.layout?.type === 'grid' ? parent.node.id : null;
+  }, [editor.selection, baseIndex]);
+
+  useLayoutEffect(() => {
+    const info = gridBoardId ? baseIndex.get(gridBoardId) : undefined;
+    const body = gridBoardId
+      ? wrapRef.current?.querySelector<HTMLElement>(`[data-node-id="${gridBoardId}"] > .design-board-body`)
+      : null;
+    if (!info || !body || readOnly) {
+      setGridGeo(null);
+      return;
+    }
+    const cs = getComputedStyle(body);
+    const sizes = (v: string) => v.split(' ').map(parseFloat).filter((n) => Number.isFinite(n));
+    const build = (tracks: number[], start: number, gap: number) => {
+      let pos = start;
+      return tracks.map((t) => {
+        const span = { a: pos, w: t };
+        pos += t + gap;
+        return span;
+      });
+    };
+    const cols = build(sizes(cs.gridTemplateColumns), info.abs.x + (parseFloat(cs.paddingLeft) || 0), parseFloat(cs.columnGap) || 0);
+    const rows = build(sizes(cs.gridTemplateRows), info.abs.y + (parseFloat(cs.paddingTop) || 0), parseFloat(cs.rowGap) || 0);
+    const next: GridGeo = {
+      boardId: info.node.id,
+      cols: cols.map((c) => ({ x: c.a, w: c.w })),
+      rows: rows.map((r) => ({ y: r.a, h: r.w })),
+    };
+    setGridGeo((prev) => (JSON.stringify(prev) === JSON.stringify(next) ? prev : next));
+  }, [gridBoardId, baseIndex, readOnly]);
+
   // Wheel: Ctrl/Cmd zooms at the cursor, plain wheel pans. Needs a non-passive listener.
   useEffect(() => {
     const el = wrapRef.current;
@@ -302,6 +397,42 @@ export const Canvas = forwardRef<CanvasHandle, CanvasProps>(function Canvas(
     }
     if (parent && parent.node.type === 'board') out.push(parent.abs);
     return out;
+  }
+
+  function flowDropTarget(parentId: string, id: string, p: { x: number; y: number }): FlowDrop | null {
+    const parent = baseIndex.get(parentId);
+    const layout = parent?.node.layout;
+    if (!parent || !layout) return null;
+    const zoom = viewRef.current.zoom;
+    if (layout.type === 'grid') {
+      if (!gridGeo || gridGeo.boardId !== parentId || gridGeo.cols.length === 0 || gridGeo.rows.length === 0) return null;
+      const ci = nearestSpan(gridGeo.cols.map((c) => ({ a: c.x, b: c.x + c.w })), p.x);
+      const ri = nearestSpan(gridGeo.rows.map((r) => ({ a: r.y, b: r.y + r.h })), p.y);
+      return {
+        kind: 'cell',
+        column: ci + 1,
+        row: ri + 1,
+        mark: { x: gridGeo.cols[ci].x, y: gridGeo.rows[ri].y, w: gridGeo.cols[ci].w, h: gridGeo.rows[ri].h },
+      };
+    }
+    const rest = (parent.node.children ?? []).filter((c) => c.id !== id);
+    const flowing = rest.filter((c) => isInFlow(c, layout));
+    if (flowing.length === 0) return null;
+    const main = layout.direction.startsWith('row') ? 'x' : 'y';
+    const reverse = layout.direction.endsWith('reverse');
+    const dist = (r: Rect) => Math.hypot(r.x + r.w / 2 - p.x, r.y + r.h / 2 - p.y);
+    let near = flowing[0];
+    for (const c of flowing) {
+      if (dist(baseIndex.get(c.id)!.abs) < dist(baseIndex.get(near.id)!.abs)) near = c;
+    }
+    const r = baseIndex.get(near.id)!.abs;
+    const center = main === 'x' ? r.x + r.w / 2 : r.y + r.h / 2;
+    const visualBefore = (main === 'x' ? p.x : p.y) < center;
+    const before = visualBefore !== reverse;
+    const t = 2 / zoom;
+    const edge = main === 'x' ? (visualBefore ? r.x : r.x + r.w) : visualBefore ? r.y : r.y + r.h;
+    const mark = main === 'x' ? { x: edge - t / 2, y: r.y, w: t, h: r.h } : { x: r.x, y: edge - t / 2, w: r.w, h: t };
+    return { kind: 'order', index: rest.indexOf(near) + (before ? 0 : 1), mark };
   }
 
   function onPointerDown(e: ReactPointerEvent<HTMLDivElement>) {
@@ -376,7 +507,11 @@ export const Canvas = forwardRef<CanvasHandle, CanvasProps>(function Canvas(
     if (!editor.selection.includes(id)) dispatch({ type: 'select', ids: [id] });
     const base = unionRect(ids.map((i) => baseIndex.get(i)?.abs).filter((r): r is Rect => Boolean(r)));
     if (!base) return;
-    gesture.current = { kind: 'move', start: world, ids, base, candidates: snapCandidates(ids), moved: false };
+    const only = ids.length === 1 ? baseIndex.get(ids[0]) : undefined;
+    const holder = only?.parentId ? baseIndex.get(only.parentId) : undefined;
+    const flowParent =
+      only && holder?.node.layout && isInFlow(only.node, holder.node.layout) ? holder.node.id : undefined;
+    gesture.current = { kind: 'move', start: world, ids, base, candidates: snapCandidates(ids), moved: false, flowParent };
   }
 
   function onPointerMove(e: ReactPointerEvent<HTMLDivElement>) {
@@ -394,6 +529,13 @@ export const Canvas = forwardRef<CanvasHandle, CanvasProps>(function Canvas(
         let dy = w.y - g.start.y;
         if (!g.moved && Math.hypot(dx, dy) * zoom < DRAG_SLOP_PX) return;
         g.moved = true;
+        if (g.flowParent) {
+          // In a layout the drop spot decides the order; Alt leaves the layout instead.
+          g.free = e.altKey ? { dx, dy } : undefined;
+          g.drop = e.altKey ? null : flowDropTarget(g.flowParent, g.ids[0], w);
+          setDropMark(g.drop?.mark ?? null);
+          break;
+        }
         if (e.altKey) {
           setGuides([]);
         } else {
@@ -460,7 +602,23 @@ export const Canvas = forwardRef<CanvasHandle, CanvasProps>(function Canvas(
     if (!g) return;
     const w = toWorld(e.clientX, e.clientY);
     if (g.kind === 'move' || g.kind === 'resize' || g.kind === 'rotate') {
-      if (draft) dispatch(draft);
+      if (g.kind === 'move' && g.flowParent) {
+        if (g.free) {
+          dispatch({ type: 'setLayoutItem', id: g.ids[0], patch: { absolute: true } });
+          dispatch({ type: 'move', ids: g.ids, dx: g.free.dx, dy: g.free.dy });
+        } else if (g.drop?.kind === 'order') {
+          dispatch({ type: 'reorderInLayout', id: g.ids[0], index: g.drop.index });
+        } else if (g.drop?.kind === 'cell') {
+          const cur = baseIndex.get(g.ids[0])?.node.layoutItem?.grid;
+          dispatch({
+            type: 'setLayoutItem',
+            id: g.ids[0],
+            patch: { grid: { columnSpan: 1, rowSpan: 1, ...cur, column: g.drop.column, row: g.drop.row } },
+          });
+        }
+      } else if (draft) {
+        dispatch(draft);
+      }
     } else if (g.kind === 'marquee') {
       const box = rectFrom(g.start, w);
       if (box.w * viewRef.current.zoom >= 3 || box.h * viewRef.current.zoom >= 3) {
@@ -477,6 +635,7 @@ export const Canvas = forwardRef<CanvasHandle, CanvasProps>(function Canvas(
     setGuides([]);
     setMarquee(null);
     setDrawing(null);
+    setDropMark(null);
   }
 
   function onDoubleClick(e: ReactPointerEvent<HTMLDivElement> | React.MouseEvent<HTMLDivElement>) {
@@ -534,6 +693,8 @@ export const Canvas = forwardRef<CanvasHandle, CanvasProps>(function Canvas(
         {box && !readOnly && (
           <SelectionOverlay rect={box} rotation={single?.node.rotation ?? 0} interactive={interactive} />
         )}
+        {gridGeo && !readOnly && <GridCells cols={gridGeo.cols} rows={gridGeo.rows} />}
+        {dropMark && <DropLine rect={dropMark} />}
         <GuideLines guides={guides} />
         {marquee && (
           <div

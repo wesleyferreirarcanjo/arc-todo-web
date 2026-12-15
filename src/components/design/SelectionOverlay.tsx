@@ -65,3 +65,31 @@ export function GuideLines({ guides }: { guides: Guide[] }) {
     </>
   );
 }
+
+/** Track cells of the grid board in focus. */
+export function GridCells({
+  cols,
+  rows,
+}: {
+  cols: { x: number; w: number }[];
+  rows: { y: number; h: number }[];
+}) {
+  return (
+    <>
+      {rows.flatMap((r, ri) =>
+        cols.map((c, ci) => (
+          <span
+            key={`${ri}-${ci}`}
+            className="design-grid-cell"
+            style={{ left: c.x, top: r.y, width: c.w, height: r.h }}
+          />
+        )),
+      )}
+    </>
+  );
+}
+
+/** Insertion line or target cell while dragging inside a layout. */
+export function DropLine({ rect }: { rect: Rect }) {
+  return <span className="design-drop-line" style={{ left: rect.x, top: rect.y, width: rect.w, height: rect.h }} />;
+}
