@@ -1,5 +1,12 @@
-import type { DesignDoc, DesignNode } from '../../types/design';
+import type {
+  DesignConstraints,
+  DesignDoc,
+  DesignLayout,
+  DesignLayoutItem,
+  DesignNode,
+} from '../../types/design';
 import { unionRect, type Rect } from './geometry';
+import { applyConstraints, defaultFlex, defaultLayoutItem, type Size } from './layout';
 import { createNode, newId } from './nodeDefaults';
 import {
   computeBoolean,
@@ -45,6 +52,13 @@ export type EditorAction =
   | { type: 'booleanize'; ids: string[]; op: BoolOp }
   | { type: 'setBooleanOp'; id: string; op: BoolOp }
   | { type: 'flatten'; id: string }
+  | { type: 'setLayout'; boardId: string; layout: DesignLayout | null }
+  | { type: 'wrapInFlexLayout'; ids: string[] }
+  | { type: 'setLayoutItem'; id: string; patch: Partial<DesignLayoutItem> }
+  | { type: 'setConstraints'; id: string; constraints: DesignConstraints }
+  /** `index` is the final position among the siblings. */
+  | { type: 'reorderInLayout'; id: string; index: number }
+  | { type: 'applyMeasuredBoxes'; boxes: Record<string, Partial<Rect>> }
   | { type: 'select'; ids: string[] }
   | { type: 'measure'; sizes: Record<string, { w: number; h: number }> }
   | { type: 'load'; doc: DesignDoc }
@@ -151,6 +165,10 @@ function shift(node: DesignNode, dx: number, dy: number): DesignNode {
 
 /** Sets a node's rect; groups scale their children from the old bounds. */
 function setRect(node: DesignNode, rect: Rect): DesignNode {
+  if (node.type === 'board' && node.children && !node.layout) {
+    const next = { ...node, x: rect.x, y: rect.y, w: rect.w, h: rect.h };
+    return constrainChildren(next, { w: node.w, h: node.h }, { w: rect.w, h: rect.h });
+  }
   if (!sharesFrame(node) || !node.children) {
     if (node.type === 'path' && node.path && node.w > 0 && node.h > 0) {
       const path = { ...node.path, d: scalePath(node.path.d, rect.w / node.w, rect.h / node.h) };
@@ -171,6 +189,42 @@ function setRect(node: DesignNode, rect: Rect): DesignNode {
   return { ...node, x: rect.x, y: rect.y, w: rect.w, h: rect.h, children };
 }
 
+/** Children of a board without layout follow their constraints when it changes size. */
+function constrainChildren(board: DesignNode, oldSize: Size, newSize: Size): DesignNode {
+  if (board.type !== 'board' || board.layout || !board.children) return board;
+  if (oldSize.w === newSize.w && oldSize.h === newSize.h) return board;
+  const children = board.children.map((c) => {
+    const r = applyConstraints(c, c.constraints, oldSize, newSize);
+    return setRect(c, r);
+  });
+  return { ...board, children };
+}
+
+/** Hand-sizing an axis turns Fill or Hug into Fixed, like Penpot. */
+function fixSizing(prev: DesignNode, next: DesignNode): DesignNode {
+  const dw = next.w !== prev.w;
+  const dh = next.h !== prev.h;
+  if ((!dw && !dh) || (!next.layoutItem && !next.sizing)) return next;
+  const out = { ...next };
+  if (out.layoutItem) {
+    out.layoutItem = {
+      ...out.layoutItem,
+      ...(dw ? { sizingH: 'fixed' as const } : {}),
+      ...(dh ? { sizingV: 'fixed' as const } : {}),
+    };
+  }
+  if (out.sizing) {
+    out.sizing = { h: dw ? 'fixed' : out.sizing.h, v: dh ? 'fixed' : out.sizing.v };
+  }
+  return out;
+}
+
+function stripLayoutItem(n: DesignNode): DesignNode {
+  if (!n.layoutItem) return n;
+  const { layoutItem: _drop, ...rest } = n;
+  return rest;
+}
+
 function applyPatch(node: DesignNode, patch: NodePatch): DesignNode {
   const p = typeof patch === 'function' ? patch(node) : patch;
   if (sharesFrame(node)) {
@@ -183,7 +237,10 @@ function applyPatch(node: DesignNode, patch: NodePatch): DesignNode {
       h: Math.max(1, h ?? node.h),
     });
   }
-  return { ...node, ...p };
+  const next = { ...node, ...p };
+  if (next.w === node.w && next.h === node.h) return next;
+  const sized = fixSizing(node, next);
+  return constrainChildren(sized, { w: node.w, h: node.h }, { w: sized.w, h: sized.h });
 }
 
 /** Recomputes group bounds bottom-up and drops groups left without children. */
@@ -269,6 +326,25 @@ function rightmostEdge(nodes: DesignNode[]): number {
   return nodes.reduce((m, n) => Math.max(m, n.x + n.w), 0);
 }
 
+function createBoard(box: Rect, children: DesignNode[], row: boolean): DesignNode {
+  return {
+    id: newId(),
+    type: 'board',
+    name: 'Flex layout',
+    ...box,
+    rotation: 0,
+    opacity: 1,
+    visible: true,
+    locked: false,
+    fill: null,
+    stroke: null,
+    radius: 0,
+    clip: false,
+    layout: { ...defaultFlex(), direction: row ? 'row' : 'column' },
+    children: children.map((c) => ({ ...c, x: c.x - box.x, y: c.y - box.y })),
+  };
+}
+
 export function editorReducer(state: EditorState, action: EditorAction): EditorState {
   return reduce(state.error ? { ...state, error: undefined } : state, action);
 }
@@ -330,7 +406,7 @@ function reduce(state: EditorState, action: EditorAction): EditorState {
       const h = action.keepRatio ? Math.max(1, w * ratio) : Math.max(1, action.rect.h);
       const nodes = normalize(
         updateNode(doc.nodes, action.id, (n) => {
-          const resized = setRect(n, { x: action.rect.x, y: action.rect.y, w, h });
+          const resized = fixSizing(n, setRect(n, { x: action.rect.x, y: action.rect.y, w, h }));
           return resized.type === 'text' && resized.text
             ? { ...resized, text: { ...resized.text, autoSize: 'fixed' } }
             : resized;
@@ -454,14 +530,108 @@ function reduce(state: EditorState, action: EditorAction): EditorState {
       const board = doc.nodes.find((n) => n.id === action.boardId && n.type === 'board');
       if (!board) return state;
       const width = Math.max(1, Math.round(action.width));
-      const copy = {
-        ...freshIds(board),
-        name: `${board.name} · ${width}`,
-        w: width,
-        x: rightmostEdge(doc.nodes) + BOARD_GAP,
-        y: board.y,
-      };
+      const copy = constrainChildren(
+        {
+          ...freshIds(board),
+          name: `${board.name} · ${width}`,
+          w: width,
+          x: rightmostEdge(doc.nodes) + BOARD_GAP,
+          y: board.y,
+        },
+        { w: board.w, h: board.h },
+        { w: width, h: board.h },
+      );
       return commit(state, withNodes(doc, [...doc.nodes, copy]), [copy.id]);
+    }
+
+    case 'setLayout': {
+      const nodes = updateNode(doc.nodes, action.boardId, (n) => {
+        if (n.type !== 'board') return n;
+        const layout = action.layout;
+        if (!layout) {
+          // Children keep the x/y/w/h last measured from the layout, so nothing jumps.
+          const { layout: _l, sizing: _s, ...rest } = n;
+          return { ...rest, children: n.children?.map(stripLayoutItem) };
+        }
+        if (layout.type !== 'grid') return { ...n, layout };
+        const cols = Math.max(1, layout.columns.length);
+        let slot = 0;
+        const children = n.children?.map((c) => {
+          if (c.type === 'group' || c.layoutItem?.absolute || c.layoutItem?.grid) return c;
+          const grid = { column: (slot % cols) + 1, row: Math.floor(slot / cols) + 1, columnSpan: 1, rowSpan: 1 };
+          slot += 1;
+          return { ...c, layoutItem: { ...defaultLayoutItem(), ...c.layoutItem, grid } };
+        });
+        return { ...n, layout, children };
+      });
+      return commit(state, withNodes(doc, nodes));
+    }
+
+    case 'wrapInFlexLayout': {
+      const idx = indexDoc(doc);
+      const first = idx.get(action.ids[0]);
+      if (!first) return state;
+      const parentId = first.parentId;
+      const siblings = parentId ? (findNode(doc.nodes, parentId)?.children ?? []) : doc.nodes;
+      const picked = siblings.filter((n) => action.ids.includes(n.id) && !n.locked);
+      if (picked.length === 0) return state;
+      const box = unionRect(picked.map((n) => ({ x: n.x, y: n.y, w: n.w, h: n.h })))!;
+      const centers = picked.map((n) => ({ x: n.x + n.w / 2, y: n.y + n.h / 2 }));
+      const spread = (k: 'x' | 'y') => Math.max(...centers.map((c) => c[k])) - Math.min(...centers.map((c) => c[k]));
+      const row = spread('x') >= spread('y');
+      const ordered = [...picked].sort((a, b) => (row ? a.x - b.x : a.y - b.y));
+      const board = createBoard(box, ordered, row);
+      const at = siblings.indexOf(picked[0]);
+      const without = remove(doc.nodes, new Set(picked.map((n) => n.id)));
+      const nodes = normalize(insertInto(without, parentId, [board], at));
+      return commit(state, withNodes(doc, nodes), [board.id]);
+    }
+
+    case 'setLayoutItem': {
+      const nodes = updateNode(doc.nodes, action.id, (n) => {
+        const merged = { ...defaultLayoutItem(), ...n.layoutItem, ...action.patch };
+        const g = merged.grid;
+        if (g) {
+          const int = (v: number) => Math.max(1, Math.round(v) || 1);
+          merged.grid = { column: int(g.column), row: int(g.row), columnSpan: int(g.columnSpan), rowSpan: int(g.rowSpan) };
+        }
+        return { ...n, layoutItem: merged };
+      });
+      return commit(state, withNodes(doc, nodes));
+    }
+
+    case 'setConstraints': {
+      const nodes = updateNode(doc.nodes, action.id, (n) => ({ ...n, constraints: action.constraints }));
+      return commit(state, withNodes(doc, nodes));
+    }
+
+    case 'reorderInLayout': {
+      const info = indexDoc(doc).get(action.id);
+      if (!info) return state;
+      const siblings = info.parentId ? (findNode(doc.nodes, info.parentId)?.children ?? []) : doc.nodes;
+      const at = siblings.findIndex((n) => n.id === action.id);
+      const final = Math.max(0, Math.min(action.index, siblings.length - 1));
+      if (at === final) return state;
+      const nodes = insertInto(remove(doc.nodes, new Set([action.id])), info.parentId, [info.node], final);
+      return commit(state, withNodes(doc, nodes));
+    }
+
+    case 'applyMeasuredBoxes': {
+      const differs = (n: DesignNode, b: Partial<Rect>) =>
+        (['x', 'y', 'w', 'h'] as const).some((k) => b[k] !== undefined && Math.abs(n[k] - b[k]!) > 0.5);
+      const changed = Object.entries(action.boxes).some(([id, b]) => {
+        const n = findNode(doc.nodes, id);
+        return n && differs(n, b);
+      });
+      if (!changed) return state;
+      const nodes = normalize(
+        mapTree(doc.nodes, (n) => {
+          const b = action.boxes[n.id];
+          return b && differs(n, b) ? { ...n, ...b } : n;
+        }),
+      );
+      // Measured boxes are derived from the layout, so they fold into the edit that caused them.
+      return { ...state, doc: withNodes(doc, nodes) };
     }
 
     case 'measure': {

@@ -53,6 +53,66 @@ export interface DesignBool {
   d: string;
 }
 
+export type LayoutAlign = 'start' | 'center' | 'end' | 'stretch';
+export type TrackKind = 'fixed' | 'fr' | 'auto' | 'percent';
+
+export interface GridTrack {
+  kind: TrackKind;
+  value: number;
+}
+
+export interface FlexLayout {
+  type: 'flex';
+  direction: 'row' | 'row-reverse' | 'column' | 'column-reverse';
+  wrap: boolean;
+  gap: { row: number; column: number };
+  /** top, right, bottom, left */
+  padding: [number, number, number, number];
+  alignItems: LayoutAlign;
+  justifyContent: 'start' | 'center' | 'end' | 'space-between' | 'space-around' | 'space-evenly';
+  alignContent: 'start' | 'center' | 'end' | 'space-between' | 'stretch';
+}
+
+export interface GridLayout {
+  type: 'grid';
+  columns: GridTrack[];
+  rows: GridTrack[];
+  gap: { row: number; column: number };
+  padding: [number, number, number, number];
+  justifyItems: LayoutAlign;
+  alignItems: LayoutAlign;
+}
+
+export type DesignLayout = FlexLayout | GridLayout;
+
+export type Sizing = 'fixed' | 'fill' | 'hug';
+
+export interface GridCell {
+  column: number;
+  row: number;
+  columnSpan: number;
+  rowSpan: number;
+}
+
+/** Sizing and placement of a child inside a layout board. */
+export interface DesignLayoutItem {
+  sizingH: Sizing;
+  sizingV: Sizing;
+  minW?: number;
+  maxW?: number;
+  minH?: number;
+  maxH?: number;
+  alignSelf?: 'auto' | 'start' | 'center' | 'end' | 'stretch';
+  /** Ignores the layout and keeps its own x/y. */
+  absolute: boolean;
+  grid?: GridCell;
+}
+
+export interface DesignConstraints {
+  h: 'left' | 'right' | 'left-right' | 'center' | 'scale';
+  v: 'top' | 'bottom' | 'top-bottom' | 'center' | 'scale';
+}
+
 /** x/y are relative to the nearest board ancestor, else the page. */
 export interface DesignNode {
   id: string;
@@ -75,6 +135,14 @@ export interface DesignNode {
   image?: DesignImage;
   path?: DesignPath;
   bool?: DesignBool;
+  /** Boards only. In-flow children get their x/y/w/h from the measured layout. */
+  layout?: DesignLayout;
+  /** Child of a layout board. */
+  layoutItem?: DesignLayoutItem;
+  /** Board outside a layout; hug needs `layout`. */
+  sizing?: { h: 'fixed' | 'hug'; v: 'fixed' | 'hug' };
+  /** Child of a board without layout; absent means left/top. */
+  constraints?: DesignConstraints;
 }
 
 export interface DesignDoc {

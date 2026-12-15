@@ -25,6 +25,7 @@ export interface ShortcutHandlers {
   editPath: () => void;
   zoom100: () => void;
   zoomFit: () => void;
+  addFlexLayout: () => void;
 }
 
 const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform);
@@ -63,6 +64,7 @@ export function useDesignShortcuts(handlers: ShortcutHandlers): void {
       if (mod) {
         if (key === 'z') return run(e.shiftKey ? h.redo : h.undo);
         if (key === 'y') return run(h.redo);
+        if (key === 'a' && e.shiftKey) return run(h.addFlexLayout);
         if (key === 'g') return run(e.shiftKey ? h.ungroup : h.group);
         if (key === 'd') return run(h.duplicate);
         if (key === 'c' && h.hasSelection) return run(h.copy);

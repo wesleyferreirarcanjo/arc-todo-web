@@ -1,10 +1,20 @@
 import { useId, useState, type KeyboardEvent } from 'react';
 import type { NodePatch } from '../../lib/design/editorReducer';
 import { BOARD_PRESETS, FONT_FAMILIES } from '../../lib/design/nodeDefaults';
-import type { DesignBoolOp, DesignNode, DesignRadius, DesignText } from '../../types/design';
+import type {
+  DesignBoolOp,
+  DesignConstraints,
+  DesignLayout,
+  DesignLayoutItem,
+  DesignNode,
+  DesignRadius,
+  DesignText,
+} from '../../types/design';
 import { Button } from '../Button';
 import { ChoiceGroup } from '../ChoiceGroup';
 import { Select } from '../Select';
+import { isInFlow } from '../../lib/design/layout';
+import { ConstraintsSection, LayoutItemSection, LayoutSection } from './LayoutPanels';
 
 const MIXED = Symbol('mixed');
 type Maybe<T> = T | typeof MIXED;
@@ -16,7 +26,7 @@ function shared<T>(nodes: DesignNode[], get: (n: DesignNode) => T): Maybe<T> {
 
 const round = (n: number) => Math.round(n * 100) / 100;
 
-function NumField({
+export function NumField({
   label,
   value,
   onCommit,
@@ -115,6 +125,12 @@ interface PropertiesPanelProps {
   onDuplicateAtSize: (boardId: string, width: number) => void;
   onBooleanOp: (id: string, op: DesignBoolOp) => void;
   onFlatten: (id: string) => void;
+  /** Direct parent when it is a board. */
+  parentOf: (id: string) => DesignNode | null;
+  onAddFlex: () => void;
+  onSetLayout: (boardId: string, layout: DesignLayout | null) => void;
+  onSetLayoutItem: (id: string, patch: Partial<DesignLayoutItem>) => void;
+  onSetConstraints: (id: string, constraints: DesignConstraints) => void;
 }
 
 const FILLABLE = new Set(['rect', 'ellipse', 'board', 'image', 'path', 'bool']);
@@ -127,7 +143,19 @@ const BOOL_OPS: { op: DesignBoolOp; label: string }[] = [
 ];
 const ROUNDABLE = new Set(['rect', 'board', 'image']);
 
-export function PropertiesPanel({ nodes, pageName, onUpdate, onDuplicateAtSize, onBooleanOp, onFlatten }: PropertiesPanelProps) {
+export function PropertiesPanel({
+  nodes,
+  pageName,
+  onUpdate,
+  onDuplicateAtSize,
+  onBooleanOp,
+  onFlatten,
+  parentOf,
+  onAddFlex,
+  onSetLayout,
+  onSetLayoutItem,
+  onSetConstraints,
+}: PropertiesPanelProps) {
   const [cloneWidth, setCloneWidth] = useState('375');
   const [perCorner, setPerCorner] = useState(false);
 
@@ -148,6 +176,8 @@ export function PropertiesPanel({ nodes, pageName, onUpdate, onDuplicateAtSize, 
   const only = nodes.length === 1 ? nodes[0] : null;
   const locked = nodes.every((n) => n.locked);
   const noRotate = nodes.some((n) => n.type === 'group' || n.type === 'bool');
+  const parent = only ? parentOf(only.id) : null;
+  const flowed = nodes.every((n) => isInFlow(n, parentOf(n.id)?.layout));
 
   const fill = shared(nodes, (n) => n.fill);
   const stroke = shared(nodes, (n) => n.stroke);
@@ -180,8 +210,8 @@ export function PropertiesPanel({ nodes, pageName, onUpdate, onDuplicateAtSize, 
         <fieldset className="design-section" disabled={locked}>
           <legend className="sr-only">Position and size</legend>
           <div className="design-grid-2">
-            <NumField label="X" value={shared(nodes, (n) => n.x)} onCommit={(v) => set({ x: v })} />
-            <NumField label="Y" value={shared(nodes, (n) => n.y)} onCommit={(v) => set({ y: v })} />
+            <NumField label="X" value={shared(nodes, (n) => n.x)} disabled={flowed} onCommit={(v) => set({ x: v })} />
+            <NumField label="Y" value={shared(nodes, (n) => n.y)} disabled={flowed} onCommit={(v) => set({ y: v })} />
             <NumField label="W" value={shared(nodes, (n) => n.w)} min={1} onCommit={(v) => setSize('w', v)} />
             <NumField label="H" value={shared(nodes, (n) => n.h)} min={1} onCommit={(v) => setSize('h', v)} />
             <NumField
@@ -274,6 +304,29 @@ export function PropertiesPanel({ nodes, pageName, onUpdate, onDuplicateAtSize, 
                 </Button>
               </div>
             )}
+          </section>
+        )}
+
+        {only?.type === 'board' && (
+          <LayoutSection
+            board={only}
+            onSetLayout={onSetLayout}
+            onAddFlex={onAddFlex}
+            onUpdate={onUpdate}
+            inLayout={isInFlow(only, parent?.layout)}
+          />
+        )}
+        {only && parent?.layout && only.type !== 'group' && (
+          <LayoutItemSection node={only} parentLayout={parent.layout} onSetLayoutItem={onSetLayoutItem} />
+        )}
+        {only && parent && !parent.layout && (
+          <ConstraintsSection node={only} onSetConstraints={onSetConstraints} />
+        )}
+        {only && only.type !== 'board' && !parent?.layout && (
+          <section className="design-section" aria-label="Add layout">
+            <Button size="sm" variant="secondary" onClick={onAddFlex}>
+              Add flex layout
+            </Button>
           </section>
         )}
 

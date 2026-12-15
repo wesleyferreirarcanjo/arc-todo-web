@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { DesignDoc, DesignNode } from '../../types/design';
 import { editorReducer, initialEditorState, type EditorState } from './editorReducer';
+import { defaultFlex } from './layout';
 import { createNode } from './nodeDefaults';
 
 const rect = (id: string, x: number, y: number, w = 50, h = 50): DesignNode =>
@@ -211,5 +212,58 @@ describe('paths and booleans', () => {
     expect(node.path!.closed).toBe(true);
     expect(node.path!.d).toContain('C');
     expect(s.selection).toEqual([node.id]);
+  });
+});
+
+describe('layout actions', () => {
+  const flexSeed = () => {
+    const { state } = seed();
+    return state;
+  };
+
+  it('wraps a selection in a flex board ordered by position', () => {
+    const next = editorReducer(flexSeed(), { type: 'wrapInFlexLayout', ids: ['b', 'a'] });
+    const wrapper = byId(next.doc.nodes, next.selection[0])!;
+    expect(wrapper.layout?.type).toBe('flex');
+    expect(wrapper.layout && wrapper.layout.type === 'flex' && wrapper.layout.direction).toBe('row');
+    expect(wrapper.children!.map((c) => c.id)).toEqual(['a', 'b']);
+    expect(byId(next.doc.nodes, 'b1')!.children!.map((c) => c.id)).toEqual([wrapper.id]);
+  });
+
+  it('keeps child boxes when the layout is removed', () => {
+    let s = editorReducer(flexSeed(), { type: 'setLayout', boardId: 'b1', layout: defaultFlex() });
+    s = editorReducer(s, { type: 'setLayoutItem', id: 'a', patch: { sizingH: 'fill' } });
+    s = editorReducer(s, { type: 'applyMeasuredBoxes', boxes: { a: { x: 0, y: 0, w: 400, h: 50 } } });
+    s = editorReducer(s, { type: 'setLayout', boardId: 'b1', layout: null });
+    const a = byId(s.doc.nodes, 'a')!;
+    expect([a.x, a.w, a.layoutItem]).toEqual([0, 400, undefined]);
+    expect(byId(s.doc.nodes, 'b1')!.layout).toBeUndefined();
+  });
+
+  it('reorders children in a layout', () => {
+    const s = editorReducer(flexSeed(), { type: 'reorderInLayout', id: 'b', index: 0 });
+    expect(byId(s.doc.nodes, 'b1')!.children!.map((c) => c.id)).toEqual(['b', 'a']);
+  });
+
+  it('applies constraints when duplicating at size', () => {
+    let s = flexSeed();
+    s = editorReducer(s, { type: 'setConstraints', id: 'b', constraints: { h: 'right', v: 'top' } });
+    s = editorReducer(s, { type: 'duplicateBoardAtSize', boardId: 'b1', width: 375 });
+    const copy = byId(s.doc.nodes, s.selection[0])!;
+    const b = copy.children!.find((c) => c.name === 'b')!;
+    expect(b.x).toBe(375 - (1440 - 130) - 30);
+  });
+
+  it('does not push history for measured boxes', () => {
+    const s0 = editorReducer(flexSeed(), { type: 'setLayout', boardId: 'b1', layout: defaultFlex() });
+    const s1 = editorReducer(s0, { type: 'applyMeasuredBoxes', boxes: { a: { x: 5, y: 5, w: 60, h: 50 } } });
+    expect(s1.past.length).toBe(s0.past.length);
+    expect(byId(s1.doc.nodes, 'a')!.w).toBe(60);
+  });
+
+  it('resizing a board moves constrained children', () => {
+    let s = editorReducer(flexSeed(), { type: 'setConstraints', id: 'a', constraints: { h: 'right', v: 'top' } });
+    s = editorReducer(s, { type: 'resize', id: 'b1', rect: { x: 0, y: 0, w: 1000, h: 900 } });
+    expect(byId(s.doc.nodes, 'a')!.x).toBe(10 - 440);
   });
 });
