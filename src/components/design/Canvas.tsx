@@ -27,6 +27,7 @@ import {
   type Handle,
   type Rect,
 } from '../../lib/design/geometry';
+import { resolveDoc, type ComponentMap, type LiveMains } from '../../lib/design/components';
 import { createNode, DEFAULT_BOARD } from '../../lib/design/nodeDefaults';
 import type { DesignNode } from '../../types/design';
 import { DesignViewContext } from './NodeView';
@@ -59,7 +60,14 @@ interface CanvasProps {
   /** Changing this value re-fits the view (page switch). */
   fitKey: string;
   onZoomChange: (zoom: number) => void;
+  /** Components known to the design; copies are resolved from them for display. */
+  components: ComponentMap;
+  liveMains: LiveMains;
+  /** A component dragged from Assets was dropped; `parent` is the board under the drop. */
+  onDropComponent?: (componentId: string, at: { x: number; y: number }, parentId: string | null) => void;
 }
+
+export const COMPONENT_DRAG_TYPE = 'application/x-arc-design-component';
 
 type Gesture =
   | { kind: 'pan'; sx: number; sy: number; vx: number; vy: number }
@@ -92,7 +100,8 @@ function resolveSelectable(index: Map<string, NodeInfo>, hitId: string, entered:
   const chain: string[] = [];
   for (let cur: string | null = hitId; cur; cur = index.get(cur)?.parentId ?? null) chain.push(cur);
   for (let i = chain.length - 1; i >= 0; i -= 1) {
-    if (index.get(chain[i])?.node.type === 'group' && !entered.has(chain[i])) return chain[i];
+    const n = index.get(chain[i])?.node;
+    if ((n?.type === 'group' || n?.view?.instanceOf) && !entered.has(chain[i])) return chain[i];
   }
   return hitId;
 }
@@ -100,7 +109,7 @@ function resolveSelectable(index: Map<string, NodeInfo>, hitId: string, entered:
 function deepestBoardAt(index: Map<string, NodeInfo>, p: { x: number; y: number }): NodeInfo | null {
   let best: NodeInfo | null = null;
   for (const info of index.values()) {
-    if (info.node.type !== 'board' || !info.shown || info.node.locked) continue;
+    if (info.node.type !== 'board' || !info.shown || info.node.locked || info.node.view) continue;
     if (!pointInRect(p.x, p.y, info.abs)) continue;
     if (!best || info.abs.w * info.abs.h <= best.abs.w * best.abs.h) best = info;
   }
@@ -121,6 +130,9 @@ export const Canvas = forwardRef<CanvasHandle, CanvasProps>(function Canvas(
     onTextCommit,
     fitKey,
     onZoomChange,
+    components,
+    liveMains,
+    onDropComponent,
   },
   ref,
 ) {
@@ -137,10 +149,13 @@ export const Canvas = forwardRef<CanvasHandle, CanvasProps>(function Canvas(
   const [entered, setEntered] = useState<Set<string>>(() => new Set());
   const gesture = useRef<Gesture | null>(null);
 
-  const baseIndex = useMemo(() => indexDoc(editor.doc), [editor.doc]);
+  const baseIndex = useMemo(
+    () => indexDoc(resolveDoc(editor.doc, components, liveMains)),
+    [editor.doc, components, liveMains],
+  );
   const displayDoc = useMemo(
-    () => (draft ? editorReducer(editor, draft).doc : editor.doc),
-    [draft, editor],
+    () => resolveDoc(draft ? editorReducer(editor, draft).doc : editor.doc, components, liveMains),
+    [draft, editor, components, liveMains],
   );
   const displayIndex = useMemo(() => indexDoc(displayDoc), [displayDoc]);
 
@@ -352,7 +367,7 @@ export const Canvas = forwardRef<CanvasHandle, CanvasProps>(function Canvas(
 
     const hitEl = target.closest<HTMLElement>('[data-node-id]');
     let hitId = hitEl?.dataset.nodeId ?? null;
-    if (hitId && baseIndex.get(hitId)?.node.type === 'board' && !target.closest('[data-board-label]')) {
+    if (hitId && baseIndex.get(hitId)?.node.type === 'board' && !baseIndex.get(hitId)?.node.view && !target.closest('[data-board-label]')) {
       hitId = null; // empty board area starts a marquee, like Penpot
     }
 
@@ -374,6 +389,7 @@ export const Canvas = forwardRef<CanvasHandle, CanvasProps>(function Canvas(
     }
     const ids = editor.selection.includes(id) ? editor.selection : [id];
     if (!editor.selection.includes(id)) dispatch({ type: 'select', ids: [id] });
+    if (ids.some((i) => baseIndex.get(i)?.node.view?.inner)) return;
     const base = unionRect(ids.map((i) => baseIndex.get(i)?.abs).filter((r): r is Rect => Boolean(r)));
     if (!base) return;
     gesture.current = { kind: 'move', start: world, ids, base, candidates: snapCandidates(ids), moved: false };
@@ -500,7 +516,9 @@ export const Canvas = forwardRef<CanvasHandle, CanvasProps>(function Canvas(
     .filter((i): i is NodeInfo => Boolean(i));
   const box = unionRect(selected.map((i) => i.abs));
   const single = selected.length === 1 ? selected[0] : null;
-  const interactive = Boolean(single && !single.node.locked && !readOnly && single.shown);
+  const interactive = Boolean(
+    single && !single.node.locked && !readOnly && single.shown && !single.node.view?.inner,
+  );
 
   const cursorClass = panning || spaceDown || readOnly ? 'is-pan' : tool !== 'select' ? 'is-draw' : '';
 
@@ -516,6 +534,21 @@ export const Canvas = forwardRef<CanvasHandle, CanvasProps>(function Canvas(
       onPointerUp={onPointerUp}
       onPointerCancel={cancelGesture}
       onDoubleClick={onDoubleClick}
+      onDragOver={(e) => {
+        if (!readOnly && e.dataTransfer.types.includes(COMPONENT_DRAG_TYPE)) e.preventDefault();
+      }}
+      onDrop={(e) => {
+        const id = e.dataTransfer.getData(COMPONENT_DRAG_TYPE);
+        if (!id || readOnly) return;
+        e.preventDefault();
+        const world = toWorld(e.clientX, e.clientY);
+        const board = deepestBoardAt(baseIndex, world);
+        onDropComponent?.(
+          id,
+          board ? { x: world.x - board.abs.x, y: world.y - board.abs.y } : world,
+          board?.node.id ?? null,
+        );
+      }}
     >
       <div
         className="design-world"

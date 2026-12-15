@@ -8,6 +8,8 @@ export interface ShortcutHandlers {
   pickImage: () => void;
   group: () => void;
   ungroup: () => void;
+  createComponent: () => void;
+  detach: () => void;
   duplicate: () => void;
   copy: () => void;
   paste: () => void;
@@ -52,6 +54,7 @@ export function useDesignShortcuts(handlers: ShortcutHandlers): void {
         if (key === 'z') return run(e.shiftKey ? h.redo : h.undo);
         if (key === 'y') return run(h.redo);
         if (key === 'g') return run(e.shiftKey ? h.ungroup : h.group);
+        if (key === 'k') return run(e.shiftKey ? h.detach : h.createComponent);
         if (key === 'd') return run(h.duplicate);
         if (key === 'c' && h.hasSelection) return run(h.copy);
         if (key === 'v') return run(h.paste);

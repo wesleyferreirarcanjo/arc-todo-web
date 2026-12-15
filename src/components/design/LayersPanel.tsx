@@ -18,6 +18,7 @@ import {
   ShowIcon,
   ToolBoardIcon,
   ToolEllipseIcon,
+  ToolComponentIcon,
   ToolGroupIcon,
   ToolImageIcon,
   ToolRectIcon,
@@ -43,6 +44,7 @@ const TYPE_ICON = {
   text: ToolTextIcon,
   image: ToolImageIcon,
   group: ToolGroupIcon,
+  instance: ToolComponentIcon,
 } as const;
 
 interface LayersPanelProps {
@@ -79,12 +81,14 @@ function LayerRow({
   onKeyNav: (e: KeyboardEvent<HTMLElement>) => void;
 }) {
   const { node } = row;
-  const drag = useDraggable({ id: node.id, disabled: readOnly });
+  const inner = Boolean(node.view?.inner);
+  const drag = useDraggable({ id: node.id, disabled: readOnly || inner });
   const drop = useDroppable({ id: node.id });
   const [renaming, setRenaming] = useState(false);
   const [name, setName] = useState(node.name);
   const input = useRef<HTMLInputElement>(null);
-  const Icon = TYPE_ICON[node.type];
+  const isComponent = Boolean(node.mainComponentId || (node.view?.instanceOf && !inner));
+  const Icon = isComponent ? ToolComponentIcon : TYPE_ICON[node.type];
   const container = node.type === 'board' || node.type === 'group';
 
   useEffect(() => {
@@ -108,7 +112,7 @@ function LayerRow({
       }}
       className={`design-layer-row${selected ? ' is-selected' : ''}${node.visible ? '' : ' is-hidden'}${
         drag.isDragging ? ' is-dragging' : ''
-      }${hint ? ` is-drop-${hint}` : ''}`}
+      }${hint ? ` is-drop-${hint}` : ''}${node.view?.instanceOf ? ' is-copy' : ''}${node.mainComponentId ? ' is-main' : ''}`}
       style={{ paddingLeft: 6 + row.depth * 14 }}
       data-layer-row={node.id}
     >
@@ -149,12 +153,12 @@ function LayerRow({
           tabIndex={0}
           onClick={(e) => onClick(e.shiftKey || e.metaKey || e.ctrlKey)}
           onDoubleClick={() => {
-            if (readOnly) return;
+            if (readOnly || inner) return;
             setName(node.name);
             setRenaming(true);
           }}
           onKeyDown={(e) => {
-            if (e.key === 'F2' && !readOnly) {
+            if (e.key === 'F2' && !readOnly && !inner) {
               setName(node.name);
               setRenaming(true);
               return;
@@ -177,6 +181,7 @@ function LayerRow({
           >
             {node.visible ? <ShowIcon className="arc-icon" /> : <HideIcon className="arc-icon" />}
           </button>
+          {!inner && (
           <button
             type="button"
             className="design-layer-toggle"
@@ -186,6 +191,7 @@ function LayerRow({
           >
             {node.locked ? <LockIcon className="arc-icon" /> : <UnlockIcon className="arc-icon" />}
           </button>
+          )}
         </>
       )}
     </div>

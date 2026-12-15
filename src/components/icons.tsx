@@ -23,6 +23,7 @@ import {
   PenNib,
   Square,
   Stack,
+  DiamondsFour,
   TextT,
   ChatCircle,
   ClipboardText,
@@ -461,6 +462,7 @@ export const ToolEllipseIcon = phosphor(Circle);
 export const ToolTextIcon = phosphor(TextT);
 export const ToolImageIcon = phosphor(Image);
 export const ToolGroupIcon = phosphor(Stack);
+export const ToolComponentIcon = phosphor(DiamondsFour);
 export const UndoIcon = phosphor(ArrowCounterClockwise);
 export const RedoIcon = phosphor(ArrowClockwise);
 export const LockIcon = phosphor(Lock);

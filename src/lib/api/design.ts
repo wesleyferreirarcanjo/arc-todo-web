@@ -1,6 +1,7 @@
 import { apiDownload, apiRequest, apiUpload, ApiError } from './client';
 import type {
   Design,
+  DesignComponent,
   DesignAsset,
   DesignConflict,
   DesignDoc,
@@ -144,4 +145,23 @@ export function fetchDesignAssetUrl(
     assetUrls.set(key, url);
   }
   return url;
+}
+
+export function fetchDesignComponents(
+  orgId: string,
+  projectId: string,
+): Promise<DesignComponent[]> {
+  return apiRequest<DesignComponent[]>(`${basePath(orgId, projectId)}/components`);
+}
+
+export function updateDesignComponent(
+  orgId: string,
+  projectId: string,
+  componentId: string,
+  input: { name?: string; path?: string },
+): Promise<DesignComponent> {
+  return apiRequest<DesignComponent>(
+    `${basePath(orgId, projectId)}/components/${componentId}`,
+    { method: 'PATCH', body: input },
+  );
 }

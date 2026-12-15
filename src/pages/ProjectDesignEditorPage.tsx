@@ -3,6 +3,7 @@ import { Link, Navigate, useParams } from 'react-router-dom';
 import { Canvas, type CanvasHandle, type DesignTool } from '../components/design/Canvas';
 import { ConflictBanner } from '../components/design/ConflictBanner';
 import { LayersPanel } from '../components/design/LayersPanel';
+import { AssetsPanel } from '../components/design/AssetsPanel';
 import { PagesPanel } from '../components/design/PagesPanel';
 import { PropertiesPanel } from '../components/design/PropertiesPanel';
 import { SaveIndicator } from '../components/design/SaveIndicator';
@@ -19,27 +20,50 @@ import {
   createDesignPage,
   deleteDesignPage,
   fetchDesign,
+  fetchDesignComponents,
   fetchDesignPage,
   fetchDesignPages,
   saveDesignDoc,
+  updateDesignComponent,
   updateDesignPage,
   uploadDesignAsset,
   upsertDesign,
 } from '../lib/api/design';
 import {
+  CYCLE_MESSAGE,
+  collectMains,
+  createInstanceNode,
+  docHasCycle,
+  fullName,
+  mergeComponents,
+  overridePatch,
+  resolveDoc,
+  splitName,
+  wouldCreateCycle,
+} from '../lib/design/components';
+import {
   editorReducer,
   indexDoc,
   initialEditorState,
+  type EditorAction,
   type NodePatch,
 } from '../lib/design/editorReducer';
 import { unionRect } from '../lib/design/geometry';
-import { createNode } from '../lib/design/nodeDefaults';
+import { createNode, newId } from '../lib/design/nodeDefaults';
 import { catalogMessage, userMessage, WEB_ERROR } from '../lib/errors/messages';
-import type { Design, DesignNode, DesignPageSummary } from '../types/design';
+import type { Design, DesignComponent, DesignDoc, DesignNode, DesignPageSummary } from '../types/design';
 
 const ACL_PROJECT = 'ERR-ARC-ACL-02';
 const IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/webp', 'image/gif'];
 const IMAGE_ERROR = 'Only PNG, JPEG, WebP or GIF images can be added.';
+const GUARDED = new Set<EditorAction['type']>(['add', 'paste', 'duplicate', 'reorder', 'swap', 'duplicateBoardAtSize']);
+
+function renameInTree(nodes: DesignNode[], id: string, name: string): DesignNode[] {
+  return nodes.map((n) => {
+    if (n.id === id) return { ...n, name };
+    return n.children ? { ...n, children: renameInTree(n.children, id, name) } : n;
+  });
+}
 
 export function ProjectDesignEditorPage() {
   const { orgId, projectId } = useParams();
@@ -52,7 +76,10 @@ export function ProjectDesignEditorPage() {
   const [errorCode, setErrorCode] = useState<string | undefined>();
   const [forbidden, setForbidden] = useState(false);
   const [creating, setCreating] = useState(false);
-  const [editor, dispatch] = useReducer(editorReducer, undefined, () => initialEditorState());
+  const [editor, rawDispatch] = useReducer(editorReducer, undefined, () => initialEditorState());
+  const [serverComps, setServerComps] = useState<DesignComponent[]>([]);
+  const [leftTab, setLeftTab] = useState<'layers' | 'assets'>('layers');
+  const [notice, setNotice] = useState<string | null>(null);
   const [tool, setTool] = useState<DesignTool>('select');
   const [zoom, setZoom] = useState(1);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -66,17 +93,49 @@ export function ProjectDesignEditorPage() {
   const editingRef = useRef<string | null>(null);
   editingRef.current = editingId;
 
+  const refreshComponents = useCallback(async () => {
+    if (!orgId || !projectId) return;
+    try {
+      setServerComps(await fetchDesignComponents(orgId, projectId));
+    } catch {
+      // Keep the last known list; the next save or page open retries.
+    }
+  }, [orgId, projectId]);
+
   const save = useCallback(
-    (id: string, doc: Parameters<typeof saveDesignDoc>[3], version: number) =>
-      saveDesignDoc(orgId ?? '', projectId ?? '', id, doc, version),
-    [orgId, projectId],
+    async (id: string, doc: Parameters<typeof saveDesignDoc>[3], version: number) => {
+      const result = await saveDesignDoc(orgId ?? '', projectId ?? '', id, doc, version);
+      void refreshComponents();
+      return result;
+    },
+    [orgId, projectId, refreshComponents],
   );
   const autosave = useAutosave({ pageId, doc: editor.doc, save, enabled: !readOnly });
 
   const index = useMemo(() => indexDoc(editor.doc), [editor.doc]);
+  const liveMains = useMemo(() => collectMains(editor.doc.nodes), [editor.doc]);
+  const componentMap = useMemo(() => mergeComponents(serverComps, liveMains, pageId), [serverComps, liveMains, pageId]);
+  const resolvedDoc = useMemo(() => resolveDoc(editor.doc, componentMap, liveMains), [editor.doc, componentMap, liveMains]);
+  const resolvedIndex = useMemo(() => indexDoc(resolvedDoc), [resolvedDoc]);
   const selected = useMemo(
-    () => editor.selection.map((id) => index.get(id)?.node).filter((n): n is DesignNode => Boolean(n)),
-    [editor.selection, index],
+    () => editor.selection.map((id) => resolvedIndex.get(id)?.node).filter((n): n is DesignNode => Boolean(n)),
+    [editor.selection, resolvedIndex],
+  );
+
+  /** Refuses edits that would make a component contain a copy of itself (BR-DESIGN-08). */
+  const dispatch = useCallback(
+    (action: EditorAction) => {
+      if (GUARDED.has(action.type) && liveMains.size > 0) {
+        const next = editorReducer(editor, action);
+        if (next.doc !== editor.doc && docHasCycle(next.doc, componentMap)) {
+          setNotice(CYCLE_MESSAGE);
+          return;
+        }
+      }
+      setNotice(null);
+      rawDispatch(action);
+    },
+    [editor, liveMains, componentMap],
   );
   const currentPage = pages.find((p) => p.id === pageId) ?? null;
 
@@ -100,12 +159,13 @@ export function ProjectDesignEditorPage() {
         dispatch({ type: 'load', doc: page.doc });
         autosave.reset(page.doc, page.version);
         setPageId(id);
+        void refreshComponents();
       } catch (err) {
         fail(err, WEB_ERROR.LOAD, 'this page');
       }
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [orgId, projectId, autosave.flush, autosave.reset, fail],
+    [orgId, projectId, autosave.flush, autosave.reset, fail, refreshComponents],
   );
 
   const load = useCallback(async () => {
@@ -226,6 +286,37 @@ export function ProjectDesignEditorPage() {
     }
   }
 
+  /** Edits on a copy's content become overrides; a copy's own box stays a direct edit. */
+  const update = useCallback(
+    (ids: string[], patch: NodePatch) => {
+      const direct: string[] = [];
+      for (const id of ids) {
+        const node = resolvedIndex.get(id)?.node;
+        if (!node?.view) {
+          direct.push(id);
+          continue;
+        }
+        const p = typeof patch === 'function' ? patch(node) : patch;
+        const slash = id.indexOf('/');
+        if (slash >= 0) {
+          const op = overridePatch(node, p);
+          if (Object.keys(op).length > 0) {
+            dispatch({ type: 'setOverride', id: id.slice(0, slash), key: id.slice(slash + 1), patch: op });
+          }
+          continue;
+        }
+        const { fill, stroke, text, image, ...own } = p;
+        const op = overridePatch(node, { fill, stroke, text, image });
+        if (Object.keys(own).length > 0) dispatch({ type: 'update', id, patch: own });
+        if (Object.keys(op).length > 0 && node.view.rootKey) {
+          dispatch({ type: 'setOverride', id, key: node.view.rootKey, patch: op });
+        }
+      }
+      if (direct.length > 0) dispatch({ type: 'updateMany', ids: direct, patch });
+    },
+    [resolvedIndex, dispatch],
+  );
+
   const startEdit = useCallback((id: string, isNew: boolean) => {
     newTextId.current = isNew ? id : null;
     setEditingId(id);
@@ -239,6 +330,11 @@ export function ProjectDesignEditorPage() {
   const commitText = useCallback((id: string, content: string) => {
     if (editingRef.current !== id) return;
     focusCanvas();
+    if (id.includes('/')) {
+      setEditingId(null);
+      update([id], (n) => (n.text ? { text: { ...n.text, content } } : {}));
+      return;
+    }
     const isNew = newTextId.current === id;
     newTextId.current = null;
     setEditingId(null);
@@ -253,7 +349,7 @@ export function ProjectDesignEditorPage() {
       amend: isNew,
       patch: (n) => (n.text ? { text: { ...n.text, content } } : {}),
     });
-  }, [focusCanvas]);
+  }, [focusCanvas, update]);
 
   async function addImage(file: File) {
     if (!orgId || !projectId || readOnly) return;
@@ -287,7 +383,92 @@ export function ProjectDesignEditorPage() {
     }
   }
 
-  const update = (ids: string[], patch: NodePatch) => dispatch({ type: 'updateMany', ids, patch });
+
+  const createComponent = () => {
+    const ids = editor.selection.filter((id) => !id.includes('/'));
+    if (ids.length > 0 && !readOnly) dispatch({ type: 'createComponent', ids, componentId: newId() });
+  };
+
+  const detach = (id: string) => {
+    const node = resolvedIndex.get(id)?.node;
+    if (node?.view?.instanceOf && !node.view.inner) dispatch({ type: 'detach', id, resolved: node });
+  };
+
+  const place = (componentId: string, at?: { x: number; y: number }, parentId?: string | null) => {
+    const comp = componentMap.get(componentId);
+    if (!comp || comp.deleted_at || readOnly) return;
+    const spot = at
+      ? { parentId: parentId ?? null, x: at.x, y: at.y }
+      : (() => {
+          const p = canvasRef.current?.getPlacement() ?? { parentId: null, x: 0, y: 0 };
+          return { parentId: p.parentId, x: p.x - comp.tree.w / 2, y: p.y - comp.tree.h / 2 };
+        })();
+    dispatch({
+      type: 'add',
+      node: createInstanceNode(comp, { x: Math.round(spot.x), y: Math.round(spot.y) }),
+      parentId: spot.parentId,
+    });
+  };
+
+  const showMain = async (componentId: string) => {
+    const comp = componentMap.get(componentId);
+    if (!comp?.main_node_id || comp.deleted_at) return;
+    if (comp.main_page_id && comp.main_page_id !== pageId) await openPage(comp.main_page_id);
+    setLeftTab('layers');
+    dispatch({ type: 'select', ids: [comp.main_node_id] });
+  };
+
+  /** Edits another page's doc through the normal save path (version-checked), then refreshes components. */
+  const editOtherPage = async (targetId: string, edit: (doc: DesignDoc) => DesignDoc) => {
+    if (!orgId || !projectId) return;
+    try {
+      const page = await fetchDesignPage(orgId, projectId, targetId);
+      await saveDesignDoc(orgId, projectId, targetId, edit(page.doc), page.version);
+      await refreshComponents();
+    } catch (err) {
+      fail(err, WEB_ERROR.SAVE, 'that page');
+    }
+  };
+
+  const restoreMain = async (componentId: string) => {
+    const comp = serverComps.find((c) => c.id === componentId);
+    if (!comp) return;
+    if (wouldCreateCycle(componentId, comp.tree, componentMap)) {
+      setNotice(CYCLE_MESSAGE);
+      return;
+    }
+    const home = pages.some((p) => p.id === comp.main_page_id) ? comp.main_page_id : null;
+    if (home && home !== pageId) {
+      await editOtherPage(home, (doc) => ({ ...doc, nodes: [...doc.nodes, comp.tree] }));
+    } else {
+      dispatch({ type: 'add', node: comp.tree, parentId: null });
+    }
+  };
+
+  const renameComponent = async (componentId: string, name: string) => {
+    const comp = componentMap.get(componentId);
+    if (!comp || !orgId || !projectId) return;
+    const live = liveMains.get(componentId);
+    if (live) {
+      dispatch({ type: 'update', id: live.id, patch: { name } });
+    } else if (comp.main_page_id && comp.main_node_id && !comp.deleted_at) {
+      const nodeId = comp.main_node_id;
+      await editOtherPage(comp.main_page_id, (doc) => ({ ...doc, nodes: renameInTree(doc.nodes, nodeId, name) }));
+    } else {
+      try {
+        await updateDesignComponent(orgId, projectId, componentId, splitName(name));
+        await refreshComponents();
+      } catch (err) {
+        fail(err, WEB_ERROR.SAVE, 'this component');
+      }
+    }
+  };
+
+  const resetCopy = (id: string) => {
+    const slash = id.indexOf('/');
+    if (slash < 0) dispatch({ type: 'resetOverrides', id });
+    else dispatch({ type: 'resetOverrides', id: id.slice(0, slash), key: id.slice(slash + 1) });
+  };
 
   const shiftOrder = (delta: 1 | -1) => {
     for (const id of editor.selection) {
@@ -329,6 +510,8 @@ export function ProjectDesignEditorPage() {
     pickImage: () => pickerRef.current?.(),
     group: () => editor.selection.length > 0 && dispatch({ type: 'group', ids: editor.selection }),
     ungroup: () => dispatch({ type: 'ungroup', id: editor.selection[0] }),
+    createComponent,
+    detach: () => editor.selection[0] && detach(editor.selection[0]),
     duplicate: () => dispatch({ type: 'duplicate', ids: editor.selection }),
     copy,
     paste,
@@ -452,15 +635,38 @@ export function ProjectDesignEditorPage() {
               onReorder={(id, to) => void reorderPage(id, to)}
             />
             {!readOnly && (
+              <div className="design-left-tabs" role="tablist" aria-label="Left panel">
+                {(['layers', 'assets'] as const).map((tab) => (
+                  <button
+                    key={tab}
+                    type="button"
+                    role="tab"
+                    className="design-left-tab"
+                    aria-selected={leftTab === tab}
+                    onClick={() => setLeftTab(tab)}
+                  >
+                    {tab === 'layers' ? 'Layers' : 'Assets'}
+                  </button>
+                ))}
+              </div>
+            )}
+            {!readOnly && leftTab === 'assets' && (
+              <AssetsPanel
+                components={[...componentMap.values()].sort((a, b) => fullName(a).localeCompare(fullName(b)))}
+                readOnly={readOnly}
+                onPlace={(id) => place(id)}
+                onRename={(id, name) => void renameComponent(id, name)}
+                onShowMain={(id) => void showMain(id)}
+              />
+            )}
+            {!readOnly && leftTab === 'layers' && (
               <LayersPanel
-                doc={editor.doc}
+                doc={resolvedDoc}
                 selection={editor.selection}
                 readOnly={readOnly}
                 onSelect={(ids) => dispatch({ type: 'select', ids })}
                 onRename={(id, name) => dispatch({ type: 'update', id, patch: { name } })}
-                onToggle={(id, key) =>
-                  dispatch({ type: 'update', id, patch: (n) => ({ [key]: !n[key] }) })
-                }
+                onToggle={(id, key) => update([id], (n) => ({ [key]: !n[key] }))}
                 onReorder={(id, parentId, at) => dispatch({ type: 'reorder', id, parentId, index: at })}
               />
             )}
@@ -473,7 +679,7 @@ export function ProjectDesignEditorPage() {
                 onImageFile={(file) => void addImage(file)}
                 onGroup={() => dispatch({ type: 'group', ids: editor.selection })}
                 canGroup={canGroup}
-                message={imageMessage}
+                message={notice ?? imageMessage}
                 pickerRef={pickerRef}
               />
             )}
@@ -491,6 +697,9 @@ export function ProjectDesignEditorPage() {
               onTextCommit={commitText}
               fitKey={pageId ?? ''}
               onZoomChange={setZoom}
+              components={componentMap}
+              liveMains={liveMains}
+              onDropComponent={(id, at, parentId) => place(id, at, parentId)}
             />
           </main>
           {!readOnly && (
@@ -499,6 +708,18 @@ export function ProjectDesignEditorPage() {
               pageName={currentPage?.name ?? 'Page'}
               onUpdate={update}
               onDuplicateAtSize={(id, width) => dispatch({ type: 'duplicateBoardAtSize', boardId: id, width })}
+              component={{
+                canCreate: editor.selection.length > 0,
+                onCreate: createComponent,
+                swapOptions: [...componentMap.values()]
+                  .filter((c) => !c.deleted_at)
+                  .map((c) => ({ value: c.id, label: fullName(c) })),
+                onShowMain: (id) => void showMain(id),
+                onSwap: (id, componentId) => dispatch({ type: 'swap', id, componentId, components: componentMap }),
+                onReset: resetCopy,
+                onDetach: detach,
+                onRestore: (id) => void restoreMain(id),
+              }}
             />
           )}
         </div>

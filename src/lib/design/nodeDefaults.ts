@@ -44,6 +44,7 @@ const NAMES: Record<DesignNodeType, string> = {
   text: 'Text',
   image: 'Image',
   group: 'Group',
+  instance: 'Copy',
 };
 
 /** Fresh node with sensible defaults; `overrides` win. */
