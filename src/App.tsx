@@ -30,6 +30,8 @@ import { OrganizationsPage } from './pages/OrganizationsPage';
 import { ProjectDiagramEditorPage } from './pages/ProjectDiagramEditorPage';
 import { ProjectDiagramsPage } from './pages/ProjectDiagramsPage';
 import { DesignSystemsHubPage } from './pages/DesignSystemsHubPage';
+import { DesignsHubPage } from './pages/DesignsHubPage';
+import { ProjectDesignEditorPage } from './pages/ProjectDesignEditorPage';
 import { ProjectDesignSystemPage } from './pages/ProjectDesignSystemPage';
 import { ProjectWireframePreviewPage } from './pages/ProjectWireframePreviewPage';
 import { ProjectWireframesPage } from './pages/ProjectWireframesPage';
@@ -86,10 +88,18 @@ export default function App() {
                 }
               />
               <Route
-                path="/organizations/:orgId/projects/:projectId/design"
+                path="/organizations/:orgId/projects/:projectId/design-system"
                 element={
                   <WorkspaceProvider>
                     <ProjectDesignSystemPage />
+                  </WorkspaceProvider>
+                }
+              />
+              <Route
+                path="/organizations/:orgId/projects/:projectId/design"
+                element={
+                  <WorkspaceProvider>
+                    <ProjectDesignEditorPage />
                   </WorkspaceProvider>
                 }
               />
@@ -113,6 +123,7 @@ export default function App() {
                 <Route path="/diagrams" element={<DiagramsHubPage />} />
                 <Route path="/wireframes" element={<WireframesHubPage />} />
                 <Route path="/design-systems" element={<DesignSystemsHubPage />} />
+                <Route path="/designs" element={<DesignsHubPage />} />
                 <Route path="/videos" element={<VideosHubPage />} />
                 <Route path="/names" element={<NamesHubPage />} />
                 <Route path="/seo" element={<SeoHubPage />} />

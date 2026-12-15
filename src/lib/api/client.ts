@@ -7,11 +7,19 @@ export const API_BASE_URL =
 export class ApiError extends Error {
   status: number;
   code?: string;
+  /** Parsed JSON error body, for callers that need extra fields (e.g. 409 conflicts). */
+  details?: Record<string, unknown>;
 
-  constructor(message: string, status: number, code?: string) {
+  constructor(
+    message: string,
+    status: number,
+    code?: string,
+    details?: Record<string, unknown>,
+  ) {
     super(message);
     this.status = status;
     this.code = code;
+    this.details = details;
   }
 }
 
@@ -84,6 +92,7 @@ export async function apiRequest<T>(
   if (!response.ok) {
     let message = `Request failed (${response.status})`;
     let code: string | undefined;
+    let details: Record<string, unknown> | undefined;
     try {
       const data = (await response.json()) as {
         message?: string | string[];
@@ -92,10 +101,11 @@ export async function apiRequest<T>(
       const parsed = parseErrorPayload(data);
       if (parsed.message) message = parsed.message;
       code = parsed.code;
+      details = data as Record<string, unknown>;
     } catch {
       // ignore parse errors
     }
-    throw new ApiError(message, response.status, code);
+    throw new ApiError(message, response.status, code, details);
   }
 
   if (response.status === 204 || response.status === 205) {

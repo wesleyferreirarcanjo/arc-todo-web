@@ -1,0 +1,147 @@
+import { apiDownload, apiRequest, apiUpload, ApiError } from './client';
+import type {
+  Design,
+  DesignAsset,
+  DesignConflict,
+  DesignDoc,
+  DesignPage,
+  DesignPageSummary,
+  DesignSaveResult,
+} from '../../types/design';
+
+function basePath(orgId: string, projectId: string): string {
+  return `/organizations/${orgId}/projects/${projectId}/design`;
+}
+
+export class DesignConflictError extends Error {
+  conflict: DesignConflict;
+
+  constructor(conflict: DesignConflict) {
+    super('This page changed somewhere else.');
+    this.conflict = conflict;
+  }
+}
+
+export function fetchDesign(
+  orgId: string,
+  projectId: string,
+): Promise<Design | null> {
+  return apiRequest<Design | null>(basePath(orgId, projectId));
+}
+
+export function upsertDesign(
+  orgId: string,
+  projectId: string,
+  input: { title?: string } = {},
+): Promise<Design> {
+  return apiRequest<Design>(basePath(orgId, projectId), {
+    method: 'PUT',
+    body: input,
+  });
+}
+
+export function fetchDesignPages(
+  orgId: string,
+  projectId: string,
+): Promise<DesignPageSummary[]> {
+  return apiRequest<DesignPageSummary[]>(`${basePath(orgId, projectId)}/pages`);
+}
+
+export function createDesignPage(
+  orgId: string,
+  projectId: string,
+  name: string,
+): Promise<DesignPage> {
+  return apiRequest<DesignPage>(`${basePath(orgId, projectId)}/pages`, {
+    method: 'POST',
+    body: { name },
+  });
+}
+
+export function fetchDesignPage(
+  orgId: string,
+  projectId: string,
+  pageId: string,
+): Promise<DesignPage> {
+  return apiRequest<DesignPage>(`${basePath(orgId, projectId)}/pages/${pageId}`);
+}
+
+export function updateDesignPage(
+  orgId: string,
+  projectId: string,
+  pageId: string,
+  input: { name?: string; sort_order?: number },
+): Promise<DesignPageSummary> {
+  return apiRequest<DesignPageSummary>(
+    `${basePath(orgId, projectId)}/pages/${pageId}`,
+    { method: 'PATCH', body: input },
+  );
+}
+
+export function deleteDesignPage(
+  orgId: string,
+  projectId: string,
+  pageId: string,
+): Promise<void> {
+  return apiRequest<void>(`${basePath(orgId, projectId)}/pages/${pageId}`, {
+    method: 'DELETE',
+  });
+}
+
+/** Rejects with `DesignConflictError` when another save won (409). */
+export async function saveDesignDoc(
+  orgId: string,
+  projectId: string,
+  pageId: string,
+  doc: DesignDoc,
+  baseVersion: number,
+): Promise<DesignSaveResult> {
+  try {
+    return await apiRequest<DesignSaveResult>(
+      `${basePath(orgId, projectId)}/pages/${pageId}/doc`,
+      { method: 'PUT', body: { doc, base_version: baseVersion } },
+    );
+  } catch (err) {
+    if (err instanceof ApiError && err.status === 409 && err.details) {
+      const d = err.details as Partial<DesignConflict>;
+      throw new DesignConflictError({
+        current_version: Number(d.current_version ?? baseVersion),
+        updated_by_name: d.updated_by_name ?? null,
+        updated_at: String(d.updated_at ?? ''),
+      });
+    }
+    throw err;
+  }
+}
+
+export function uploadDesignAsset(
+  orgId: string,
+  projectId: string,
+  file: File,
+): Promise<DesignAsset> {
+  const form = new FormData();
+  form.append('file', file);
+  return apiUpload<DesignAsset>(`${basePath(orgId, projectId)}/assets`, form);
+}
+
+const assetUrls = new Map<string, Promise<string>>();
+
+/** Fetches with the auth header and returns an object URL, cached for the session. */
+export function fetchDesignAssetUrl(
+  orgId: string,
+  projectId: string,
+  assetId: string,
+): Promise<string> {
+  const key = `${projectId}/${assetId}`;
+  let url = assetUrls.get(key);
+  if (!url) {
+    url = apiDownload(`${basePath(orgId, projectId)}/assets/${assetId}`)
+      .then(({ blob }) => URL.createObjectURL(blob))
+      .catch((err) => {
+        assetUrls.delete(key);
+        throw err;
+      });
+    assetUrls.set(key, url);
+  }
+  return url;
+}
