@@ -267,6 +267,17 @@ export function ProjectList({ projects, canManage = false, onUpdated }: ProjectL
                     className="btn btn-secondary"
                     onClick={() =>
                       navigate(
+                        `/organizations/${orgId}/projects/${project.id}/design`,
+                      )
+                    }
+                  >
+                    Design system
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-secondary"
+                    onClick={() =>
+                      navigate(
                         `/organizations/${orgId}/projects/${project.id}/videos`,
                       )
                     }

@@ -315,7 +315,7 @@ describe('Layout sidebar identity', () => {
     renderLayout('/board');
     await user.click(screen.getByRole('button', { name: 'Make' }));
     expect(screen.getByTestId('outlet-path')).toHaveTextContent('/board');
-    for (const label of ['Diagrams', 'Wireframes', 'Videos', 'Names', 'SEO']) {
+    for (const label of ['Diagrams', 'Wireframes', 'Design system', 'Videos', 'Names', 'SEO']) {
       expect(screen.getByText(label)).toBeVisible();
     }
   });

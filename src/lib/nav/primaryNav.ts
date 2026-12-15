@@ -3,6 +3,7 @@ import type { ArcIconProps } from '../../components/icons';
 import {
   AnalyticsIcon,
   CloudIcon,
+  DesignSystemIcon,
   DevicesIcon,
   DiagramsIcon,
   DownloadIcon,
@@ -81,6 +82,13 @@ export const primaryNav: PrimaryNavEntry[] = [
         icon: WireframesIcon,
         active: (pathname) =>
           pathname === '/wireframes' || projectHub('wireframes', pathname),
+      }),
+      link({
+        to: '/design-systems',
+        label: 'Design system',
+        icon: DesignSystemIcon,
+        active: (pathname) =>
+          pathname === '/design-systems' || projectHub('design', pathname),
       }),
       link({
         to: '/videos',
