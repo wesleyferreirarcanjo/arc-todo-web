@@ -12,7 +12,7 @@ import type {
 } from '../../types/design';
 import { Button } from '../Button';
 import { ChoiceGroup } from '../ChoiceGroup';
-import { Select } from '../Select';
+import { Select, type SelectOption } from '../Select';
 import { isInFlow } from '../../lib/design/layout';
 import { ConstraintsSection, LayoutItemSection, LayoutSection } from './LayoutPanels';
 
@@ -118,6 +118,18 @@ function ColorField({
   );
 }
 
+export interface ComponentPanelProps {
+  canCreate: boolean;
+  onCreate: () => void;
+  swapOptions: SelectOption[];
+  onShowMain: (componentId: string) => void;
+  onSwap: (id: string, componentId: string) => void;
+  /** A copy root resets all its overrides; an inner layer id resets that layer only. */
+  onReset: (id: string) => void;
+  onDetach: (id: string) => void;
+  onRestore: (componentId: string) => void;
+}
+
 interface PropertiesPanelProps {
   nodes: DesignNode[];
   pageName: string;
@@ -131,6 +143,84 @@ interface PropertiesPanelProps {
   onSetLayout: (boardId: string, layout: DesignLayout | null) => void;
   onSetLayoutItem: (id: string, patch: Partial<DesignLayoutItem>) => void;
   onSetConstraints: (id: string, constraints: DesignConstraints) => void;
+  component?: ComponentPanelProps;
+}
+
+const OVERRIDE_LABEL: Record<string, string> = {
+  fill: 'Fill',
+  stroke: 'Stroke',
+  opacity: 'Opacity',
+  visible: 'Visibility',
+  image: 'Image',
+  'text.content': 'Text',
+};
+
+function overrideLabels(fields: string[]): string {
+  const labels = fields.map((f) => OVERRIDE_LABEL[f] ?? 'Text style');
+  return [...new Set(labels)].join(', ');
+}
+
+function ComponentSection({ node, c }: { node: DesignNode; c: ComponentPanelProps }) {
+  const view = node.view;
+  const copyId = view?.instanceOf;
+  const inner = Boolean(view?.inner);
+  const overridden = view?.overridden ?? [];
+  if (!copyId && !node.mainComponentId) return null;
+  return (
+    <section className="design-section design-component" aria-label="Component">
+      <div className="design-section-head">
+        <h3>{node.mainComponentId ? 'Main component' : inner ? 'Inside a copy' : 'Copy'}</h3>
+      </div>
+      {view?.deleted && copyId && (
+        <p className="design-component-badge" role="status">
+          Main component deleted
+        </p>
+      )}
+      {inner && <p className="design-hint">Edit the main component to change this.</p>}
+      {overridden.length > 0 && <p className="design-hint">Overridden: {overrideLabels(overridden)}</p>}
+      {copyId && (
+        <div className="design-chips" role="group" aria-label="Component actions">
+          {!view?.deleted && (
+            <Button size="sm" variant="secondary" onClick={() => c.onShowMain(copyId)}>
+              Show main component
+            </Button>
+          )}
+          {view?.deleted && (
+            <Button size="sm" variant="primary" onClick={() => c.onRestore(copyId)}>
+              Restore main
+            </Button>
+          )}
+          {!inner && (
+            <>
+              <Button size="sm" variant="secondary" onClick={() => c.onReset(node.id)}>
+                Reset overrides
+              </Button>
+              <Button size="sm" variant="secondary" onClick={() => c.onDetach(node.id)} title="Detach (Ctrl+Shift+K)">
+                Detach
+              </Button>
+            </>
+          )}
+          {inner && overridden.length > 0 && (
+            <Button size="sm" variant="secondary" onClick={() => c.onReset(node.id)}>
+              Reset overrides
+            </Button>
+          )}
+        </div>
+      )}
+      {copyId && !inner && (
+        <div className="design-field">
+          <span>Swap component</span>
+          <Select
+            aria-label="Swap component"
+            value=""
+            placeholder="Choose component"
+            onChange={(v) => v && c.onSwap(node.id, v)}
+            options={c.swapOptions.filter((o) => o.value !== copyId)}
+          />
+        </div>
+      )}
+    </section>
+  );
 }
 
 const FILLABLE = new Set(['rect', 'ellipse', 'board', 'image', 'path', 'bool']);
@@ -155,6 +245,7 @@ export function PropertiesPanel({
   onSetLayout,
   onSetLayoutItem,
   onSetConstraints,
+  component,
 }: PropertiesPanelProps) {
   const [cloneWidth, setCloneWidth] = useState('375');
   const [perCorner, setPerCorner] = useState(false);
@@ -194,9 +285,11 @@ export function PropertiesPanel({
         : { [key]: Math.max(1, v) },
     );
 
+  const inner = nodes.some((n) => n.view?.inner);
+  const viaMain = nodes.some((n) => n.view);
   const showFill = nodes.every((n) => FILLABLE.has(n.type));
   const showStroke = nodes.every((n) => n.type !== 'group');
-  const showRadius = nodes.every((n) => ROUNDABLE.has(n.type));
+  const showRadius = nodes.every((n) => ROUNDABLE.has(n.type)) && !viaMain;
   const corners = Array.isArray(radius) || perCorner;
 
   const title = only ? only.name : `${nodes.length} selected`;
@@ -207,7 +300,15 @@ export function PropertiesPanel({
         <h2>{title}</h2>
       </header>
       <div className="design-props-body">
-        <fieldset className="design-section" disabled={locked}>
+        {component && only && <ComponentSection node={only} c={component} />}
+        {component && !viaMain && !nodes.some((n) => n.mainComponentId) && component.canCreate && (
+          <section className="design-section" aria-label="Component">
+            <Button size="sm" variant="secondary" onClick={component.onCreate} title="Create component (Ctrl+K)">
+              Create component
+            </Button>
+          </section>
+        )}
+        <fieldset className="design-section" disabled={locked || inner}>
           <legend className="sr-only">Position and size</legend>
           <div className="design-grid-2">
             <NumField label="X" value={shared(nodes, (n) => n.x)} disabled={flowed} onCommit={(v) => set({ x: v })} />
@@ -256,7 +357,7 @@ export function PropertiesPanel({
           </section>
         )}
 
-        {allSame('board') && (
+        {allSame('board') && !viaMain && (
           <section className="design-section" aria-label="Board">
             <h3>Board width</h3>
             <div className="design-chips" role="group" aria-label="Size presets">

@@ -267,3 +267,44 @@ describe('layout actions', () => {
     expect(byId(s.doc.nodes, 'a')!.x).toBe(10 - 440);
   });
 });
+
+describe('components', () => {
+  it('createComponent marks a single node as the main and wraps several in a board', () => {
+    const { state } = seed();
+    const one = editorReducer(state, { type: 'createComponent', ids: ['a'], componentId: 'c1' });
+    expect(byId(one.doc.nodes, 'a')?.mainComponentId).toBe('c1');
+    const many = editorReducer(state, { type: 'createComponent', ids: ['a', 'b'], componentId: 'c2' });
+    const wrapper = many.doc.nodes[0].children!.find((n) => n.mainComponentId === 'c2')!;
+    expect(wrapper.type).toBe('board');
+    expect(wrapper.children!.map((n) => n.id)).toEqual(['a', 'b']);
+    expect(wrapper.children![0].x).toBe(0);
+    expect(many.selection).toEqual([wrapper.id]);
+  });
+
+  it('refuses to make a main inside another main', () => {
+    const { state } = seed();
+    const s1 = editorReducer(state, { type: 'createComponent', ids: ['b1'], componentId: 'c1' });
+    expect(editorReducer(s1, { type: 'createComponent', ids: ['a'], componentId: 'c2' })).toBe(s1);
+  });
+
+  it('duplicating a main places a copy, not a second main', () => {
+    const { state } = seed();
+    const s1 = editorReducer(state, { type: 'createComponent', ids: ['a'], componentId: 'c1' });
+    const s2 = editorReducer(s1, { type: 'duplicate', ids: ['a'] });
+    const made = byId(s2.doc.nodes, s2.selection[0])!;
+    expect(made.type).toBe('instance');
+    expect(made.componentId).toBe('c1');
+  });
+
+  it('setOverride and resetOverrides are single undo steps', () => {
+    const { state } = seed();
+    const inst: DesignNode = { ...createNode('rect', { id: 'i1' }), type: 'instance', componentId: 'c1', overrides: {} };
+    let s = editorReducer(state, { type: 'add', node: inst });
+    s = editorReducer(s, { type: 'setOverride', id: 'i1', key: 'a', patch: { opacity: 0.5 } });
+    expect(byId(s.doc.nodes, 'i1')?.overrides?.a?.opacity).toBe(0.5);
+    s = editorReducer(s, { type: 'resetOverrides', id: 'i1' });
+    expect(byId(s.doc.nodes, 'i1')?.overrides).toEqual({});
+    s = editorReducer(s, { type: 'undo' });
+    expect(byId(s.doc.nodes, 'i1')?.overrides?.a?.opacity).toBe(0.5);
+  });
+});

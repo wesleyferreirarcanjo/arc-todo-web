@@ -6,7 +6,8 @@ export type DesignNodeType =
   | 'image'
   | 'group'
   | 'path'
-  | 'bool';
+  | 'bool'
+  | 'instance';
 
 export interface DesignFill {
   color: string;
@@ -143,6 +144,38 @@ export interface DesignNode {
   sizing?: { h: 'fixed' | 'hug'; v: 'fixed' | 'hug' };
   /** Child of a board without layout; absent means left/top. */
   constraints?: DesignConstraints;
+  /** Set on the root of a main component (uuid of its component row). */
+  mainComponentId?: string;
+  /** Copies (`type: 'instance'`): the component they follow and their overrides. */
+  componentId?: string;
+  overrides?: DesignOverrides;
+  /** Render-only data added by `resolveDoc`; never saved. */
+  view?: DesignNodeView;
+}
+
+/** Overrides by inner node key; keys are main node ids (`nested/inner` through nested copies). */
+export type DesignOverrides = Record<string, Partial<DesignNode>>;
+
+export interface DesignNodeView {
+  /** Root of a copy: the component it follows. */
+  instanceOf?: string;
+  /** Key of the main root, used for overrides on the copy's own paint. */
+  rootKey?: string;
+  deleted?: boolean;
+  /** Part of a copy's content: structure is read-only, only override keys change. */
+  inner?: boolean;
+  overridden?: string[];
+}
+
+export interface DesignComponent {
+  id: string;
+  name: string;
+  path: string;
+  main_page_id: string | null;
+  main_node_id: string | null;
+  tree: DesignNode;
+  deleted_at: string | null;
+  updated_at: string;
 }
 
 export interface DesignDoc {

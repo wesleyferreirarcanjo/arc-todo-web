@@ -21,6 +21,13 @@ import {
 } from './pathOps';
 
 export const BOOLEAN_ERROR = 'Boolean shapes work with rectangles, ellipses and paths only.';
+import {
+  detachInstance,
+  resetOverrides,
+  setOverride,
+  swapInstance,
+  type ComponentMap,
+} from './components';
 
 export interface EditorState {
   doc: DesignDoc;
@@ -59,6 +66,11 @@ export type EditorAction =
   /** `index` is the final position among the siblings. */
   | { type: 'reorderInLayout'; id: string; index: number }
   | { type: 'applyMeasuredBoxes'; boxes: Record<string, Partial<Rect>> }
+  | { type: 'createComponent'; ids: string[]; componentId: string }
+  | { type: 'setOverride'; id: string; key: string; patch: Partial<DesignNode> }
+  | { type: 'resetOverrides'; id: string; key?: string }
+  | { type: 'detach'; id: string; resolved: DesignNode }
+  | { type: 'swap'; id: string; componentId: string; components: ComponentMap }
   | { type: 'select'; ids: string[] }
   | { type: 'measure'; sizes: Record<string, { w: number; h: number }> }
   | { type: 'load'; doc: DesignDoc }
@@ -281,6 +293,27 @@ function remove(nodes: DesignNode[], ids: Set<string>): DesignNode[] {
 }
 
 function freshIds(node: DesignNode): DesignNode {
+  // A copy of a main is a copy of its component, never a second main.
+  if (node.mainComponentId) {
+    return {
+      id: newId(),
+      type: 'instance',
+      name: node.name,
+      x: node.x,
+      y: node.y,
+      w: node.w,
+      h: node.h,
+      rotation: node.rotation,
+      opacity: node.opacity,
+      visible: node.visible,
+      locked: node.locked,
+      fill: null,
+      stroke: null,
+      radius: 0,
+      componentId: node.mainComponentId,
+      overrides: {},
+    };
+  }
   return {
     ...node,
     id: newId(),
@@ -632,6 +665,77 @@ function reduce(state: EditorState, action: EditorAction): EditorState {
       );
       // Measured boxes are derived from the layout, so they fold into the edit that caused them.
       return { ...state, doc: withNodes(doc, nodes) };
+    }
+
+    case 'createComponent': {
+      const idx = indexDoc(doc);
+      const ids = topMost(doc, action.ids);
+      const first = idx.get(ids[0]);
+      if (!first) return state;
+      const parentId = first.parentId;
+      // Copies and nodes inside a copy or another main cannot become mains.
+      const blocked = (id: string) => {
+        const n = idx.get(id)!.node;
+        return n.type === 'instance' || Boolean(n.mainComponentId);
+      };
+      if (ids.some((id) => idx.get(id)!.parentId !== parentId || blocked(id))) return state;
+      for (let p = parentId; p; p = idx.get(p)?.parentId ?? null) {
+        if (idx.get(p)?.node.mainComponentId) return state;
+      }
+      if (ids.length === 1) {
+        const nodes = updateNode(doc.nodes, ids[0], (n) => ({ ...n, mainComponentId: action.componentId }));
+        return commit(state, withNodes(doc, nodes), [ids[0]]);
+      }
+      const siblings = parentId ? (findNode(doc.nodes, parentId)?.children ?? []) : doc.nodes;
+      const picked = siblings.filter((n) => ids.includes(n.id));
+      const at = siblings.indexOf(picked[0]);
+      const box = unionRect(picked.map((n) => ({ x: n.x, y: n.y, w: n.w, h: n.h })))!;
+      const wrapper: DesignNode = {
+        id: newId(),
+        type: 'board',
+        name: 'Component',
+        ...box,
+        rotation: 0,
+        opacity: 1,
+        visible: true,
+        locked: false,
+        fill: null,
+        stroke: null,
+        radius: 0,
+        clip: false,
+        mainComponentId: action.componentId,
+        children: picked.map((n) => shift(n, -box.x, -box.y)),
+      };
+      const without = remove(doc.nodes, new Set(picked.map((n) => n.id)));
+      return commit(state, withNodes(doc, insertInto(without, parentId, [wrapper], at)), [wrapper.id]);
+    }
+
+    case 'setOverride': {
+      const nodes = updateNode(doc.nodes, action.id, (n) =>
+        n.type === 'instance' ? setOverride(n, action.key, action.patch) : n,
+      );
+      return commit(state, withNodes(doc, nodes));
+    }
+
+    case 'resetOverrides': {
+      const nodes = updateNode(doc.nodes, action.id, (n) =>
+        n.type === 'instance' ? resetOverrides(n, action.key) : n,
+      );
+      return commit(state, withNodes(doc, nodes));
+    }
+
+    case 'detach': {
+      const nodes = updateNode(doc.nodes, action.id, (n) =>
+        n.type === 'instance' ? detachInstance(n, action.resolved) : n,
+      );
+      return commit(state, withNodes(doc, normalize(nodes)), [action.id]);
+    }
+
+    case 'swap': {
+      const nodes = updateNode(doc.nodes, action.id, (n) =>
+        n.type === 'instance' ? swapInstance(n, action.componentId, action.components) : n,
+      );
+      return commit(state, withNodes(doc, nodes));
     }
 
     case 'measure': {

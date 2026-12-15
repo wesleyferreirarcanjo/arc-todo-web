@@ -913,3 +913,112 @@ button.design-layer-caret {
   opacity: 0.35;
   pointer-events: none;
 }
+
+/* Components: assets tab, copies, hints */
+.design-left-tabs {
+  display: flex;
+  gap: 0.25rem;
+  padding: 0.25rem 0.5rem 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.design-left-tab {
+  min-height: 1.75rem;
+  padding: 0 0.625rem;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: var(--type-body);
+  cursor: pointer;
+}
+
+.design-left-tab[aria-selected='true'] {
+  border-bottom-color: var(--accent);
+  color: inherit;
+  font-weight: 600;
+}
+
+.design-assets {
+  flex: 1;
+  min-height: 0;
+}
+
+.design-assets-search {
+  padding: 0.5rem;
+}
+
+.design-assets-search input {
+  width: 100%;
+  min-height: 1.75rem;
+  padding: 0 0.5rem;
+  border: 1px solid var(--border);
+  background: var(--bg-input, transparent);
+  color: inherit;
+  font: inherit;
+}
+
+.design-asset-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.design-asset-list ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.design-asset-path {
+  margin: 0;
+  padding: 0.25rem 0.75rem;
+  color: var(--text-muted);
+  font-size: var(--type-caption, 0.75rem);
+  font-weight: 600;
+}
+
+.design-asset-row {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.125rem 0.5rem;
+}
+
+.design-asset-row.is-deleted {
+  color: var(--text-muted);
+}
+
+.design-asset-name {
+  flex: 1;
+  min-width: 0;
+  min-height: 1.5rem;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: grab;
+}
+
+.design-layer-row.is-copy .design-layer-name,
+.design-layer-row.is-main .design-layer-name {
+  font-weight: 600;
+}
+
+.design-hint {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--type-caption, 0.75rem);
+}
+
+.design-component-badge {
+  margin: 0;
+  color: var(--danger, #b3261e);
+  font-size: var(--type-body);
+  font-weight: 600;
+}

@@ -46,6 +46,7 @@ const NAMES: Record<DesignNodeType, string> = {
   group: 'Group',
   path: 'Path',
   bool: 'Boolean',
+  instance: 'Copy',
 };
 
 /** Fresh node with sensible defaults; `overrides` win. */

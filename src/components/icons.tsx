@@ -27,6 +27,7 @@ import {
   PenNib,
   Square,
   Stack,
+  DiamondsFour,
   TextT,
   ChatCircle,
   ClipboardText,
@@ -470,6 +471,7 @@ export const BoolUnionIcon = phosphor(Unite);
 export const BoolDifferenceIcon = phosphor(Subtract);
 export const BoolIntersectionIcon = phosphor(Intersect);
 export const BoolExcludeIcon = phosphor(Exclude);
+export const ToolComponentIcon = phosphor(DiamondsFour);
 export const UndoIcon = phosphor(ArrowCounterClockwise);
 export const RedoIcon = phosphor(ArrowClockwise);
 export const LockIcon = phosphor(Lock);
