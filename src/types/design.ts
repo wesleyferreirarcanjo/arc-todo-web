@@ -101,3 +101,42 @@ export interface DesignConflict {
   updated_by_name: string | null;
   updated_at: string;
 }
+
+export type DesignCommentStatus = 'open' | 'resolved';
+
+export interface DesignComment {
+  id: string;
+  page_id: string;
+  /** Node id of the board the pin sits on; null when pinned on the page itself. */
+  board_id: string | null;
+  /** Relative to the board, or to the page when `board_id` is null. */
+  x: number;
+  y: number;
+  parent_id: string | null;
+  body: string;
+  author_id: string | null;
+  author_name: string | null;
+  status: DesignCommentStatus;
+  resolved_by_name: string | null;
+  resolved_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface DesignCommentThread extends DesignComment {
+  replies: DesignComment[];
+}
+
+export interface DesignVersionSummary {
+  id: string;
+  page_id: string;
+  name: string | null;
+  auto: boolean;
+  page_version: number;
+  author_name: string | null;
+  created_at: string;
+}
+
+export interface DesignVersion extends DesignVersionSummary {
+  doc: DesignDoc;
+}

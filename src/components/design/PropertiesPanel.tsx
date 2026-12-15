@@ -5,6 +5,7 @@ import type { DesignNode, DesignRadius, DesignText } from '../../types/design';
 import { Button } from '../Button';
 import { ChoiceGroup } from '../ChoiceGroup';
 import { Select } from '../Select';
+import { InspectTab, type InspectItem } from './InspectTab';
 
 const MIXED = Symbol('mixed');
 type Maybe<T> = T | typeof MIXED;
@@ -111,6 +112,8 @@ function ColorField({
 interface PropertiesPanelProps {
   nodes: DesignNode[];
   pageName: string;
+  /** Selection with parents, for the Inspect tab. */
+  inspectItems: InspectItem[];
   onUpdate: (ids: string[], patch: NodePatch) => void;
   onDuplicateAtSize: (boardId: string, width: number) => void;
 }
@@ -118,7 +121,26 @@ interface PropertiesPanelProps {
 const FILLABLE = new Set(['rect', 'ellipse', 'board', 'image']);
 const ROUNDABLE = new Set(['rect', 'board', 'image']);
 
-export function PropertiesPanel({ nodes, pageName, onUpdate, onDuplicateAtSize }: PropertiesPanelProps) {
+function PanelTabs({ tab, onTab }: { tab: 'design' | 'inspect'; onTab: (t: 'design' | 'inspect') => void }) {
+  return (
+    <div className="design-tabs" role="group" aria-label="Panel">
+      {(['design', 'inspect'] as const).map((t) => (
+        <button
+          key={t}
+          type="button"
+          className="design-tab"
+          aria-pressed={tab === t}
+          onClick={() => onTab(t)}
+        >
+          {t === 'design' ? 'Design' : 'Inspect'}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+export function PropertiesPanel({ nodes, pageName, inspectItems, onUpdate, onDuplicateAtSize }: PropertiesPanelProps) {
+  const [tab, setTab] = useState<'design' | 'inspect'>('design');
   const [cloneWidth, setCloneWidth] = useState('375');
   const [perCorner, setPerCorner] = useState(false);
 
@@ -127,8 +149,13 @@ export function PropertiesPanel({ nodes, pageName, onUpdate, onDuplicateAtSize }
       <aside className="design-panel design-props" aria-label="Properties">
         <header className="design-panel-head">
           <h2>{pageName}</h2>
+          <PanelTabs tab={tab} onTab={setTab} />
         </header>
-        <p className="design-panel-empty">Select an element to edit it.</p>
+        {tab === 'inspect' ? (
+          <InspectTab items={inspectItems} />
+        ) : (
+          <p className="design-panel-empty">Select an element to edit it.</p>
+        )}
       </aside>
     );
   }
@@ -166,7 +193,11 @@ export function PropertiesPanel({ nodes, pageName, onUpdate, onDuplicateAtSize }
     <aside className="design-panel design-props" aria-label="Properties">
       <header className="design-panel-head">
         <h2>{title}</h2>
+        <PanelTabs tab={tab} onTab={setTab} />
       </header>
+      {tab === 'inspect' ? (
+        <InspectTab items={inspectItems} />
+      ) : (
       <div className="design-props-body">
         <fieldset className="design-section" disabled={locked}>
           <legend className="sr-only">Position and size</legend>
@@ -468,6 +499,7 @@ export function PropertiesPanel({ nodes, pageName, onUpdate, onDuplicateAtSize }
           </section>
         )}
       </div>
+      )}
     </aside>
   );
 }

@@ -7,7 +7,7 @@ export type McpToolGroup =
   | 'names'
   | 'qa'
   | 'seo'
-  | 'design_system';
+  | 'design';
 
 export interface McpToolSetting {
   key: string;
@@ -65,5 +65,5 @@ export const MCP_TOOL_GROUP_LABELS: Record<McpToolGroup, string> = {
   names: 'Names',
   qa: 'QA',
   seo: 'SEO',
-  design_system: 'Design system',
+  design: 'Design',
 };

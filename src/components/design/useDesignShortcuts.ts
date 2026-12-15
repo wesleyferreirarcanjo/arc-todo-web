@@ -20,6 +20,9 @@ export interface ShortcutHandlers {
   escape: () => void;
   zoom100: () => void;
   zoomFit: () => void;
+  toggleComments: () => void;
+  /** Comments or history is open: only C and Escape work. */
+  locked: boolean;
 }
 
 const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform);
@@ -48,6 +51,13 @@ export function useDesignShortcuts(handlers: ShortcutHandlers): void {
         fn();
       };
 
+      if (h.locked) {
+        if (mod || e.altKey) return;
+        if (e.key === 'Escape') return h.escape();
+        if (key === 'c' && !e.shiftKey) run(h.toggleComments);
+        return;
+      }
+
       if (mod) {
         if (key === 'z') return run(e.shiftKey ? h.redo : h.undo);
         if (key === 'y') return run(h.redo);
@@ -74,6 +84,7 @@ export function useDesignShortcuts(handlers: ShortcutHandlers): void {
       const tools: Record<string, DesignTool> = { v: 'select', b: 'board', r: 'rect', e: 'ellipse', t: 'text' };
       if (tools[key]) return run(() => h.setTool(tools[key]));
       if (key === 'k') run(h.pickImage);
+      if (key === 'c') run(h.toggleComments);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);

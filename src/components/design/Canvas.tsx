@@ -9,6 +9,7 @@ import {
   useState,
   type Dispatch,
   type PointerEvent as ReactPointerEvent,
+  type ReactNode,
 } from 'react';
 import {
   editorReducer,
@@ -41,6 +42,8 @@ export interface CanvasHandle {
   zoomBy: (factor: number) => void;
   /** Stops an in-flight drag or draw. Returns true when one was active. */
   cancelGesture: () => boolean;
+  /** Centers the view on a page point. */
+  centerOn: (x: number, y: number) => void;
   /** Where to drop a new element so it lands in view. */
   getPlacement: () => { parentId: string | null; x: number; y: number; parentSize: { w: number; h: number } | null };
 }
@@ -59,6 +62,11 @@ interface CanvasProps {
   /** Changing this value re-fits the view (page switch). */
   fitKey: string;
   onZoomChange: (zoom: number) => void;
+  /** Comments mode: a click drops a pin instead of selecting or drawing. */
+  commentsMode?: boolean;
+  onCommentPoint?: (point: { boardId: string | null; x: number; y: number }) => void;
+  /** Drawn inside the page space, e.g. comment pins. */
+  overlay?: ReactNode;
 }
 
 type Gesture =
@@ -121,6 +129,9 @@ export const Canvas = forwardRef<CanvasHandle, CanvasProps>(function Canvas(
     onTextCommit,
     fitKey,
     onZoomChange,
+    commentsMode = false,
+    onCommentPoint,
+    overlay,
   },
   ref,
 ) {
@@ -214,6 +225,11 @@ export const Canvas = forwardRef<CanvasHandle, CanvasProps>(function Canvas(
         zoomAt(factor, r.width / 2, r.height / 2);
       },
       cancelGesture,
+      centerOn: (x, y) => {
+        const r = wrapRef.current!.getBoundingClientRect();
+        const zoom = viewRef.current.zoom;
+        applyView({ zoom, x: r.width / 2 - x * zoom, y: r.height / 2 - y * zoom });
+      },
       getPlacement: () => {
         const r = wrapRef.current!.getBoundingClientRect();
         const c = toWorld(r.left + r.width / 2, r.top + r.height / 2);
@@ -227,7 +243,7 @@ export const Canvas = forwardRef<CanvasHandle, CanvasProps>(function Canvas(
         };
       },
     }),
-    [fit, zoomAt, cancelGesture, toWorld, baseIndex],
+    [fit, zoomAt, cancelGesture, toWorld, applyView, baseIndex],
   );
 
   // Fit when the page changes (and once the viewport has a size).
@@ -318,8 +334,17 @@ export const Canvas = forwardRef<CanvasHandle, CanvasProps>(function Canvas(
       return;
     }
     if (e.button !== 0) return;
-    e.currentTarget.setPointerCapture(e.pointerId);
     const world = toWorld(e.clientX, e.clientY);
+    if (commentsMode) {
+      const board = deepestBoardAt(baseIndex, world);
+      onCommentPoint?.({
+        boardId: board?.node.id ?? null,
+        x: world.x - (board?.abs.x ?? 0),
+        y: world.y - (board?.abs.y ?? 0),
+      });
+      return;
+    }
+    e.currentTarget.setPointerCapture(e.pointerId);
 
     const handleEl = target.closest<HTMLElement>('[data-handle]');
     if (handleEl && editor.selection.length === 1) {
@@ -480,7 +505,7 @@ export const Canvas = forwardRef<CanvasHandle, CanvasProps>(function Canvas(
   }
 
   function onDoubleClick(e: ReactPointerEvent<HTMLDivElement> | React.MouseEvent<HTMLDivElement>) {
-    if (readOnly || tool !== 'select') return;
+    if (readOnly || commentsMode || tool !== 'select') return;
     const hitId = (e.target as HTMLElement).closest<HTMLElement>('[data-node-id]')?.dataset.nodeId;
     const info = hitId ? baseIndex.get(hitId) : undefined;
     if (!hitId || !info) return;
@@ -502,7 +527,7 @@ export const Canvas = forwardRef<CanvasHandle, CanvasProps>(function Canvas(
   const single = selected.length === 1 ? selected[0] : null;
   const interactive = Boolean(single && !single.node.locked && !readOnly && single.shown);
 
-  const cursorClass = panning || spaceDown || readOnly ? 'is-pan' : tool !== 'select' ? 'is-draw' : '';
+  const cursorClass = panning || spaceDown || readOnly ? 'is-pan' : tool !== 'select' || commentsMode ? 'is-draw' : '';
 
   return (
     <div
@@ -535,6 +560,7 @@ export const Canvas = forwardRef<CanvasHandle, CanvasProps>(function Canvas(
           <SelectionOverlay rect={box} rotation={single?.node.rotation ?? 0} interactive={interactive} />
         )}
         <GuideLines guides={guides} />
+        {overlay}
         {marquee && (
           <div
             className="design-marquee"
