@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import type { DesignBoolOp } from '../../types/design';
 import type { DesignTool } from './Canvas';
 
 export interface ShortcutHandlers {
@@ -18,6 +19,10 @@ export interface ShortcutHandlers {
   backward: () => void;
   nudge: (dx: number, dy: number) => void;
   escape: () => void;
+  /** Penpot: Ctrl+Alt+U / D / I / E combine the selected shapes. */
+  boolean: (op: DesignBoolOp) => void;
+  /** Enter edits the points of the selected path. */
+  editPath: () => void;
   zoom100: () => void;
   zoomFit: () => void;
 }
@@ -48,6 +53,13 @@ export function useDesignShortcuts(handlers: ShortcutHandlers): void {
         fn();
       };
 
+      const boolOps: Record<string, DesignBoolOp> = {
+        KeyU: 'union',
+        KeyD: 'difference',
+        KeyI: 'intersection',
+        KeyE: 'exclude',
+      };
+      if (mod && e.altKey && !e.shiftKey && boolOps[e.code]) return run(() => h.boolean(boolOps[e.code]));
       if (mod) {
         if (key === 'z') return run(e.shiftKey ? h.redo : h.undo);
         if (key === 'y') return run(h.redo);
@@ -63,6 +75,7 @@ export function useDesignShortcuts(handlers: ShortcutHandlers): void {
       if (e.shiftKey && e.code === 'Digit0') return run(h.zoom100);
       if (e.shiftKey && e.code === 'Digit1') return run(h.zoomFit);
       if (e.key === 'Escape') return h.escape();
+      if (e.key === 'Enter' && h.hasSelection && !(e.target instanceof HTMLButtonElement)) return run(h.editPath);
       if ((e.key === 'Delete' || e.key === 'Backspace') && h.hasSelection) return run(h.remove);
       if (h.hasSelection && e.key.startsWith('Arrow') && !(e.target instanceof HTMLButtonElement && e.target.closest('[data-layer-row]'))) {
         const step = e.shiftKey ? 10 : 1;
@@ -71,7 +84,7 @@ export function useDesignShortcuts(handlers: ShortcutHandlers): void {
         return run(() => h.nudge(dx, dy));
       }
       if (e.shiftKey) return;
-      const tools: Record<string, DesignTool> = { v: 'select', b: 'board', r: 'rect', e: 'ellipse', t: 'text' };
+      const tools: Record<string, DesignTool> = { v: 'select', b: 'board', r: 'rect', e: 'ellipse', t: 'text', p: 'pen' };
       if (tools[key]) return run(() => h.setTool(tools[key]));
       if (key === 'k') run(h.pickImage);
     };

@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useParams } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import { ThemeProvider } from './context/ThemeContext';
@@ -31,7 +32,10 @@ import { ProjectDiagramEditorPage } from './pages/ProjectDiagramEditorPage';
 import { ProjectDiagramsPage } from './pages/ProjectDiagramsPage';
 import { DesignSystemsHubPage } from './pages/DesignSystemsHubPage';
 import { DesignsHubPage } from './pages/DesignsHubPage';
-import { ProjectDesignEditorPage } from './pages/ProjectDesignEditorPage';
+// Lazy so paper.js (path booleans) ships only with the editor route.
+const ProjectDesignEditorPage = lazy(() =>
+  import('./pages/ProjectDesignEditorPage').then((m) => ({ default: m.ProjectDesignEditorPage })),
+);
 import { ProjectDesignSystemPage } from './pages/ProjectDesignSystemPage';
 import { ProjectWireframePreviewPage } from './pages/ProjectWireframePreviewPage';
 import { ProjectWireframesPage } from './pages/ProjectWireframesPage';
@@ -99,7 +103,9 @@ export default function App() {
                 path="/organizations/:orgId/projects/:projectId/design"
                 element={
                   <WorkspaceProvider>
-                    <ProjectDesignEditorPage />
+                    <Suspense fallback={<p className="status-message">Loading design...</p>}>
+                      <ProjectDesignEditorPage />
+                    </Suspense>
                   </WorkspaceProvider>
                 }
               />

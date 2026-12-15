@@ -44,6 +44,8 @@ const NAMES: Record<DesignNodeType, string> = {
   text: 'Text',
   image: 'Image',
   group: 'Group',
+  path: 'Path',
+  bool: 'Boolean',
 };
 
 /** Fresh node with sensible defaults; `overrides` win. */
@@ -81,7 +83,7 @@ export function createNode(
     base.text = { ...DEFAULT_TEXT };
     base.w = 10;
     base.h = 22;
-  } else if (type === 'group') {
+  } else if (type === 'group' || type === 'bool') {
     base.children = [];
   }
   return { ...base, ...overrides };

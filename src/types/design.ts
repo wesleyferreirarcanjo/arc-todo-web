@@ -4,7 +4,9 @@ export type DesignNodeType =
   | 'ellipse'
   | 'text'
   | 'image'
-  | 'group';
+  | 'group'
+  | 'path'
+  | 'bool';
 
 export interface DesignFill {
   color: string;
@@ -36,6 +38,21 @@ export interface DesignImage {
   fit: 'fill' | 'contain' | 'cover';
 }
 
+export interface DesignPath {
+  /** M L C Z commands only, relative to the node's own box. */
+  d: string;
+  closed: boolean;
+  fillRule: 'nonzero' | 'evenodd';
+}
+
+export type DesignBoolOp = 'union' | 'difference' | 'intersection' | 'exclude';
+
+export interface DesignBool {
+  op: DesignBoolOp;
+  /** Cached result outline relative to the node's box; empty when nothing is left. */
+  d: string;
+}
+
 /** x/y are relative to the nearest board ancestor, else the page. */
 export interface DesignNode {
   id: string;
@@ -56,6 +73,8 @@ export interface DesignNode {
   clip?: boolean;
   text?: DesignText;
   image?: DesignImage;
+  path?: DesignPath;
+  bool?: DesignBool;
 }
 
 export interface DesignDoc {

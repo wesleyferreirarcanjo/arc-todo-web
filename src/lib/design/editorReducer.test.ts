@@ -150,3 +150,66 @@ describe('editorReducer', () => {
     expect(state.past.length).toBe(0);
   });
 });
+
+describe('paths and booleans', () => {
+  const rectNode = (id: string, x: number, w: number) => createNode('rect', { id, x, y: 0, w, h: 100 });
+  const withShapes = () => {
+    let s = initialEditorState({ schema: 1, nodes: [rectNode('a', 0, 100), createNode('ellipse', { id: 'b', x: 25, y: 25, w: 50, h: 50 })] });
+    s = editorReducer(s, { type: 'booleanize', ids: ['a', 'b'], op: 'difference' });
+    return s;
+  };
+
+  it('wraps shapes in a boolean with a cached outline, in one undo step', () => {
+    const s = withShapes();
+    expect(s.doc.nodes).toHaveLength(1);
+    const bool = s.doc.nodes[0];
+    expect(bool.type).toBe('bool');
+    expect(bool.bool!.d).not.toBe('');
+    expect(bool.children).toHaveLength(2);
+    expect(editorReducer(s, { type: 'undo' }).doc.nodes).toHaveLength(2);
+  });
+
+  it('recomputes the boolean when a child moves', () => {
+    const s = withShapes();
+    const before = s.doc.nodes[0].bool!.d;
+    const moved = editorReducer(s, { type: 'move', ids: ['b'], dx: 80, dy: 0 });
+    expect(moved.doc.nodes[0].bool!.d).not.toBe(before);
+  });
+
+  it('refuses text with a plain message and changes nothing', () => {
+    const doc = { schema: 1 as const, nodes: [rectNode('a', 0, 10), createNode('text', { id: 't' })] };
+    const s = editorReducer(initialEditorState(doc), { type: 'booleanize', ids: ['a', 't'], op: 'union' });
+    expect(s.doc).toBe(doc);
+    expect(s.error).toBe('Boolean shapes work with rectangles, ellipses and paths only.');
+  });
+
+  it('keeps an empty intersection as a layer with its sources', () => {
+    let s = initialEditorState({ schema: 1, nodes: [rectNode('a', 0, 10), rectNode('b', 100, 10)] });
+    s = editorReducer(s, { type: 'booleanize', ids: ['a', 'b'], op: 'intersection' });
+    expect(s.doc.nodes[0].bool!.d).toBe('');
+    expect(s.doc.nodes[0].children).toHaveLength(2);
+  });
+
+  it('flattens a boolean into a childless path, undoable', () => {
+    const bool = withShapes();
+    const s = editorReducer(bool, { type: 'flatten', id: bool.doc.nodes[0].id });
+    expect(s.doc.nodes[0].type).toBe('path');
+    expect(s.doc.nodes[0].children).toBeUndefined();
+    expect(editorReducer(s, { type: 'undo' }).doc.nodes[0].type).toBe('bool');
+  });
+
+  it('creates a closed path from pen points and keeps its curve', () => {
+    const pts = [
+      { x: 10, y: 10, ix: 0, iy: 0, ox: 0, oy: 0 },
+      { x: 110, y: 10, ix: -20, iy: 0, ox: 20, oy: 0 },
+      { x: 110, y: 110, ix: 0, iy: 0, ox: 0, oy: 0 },
+      { x: 10, y: 110, ix: 0, iy: 0, ox: 0, oy: 0 },
+    ];
+    const s = editorReducer(initialEditorState(), { type: 'createPath', points: pts, closed: true });
+    const node = s.doc.nodes[0];
+    expect(node.type).toBe('path');
+    expect(node.path!.closed).toBe(true);
+    expect(node.path!.d).toContain('C');
+    expect(s.selection).toEqual([node.id]);
+  });
+});

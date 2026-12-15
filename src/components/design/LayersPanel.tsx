@@ -20,6 +20,8 @@ import {
   ToolEllipseIcon,
   ToolGroupIcon,
   ToolImageIcon,
+  ToolPenIcon,
+  BoolUnionIcon,
   ToolRectIcon,
   ToolTextIcon,
   UnlockIcon,
@@ -43,6 +45,8 @@ const TYPE_ICON = {
   text: ToolTextIcon,
   image: ToolImageIcon,
   group: ToolGroupIcon,
+  path: ToolPenIcon,
+  bool: BoolUnionIcon,
 } as const;
 
 interface LayersPanelProps {
@@ -85,7 +89,7 @@ function LayerRow({
   const [name, setName] = useState(node.name);
   const input = useRef<HTMLInputElement>(null);
   const Icon = TYPE_ICON[node.type];
-  const container = node.type === 'board' || node.type === 'group';
+  const container = node.type === 'board' || node.type === 'group' || node.type === 'bool';
 
   useEffect(() => {
     if (renaming) {

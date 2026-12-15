@@ -28,12 +28,15 @@ import {
   type Rect,
 } from '../../lib/design/geometry';
 import { createNode, DEFAULT_BOARD } from '../../lib/design/nodeDefaults';
+import { listPoints, type PathPoint } from '../../lib/design/pathOps';
 import type { DesignNode } from '../../types/design';
 import { DesignViewContext } from './NodeView';
 import { NodeView } from './NodeView';
+import { PathEditOverlay } from './PathEditOverlay';
+import { PenTool } from './PenTool';
 import { GuideLines, SelectionOverlay } from './SelectionOverlay';
 
-export type DesignTool = 'select' | 'board' | 'rect' | 'ellipse' | 'text';
+export type DesignTool = 'select' | 'board' | 'rect' | 'ellipse' | 'text' | 'pen';
 
 export interface CanvasHandle {
   fit: () => void;
@@ -41,6 +44,8 @@ export interface CanvasHandle {
   zoomBy: (factor: number) => void;
   /** Stops an in-flight drag or draw. Returns true when one was active. */
   cancelGesture: () => boolean;
+  /** Enters point editing for the selected path. Returns true when it did. */
+  editSelectedPath: () => boolean;
   /** Where to drop a new element so it lands in view. */
   getPlacement: () => { parentId: string | null; x: number; y: number; parentSize: { w: number; h: number } | null };
 }
@@ -67,7 +72,7 @@ type Gesture =
   | { kind: 'resize'; id: string; handle: Handle; start: { x: number; y: number }; rect: Rect }
   | { kind: 'rotate'; id: string; center: { x: number; y: number } }
   | { kind: 'marquee'; start: { x: number; y: number }; additive: boolean; boardId: string | null }
-  | { kind: 'draw'; tool: Exclude<DesignTool, 'select'>; start: { x: number; y: number } };
+  | { kind: 'draw'; tool: Exclude<DesignTool, 'select' | 'pen'>; start: { x: number; y: number } };
 
 interface View {
   x: number;
@@ -135,6 +140,7 @@ export const Canvas = forwardRef<CanvasHandle, CanvasProps>(function Canvas(
   const [drawing, setDrawing] = useState<{ tool: DesignTool; rect: Rect } | null>(null);
   const [panning, setPanning] = useState(false);
   const [entered, setEntered] = useState<Set<string>>(() => new Set());
+  const [editPathId, setEditPathId] = useState<string | null>(null);
   const gesture = useRef<Gesture | null>(null);
 
   const baseIndex = useMemo(() => indexDoc(editor.doc), [editor.doc]);
@@ -201,9 +207,47 @@ export const Canvas = forwardRef<CanvasHandle, CanvasProps>(function Canvas(
     return active;
   }, []);
 
+  const editSelectedPath = useCallback(() => {
+    if (readOnly || editor.selection.length !== 1) return false;
+    const node = baseIndex.get(editor.selection[0])?.node;
+    if (!node || node.type !== 'path' || node.locked) return false;
+    setEditPathId(node.id);
+    return true;
+  }, [readOnly, editor.selection, baseIndex]);
+
+  // Point editing ends when the path is deselected, deleted, or another tool is picked.
+  useEffect(() => {
+    if (editPathId && (tool !== 'select' || editor.selection.length !== 1 || editor.selection[0] !== editPathId || !baseIndex.has(editPathId))) {
+      setEditPathId(null);
+    }
+  }, [editPathId, tool, editor.selection, baseIndex]);
+
+  const penTargets = useMemo(() => {
+    if (tool !== 'pen') return [];
+    const out: { x: number; y: number }[] = [];
+    for (const info of baseIndex.values()) {
+      if (info.node.type !== 'path' || !info.shown || !info.node.path) continue;
+      for (const p of listPoints(info.node.path.d)) out.push({ x: info.abs.x + p.x, y: info.abs.y + p.y });
+    }
+    return out;
+  }, [tool, baseIndex]);
+
+  function commitPen(points: PathPoint[], closed: boolean) {
+    const parent = deepestBoardAt(baseIndex, points[0]);
+    const origin = parent ? parent.abs : { x: 0, y: 0 };
+    dispatch({
+      type: 'createPath',
+      points: points.map((p) => ({ ...p, x: p.x - origin.x, y: p.y - origin.y })),
+      closed,
+      parentId: parent?.node.id ?? null,
+    });
+    onToolChange('select');
+  }
+
   useImperativeHandle(
     ref,
     () => ({
+      editSelectedPath,
       fit,
       zoomTo100: () => {
         const r = wrapRef.current!.getBoundingClientRect();
@@ -227,7 +271,7 @@ export const Canvas = forwardRef<CanvasHandle, CanvasProps>(function Canvas(
         };
       },
     }),
-    [fit, zoomAt, cancelGesture, toWorld, baseIndex],
+    [fit, zoomAt, cancelGesture, toWorld, baseIndex, editSelectedPath],
   );
 
   // Fit when the page changes (and once the viewport has a size).
@@ -318,6 +362,7 @@ export const Canvas = forwardRef<CanvasHandle, CanvasProps>(function Canvas(
       return;
     }
     if (e.button !== 0) return;
+    if (tool === 'pen') return; // the pen layer owns the pointer
     e.currentTarget.setPointerCapture(e.pointerId);
     const world = toWorld(e.clientX, e.clientY);
 
@@ -352,6 +397,15 @@ export const Canvas = forwardRef<CanvasHandle, CanvasProps>(function Canvas(
 
     const hitEl = target.closest<HTMLElement>('[data-node-id]');
     let hitId = hitEl?.dataset.nodeId ?? null;
+    if (editPathId) {
+      if (hitId === editPathId) return; // points are edited, the path itself stays put
+    } else if (editor.selection.length === 1) {
+      // A boolean's sources are not drawn, so a selected one is grabbed by its outline box.
+      const sel = baseIndex.get(editor.selection[0]);
+      if (sel && sel.parentId && baseIndex.get(sel.parentId)?.node.type === 'bool' && pointInRect(world.x, world.y, sel.abs)) {
+        hitId = sel.node.id;
+      }
+    }
     if (hitId && baseIndex.get(hitId)?.node.type === 'board' && !target.closest('[data-board-label]')) {
       hitId = null; // empty board area starts a marquee, like Penpot
     }
@@ -488,6 +542,23 @@ export const Canvas = forwardRef<CanvasHandle, CanvasProps>(function Canvas(
       onEditText(hitId, false);
       return;
     }
+    if (info.node.type === 'path' && !info.node.locked) {
+      dispatch({ type: 'select', ids: [hitId] });
+      setEditPathId(hitId);
+      return;
+    }
+    if (info.node.type === 'bool') {
+      // Double-click goes into the boolean: pick the topmost source under the pointer.
+      const w = toWorld(e.clientX, e.clientY);
+      const kids = [...(info.node.children ?? [])].reverse();
+      const hit =
+        kids.find((k) => {
+          const a = baseIndex.get(k.id)?.abs;
+          return a && pointInRect(w.x, w.y, a);
+        }) ?? kids[0];
+      if (hit) dispatch({ type: 'select', ids: [hit.id] });
+      return;
+    }
     const selectable = resolveSelectable(baseIndex, hitId, entered);
     if (selectable !== hitId) {
       setEntered((prev) => new Set(prev).add(selectable));
@@ -500,7 +571,8 @@ export const Canvas = forwardRef<CanvasHandle, CanvasProps>(function Canvas(
     .filter((i): i is NodeInfo => Boolean(i));
   const box = unionRect(selected.map((i) => i.abs));
   const single = selected.length === 1 ? selected[0] : null;
-  const interactive = Boolean(single && !single.node.locked && !readOnly && single.shown);
+  const interactive = Boolean(single && !single.node.locked && !readOnly && single.shown && !editPathId);
+  const editing = editPathId ? displayIndex.get(editPathId) : undefined;
 
   const cursorClass = panning || spaceDown || readOnly ? 'is-pan' : tool !== 'select' ? 'is-draw' : '';
 
@@ -531,6 +603,17 @@ export const Canvas = forwardRef<CanvasHandle, CanvasProps>(function Canvas(
             <NodeView key={n.id} node={n} />
           ))}
         </DesignViewContext.Provider>
+        {editing && editing.node.type === 'path' && !readOnly && (
+          <PathEditOverlay
+            node={editing.node}
+            abs={{ x: editing.abs.x, y: editing.abs.y }}
+            zoom={view.zoom}
+            toWorld={toWorld}
+            onDraft={setDraft}
+            onCommit={dispatch}
+            onExit={() => setEditPathId(null)}
+          />
+        )}
         {box && !readOnly && (
           <SelectionOverlay rect={box} rotation={single?.node.rotation ?? 0} interactive={interactive} />
         )}
@@ -548,6 +631,9 @@ export const Canvas = forwardRef<CanvasHandle, CanvasProps>(function Canvas(
           />
         )}
       </div>
+      {tool === 'pen' && !readOnly && (
+        <PenTool view={view} toWorld={toWorld} snapTargets={penTargets} suspended={spaceDown} onCommit={commitPen} />
+      )}
     </div>
   );
 });

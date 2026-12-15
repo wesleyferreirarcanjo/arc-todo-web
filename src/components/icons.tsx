@@ -16,6 +16,10 @@ import {
   Cursor,
   Eye,
   EyeSlash,
+  Exclude,
+  Intersect,
+  Subtract,
+  Unite,
   FrameCorners,
   Image,
   Lock,
@@ -461,6 +465,11 @@ export const ToolEllipseIcon = phosphor(Circle);
 export const ToolTextIcon = phosphor(TextT);
 export const ToolImageIcon = phosphor(Image);
 export const ToolGroupIcon = phosphor(Stack);
+export const ToolPenIcon = phosphor(PenNib);
+export const BoolUnionIcon = phosphor(Unite);
+export const BoolDifferenceIcon = phosphor(Subtract);
+export const BoolIntersectionIcon = phosphor(Intersect);
+export const BoolExcludeIcon = phosphor(Exclude);
 export const UndoIcon = phosphor(ArrowCounterClockwise);
 export const RedoIcon = phosphor(ArrowClockwise);
 export const LockIcon = phosphor(Lock);
