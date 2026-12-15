@@ -18,6 +18,8 @@ export interface DesignStroke {
   color: string;
   width: number;
   style: 'solid' | 'dashed';
+  cap?: 'butt' | 'round' | 'square';
+  join?: 'miter' | 'round' | 'bevel';
 }
 
 export type DesignRadius = number | [number, number, number, number];
@@ -32,6 +34,7 @@ export interface DesignText {
   align: 'left' | 'center' | 'right';
   color: string;
   autoSize: 'width' | 'height' | 'fixed';
+  tabular?: boolean;
 }
 
 export interface DesignImage {
@@ -128,6 +131,10 @@ export interface DesignNode {
   visible: boolean;
   locked: boolean;
   fill: DesignFill | null;
+  gradient?: string;
+  boxShadow?: string;
+  control?: { type: 'checkbox' | 'radio'; checked: boolean; accent: string; scheme: string };
+  disclosure?: { open: boolean; color: string; size: number; lineHeight: number; y: number };
   stroke: DesignStroke | null;
   radius: DesignRadius;
   children?: DesignNode[];

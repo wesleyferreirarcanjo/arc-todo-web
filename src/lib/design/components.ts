@@ -226,6 +226,7 @@ function expandInstance(inst: DesignNode, ctx: Ctx, ovr: DesignOverrides, depth:
     w: inst.w,
     h: inst.h,
     rotation: inst.rotation,
+    layoutItem: inst.layoutItem,
     opacity: inst.opacity,
     visible: inst.visible,
     locked: inst.locked,

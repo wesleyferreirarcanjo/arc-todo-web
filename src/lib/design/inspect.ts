@@ -1,5 +1,15 @@
 import type { DesignLayout, DesignNode, GridTrack } from '../../types/design';
 
+// Documents may contain arbitrary extra keys. Only accept computed paint values,
+// never URLs, substitutions, CSS escapes, comments or external image functions.
+export function safePaint(value: unknown): string | undefined {
+  if (typeof value !== 'string' || value.length > 8192 || !/^[a-zA-Z0-9#.,%() +\/-]+$/.test(value) || value.includes('/*')) return;
+  for (const [, fn] of value.matchAll(/\b([\w-]+) *\(/g)) {
+    if (!/^(?:(?:repeating-)?(?:linear|radial|conic)-gradient|rgba?|hsla?|oklab|oklch|lab|lch|color)$/.test(fn)) return;
+  }
+  return value;
+}
+
 const FLEX_KEYWORD: Record<string, string> = { start: 'flex-start', end: 'flex-end' };
 const px = (n: number) => `${Math.round(n * 100) / 100}px`;
 
@@ -77,10 +87,13 @@ export function nodeToCss(n: DesignNode, p: DesignNode | null): string {
       `line-height: ${t.lineHeight};`,
     );
     if (t.letterSpacing) lines.push(`letter-spacing: ${px(t.letterSpacing)};`);
+    if (t.tabular) lines.push('font-variant-numeric: tabular-nums;');
     lines.push(`color: ${t.color};`, `text-align: ${t.align};`);
   } else if (n.fill && n.type !== 'image') {
     lines.push(`background: ${rgba(n.fill.color, n.fill.opacity)};`);
   }
+  if (safePaint(n.gradient)) lines.push(`background-image: ${n.gradient};`);
+  if (safePaint(n.boxShadow)) lines.push(`box-shadow: ${n.boxShadow};`);
   if (n.type === 'image' && n.image) lines.push(`object-fit: ${n.image.fit === 'fill' ? 'fill' : n.image.fit};`);
 
   if (n.stroke && n.stroke.width > 0) {
@@ -109,6 +122,8 @@ export function nodeToSvg(n: DesignNode): string | null {
   if (n.path?.fillRule === 'evenodd') attrs.push('fill-rule="evenodd"');
   if (n.stroke && n.stroke.width > 0) {
     attrs.push(`stroke="${n.stroke.color}"`, `stroke-width="${n.stroke.width}"`);
+    if (n.stroke.cap === 'round' || n.stroke.cap === 'square') attrs.push(`stroke-linecap="${n.stroke.cap}"`);
+    if (n.stroke.join === 'round' || n.stroke.join === 'bevel') attrs.push(`stroke-linejoin="${n.stroke.join}"`);
     if (n.stroke.style === 'dashed') attrs.push('stroke-dasharray="4 4"');
   }
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><path ${attrs.join(' ')}/></svg>`;

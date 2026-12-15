@@ -815,6 +815,8 @@ export const Canvas = forwardRef<CanvasHandle, CanvasProps>(function Canvas(
           } as React.CSSProperties
         }
       >
+        {/* The shell loads four static weights. Imported designs also use intermediate weights. */}
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@300..900&display=swap" />
         <DesignViewContext.Provider value={{ orgId, projectId, editingId, onTextCommit }}>
           {displayDoc.nodes.map((n) => (
             <NodeView key={n.id} node={n} />

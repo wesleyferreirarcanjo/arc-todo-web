@@ -11,6 +11,7 @@ import type { DesignLayout, DesignNode, DesignRadius } from '../../types/design'
 import { isInFlow, layoutItemToCss, layoutToCss } from '../../lib/design/layout';
 import { fetchDesignAssetUrl } from '../../lib/api/design';
 import { fontStack } from '../../lib/design/nodeDefaults';
+import { safePaint } from '../../lib/design/inspect';
 
 export interface DesignViewContextValue {
   orgId: string;
@@ -73,7 +74,9 @@ function hugAxes(node: DesignNode, parent: DesignLayout | null): { h: boolean; v
 
 function paintStyle(node: DesignNode): CSSProperties {
   return {
-    background: node.fill ? hexToRgba(node.fill.color, node.fill.opacity) : undefined,
+    backgroundColor: node.fill ? hexToRgba(node.fill.color, node.fill.opacity) : undefined,
+    backgroundImage: safePaint(node.gradient),
+    boxShadow: safePaint(node.boxShadow),
     border: node.stroke
       ? `${node.stroke.width}px ${node.stroke.style} ${node.stroke.color}`
       : undefined,
@@ -154,6 +157,7 @@ function TextNode({ node, className, style }: { node: DesignNode; className: str
     fontFamily: fontStack(t.fontFamily),
     fontSize: t.fontSize,
     fontWeight: t.fontWeight,
+    fontVariantNumeric: t.tabular ? 'tabular-nums' : undefined,
     lineHeight: t.lineHeight,
     letterSpacing: t.letterSpacing,
     textAlign: t.align,
@@ -225,6 +229,8 @@ function VectorNode({ node, className, style }: { node: DesignNode; className: s
           fillRule={isBool ? 'evenodd' : node.path?.fillRule}
           stroke={node.stroke ? node.stroke.color : 'none'}
           strokeWidth={node.stroke?.width}
+          strokeLinecap={node.stroke?.cap}
+          strokeLinejoin={node.stroke?.join}
           strokeDasharray={node.stroke?.style === 'dashed' ? `${node.stroke.width * 3} ${node.stroke.width * 2}` : undefined}
         />
       ) : null}
@@ -278,6 +284,14 @@ function NodeViewBase({ node, parentLocked = false, parentLayout = null }: NodeV
                 : {}),
             }}
           >
+            {node.disclosure && (
+              <span aria-hidden="true" style={{
+                display: 'list-item', position: 'absolute', left: 0, top: node.disclosure.y,
+                listStyleType: node.disclosure.open ? 'disclosure-open' : 'disclosure-closed',
+                listStylePosition: 'inside', color: node.disclosure.color,
+                fontSize: node.disclosure.size, lineHeight: node.disclosure.lineHeight,
+              }} />
+            )}
             {node.children?.map((c) => (
               <NodeView key={c.id} node={c} parentLocked={locked} parentLayout={node.layout ?? null} />
             ))}
@@ -310,6 +324,15 @@ function NodeViewBase({ node, parentLocked = false, parentLayout = null }: NodeV
         />
       );
     default:
+      if (node.control && (node.control.type === 'checkbox' || node.control.type === 'radio')) {
+        const { type, checked, accent, scheme } = node.control;
+        return (
+          <div className={className} style={frame} data-node-id={node.id} data-measure={measure}>
+            <input inert aria-hidden="true" type={type} checked={checked} readOnly
+              style={{ display: 'block', margin: 0, width: '100%', height: '100%', accentColor: accent, colorScheme: scheme }} />
+          </div>
+        );
+      }
       return (
         <div
           className={className}
