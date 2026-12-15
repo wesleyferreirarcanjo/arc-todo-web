@@ -35,7 +35,7 @@ import {
 import { unionRect } from '../lib/design/geometry';
 import { createNode } from '../lib/design/nodeDefaults';
 import { catalogMessage, userMessage, WEB_ERROR } from '../lib/errors/messages';
-import type { Design, DesignNode, DesignPageSummary } from '../types/design';
+import type { Design, DesignBoolOp, DesignNode, DesignPageSummary } from '../types/design';
 
 const ACL_PROJECT = 'ERR-ARC-ACL-02';
 const IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/webp', 'image/gif'];
@@ -322,6 +322,10 @@ export function ProjectDesignEditorPage() {
     dispatch({ type: 'paste', nodes: clip.nodes, at: { x: clip.x, y: clip.y, parentId } });
   };
 
+  const booleanize = (op: DesignBoolOp) => {
+    if (editor.selection.length >= 2) dispatch({ type: 'booleanize', ids: editor.selection, op });
+  };
+
   useDesignShortcuts({
     enabled: !readOnly && Boolean(pageId) && !editingId,
     hasSelection: editor.selection.length > 0,
@@ -345,6 +349,10 @@ export function ProjectDesignEditorPage() {
       if (canvasRef.current?.cancelGesture()) return;
       if (tool !== 'select') setTool('select');
       else dispatch({ type: 'select', ids: [] });
+    },
+    boolean: booleanize,
+    editPath: () => {
+      canvasRef.current?.editSelectedPath();
     },
     zoom100: () => canvasRef.current?.zoomTo100(),
     zoomFit: () => canvasRef.current?.fit(),
@@ -473,7 +481,9 @@ export function ProjectDesignEditorPage() {
                 onImageFile={(file) => void addImage(file)}
                 onGroup={() => dispatch({ type: 'group', ids: editor.selection })}
                 canGroup={canGroup}
-                message={imageMessage}
+                onBoolean={booleanize}
+                canBoolean={editor.selection.length >= 2}
+                message={editor.error ?? imageMessage}
                 pickerRef={pickerRef}
               />
             )}
@@ -498,6 +508,8 @@ export function ProjectDesignEditorPage() {
               nodes={selected}
               pageName={currentPage?.name ?? 'Page'}
               onUpdate={update}
+              onBooleanOp={(id, op) => dispatch({ type: 'setBooleanOp', id, op })}
+              onFlatten={(id) => dispatch({ type: 'flatten', id })}
               onDuplicateAtSize={(id, width) => dispatch({ type: 'duplicateBoardAtSize', boardId: id, width })}
             />
           )}

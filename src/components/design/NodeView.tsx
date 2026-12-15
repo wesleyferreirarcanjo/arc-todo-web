@@ -166,6 +166,36 @@ function TextNode({ node, className, style }: { node: DesignNode; className: str
   );
 }
 
+function VectorNode({ node, className, style }: { node: DesignNode; className: string; style: CSSProperties }) {
+  const isBool = node.type === 'bool';
+  const d = isBool ? node.bool?.d : node.path?.d;
+  const open = node.type === 'path' && node.path?.closed === false;
+  const w = Math.max(1, node.w);
+  const h = Math.max(1, node.h);
+  return (
+    <svg
+      className={className}
+      style={{ ...style, overflow: 'visible' }}
+      width={w}
+      height={h}
+      viewBox={`0 0 ${w} ${h}`}
+      data-node-id={node.id}
+    >
+      {d ? (
+        <path
+          d={d}
+          fill={open || !node.fill ? 'none' : node.fill.color}
+          fillOpacity={node.fill?.opacity}
+          fillRule={isBool ? 'evenodd' : node.path?.fillRule}
+          stroke={node.stroke ? node.stroke.color : 'none'}
+          strokeWidth={node.stroke?.width}
+          strokeDasharray={node.stroke?.style === 'dashed' ? `${node.stroke.width * 3} ${node.stroke.width * 2}` : undefined}
+        />
+      ) : null}
+    </svg>
+  );
+}
+
 interface NodeViewProps {
   node: DesignNode;
   /** An ancestor is locked, so the whole subtree ignores the pointer. */
@@ -206,6 +236,10 @@ function NodeViewBase({ node, parentLocked = false }: NodeViewProps) {
           {node.children?.map((c) => <NodeView key={c.id} node={c} parentLocked={locked} />)}
         </div>
       );
+    case 'path':
+    case 'bool':
+      // Boolean sources stay in the tree (Layers) but only the combined result is drawn.
+      return <VectorNode node={node} className={className} style={frame} />;
     case 'text':
       return <TextNode node={node} className={className} style={frame} />;
     case 'image':

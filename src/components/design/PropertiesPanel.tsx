@@ -1,7 +1,7 @@
 import { useId, useState, type KeyboardEvent } from 'react';
 import type { NodePatch } from '../../lib/design/editorReducer';
 import { BOARD_PRESETS, FONT_FAMILIES } from '../../lib/design/nodeDefaults';
-import type { DesignNode, DesignRadius, DesignText } from '../../types/design';
+import type { DesignBoolOp, DesignNode, DesignRadius, DesignText } from '../../types/design';
 import { Button } from '../Button';
 import { ChoiceGroup } from '../ChoiceGroup';
 import { Select } from '../Select';
@@ -113,12 +113,21 @@ interface PropertiesPanelProps {
   pageName: string;
   onUpdate: (ids: string[], patch: NodePatch) => void;
   onDuplicateAtSize: (boardId: string, width: number) => void;
+  onBooleanOp: (id: string, op: DesignBoolOp) => void;
+  onFlatten: (id: string) => void;
 }
 
-const FILLABLE = new Set(['rect', 'ellipse', 'board', 'image']);
+const FILLABLE = new Set(['rect', 'ellipse', 'board', 'image', 'path', 'bool']);
+const FLATTENABLE = new Set(['rect', 'ellipse', 'path', 'bool']);
+const BOOL_OPS: { op: DesignBoolOp; label: string }[] = [
+  { op: 'union', label: 'Union' },
+  { op: 'difference', label: 'Difference' },
+  { op: 'intersection', label: 'Intersection' },
+  { op: 'exclude', label: 'Exclude' },
+];
 const ROUNDABLE = new Set(['rect', 'board', 'image']);
 
-export function PropertiesPanel({ nodes, pageName, onUpdate, onDuplicateAtSize }: PropertiesPanelProps) {
+export function PropertiesPanel({ nodes, pageName, onUpdate, onDuplicateAtSize, onBooleanOp, onFlatten }: PropertiesPanelProps) {
   const [cloneWidth, setCloneWidth] = useState('375');
   const [perCorner, setPerCorner] = useState(false);
 
@@ -138,7 +147,7 @@ export function PropertiesPanel({ nodes, pageName, onUpdate, onDuplicateAtSize }
   const allSame = (type: string) => nodes.every((n) => n.type === type);
   const only = nodes.length === 1 ? nodes[0] : null;
   const locked = nodes.every((n) => n.locked);
-  const noRotate = nodes.some((n) => n.type === 'group');
+  const noRotate = nodes.some((n) => n.type === 'group' || n.type === 'bool');
 
   const fill = shared(nodes, (n) => n.fill);
   const stroke = shared(nodes, (n) => n.stroke);
@@ -192,6 +201,30 @@ export function PropertiesPanel({ nodes, pageName, onUpdate, onDuplicateAtSize }
             />
           </div>
         </fieldset>
+
+        {only?.type === 'bool' && only.bool && (
+          <section className="design-section" aria-label="Boolean">
+            <h3>Boolean</h3>
+            <fieldset className="design-section" disabled={locked}>
+              <legend className="sr-only">Boolean operation</legend>
+              <ChoiceGroup
+                name="design-bool-op"
+                label="Boolean operation"
+                value={only.bool.op}
+                options={BOOL_OPS.map(({ op, label }) => ({ value: op, label }))}
+                onChange={(v) => onBooleanOp(only.id, v as DesignBoolOp)}
+              />
+            </fieldset>
+          </section>
+        )}
+
+        {only && FLATTENABLE.has(only.type) && (
+          <section className="design-section" aria-label="Flatten">
+            <Button size="sm" variant="secondary" disabled={locked} onClick={() => onFlatten(only.id)}>
+              Flatten
+            </Button>
+          </section>
+        )}
 
         {allSame('board') && (
           <section className="design-section" aria-label="Board">

@@ -1,12 +1,27 @@
 import type { DesignDoc, DesignNode } from '../../types/design';
 import { unionRect, type Rect } from './geometry';
-import { newId } from './nodeDefaults';
+import { createNode, newId } from './nodeDefaults';
+import {
+  computeBoolean,
+  flattenNode,
+  isBooleanSource,
+  isClosed,
+  normalizePath,
+  pointsToPath,
+  scalePath,
+  type BoolOp,
+  type PathPoint,
+} from './pathOps';
+
+export const BOOLEAN_ERROR = 'Boolean shapes work with rectangles, ellipses and paths only.';
 
 export interface EditorState {
   doc: DesignDoc;
   selection: string[];
   past: DesignDoc[];
   future: DesignDoc[];
+  /** Plain-sentence reason the last action did nothing; cleared by the next action. */
+  error?: string;
 }
 
 export type NodePatch = Partial<DesignNode> | ((node: DesignNode) => Partial<DesignNode>);
@@ -25,6 +40,11 @@ export type EditorAction =
   | { type: 'duplicate'; ids: string[] }
   | { type: 'paste'; nodes: DesignNode[]; at: { x: number; y: number; parentId?: string | null } }
   | { type: 'duplicateBoardAtSize'; boardId: string; width: number }
+  | { type: 'createPath'; points: PathPoint[]; closed: boolean; parentId?: string | null }
+  | { type: 'updatePath'; id: string; d: string; amend?: boolean }
+  | { type: 'booleanize'; ids: string[]; op: BoolOp }
+  | { type: 'setBooleanOp'; id: string; op: BoolOp }
+  | { type: 'flatten'; id: string }
   | { type: 'select'; ids: string[] }
   | { type: 'measure'; sizes: Record<string, { w: number; h: number }> }
   | { type: 'load'; doc: DesignDoc }
@@ -81,6 +101,8 @@ export function indexDoc(doc: DesignDoc): Map<string, NodeInfo> {
 }
 
 const isContainer = (n: DesignNode) => n.type === 'board' || n.type === 'group';
+/** Groups and booleans keep their children in the parent's coordinate frame. */
+const sharesFrame = (n: DesignNode) => n.type === 'group' || n.type === 'bool';
 
 function mapTree(
   nodes: DesignNode[],
@@ -122,14 +144,18 @@ function containsId(node: DesignNode, id: string): boolean {
 function shift(node: DesignNode, dx: number, dy: number): DesignNode {
   const moved = { ...node, x: node.x + dx, y: node.y + dy };
   // Group children share the group's coordinate frame, so they move with it.
-  return node.type === 'group' && node.children
+  return sharesFrame(node) && node.children
     ? { ...moved, children: node.children.map((c) => shift(c, dx, dy)) }
     : moved;
 }
 
 /** Sets a node's rect; groups scale their children from the old bounds. */
 function setRect(node: DesignNode, rect: Rect): DesignNode {
-  if (node.type !== 'group' || !node.children) {
+  if (!sharesFrame(node) || !node.children) {
+    if (node.type === 'path' && node.path && node.w > 0 && node.h > 0) {
+      const path = { ...node.path, d: scalePath(node.path.d, rect.w / node.w, rect.h / node.h) };
+      return { ...node, x: rect.x, y: rect.y, w: rect.w, h: rect.h, path };
+    }
     return { ...node, x: rect.x, y: rect.y, w: rect.w, h: rect.h };
   }
   const sx = node.w > 0 ? rect.w / node.w : 1;
@@ -147,7 +173,7 @@ function setRect(node: DesignNode, rect: Rect): DesignNode {
 
 function applyPatch(node: DesignNode, patch: NodePatch): DesignNode {
   const p = typeof patch === 'function' ? patch(node) : patch;
-  if (node.type === 'group') {
+  if (sharesFrame(node)) {
     const { x, y, w, h, ...rest } = p;
     const next = { ...node, ...rest };
     return setRect(next, {
@@ -163,6 +189,13 @@ function applyPatch(node: DesignNode, patch: NodePatch): DesignNode {
 /** Recomputes group bounds bottom-up and drops groups left without children. */
 function normalize(nodes: DesignNode[]): DesignNode[] {
   return mapTree(nodes, (n) => {
+    if (n.type === 'bool') {
+      const kids = n.children ?? [];
+      if (kids.length === 0 || !n.bool) return null;
+      const { d, bounds } = computeBoolean(n.bool.op, kids);
+      if (d === n.bool.d && bounds.x === n.x && bounds.y === n.y && bounds.w === n.w && bounds.h === n.h) return n;
+      return { ...n, x: bounds.x, y: bounds.y, w: bounds.w, h: bounds.h, bool: { ...n.bool, d } };
+    }
     if (n.type !== 'group') return n;
     const kids = n.children ?? [];
     if (kids.length === 0) return null;
@@ -237,6 +270,10 @@ function rightmostEdge(nodes: DesignNode[]): number {
 }
 
 export function editorReducer(state: EditorState, action: EditorAction): EditorState {
+  return reduce(state.error ? { ...state, error: undefined } : state, action);
+}
+
+function reduce(state: EditorState, action: EditorAction): EditorState {
   const { doc } = state;
   switch (action.type) {
     case 'select':
@@ -305,7 +342,7 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
     case 'rotate': {
       const deg = ((action.deg % 360) + 360) % 360;
       const nodes = updateNode(doc.nodes, action.id, (n) =>
-        n.locked || n.type === 'group' ? n : { ...n, rotation: deg },
+        n.locked || sharesFrame(n) ? n : { ...n, rotation: deg },
       );
       return commit(state, withNodes(doc, nodes));
     }
@@ -443,6 +480,88 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
       );
       // Measured sizes are derived layout, not an edit: no history entry.
       return { ...state, doc: withNodes(doc, nodes) };
+    }
+
+    case 'createPath': {
+      const d = pointsToPath(action.points, action.closed);
+      const norm = d && normalizePath(d);
+      if (!d || !norm) return state;
+      const node = createNode('path', {
+        x: norm.bounds.x,
+        y: norm.bounds.y,
+        w: norm.bounds.w,
+        h: norm.bounds.h,
+        path: { d: norm.d, closed: action.closed, fillRule: 'nonzero' },
+        fill: action.closed ? { color: '#B7BECC', opacity: 1 } : null,
+        stroke: action.closed ? null : { color: '#1B2230', width: 2, style: 'solid' },
+      });
+      const nodes = insertInto(doc.nodes, action.parentId ?? null, [node]);
+      return commit(state, withNodes(doc, nodes), [node.id]);
+    }
+
+    case 'updatePath': {
+      const target = findNode(doc.nodes, action.id);
+      const norm = target?.type === 'path' ? normalizePath(action.d) : null;
+      if (!target || !norm) return state;
+      const nodes = normalize(
+        updateNode(doc.nodes, action.id, (n) => ({
+          ...n,
+          x: n.x + norm.bounds.x,
+          y: n.y + norm.bounds.y,
+          w: norm.bounds.w,
+          h: norm.bounds.h,
+          path: { ...n.path!, d: norm.d, closed: isClosed(norm.d) },
+        })),
+      );
+      const next = withNodes(doc, nodes);
+      return action.amend ? (next === doc ? state : { ...state, doc: next }) : commit(state, next);
+    }
+
+    case 'booleanize': {
+      const idx = indexDoc(doc);
+      const first = idx.get(action.ids[0]);
+      if (!first) return state;
+      const picked = action.ids.map((id) => idx.get(id)).filter((i) => i && i.parentId === first.parentId);
+      if (picked.length < 2) return state;
+      if (picked.some((i) => !isBooleanSource(i!.node))) return { ...state, error: BOOLEAN_ERROR };
+      const parentId = first.parentId;
+      const siblings = parentId ? (findNode(doc.nodes, parentId)?.children ?? []) : doc.nodes;
+      const set = new Set(picked.map((i) => i!.node.id));
+      const kids = siblings.filter((n) => set.has(n.id));
+      const at = siblings.indexOf(kids[0]);
+      const { d, bounds } = computeBoolean(action.op, kids);
+      const bottom = kids[0];
+      const bool: DesignNode = {
+        ...createNode('bool'),
+        x: bounds.x,
+        y: bounds.y,
+        w: bounds.w,
+        h: bounds.h,
+        fill: bottom.fill ?? { color: '#B7BECC', opacity: 1 },
+        stroke: bottom.stroke,
+        bool: { op: action.op, d },
+        children: kids,
+      };
+      const nodes = insertInto(remove(doc.nodes, set), parentId, [bool], at);
+      return commit(state, withNodes(doc, nodes), [bool.id]);
+    }
+
+    case 'setBooleanOp': {
+      const target = findNode(doc.nodes, action.id);
+      if (!target || target.type !== 'bool' || target.bool?.op === action.op) return state;
+      const nodes = normalize(
+        updateNode(doc.nodes, action.id, (n) => ({ ...n, bool: { ...n.bool!, op: action.op } })),
+      );
+      return commit(state, withNodes(doc, nodes));
+    }
+
+    case 'flatten': {
+      const target = findNode(doc.nodes, action.id);
+      if (!target || target.locked || !isBooleanSource(target)) return state;
+      const flat = flattenNode(target);
+      if (!flat) return { ...state, error: 'There is nothing to flatten.' };
+      const nodes = normalize(updateNode(doc.nodes, action.id, () => flat));
+      return commit(state, withNodes(doc, nodes));
     }
 
     case 'undo': {

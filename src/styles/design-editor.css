@@ -827,3 +827,73 @@ button.design-layer-caret {
     transition: none;
   }
 }
+
+/* Pen tool and path editing (editor chrome uses the accent token) */
+.design-pen-layer {
+  position: absolute;
+  inset: 0;
+  cursor: crosshair;
+  touch-action: none;
+}
+
+.design-pen-svg,
+.design-path-edit {
+  position: absolute;
+  top: 0;
+  left: 0;
+  overflow: visible;
+}
+
+.design-pen-svg {
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.design-path-edit {
+  width: 1px;
+  height: 1px;
+}
+
+.design-pen-path,
+.design-path-edit-outline {
+  fill: none;
+  stroke: var(--accent);
+  pointer-events: none;
+}
+
+.design-pen-point,
+.design-path-edit-point {
+  fill: var(--accent-contrast);
+  stroke: var(--accent);
+}
+
+.design-pen-point.is-closing,
+.design-path-edit-point.is-selected {
+  fill: var(--accent);
+}
+
+.design-path-edit-point {
+  cursor: move;
+}
+
+.design-pen-handle line,
+.design-path-edit-handle line {
+  stroke: var(--accent);
+}
+
+.design-pen-handle circle,
+.design-path-edit-handle circle {
+  fill: var(--accent-contrast);
+  stroke: var(--accent);
+}
+
+.design-path-edit-handle circle {
+  cursor: pointer;
+}
+
+.design-path-edit-segment {
+  fill: none;
+  stroke: transparent;
+  cursor: copy;
+}

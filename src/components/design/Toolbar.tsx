@@ -4,11 +4,17 @@ import {
   ToolBoardIcon,
   ToolEllipseIcon,
   ToolGroupIcon,
+  BoolDifferenceIcon,
+  BoolExcludeIcon,
+  BoolIntersectionIcon,
+  BoolUnionIcon,
   ToolImageIcon,
+  ToolPenIcon,
   ToolRectIcon,
   ToolSelectIcon,
   ToolTextIcon,
 } from '../icons';
+import type { DesignBoolOp } from '../../types/design';
 import type { DesignTool } from './Canvas';
 
 const IMAGE_ACCEPT = 'image/png,image/jpeg,image/webp,image/gif';
@@ -19,6 +25,14 @@ const TOOLS: { tool: DesignTool; label: string; key: string; Icon: ComponentType
   { tool: 'rect', label: 'Rectangle', key: 'R', Icon: ToolRectIcon },
   { tool: 'ellipse', label: 'Ellipse', key: 'E', Icon: ToolEllipseIcon },
   { tool: 'text', label: 'Text', key: 'T', Icon: ToolTextIcon },
+  { tool: 'pen', label: 'Pen', key: 'P', Icon: ToolPenIcon },
+];
+
+const BOOL_ACTIONS: { op: DesignBoolOp; label: string; key: string; Icon: ComponentType<ArcIconProps> }[] = [
+  { op: 'union', label: 'Union', key: 'U', Icon: BoolUnionIcon },
+  { op: 'difference', label: 'Difference', key: 'D', Icon: BoolDifferenceIcon },
+  { op: 'intersection', label: 'Intersection', key: 'I', Icon: BoolIntersectionIcon },
+  { op: 'exclude', label: 'Exclude', key: 'E', Icon: BoolExcludeIcon },
 ];
 
 interface ToolbarProps {
@@ -27,12 +41,15 @@ interface ToolbarProps {
   onImageFile: (file: File) => void;
   onGroup: () => void;
   canGroup: boolean;
+  onBoolean: (op: DesignBoolOp) => void;
+  /** Two or more shapes are selected. */
+  canBoolean: boolean;
   message: string | null;
   /** Lets the K shortcut open the same picker. */
   pickerRef: React.MutableRefObject<(() => void) | null>;
 }
 
-export function Toolbar({ tool, onToolChange, onImageFile, onGroup, canGroup, message, pickerRef }: ToolbarProps) {
+export function Toolbar({ tool, onToolChange, onImageFile, onGroup, canGroup, onBoolean, canBoolean, message, pickerRef }: ToolbarProps) {
   const input = useRef<HTMLInputElement>(null);
   pickerRef.current = () => input.current?.click();
 
@@ -87,6 +104,20 @@ export function Toolbar({ tool, onToolChange, onImageFile, onGroup, canGroup, me
         <ToolGroupIcon className="arc-icon" />
         <span className="sr-only">Group</span>
       </button>
+      {BOOL_ACTIONS.map(({ op, label, key, Icon }) => (
+        <button
+          key={op}
+          type="button"
+          className="design-tool"
+          disabled={!canBoolean}
+          aria-keyshortcuts={`Control+Alt+${key}`}
+          title={`${label} (Ctrl+Alt+${key})`}
+          onClick={() => onBoolean(op)}
+        >
+          <Icon className="arc-icon" />
+          <span className="sr-only">{label}</span>
+        </button>
+      ))}
       <p className="design-toolbar-message" role="status" aria-live="polite">
         {message}
       </p>
