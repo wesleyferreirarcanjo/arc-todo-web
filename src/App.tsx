@@ -210,6 +210,10 @@ export default function App() {
                 />
                 <Route
                   path="/organizations/:orgId/projects/:projectId/product"
+                  element={<ProductHubPage />}
+                />
+                <Route
+                  path="/organizations/:orgId/projects/:projectId/product/:mapId"
                   element={<ProjectProductPage />}
                 />
                 <Route

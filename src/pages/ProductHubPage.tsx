@@ -1,23 +1,26 @@
 import { useEffect, useState, type CSSProperties } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
 import { ErrorAlert } from '../components/ErrorAlert';
 import { ProductIcon } from '../components/icons';
 import { ApiError } from '../lib/api/client';
 import { fetchOrganizations } from '../lib/api/organizations';
-import { fetchProductRevision } from '../lib/api/product';
+import { fetchProductMaps } from '../lib/api/product';
 import { fetchProjects } from '../lib/api/projects';
 import { getProjectColor } from '../lib/color/entityColor';
 import { userMessage, WEB_ERROR } from '../lib/errors/messages';
 import type { Organization } from '../types/organization';
+import type { ProductMapSummary } from '../types/product';
 import type { Project } from '../types/project';
 
 interface HubProduct {
   org: Organization;
   project: Project;
-  hasMap: boolean;
+  map: ProductMapSummary;
 }
 
+/** One card per Product map; with :projectId in the route, only that project's maps. */
 export function ProductHubPage() {
+  const { projectId: onlyProjectId } = useParams();
   const [items, setItems] = useState<HubProduct[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -35,15 +38,17 @@ export function ProductHubPage() {
               (await fetchProjects(org.id)).map((project) => ({ org, project })),
             ),
           )
-        ).flat();
+        )
+          .flat()
+          .filter(({ project }) => !onlyProjectId || project.id === onlyProjectId);
         const found = await Promise.all(
           entries.map(async ({ org, project }) => {
             try {
-              const revision = await fetchProductRevision(org.id, project.id);
-              return { org, project, hasMap: revision > 0 };
+              const maps = await fetchProductMaps(org.id, project.id);
+              return maps.map((map) => ({ org, project, map }));
             } catch (err) {
               // A project the reader cannot open is left out, not shown as an error.
-              if (err instanceof ApiError && (err.status === 403 || err.status === 404)) return null;
+              if (err instanceof ApiError && (err.status === 403 || err.status === 404)) return [];
               throw err;
             }
           }),
@@ -51,8 +56,11 @@ export function ProductHubPage() {
         if (!cancelled) {
           setItems(
             found
-              .filter((item): item is HubProduct => item !== null)
-              .sort((a, b) => Number(b.hasMap) - Number(a.hasMap) || a.project.name.localeCompare(b.project.name)),
+              .flat()
+              .sort(
+                (a, b) =>
+                  a.project.name.localeCompare(b.project.name) || a.map.name.localeCompare(b.map.name),
+              ),
           );
         }
       } catch (err) {
@@ -65,7 +73,7 @@ export function ProductHubPage() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [onlyProjectId]);
 
   return (
     <div className="page-shell diagrams-hub-page">
@@ -82,22 +90,18 @@ export function ProductHubPage() {
             <ProductIcon className="arc-icon-empty" />
           </span>
           <p className="status-message">
-            No projects yet.{' '}
-            <Link to="/organizations" className="text-link">
-              Open an organization
-            </Link>{' '}
-            to add one.
+            No Product maps yet. Ask an agent to map a product with the arc-todo-product skill.
           </p>
         </div>
       )}
 
       {!loading && !error && items.length > 0 && (
         <ul className="diagrams-grid">
-          {items.map(({ org, project, hasMap }) => {
+          {items.map(({ org, project, map }) => {
             const accent = getProjectColor(project);
             return (
               <li
-                key={project.id}
+                key={`${project.id}/${map.id}`}
                 className="diagram-card entity-card has-accent"
                 style={{ '--entity-accent': accent } as CSSProperties}
               >
@@ -106,13 +110,16 @@ export function ProductHubPage() {
                     <span className="task-badge task-badge-org" title={org.name}>
                       {org.name}
                     </span>
+                    <span className="task-badge" title={project.name}>
+                      {project.name}
+                    </span>
                   </div>
                   <h3 className="diagram-card-title">
-                    <Link to={`/organizations/${org.id}/projects/${project.id}/product`}>
-                      {project.name}
+                    <Link to={`/organizations/${org.id}/projects/${project.id}/product/${map.id}`}>
+                      {map.name}
                     </Link>
                   </h3>
-                  <p className="diagram-card-meta">{hasMap ? 'Map saved' : 'No map yet'}</p>
+                  <p className="diagram-card-meta">Revision {map.revision}</p>
                 </div>
               </li>
             );
