@@ -16,6 +16,7 @@ import { Select, type SelectOption } from '../Select';
 import { isInFlow } from '../../lib/design/layout';
 import { ConstraintsSection, LayoutItemSection, LayoutSection } from './LayoutPanels';
 import { InspectTab, type InspectItem } from './InspectTab';
+import { InteractionFields } from './DesignPreview';
 
 const MIXED = Symbol('mixed');
 type Maybe<T> = T | typeof MIXED;
@@ -333,6 +334,7 @@ export function PropertiesPanel({
       ) : (
       <div className="design-props-body">
         {component && only && <ComponentSection node={only} c={component} />}
+        {only?.type === 'board' && !inner && !locked && <InteractionFields node={only} update={set} />}
         {component && !viaMain && !nodes.some((n) => n.mainComponentId) && component.canCreate && (
           <section className="design-section" aria-label="Component">
             <Button size="sm" variant="secondary" onClick={component.onCreate} title="Create component (Ctrl+K)">

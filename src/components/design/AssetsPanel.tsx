@@ -96,6 +96,7 @@ export function AssetsPanel({ components, readOnly, onPlace, onRename, onShowMai
     const q = query.trim().toLowerCase();
     const map = new Map<string, DesignComponent[]>();
     for (const c of components) {
+      if (c.deleted_at && !q) continue;
       if (q && !fullName(c).toLowerCase().includes(q)) continue;
       map.set(c.path, [...(map.get(c.path) ?? []), c]);
     }

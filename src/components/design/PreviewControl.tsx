@@ -1,0 +1,64 @@
+import { createContext, type CSSProperties } from 'react';
+import type { DesignNode } from '../../types/design';
+
+export interface PreviewState {
+  values: Map<string, string | boolean>;
+  set: (key: string, value: string | boolean) => void;
+  navigate: (pageId: string) => void;
+}
+
+export const PreviewContext = createContext<PreviewState | null>(null);
+
+function firstLabel(n: DesignNode): string | undefined {
+  if (n.text?.content) return n.text.content;
+  for (const child of n.children ?? []) {
+    const label = firstLabel(child);
+    if (label) return label;
+  }
+}
+
+export function PreviewControl({ node, preview }: { node: DesignNode; preview: PreviewState }) {
+  const action = node.interaction!;
+  const { kind, disabled } = action;
+  const label = action.label || firstLabel(node) || node.name;
+  const group = kind === 'tab' ? 'tabs:' + (action.group || node.id.split('/').slice(0, -1).join('/')) : node.id;
+  const value = preview.values.get(group);
+  const on = value === undefined ? (action.selected ?? (kind === 'disclosure' && !action.options?.length)) : kind === 'tab' ? value === node.id : value === true;
+  const options = Array.isArray(action.options) ? action.options.filter((s) => typeof s === 'string') : [];
+  const style = {
+    '--play-time': Number.isFinite(action.duration) ? Math.max(0, Math.min(500, action.duration!)) + 'ms' : '150ms',
+    '--play-easing': action.easing,
+  } as CSSProperties;
+  if (kind === 'dropdown') {
+    const selected = typeof value === 'string' ? value : firstLabel(node) ?? '';
+    return (
+      <select className="design-play-select" aria-label={label} disabled={disabled} value={selected}
+        onChange={(e) => preview.set(node.id, e.target.value)}>
+        {[...new Set([selected, ...options])].map((option) => <option key={option}>{option}</option>)}
+      </select>
+    );
+  }
+  const disclosure = kind === 'disclosure';
+  return (
+    <>
+      <button type="button" aria-label={label} disabled={disabled}
+        aria-pressed={kind === 'tab' || kind === 'toggle' ? on : undefined}
+        aria-expanded={disclosure ? on : undefined}
+        className="design-play-control" style={style}
+        data-inline={disclosure && !options.length}
+        data-changed={value !== undefined && on !== !!action.selected}
+        data-kind={kind}
+        onClick={() => {
+          if (kind === 'tab') preview.set(group, node.id);
+          else if (kind !== 'button') preview.set(group, !on);
+          if (action.pageId) preview.navigate(action.pageId);
+        }}
+      />
+      {disclosure && options.length > 0 && (
+        <div className="design-play-reveal" style={style} aria-hidden={!on}>
+          {options.map((item, i) => <div key={i}>{item}</div>)}
+        </div>
+      )}
+    </>
+  );
+}

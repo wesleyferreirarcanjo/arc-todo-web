@@ -12,6 +12,7 @@ import { isInFlow, layoutItemToCss, layoutToCss } from '../../lib/design/layout'
 import { fetchDesignAssetUrl } from '../../lib/api/design';
 import { fontStack } from '../../lib/design/nodeDefaults';
 import { safePaint } from '../../lib/design/inspect';
+import { PreviewControl, PreviewContext } from './PreviewControl';
 
 export interface DesignViewContextValue {
   orgId: string;
@@ -247,6 +248,7 @@ interface NodeViewProps {
 }
 
 function NodeViewBase({ node, parentLocked = false, parentLayout = null }: NodeViewProps) {
+  const preview = useContext(PreviewContext);
   if (!node.visible) return null;
   const locked = node.locked || parentLocked;
   const className = `design-node design-node-${node.type}${locked ? ' is-locked' : ''}`;
@@ -296,6 +298,7 @@ function NodeViewBase({ node, parentLocked = false, parentLayout = null }: NodeV
               <NodeView key={c.id} node={c} parentLocked={locked} parentLayout={node.layout ?? null} />
             ))}
           </div>
+          {preview && node.interaction && <PreviewControl node={node} preview={preview} />}
         </div>
       );
     case 'group':
@@ -328,7 +331,9 @@ function NodeViewBase({ node, parentLocked = false, parentLayout = null }: NodeV
         const { type, checked, accent, scheme } = node.control;
         return (
           <div className={className} style={frame} data-node-id={node.id} data-measure={measure}>
-            <input inert aria-hidden="true" type={type} checked={checked} readOnly
+            <input inert={!preview} aria-hidden={!preview} aria-label={preview ? node.name : undefined}
+              type={type} checked={preview?.values.get(node.id) === undefined ? checked : !!preview.values.get(node.id)}
+              onChange={preview ? (e) => preview.set(node.id, e.target.checked) : undefined} readOnly={!preview}
               style={{ display: 'block', margin: 0, width: '100%', height: '100%', accentColor: accent, colorScheme: scheme }} />
           </div>
         );

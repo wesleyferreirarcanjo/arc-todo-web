@@ -203,15 +203,41 @@ const placeholder = (inst: DesignNode): DesignNode => ({
   view: { instanceOf: inst.componentId, deleted: true, overridden: [] },
 });
 
+export function variantTree(tree: DesignNode, name?: string): DesignNode {
+  if (!name || !Array.isArray(tree.variants)) return tree;
+  const variant = tree.variants.find((v) => v?.name === name);
+  if (!variant?.changes || !(variant.w > 0 && variant.h > 0)) return tree;
+  function visit(node: DesignNode): DesignNode {
+    const patch = variant!.changes[node.id];
+    const next = { ...node };
+    if (patch && typeof patch === 'object') {
+      for (const key of ['x', 'y', 'w', 'h', 'opacity', 'visible', 'radius', 'fill', 'stroke', 'gradient',
+        'boxShadow', 'layout', 'layoutItem', 'sizing', 'clip', 'control', 'disclosure', 'variant', 'interaction'] as const) {
+        if (Object.prototype.hasOwnProperty.call(patch, key)) Object.assign(next, { [key]: patch[key] ?? undefined });
+      }
+      if (patch.text && node.text) next.text = { ...node.text, ...patch.text, content: node.text.content };
+    }
+    if (node.children) next.children = node.children.map(visit);
+    return next;
+  }
+  return { ...visit(tree), w: variant.w, h: variant.h, variant: name };
+}
+
 function expandInstance(inst: DesignNode, ctx: Ctx, ovr: DesignOverrides, depth: number): DesignNode {
   const componentId = inst.componentId ?? '';
   const src = depth <= MAX_DEPTH ? sourceTree(componentId, ctx) : null;
   if (!src) return placeholder(inst);
-  const main = src.tree;
+  const main = variantTree(src.tree, inst.variant);
   const root = applyOverride(main, ovr[main.id]);
   const sx = main.w > 0 ? inst.w / main.w : 1;
   const sy = main.h > 0 ? inst.h / main.h : 1;
   const kids = main.children?.map((c) => buildInner(c, inst.id, ovr, ctx, depth));
+  // A full-width label wraps inside the resized button's padding, independent of the sample label.
+  if (main.layout && kids?.length === 1 && kids[0].text?.autoSize === 'height') {
+    const [, right, , left] = main.layout.padding;
+    const inset = left + right + (main.stroke?.width ?? 0) * 2;
+    if (Math.abs(kids[0].w + inset - main.w) < 0.1) kids[0].w = Math.max(0, inst.w - inset);
+  }
   const frame = main.type === 'group' ? { ox: main.x, oy: main.y, bx: inst.x, by: inst.y } : { ox: 0, oy: 0, bx: 0, by: 0 };
   const children =
     kids && (sx !== 1 || sy !== 1 || main.type === 'group')
@@ -227,6 +253,7 @@ function expandInstance(inst: DesignNode, ctx: Ctx, ovr: DesignOverrides, depth:
     h: inst.h,
     rotation: inst.rotation,
     layoutItem: inst.layoutItem,
+    interaction: inst.interaction ?? main.interaction,
     opacity: inst.opacity,
     visible: inst.visible,
     locked: inst.locked,
@@ -365,5 +392,5 @@ export function swapInstance(instance: DesignNode, newComponentId: string, compo
       if (keys.has(k.split('/')[0])) overrides = { ...overrides, [k]: v };
     }
   }
-  return { ...instance, componentId: newComponentId, overrides };
+  return { ...instance, componentId: newComponentId, variant: undefined, overrides };
 }

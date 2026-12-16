@@ -118,6 +118,26 @@ export interface DesignConstraints {
 }
 
 /** x/y are relative to the nearest board ancestor, else the page. */
+export interface DesignInteraction {
+  kind: 'button' | 'toggle' | 'tab' | 'disclosure' | 'dropdown';
+  label?: string;
+  group?: string;
+  selected?: boolean;
+  disabled?: boolean;
+  options?: string[];
+  duration?: number;
+  easing?: 'linear' | 'ease' | 'ease-out' | 'ease-in-out';
+  pageId?: string;
+}
+
+/** Only style and layout deltas. A variant never changes the component graph. */
+export interface DesignVariant {
+  name: string;
+  w: number;
+  h: number;
+  changes: Record<string, Partial<DesignNode>>;
+}
+
 export interface DesignNode {
   id: string;
   type: DesignNodeType;
@@ -153,6 +173,9 @@ export interface DesignNode {
   constraints?: DesignConstraints;
   /** Set on the root of a main component (uuid of its component row). */
   mainComponentId?: string;
+  variants?: DesignVariant[];
+  variant?: string;
+  interaction?: DesignInteraction;
   /** Copies (`type: 'instance'`): the component they follow and their overrides. */
   componentId?: string;
   overrides?: DesignOverrides;
