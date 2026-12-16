@@ -82,6 +82,16 @@ export interface ProductBody {
 
 export interface ProductIndexPage {
   revision: number;
+  /** Map display name; null while the map does not exist yet. */
+  name: string | null;
   items: ProductIndexItem[];
   next: string | null;
+}
+
+/** One Product map of a project, as the map list returns it. */
+export interface ProductMapSummary {
+  id: string;
+  name: string;
+  revision: number;
+  updatedAt: string;
 }

@@ -77,7 +77,7 @@ function renderPage(path: string) {
     <MemoryRouter initialEntries={[path]}>
       <Back />
       <Routes>
-        <Route path="/organizations/:orgId/projects/:projectId/product" element={<ProjectProductPage />} />
+        <Route path="/organizations/:orgId/projects/:projectId/product/:mapId" element={<ProjectProductPage />} />
       </Routes>
     </MemoryRouter>,
   );
@@ -86,7 +86,7 @@ function renderPage(path: string) {
 function mockApi() {
   fetchProductIndex.mockResolvedValue({ revision: 3, items: RECORDS });
   searchProduct.mockResolvedValue(['domain-availability']);
-  fetchProductBodies.mockImplementation(async (_o: string, _p: string, ids: string[]) =>
+  fetchProductBodies.mockImplementation(async (_o: string, _p: string, _m: string, ids: string[]) =>
     Object.fromEntries(ids.filter((id) => BODIES[id]).map((id) => [id, BODIES[id]])),
   );
 }
@@ -100,7 +100,7 @@ afterEach(() => {
 describe('ProjectProductPage (#arc-975)', () => {
   it('walks search → feature → technical concept → code and Back restores the case', async () => {
     mockApi();
-    renderPage('/organizations/org-1/projects/proj-1/product?view=list');
+    renderPage('/organizations/org-1/projects/proj-1/product/names?view=list');
 
     fireEvent.change(await screen.findByLabelText('Search'), { target: { value: 'rdap' } });
     fireEvent.click(await screen.findByRole('button', { name: 'Domain availability' }));
@@ -133,7 +133,7 @@ describe('ProjectProductPage (#arc-975)', () => {
 
   it('opens the written rule in a dialog from the selected case', async () => {
     mockApi();
-    renderPage('/organizations/org-1/projects/proj-1/product?id=domain-availability&case=rdap-unknown');
+    renderPage('/organizations/org-1/projects/proj-1/product/names?id=domain-availability&case=rdap-unknown');
     fireEvent.click(await screen.findByRole('button', { name: 'Read BR-NAME DNS and RDAP' }));
     const dialog = await screen.findByRole('dialog');
     expect(await within(dialog).findByText('RDAP decides when it is not available.')).toBeTruthy();
@@ -141,7 +141,7 @@ describe('ProjectProductPage (#arc-975)', () => {
 
   it('shows the empty map with an Extend map prompt and no body requests', async () => {
     fetchProductIndex.mockResolvedValue({ revision: 0, items: [] });
-    renderPage('/organizations/org-1/projects/proj-1/product');
+    renderPage('/organizations/org-1/projects/proj-1/product/names');
     expect(await screen.findByRole('heading', { name: 'No Product map yet' })).toBeTruthy();
     fireEvent.click(screen.getAllByRole('button', { name: 'Extend map' })[1]);
     const dialog = await screen.findByRole('dialog');
@@ -150,14 +150,14 @@ describe('ProjectProductPage (#arc-975)', () => {
     });
     const prompt = within(dialog).getByLabelText('Prompt for your agent') as HTMLTextAreaElement;
     expect(prompt.value).toContain('arc-todo-product');
-    expect(prompt.value).toContain('project arc');
+    expect(prompt.value).toContain('map "names" of project arc');
     expect(prompt.value).toContain('How Names checks domains');
     expect(fetchProductBodies).not.toHaveBeenCalled();
   });
 
   it('shows access denied without content', async () => {
     fetchProductIndex.mockRejectedValue(new ApiError('denied', 403, 'ERR-ARC-ACL-02'));
-    renderPage('/organizations/org-1/projects/proj-1/product');
+    renderPage('/organizations/org-1/projects/proj-1/product/names');
     await waitFor(() => expect(screen.getByRole('heading', { level: 1, name: 'Product' })).toBeTruthy());
     expect(screen.queryByText('Names')).toBeNull();
   });
@@ -170,16 +170,16 @@ describe('ProjectProductPage (#arc-975)', () => {
     function Switch() {
       const navigate = useNavigate();
       return (
-        <button type="button" onClick={() => navigate('/organizations/org-1/projects/proj-2/product')}>
+        <button type="button" onClick={() => navigate('/organizations/org-1/projects/proj-2/product/names')}>
           Switch project
         </button>
       );
     }
     render(
-      <MemoryRouter initialEntries={['/organizations/org-1/projects/proj-1/product']}>
+      <MemoryRouter initialEntries={['/organizations/org-1/projects/proj-1/product/names']}>
         <Switch />
         <Routes>
-          <Route path="/organizations/:orgId/projects/:projectId/product" element={<ProjectProductPage />} />
+          <Route path="/organizations/:orgId/projects/:projectId/product/:mapId" element={<ProjectProductPage />} />
         </Routes>
       </MemoryRouter>,
     );

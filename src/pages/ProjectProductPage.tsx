@@ -42,7 +42,7 @@ function readPlace(locationKey: string): { scrollY: number; focusId: string | nu
 }
 
 export function ProjectProductPage() {
-  const { orgId, projectId } = useParams();
+  const { orgId, projectId, mapId } = useParams();
   const location = useLocation();
   const navigationType = useNavigationType();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -55,6 +55,7 @@ export function ProjectProductPage() {
   const selectedCase = searchParams.get('case');
 
   const [records, setRecords] = useState<ProductIndexItem[]>([]);
+  const [mapName, setMapName] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [forbidden, setForbidden] = useState(false);
@@ -77,16 +78,17 @@ export function ProjectProductPage() {
   const accent = currentProject ? getProjectColor(currentProject) : undefined;
 
   useEffect(() => {
-    if (!orgId || !projectId) return;
+    if (!orgId || !projectId || !mapId) return;
     const scope = ++scopeRef.current;
     const controller = new AbortController();
     setLoading(true);
     setError(null);
     setForbidden(false);
-    fetchProductIndex(orgId, projectId, controller.signal)
+    fetchProductIndex(orgId, projectId, mapId, controller.signal)
       .then((data) => {
         if (scope !== scopeRef.current) return;
         setRecords(data.items);
+        setMapName(data.name);
         // Keep cached bodies only while their record is unchanged.
         const hashes = new Map(data.items.map((item) => [item.id, item.hash]));
         setBodies((prev) =>
@@ -105,20 +107,21 @@ export function ProjectProductPage() {
         if (scope === scopeRef.current) setLoading(false);
       });
     return () => controller.abort();
-  }, [orgId, projectId, reloadKey]);
+  }, [orgId, projectId, mapId, reloadKey]);
 
-  // A different project starts empty: nothing from the previous one stays on screen.
+  // A different map starts empty: nothing from the previous one stays on screen.
   useEffect(() => {
     setRecords([]);
+    setMapName(null);
     setBodies({});
     setBodyErrors(new Set());
     setMatchIds(null);
     setRefStack([]);
-  }, [orgId, projectId]);
+  }, [orgId, projectId, mapId]);
 
   useEffect(() => {
     const q = query.trim();
-    if (!orgId || !projectId || !q) {
+    if (!orgId || !projectId || !mapId || !q) {
       setMatchIds(null);
       setSearching(false);
       setSearchError(null);
@@ -128,7 +131,7 @@ export function ProjectProductPage() {
     const controller = new AbortController();
     setSearching(true);
     const timer = window.setTimeout(() => {
-      searchProduct(orgId, projectId, q, controller.signal)
+      searchProduct(orgId, projectId, mapId, q, controller.signal)
         .then((ids) => {
           if (scope !== scopeRef.current) return;
           setMatchIds(ids);
@@ -146,11 +149,11 @@ export function ProjectProductPage() {
       window.clearTimeout(timer);
       controller.abort();
     };
-  }, [orgId, projectId, query]);
+  }, [orgId, projectId, mapId, query]);
 
   const loadBodies = useCallback(
     async (ids: string[]) => {
-      if (!orgId || !projectId) return;
+      if (!orgId || !projectId || !mapId) return;
       const missing = ids.filter((id) => {
         const item = byId.get(id);
         return item && bodies[id]?.hash !== item.hash;
@@ -158,7 +161,7 @@ export function ProjectProductPage() {
       if (missing.length === 0) return;
       const scope = scopeRef.current;
       try {
-        const loaded = await fetchProductBodies(orgId, projectId, missing);
+        const loaded = await fetchProductBodies(orgId, projectId, mapId, missing);
         if (scope !== scopeRef.current) return;
         setBodies((prev) => {
           const next = { ...prev };
@@ -178,7 +181,7 @@ export function ProjectProductPage() {
         setBodyErrors((prev) => new Set([...prev, ...missing]));
       }
     },
-    [orgId, projectId, byId, bodies],
+    [orgId, projectId, mapId, byId, bodies],
   );
 
   const glossaryIds = useMemo(
@@ -251,7 +254,7 @@ export function ProjectProductPage() {
     setRefStack((stack) => [...stack, id]);
   };
 
-  if (!orgId || !projectId) {
+  if (!orgId || !projectId || !mapId) {
     return <Navigate to="/organizations" replace />;
   }
 
@@ -272,7 +275,7 @@ export function ProjectProductPage() {
   }
 
   const projectLabel = currentProject?.acronym || currentProject?.name || 'this project';
-  const extendPrompt = `Use the arc-todo-product skill to extend the Product map for project ${projectLabel}${
+  const extendPrompt = `Use the arc-todo-product skill to extend the Product map "${mapId}" of project ${projectLabel}${
     selected ? ` under "${selected.title}" (${selected.id})` : ''
   }: ${extendText.trim() || '<what should readers understand?>'}`;
   const path = selected ? pathOf(byId, selected.id) : [];
@@ -298,8 +301,11 @@ export function ProjectProductPage() {
     >
       <header className={`page-header${currentProject ? ' has-accent' : ''}`}>
         <WorkspaceEyebrow />
-        <h1>{currentProject?.name ?? 'Project'} Product</h1>
+        <h1>{mapName ?? mapId}</h1>
         <div className="page-links">
+          <Link to={`/organizations/${orgId}/projects/${projectId}/product`} className="text-link">
+            All {currentProject?.name ?? 'project'} maps
+          </Link>
           <Link to={projectTasksHref(orgId, projectId)} className="text-link">
             Back to board
           </Link>
