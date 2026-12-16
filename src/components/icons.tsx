@@ -264,6 +264,18 @@ export function HeartIcon({
   );
 }
 
+/** Stacked layers: concept, module and code levels of the Product map. */
+export function ProductIcon({ className = 'arc-icon' }: ArcIconProps) {
+  return (
+    <DuotoneIcon className={className}>
+      <path {...mass} d="M12 4.6 19.6 8.6 12 12.6 4.4 8.6Z" />
+      <path d="M12 4.6 19.6 8.6 12 12.6 4.4 8.6Z" />
+      <path d="M4.4 12.4 12 16.4l7.6-4" />
+      <path d="M4.4 16.2 12 20.2l7.6-4" />
+    </DuotoneIcon>
+  );
+}
+
 export function SeoIcon({ className = 'arc-icon' }: ArcIconProps) {
   return (
     <DuotoneIcon className={className}>

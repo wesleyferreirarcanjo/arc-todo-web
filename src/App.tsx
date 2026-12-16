@@ -31,6 +31,7 @@ import { OrganizationsPage } from './pages/OrganizationsPage';
 import { ProjectDiagramEditorPage } from './pages/ProjectDiagramEditorPage';
 import { ProjectDiagramsPage } from './pages/ProjectDiagramsPage';
 import { DesignsHubPage } from './pages/DesignsHubPage';
+import { ProductHubPage } from './pages/ProductHubPage';
 // Lazy so paper.js (path booleans) ships only with the editor route.
 const ProjectDesignEditorPage = lazy(() =>
   import('./pages/ProjectDesignEditorPage').then((m) => ({ default: m.ProjectDesignEditorPage })),
@@ -120,6 +121,7 @@ export default function App() {
                 <Route path="/diagrams" element={<DiagramsHubPage />} />
                 <Route path="/wireframes" element={<WireframesHubPage />} />
                 <Route path="/designs" element={<DesignsHubPage />} />
+                <Route path="/product" element={<ProductHubPage />} />
                 <Route path="/videos" element={<VideosHubPage />} />
                 <Route path="/names" element={<NamesHubPage />} />
                 <Route path="/seo" element={<SeoHubPage />} />

@@ -33,6 +33,14 @@ export async function fetchProductIndex(
   return { revision, items };
 }
 
+/** Revision only (0 = no map yet); one tiny request per project for the hub. */
+export async function fetchProductRevision(orgId: string, projectId: string): Promise<number> {
+  const data = await apiRequest<ProductIndexPage>(
+    productPath(orgId, projectId, { limit: '1', fields: 'id' }),
+  );
+  return data.revision;
+}
+
 /** Server-side search over titles, terms, rules, cases and limitations; ids only. */
 export async function searchProduct(
   orgId: string,
