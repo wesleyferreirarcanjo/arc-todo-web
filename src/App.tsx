@@ -45,6 +45,7 @@ import { NamesHubPage } from './pages/NamesHubPage';
 import { NameSessionPage } from './pages/NameSessionPage';
 import { SeoHubPage } from './pages/SeoHubPage';
 import { ProjectSeoPage } from './pages/ProjectSeoPage';
+import { ProjectProductPage } from './pages/ProjectProductPage';
 import { SeoSitePage } from './pages/SeoSitePage';
 import { SeoSettingsPage } from './pages/SeoSettingsPage';
 import { ProjectQaInfoPage } from './pages/ProjectQaInfoPage';
@@ -204,6 +205,10 @@ export default function App() {
                 <Route
                   path="/organizations/:orgId/projects/:projectId/names/:sessionId"
                   element={<LegacyNameSessionRedirect />}
+                />
+                <Route
+                  path="/organizations/:orgId/projects/:projectId/product"
+                  element={<ProjectProductPage />}
                 />
                 <Route
                   path="/organizations/:orgId/projects/:projectId/seo"
