@@ -1,8 +1,10 @@
-import { fireEvent, render, screen } from '@testing-library/react';
-import { expect, it } from 'vitest';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, expect, it, vi } from 'vitest';
 import { createNode } from '../../lib/design/nodeDefaults';
 import { resolveInstance, variantTree } from '../../lib/design/components';
 import { DesignPreview } from './DesignPreview';
+
+afterEach(cleanup);
 
 it('applies a style variant before label overrides and preserves instance geometry and component identity', () => {
   const text = createNode('text', { id: 'label' });
@@ -48,4 +50,40 @@ it('previews disclosures, tabs, toggles and dropdowns without editing the docume
   click('Reset');
   expect(screen.getByLabelText('Sound')).toHaveAttribute('aria-pressed', 'false');
   expect(JSON.stringify(root)).toBe(before);
+});
+
+it('keeps inline content until folding finishes and cancels on a second click or reset', () => {
+  const root = createNode('board', { interaction: { kind: 'disclosure', label: 'Panel' },
+    children: [createNode('text'), createNode('rect', { id: 'content' })] });
+  const { container } = render(<DesignPreview open doc={{ schema: 1, nodes: [root] }} projectId="p" orgId="o"
+    components={new Map()} liveMains={new Map()} onClose={() => undefined} />);
+  const click = () => fireEvent.click(screen.getByLabelText('Panel'));
+  const content = () => container.ownerDocument.querySelector('[data-node-id="content"]');
+  const motion = { matches: false };
+  vi.stubGlobal('matchMedia', () => motion);
+  try {
+    const animation = { cancel: vi.fn(), onfinish: () => {} };
+    const animate = vi.fn(() => animation);
+    const attach = () => Object.assign(screen.getByLabelText('Panel').previousElementSibling!, { animate });
+    attach();
+    click();
+    expect(content()).toBeTruthy();
+    click();
+    expect(animation.cancel).toHaveBeenCalledOnce();
+    click();
+    fireEvent.click(screen.getByText('Reset'));
+    act(() => animation.onfinish());
+    expect(content()).toBeTruthy();
+    attach();
+    click();
+    act(() => animation.onfinish());
+    expect(content()).toBeNull();
+    click();
+    motion.matches = true;
+    click();
+    expect(content()).toBeNull();
+    expect(animate).toHaveBeenCalledTimes(3);
+  } finally {
+    vi.unstubAllGlobals();
+  }
 });

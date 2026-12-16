@@ -109,7 +109,7 @@
   border: 1px solid var(--border-strong);
   font-size: var(--type-body);
   transform-origin: top;
-  transition: opacity var(--transition-fast), transform var(--transition-fast);
+  transition: opacity var(--transition-fast), transform var(--transition-fast), visibility var(--transition-fast);
   transition-duration: var(--play-time);
   transition-timing-function: var(--play-easing, ease-out);
 }

@@ -88,11 +88,13 @@ function Stage({ orgId, projectId, doc, selectedId, components, liveMains }: Pro
   const [boardId, setBoardId] = useState(() => boards.find((n) => selectedId && includesNode(n, selectedId.split('/')[0]))?.id);
   const [variant, setVariant] = useState<string>();
   const [values, setValues] = useState(new Map<string, string | boolean>());
+  const [resetKey, setResetKey] = useState(0);
   const [status, setStatus] = useState('');
   const request = useRef(0);
   const board = boards.find((n) => n.id === boardId) ?? boards[0];
   function reset(id?: string) {
     request.current++;
+    setResetKey(k => k + 1);
     setValues(new Map());
     setStatus('');
     setVariant(undefined);
@@ -129,7 +131,7 @@ function Stage({ orgId, projectId, doc, selectedId, components, liveMains }: Pro
       <div className="design-play-stage" style={{ width: root.w, height: root.h }}>
         <DesignViewContext.Provider value={{ orgId, projectId, editingId: null, onTextCommit: () => undefined }}>
           <PreviewContext.Provider value={{ values, set: (k, v) => setValues((old) => new Map(old).set(k, v)), navigate }}>
-            <NodeView node={root} />
+            <NodeView key={resetKey} node={root} />
           </PreviewContext.Provider>
         </DesignViewContext.Provider>
       </div>

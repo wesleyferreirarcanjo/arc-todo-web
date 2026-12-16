@@ -1,4 +1,4 @@
-import { createContext, type CSSProperties } from 'react';
+import { createContext, useEffect, useRef, type CSSProperties } from 'react';
 import type { DesignNode } from '../../types/design';
 
 export interface PreviewState {
@@ -18,6 +18,11 @@ function firstLabel(n: DesignNode): string | undefined {
 }
 
 export function PreviewControl({ node, preview }: { node: DesignNode; preview: PreviewState }) {
+  const folding = useRef<Animation | null>(null);
+  useEffect(() => () => {
+    folding.current?.cancel();
+    folding.current = null;
+  }, []);
   const action = node.interaction!;
   const { kind, disabled } = action;
   const label = action.label || firstLabel(node) || node.name;
@@ -25,8 +30,9 @@ export function PreviewControl({ node, preview }: { node: DesignNode; preview: P
   const value = preview.values.get(group);
   const on = value === undefined ? (action.selected ?? (kind === 'disclosure' && !action.options?.length)) : kind === 'tab' ? value === node.id : value === true;
   const options = Array.isArray(action.options) ? action.options.filter((s) => typeof s === 'string') : [];
+  const duration = Number.isFinite(action.duration) ? Math.max(0, Math.min(500, action.duration!)) : 150;
   const style = {
-    '--play-time': Number.isFinite(action.duration) ? Math.max(0, Math.min(500, action.duration!)) + 'ms' : '150ms',
+    '--play-time': duration + 'ms',
     '--play-easing': action.easing,
   } as CSSProperties;
   if (kind === 'dropdown') {
@@ -48,7 +54,30 @@ export function PreviewControl({ node, preview }: { node: DesignNode; preview: P
         data-inline={disclosure && !options.length}
         data-changed={value !== undefined && on !== !!action.selected}
         data-kind={kind}
-        onClick={() => {
+        onClick={(event) => {
+          if (folding.current) {
+            folding.current.cancel();
+            folding.current = null;
+            return;
+          }
+          const body = event.currentTarget.previousElementSibling;
+          const first = node.children?.[0];
+          if (disclosure && on && !options.length && !action.pageId && first && duration && body?.animate &&
+              !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            const header = Math.max(0, first.y * 2 + first.h);
+            const animation = body.animate([
+              { clipPath: 'inset(0)' },
+              { clipPath: `inset(0 0 max(0px, 100% - ${header}px) 0)` },
+            ], { duration, easing: action.easing && ['linear', 'ease', 'ease-out', 'ease-in-out'].includes(action.easing)
+              ? action.easing : 'ease-in' });
+            folding.current = animation;
+            animation.onfinish = () => {
+              if (folding.current !== animation) return;
+              folding.current = null;
+              preview.set(group, false);
+            };
+            return;
+          }
           if (kind === 'tab') preview.set(group, node.id);
           else if (kind !== 'button') preview.set(group, !on);
           if (action.pageId) preview.navigate(action.pageId);
