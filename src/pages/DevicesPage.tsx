@@ -15,6 +15,7 @@ import {
   type DeviceRow,
   type DeviceSessionRow,
 } from '../lib/api/devices';
+import { setMachineRemote } from '../lib/api/machines';
 import { userMessage, WEB_ERROR } from '../lib/errors/messages';
 
 export const DEVICES_EMPTY = 'No devices yet.';
@@ -154,6 +155,7 @@ export function DevicesPage() {
   const [sessions, setSessions] = useState<DeviceSessionRow[]>([]);
   const [audit, setAudit] = useState<DeviceAuditRow[]>([]);
   const [revoking, setRevoking] = useState<DeviceRow | null>(null);
+  const [remoteBusyId, setRemoteBusyId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -206,6 +208,26 @@ export function DevicesPage() {
         setError(userMessage(err, WEB_ERROR.LOAD, { thing: 'audit' }));
       });
   }, [ownsSelected, selected]);
+
+  // Windows devices are machine rows; PATCH /machines/:id also pushes the
+  // flag to the live agent through the relay.
+  async function toggleRemote(device: DeviceRow) {
+    setRemoteBusyId(device.id);
+    try {
+      const updated = await setMachineRemote(device.id, !device.remoteEnabled);
+      setDevices((rows) =>
+        rows.map((row) =>
+          row.id === device.id
+            ? { ...row, remoteEnabled: updated.remoteEnabled }
+            : row,
+        ),
+      );
+    } catch (err) {
+      setError(userMessage(err, WEB_ERROR.SAVE, { thing: 'remote control' }));
+    } finally {
+      setRemoteBusyId(null);
+    }
+  }
 
   async function confirmRevoke() {
     if (!revoking) return;
@@ -275,6 +297,23 @@ export function DevicesPage() {
               id: 'lastSeen',
               header: 'Last seen',
               cell: (device) => formatTime(device.lastSeenAt),
+            },
+            {
+              id: 'remote',
+              header: 'Remote control',
+              cell: (device) =>
+                device.kind === 'windows' &&
+                device.ownerUserId === user?.id &&
+                !device.revokedAt ? (
+                  <input
+                    type="checkbox"
+                    aria-label={`Remote control for ${device.name}`}
+                    checked={device.remoteEnabled}
+                    disabled={remoteBusyId === device.id}
+                    onClick={stopRowClick}
+                    onChange={() => void toggleRemote(device)}
+                  />
+                ) : null,
             },
             {
               id: 'actions',

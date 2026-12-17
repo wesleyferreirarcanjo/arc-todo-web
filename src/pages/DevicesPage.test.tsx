@@ -22,6 +22,15 @@ const api = vi.hoisted(() => ({
   revokeDevice: vi.fn(),
 }));
 
+const machinesApi = vi.hoisted(() => ({ setMachineRemote: vi.fn() }));
+
+vi.mock('../lib/api/machines', async () => {
+  const actual = await vi.importActual<typeof import('../lib/api/machines')>(
+    '../lib/api/machines',
+  );
+  return { ...actual, ...machinesApi };
+});
+
 vi.mock('../context/AuthContext', () => ({
   useAuth: () => ({
     user: authState.user,
@@ -204,6 +213,25 @@ describe('DevicesPage', () => {
       await screen.findByText(revokeDescription('windows', 'Office PC')),
     ).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Revoke this PC' })).toBeInTheDocument();
+  });
+
+  it('turns on remote control for an owned PC only', async () => {
+    api.listDevices.mockResolvedValue([pc, browser]);
+    api.listDeviceSessions.mockResolvedValue([]);
+    api.listDeviceAudit.mockResolvedValue([]);
+    machinesApi.setMachineRemote.mockResolvedValue({ ...pc, remoteEnabled: true });
+    const user = userEvent.setup();
+    renderPage();
+    const box = await screen.findByRole('checkbox', {
+      name: 'Remote control for Office PC',
+    });
+    expect(box).not.toBeChecked();
+    expect(
+      screen.queryByRole('checkbox', { name: 'Remote control for Office Chrome' }),
+    ).toBeNull();
+    await user.click(box);
+    expect(machinesApi.setMachineRemote).toHaveBeenCalledWith('pc-1', true);
+    expect(box).toBeChecked();
   });
 
   it('redirects /browsers and /connected-machines to /devices', async () => {
