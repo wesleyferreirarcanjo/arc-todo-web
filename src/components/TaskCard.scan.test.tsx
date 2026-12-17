@@ -235,9 +235,10 @@ describe('TaskCard scan-first actions', () => {
   it('shows a checklist progress circle without QA x/x on Dev Test', () => {
     renderCard('dev_test');
 
-    expect(
-      screen.getByRole('button', { name: 'Ver checklist, QA 0/2' }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Ver checklist, QA 0/2 · #arc-1' }))
+      .toHaveAttribute('aria-haspopup', 'dialog');
+    expect(screen.getByRole('button', { name: 'View details · #arc-1' }))
+      .toHaveAttribute('aria-haspopup', 'dialog');
     expect(screen.queryByText('QA 0/2')).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Smart copy' })).not.toBeInTheDocument();
   });
@@ -345,7 +346,7 @@ describe('TaskCard scan-first actions', () => {
       </StatusMoveAnimationProvider>,
     );
 
-    const qa = screen.getByRole('button', { name: 'Ver checklist, QA 0/2' });
+    const qa = screen.getByRole('button', { name: 'Ver checklist, QA 0/2 · #arc-1' });
     const child = screen.getByText('Nested child');
     expect(child.compareDocumentPosition(qa) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(qa.closest('.task-card')).toHaveClass('is-qa-stage');

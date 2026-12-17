@@ -148,11 +148,13 @@ function SubtaskProgressRing({
 }
 
 function QaChecklistProgress({
+  displayId,
   done,
   total,
   clickable,
   onClick,
 }: {
+  displayId: string;
   done: number;
   total: number;
   clickable: boolean;
@@ -179,7 +181,8 @@ function QaChecklistProgress({
       <button
         type="button"
         className="task-card-action-btn task-card-qa-progress"
-        aria-label={label}
+        aria-label={`${label} · ${displayId}`}
+        aria-haspopup="dialog"
         style={style}
         onClick={onClick}
       >
@@ -1152,7 +1155,8 @@ export function TaskCard({
             <button
               type="button"
               className="task-card-action-btn ios-haptic-host"
-              aria-label="View details"
+              aria-label={`View details · ${task.displayId}`}
+              aria-haspopup="dialog"
               onClick={handleOpenDetails}
             >
               <EyeIcon className="task-card-action-icon" />
@@ -1309,6 +1313,7 @@ export function TaskCard({
             )}
             {qaProgress && (
               <QaChecklistProgress
+                displayId={task.displayId}
                 done={qaProgress.done}
                 total={qaProgress.total}
                 clickable={canOpenDetails}
