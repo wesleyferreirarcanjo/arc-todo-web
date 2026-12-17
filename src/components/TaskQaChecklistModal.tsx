@@ -522,6 +522,7 @@ export function TaskQaChecklistModal({
     try {
       const result = setChecklistItemBugged(draftState, itemId, note);
       nextState = result.nextState;
+      reReportRef.current = result.reReport;
     } catch (error: unknown) {
       onError?.(
         userMessage(error, WEB_ERROR.SAVE, { thing: 'this bug flag' }),
@@ -626,6 +627,7 @@ export function TaskQaChecklistModal({
   const checklistItemsRef = useRef(checklistItems);
   checklistItemsRef.current = checklistItems;
   const savingRef = useRef(false);
+  const reReportRef = useRef(false);
   const uploadingItemIdRef = useRef(uploadingItemId);
   uploadingItemIdRef.current = uploadingItemId;
 
@@ -657,6 +659,7 @@ export function TaskQaChecklistModal({
         {
           qaChecklistState: current,
           ...buildChecklistTaskUpdate(current, checklistItemsRef.current),
+          ...(reReportRef.current ? { reReport: true } : {}),
         },
       );
       onTaskChange?.(updated);

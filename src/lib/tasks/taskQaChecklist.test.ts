@@ -328,6 +328,16 @@ All pass.`);
     ).toThrow(/required/i);
   });
 
+  it('flags a new bug report but not a note edit as a re-report', () => {
+    const first = setChecklistItemBugged(emptyState(), 'item-0', 'Broken flow');
+    expect(first.reReport).toBe(true);
+    const second = setChecklistItemBugged(first.nextState, 'item-1', 'Other');
+    expect(second.reReport).toBe(true);
+    const edited = updateChecklistItemBugNote(second.nextState, 'item-0', 0, 'Edited');
+    expect('reReport' in edited).toBe(false);
+    expect('reReport' in edited.taskUpdate).toBe(false);
+  });
+
   it('rejects empty note when marking a checklist item as bug', () => {
     expect(() =>
       setChecklistItemBugged(emptyState(), 'item-0', '   '),

@@ -427,6 +427,7 @@ export function TaskQaSection({
       const updated = await updateProjectTask(organizationId, projectId, task.id, {
         isBug: true,
         bugReason: reason,
+        reReport: true,
       });
       onTaskChange?.(updated);
     } catch (error: unknown) {
