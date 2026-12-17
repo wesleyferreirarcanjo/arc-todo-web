@@ -151,6 +151,8 @@ export interface UpdateTaskInput {
   metadata?: Record<string, unknown>;
   isBug?: boolean;
   bugReason?: string | null;
+  /** New bug report on a task that is already a bug; adds a history entry only. */
+  reReport?: boolean;
   qaChecklistState?: QaChecklistState;
 }
 

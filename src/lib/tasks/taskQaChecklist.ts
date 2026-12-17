@@ -332,6 +332,8 @@ export function setChecklistItemBugged(
 ): {
   nextState: QaChecklistState;
   taskUpdate: { isBug: boolean; bugReason: string | null };
+  /** A new bug was reported; send as `reReport` so an already-bug task logs it. */
+  reReport: true;
 } {
   const trimmed = note.trim();
   if (!trimmed) {
@@ -356,6 +358,7 @@ export function setChecklistItemBugged(
   return {
     nextState,
     taskUpdate: buildChecklistTaskUpdate(nextState),
+    reReport: true,
   };
 }
 
