@@ -234,6 +234,57 @@ describe('DevicesPage', () => {
     expect(box).toBeChecked();
   });
 
+  it('hides revoked devices by default and toggles them with Show revoked', async () => {
+    const revokedPc: DeviceRow = {
+      ...pc,
+      id: 'pc-rev-1',
+      name: 'Old Laptop',
+      revokedAt: '2026-10-20T12:00:00Z',
+    };
+    const revokedBrowser: DeviceRow = {
+      ...browser,
+      id: 'br-rev-2',
+      name: 'Old Chrome',
+      revokedAt: '2026-10-19T12:00:00Z',
+    };
+    api.listDevices.mockResolvedValue([pc, revokedPc, revokedBrowser]);
+    api.listDeviceSessions.mockResolvedValue([]);
+    api.listDeviceAudit.mockResolvedValue([]);
+    const user = userEvent.setup();
+    renderPage();
+
+    expect(await screen.findByText('Office PC')).toBeInTheDocument();
+    expect(screen.queryByText('Old Laptop')).not.toBeInTheDocument();
+    expect(screen.queryByText('Old Chrome')).not.toBeInTheDocument();
+
+    const toggle = screen.getByRole('button', { name: 'Show revoked (2)' });
+    await user.click(toggle);
+
+    expect(screen.getByText('Old Laptop')).toBeInTheDocument();
+    expect(screen.getByText('Old Chrome')).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Hide revoked' }),
+    ).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Hide revoked' }));
+    expect(screen.queryByText('Old Laptop')).not.toBeInTheDocument();
+    expect(screen.queryByText('Old Chrome')).not.toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Show revoked (2)' }),
+    ).toBeInTheDocument();
+  });
+
+  it('hides the Show revoked button when no devices are revoked', async () => {
+    api.listDevices.mockResolvedValue([pc]);
+    api.listDeviceSessions.mockResolvedValue([]);
+    api.listDeviceAudit.mockResolvedValue([]);
+    renderPage();
+    expect(await screen.findByText('Office PC')).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: /revoked/i }),
+    ).not.toBeInTheDocument();
+  });
+
   it('redirects /browsers and /connected-machines to /devices', async () => {
     api.listDevices.mockResolvedValue([]);
     render(

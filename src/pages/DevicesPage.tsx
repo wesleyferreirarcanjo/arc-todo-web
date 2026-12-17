@@ -159,6 +159,7 @@ export function DevicesPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [showRevoked, setShowRevoked] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -171,7 +172,7 @@ export function DevicesPage() {
       setSelected((current) =>
         current && rows.some((row) => row.id === current)
           ? current
-          : rows[0]?.id ?? null,
+          : rows.find((row) => !row.revokedAt)?.id ?? rows[0]?.id ?? null,
       );
     } catch (err) {
       setDevices([]);
@@ -185,7 +186,11 @@ export function DevicesPage() {
     void load();
   }, [load]);
 
-  const selectedDevice = devices.find((row) => row.id === selected) ?? null;
+  const revokedCount = devices.filter((row) => Boolean(row.revokedAt)).length;
+  const visible = showRevoked
+    ? devices
+    : devices.filter((row) => !row.revokedAt);
+  const selectedDevice = visible.find((row) => row.id === selected) ?? null;
   const ownsSelected =
     selectedDevice != null && selectedDevice.ownerUserId === user?.id;
 
@@ -270,9 +275,9 @@ export function DevicesPage() {
         </div>
       ) : null}
 
-      {devices.length > 0 ? (
+      {visible.length > 0 ? (
         <AnalyticsTable
-          rows={devices}
+          rows={visible}
           rowKey={(device) => device.id}
           selectedKey={selected}
           onRowClick={(device) => setSelected(device.id)}
@@ -334,6 +339,19 @@ export function DevicesPage() {
             },
           ]}
         />
+      ) : null}
+
+      {revokedCount > 0 ? (
+        <div>
+          <button
+            type="button"
+            className="btn btn-secondary"
+            aria-expanded={showRevoked}
+            onClick={() => setShowRevoked((current) => !current)}
+          >
+            {showRevoked ? 'Hide revoked' : `Show revoked (${revokedCount})`}
+          </button>
+        </div>
       ) : null}
 
       {ownsSelected ? (
