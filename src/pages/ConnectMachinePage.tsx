@@ -1,11 +1,19 @@
 import { useEffect, useRef, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { ErrorAlert } from '../components/ErrorAlert';
-import { BrandMarkIcon } from '../components/icons';
-import { authorizeMachineConnect } from '../lib/api/machines';
+import { BrandMarkIcon, CheckIcon } from '../components/icons';
+import {
+  authorizeMachineConnect,
+  getMachineConnectStatus,
+  type MachineConnectStatus,
+} from '../lib/api/machines';
 import { userMessage, WEB_ERROR } from '../lib/errors/messages';
 
 const CALLBACK = 'arc-windows://connect/callback';
+const POLL_INTERVAL_MS = 2_000;
+const POLL_TIMEOUT_MS = 60_000;
+
+type ConnectPhase = 'idle' | 'authorizing' | 'waiting' | 'connected' | 'timeout';
 
 /** Accept only the fixed callback with `code` and `state`. */
 export function machineCallbackTarget(callbackUrl: string): string {
@@ -37,16 +45,20 @@ export function ConnectMachinePage() {
   const state = params.get('state') ?? '';
   const codeChallenge = params.get('code_challenge') ?? '';
   const name = params.get('name')?.trim() || undefined;
+  const displayName = name || 'this PC';
   const ready =
     /^[A-Za-z0-9_-]{16,128}$/.test(state) &&
     /^[A-Za-z0-9_-]{43,128}$/.test(codeChallenge);
+
+  const [phase, setPhase] = useState<ConnectPhase>('idle');
+  const [sessionId, setSessionId] = useState<string | null>(null);
+  const [connected, setConnected] = useState<MachineConnectStatus | null>(null);
   const [error, setError] = useState<string | null>(
     ready
       ? null
       : 'This connection link is incomplete. Start it again from the PC.',
   );
   const [errorCode, setErrorCode] = useState<string | undefined>();
-  const [busy, setBusy] = useState(false);
   const continueRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
@@ -56,13 +68,60 @@ export function ConnectMachinePage() {
     };
   }, []);
 
-  // Disabled-while-busy drops focus to body; a retryable error hands it back.
+  // Disabled-while-busy drops focus to body; a retryable error or timeout hands it back.
   useEffect(() => {
-    if (error && ready) continueRef.current?.focus();
-  }, [error, ready]);
+    if ((error || phase === 'timeout') && ready) {
+      continueRef.current?.focus();
+    }
+  }, [error, phase, ready]);
+
+  // Poll the session status every 2 s up to 60 s after handing off to the PC.
+  useEffect(() => {
+    if (phase !== 'waiting' || !sessionId) return;
+
+    let cancelled = false;
+    let inFlight = false;
+
+    const timeoutId = window.setTimeout(() => {
+      if (cancelled) return;
+      cancelled = true;
+      window.clearInterval(intervalId);
+      setPhase('timeout');
+    }, POLL_TIMEOUT_MS);
+
+    const intervalId = window.setInterval(() => {
+      if (cancelled || inFlight) return;
+      inFlight = true;
+      void getMachineConnectStatus(sessionId)
+        .then((res) => {
+          if (cancelled) return;
+          if (res.status === 'connected') {
+            cancelled = true;
+            window.clearInterval(intervalId);
+            window.clearTimeout(timeoutId);
+            setConnected(res);
+            setPhase('connected');
+          }
+        })
+        .catch(() => {
+          // Transient poll failure; keep polling until the 60 s timeout.
+        })
+        .finally(() => {
+          inFlight = false;
+        });
+    }, POLL_INTERVAL_MS);
+
+    return () => {
+      cancelled = true;
+      window.clearInterval(intervalId);
+      window.clearTimeout(timeoutId);
+    };
+  }, [phase, sessionId]);
 
   async function continueToMachine() {
-    setBusy(true);
+    setPhase('authorizing');
+    setSessionId(null);
+    setConnected(null);
     setError(null);
     setErrorCode(undefined);
     try {
@@ -71,7 +130,14 @@ export function ConnectMachinePage() {
         codeChallenge,
         name,
       });
-      window.location.assign(machineCallbackTarget(result.callbackUrl));
+      const target = machineCallbackTarget(result.callbackUrl);
+      window.location.assign(target);
+      if (result.sessionId) {
+        setSessionId(result.sessionId);
+        setPhase('waiting');
+      } else {
+        setPhase('idle');
+      }
     } catch (err) {
       // ponytail: userMessage echoes non-generic Error.message, so ENOENT leaks.
       // Catalog client-side failures; API errors still go through userMessage.
@@ -84,36 +150,92 @@ export function ConnectMachinePage() {
         ),
       );
       setErrorCode(WEB_ERROR.LOAD);
-      setBusy(false);
+      setPhase('idle');
     }
   }
+
+  const remoteLine = connected
+    ? connected.remoteEnabled
+      ? 'Remote control is on'
+      : connected.relinked
+        ? 'Remote control is off. Turn it on in Devices.'
+        : 'Remote control is off'
+    : null;
 
   return (
     <main className="login-page">
       <div className="login-card">
         <BrandMarkIcon className="arc-icon login-mark" />
         <h1>Connect this machine</h1>
-        <p className="subtitle">
-          Continue only if you just started this from the PC you want to
-          connect to Arc Todo.
-        </p>
-        {error && <ErrorAlert code={errorCode}>{error}</ErrorAlert>}
-        {busy ? (
-          <p className="status-message" aria-live="polite">
-            Connecting…
-          </p>
-        ) : null}
-        <button
-          ref={continueRef}
-          className="btn btn-primary"
-          type="button"
-          autoFocus={ready}
-          aria-busy={busy}
-          disabled={!ready || busy}
-          onClick={() => void continueToMachine()}
-        >
-          {busy ? 'Connecting…' : 'Connect this machine'}
-        </button>
+
+        {phase === 'waiting' ? (
+          <div
+            key="waiting"
+            className="connect-machine-state connect-machine-waiting"
+            aria-live="polite"
+            aria-busy="true"
+          >
+            <span className="connect-machine-spinner" aria-hidden="true" />
+            <p className="status-message">
+              Waiting for {displayName} to finish connecting…
+            </p>
+          </div>
+        ) : phase === 'connected' && connected ? (
+          <div
+            key="connected"
+            className="connect-machine-state connect-machine-done"
+            aria-live="polite"
+          >
+            <p className="connect-machine-success">
+              <CheckIcon className="arc-icon connect-machine-check" />
+              <span>{connected.name} is connected</span>
+            </p>
+            <p className="subtitle">{remoteLine}</p>
+            <Link className="btn btn-secondary" to="/devices">
+              Open Devices
+            </Link>
+          </div>
+        ) : (
+          <div key="before" className="connect-machine-state">
+            {name ? (
+              <p className="connect-machine-name">
+                <strong>{name}</strong>
+              </p>
+            ) : null}
+            <p className="subtitle">
+              Reconnects this PC if it was connected before.
+            </p>
+            {phase === 'timeout' ? (
+              <ErrorAlert>
+                {displayName} did not finish connecting. Open the Arc Windows
+                tray and choose Connect this machine… again.
+              </ErrorAlert>
+            ) : null}
+            {error && <ErrorAlert code={errorCode}>{error}</ErrorAlert>}
+            {phase === 'authorizing' ? (
+              <p
+                className="status-message"
+                aria-live="polite"
+                aria-busy="true"
+              >
+                Connecting…
+              </p>
+            ) : null}
+            <button
+              ref={continueRef}
+              className="btn btn-primary"
+              type="button"
+              autoFocus={ready}
+              aria-busy={phase === 'authorizing'}
+              disabled={!ready || phase === 'authorizing'}
+              onClick={() => void continueToMachine()}
+            >
+              {phase === 'authorizing'
+                ? 'Connecting…'
+                : 'Connect this machine'}
+            </button>
+          </div>
+        )}
       </div>
     </main>
   );
