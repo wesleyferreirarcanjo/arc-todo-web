@@ -108,6 +108,27 @@ describe('McpToolsSettingsPage', () => {
     expect(screen.getByText(/Restart required/i).closest('[role="status"]')).toBeTruthy();
   });
 
+  it('lists activity, cloud and observer groups with product names', async () => {
+    const group = (name: McpToolSetting['group'], key: string) => ({
+      group: name,
+      tools: [tool({ key, group: name, displayName: key })],
+      ...emptyTokens,
+    });
+    fetchMcpToolSettings.mockResolvedValue({
+      ...emptyResponse,
+      groups: [
+        group('activity', 'list_organization_activity'),
+        group('cloud', 'cloud_list_apps'),
+        group('observer', 'observer_search'),
+      ],
+    });
+    renderPage();
+
+    for (const name of ['Activity', 'Cloud', 'Logs']) {
+      expect(await screen.findByRole('heading', { name })).toBeInTheDocument();
+    }
+  });
+
   it('shows ErrorAlert when load fails, not form-error or empty groups', async () => {
     fetchMcpToolSettings.mockRejectedValue(new Error('boom'));
     const { container } = renderPage();
