@@ -7,6 +7,11 @@ export type McpToolGroup =
   | 'names'
   | 'qa'
   | 'seo'
+  | 'activity'
+  | 'cloud'
+  | 'observer'
+  | 'metrics'
+  | 'hub'
   | 'design'
   | 'product';
 
@@ -66,6 +71,11 @@ export const MCP_TOOL_GROUP_LABELS: Record<McpToolGroup, string> = {
   names: 'Names',
   qa: 'QA',
   seo: 'SEO',
+  activity: 'Activity',
+  cloud: 'Cloud',
+  observer: 'Logs',
+  metrics: 'Metrics',
+  hub: 'Hub',
   design: 'Design',
   product: 'Product',
 };
