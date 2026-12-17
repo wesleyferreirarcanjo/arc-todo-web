@@ -13,6 +13,16 @@ const PROSE_FIELDS: Array<[keyof ProductBody, string]> = [
 
 const REFERENCE_KINDS = new Set(['rule', 'okf']);
 
+// A case names its rule by record id or by business-rule id (`BR-VOICE-02`, the title prefix).
+function findRule(byId: Map<string, ProductIndexItem>, ruleId: string) {
+  const direct = byId.get(ruleId);
+  if (direct) return direct;
+  for (const item of byId.values()) {
+    if (item.kind === 'rule' && (item.title === ruleId || item.title.startsWith(`${ruleId}:`))) return item;
+  }
+  return undefined;
+}
+
 function CaseCompare({
   cases,
   selectedId,
@@ -31,7 +41,7 @@ function CaseCompare({
   const names = Array.from(
     new Set([...Object.keys(normal.conditions), ...Object.keys(current.conditions)]),
   );
-  const rule = current.rule_id ? byId.get(current.rule_id) : undefined;
+  const rule = current.rule_id ? findRule(byId, current.rule_id) : undefined;
   return (
     <section className="product-cases" aria-labelledby="product-cases-title">
       <h3 id="product-cases-title">Compare outcomes</h3>
