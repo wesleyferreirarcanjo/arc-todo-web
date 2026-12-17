@@ -41,6 +41,8 @@ const RECORDS: ProductIndexItem[] = [
   item('combine-availability', 'implementation', 'combineAvailability', 'signal-precedence'),
   item('br-name-dns', 'rule', 'BR-NAME DNS and RDAP'),
   item('rdap', 'glossary', 'RDAP'),
+  item('name-br-021', 'rule', 'BR-NAME-021: Decoy'),
+  item('name-br-02', 'rule', 'BR-NAME-02: RDAP wins'),
 ];
 
 const BODIES: Record<string, ProductBody> = {
@@ -51,6 +53,8 @@ const BODIES: Record<string, ProductBody> = {
     cases: [
       { id: 'normal', label: 'Original case', normal: true, conditions: { dns: 'available', rdap: 'available' }, decision: 'Both signals agree.', outcome: 'available' },
       { id: 'rdap-unknown', label: 'RDAP unknown', conditions: { dns: 'available', rdap: 'unknown' }, decision: 'RDAP wins when it is not available.', outcome: 'unknown', rule_id: 'br-name-dns' },
+      { id: 'by-br-id', label: 'By rule id', conditions: { dns: 'available', rdap: 'unknown' }, decision: 'd', outcome: 'unknown', rule_id: 'BR-NAME-02' },
+      { id: 'no-rule', label: 'Missing rule', conditions: { dns: 'available', rdap: 'unknown' }, decision: 'd', outcome: 'unknown', rule_id: 'BR-NOPE-01' },
     ],
   },
   'signal-precedence': { evidence: 'verified', explanation: 'RDAP outranks DNS.' },
@@ -137,6 +141,15 @@ describe('ProjectProductPage (#arc-975)', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Read BR-NAME DNS and RDAP' }));
     const dialog = await screen.findByRole('dialog');
     expect(await within(dialog).findByText('RDAP decides when it is not available.')).toBeTruthy();
+  });
+
+  it('resolves a case rule named by its business-rule id and keeps the missing notice', async () => {
+    mockApi();
+    renderPage('/organizations/org-1/projects/proj-1/product/names?id=domain-availability&case=by-br-id');
+    expect(await screen.findByRole('button', { name: 'Read BR-NAME-02: RDAP wins' })).toBeTruthy();
+    cleanup();
+    renderPage('/organizations/org-1/projects/proj-1/product/names?id=domain-availability&case=no-rule');
+    expect(await screen.findByText('Rule BR-NOPE-01 is not in this Product yet.')).toBeTruthy();
   });
 
   it('shows the empty map with an Extend map prompt and no body requests', async () => {
