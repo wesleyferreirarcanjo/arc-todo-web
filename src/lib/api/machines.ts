@@ -54,15 +54,35 @@ export function machineStatusLabel(machine: ConnectedMachine): string {
   return machine.status;
 }
 
+export interface MachineConnectStatus {
+  status: 'pending' | 'connected';
+  machineId: string | null;
+  name: string;
+  online: boolean;
+  remoteEnabled: boolean;
+  relinked: boolean;
+}
+
 export function authorizeMachineConnect(body: {
   state: string;
   codeChallenge: string;
   name?: string;
 }) {
-  return apiRequest<{ callbackUrl: string }>('/auth/machine/authorize', {
-    method: 'POST',
-    body,
-  });
+  return apiRequest<{ callbackUrl: string; sessionId: string }>(
+    '/auth/machine/authorize',
+    {
+      method: 'POST',
+      body,
+    },
+  );
+}
+
+export function getMachineConnectStatus(
+  sessionId: string,
+): Promise<MachineConnectStatus> {
+  return apiRequest<MachineConnectStatus>(
+    `/auth/machine/sessions/${encodeURIComponent(sessionId)}`,
+  );
 }
 
 export function fetchMachines(): Promise<ConnectedMachine[]> {
