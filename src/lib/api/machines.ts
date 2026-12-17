@@ -67,6 +67,7 @@ export function authorizeMachineConnect(body: {
   state: string;
   codeChallenge: string;
   name?: string;
+  installId?: string;
 }) {
   return apiRequest<{ callbackUrl: string; sessionId: string }>(
     '/auth/machine/authorize',

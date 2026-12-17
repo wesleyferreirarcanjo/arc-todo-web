@@ -104,6 +104,45 @@ describe('ConnectMachinePage', () => {
     );
   });
 
+  it('forwards install_id query parameter as installId when present', async () => {
+    const user = userEvent.setup();
+    const assign = vi.fn();
+    vi.stubGlobal('location', { ...window.location, assign });
+    authorizeMachineConnect.mockResolvedValue({
+      callbackUrl: `arc-windows://connect/callback?code=one-time-code&state=${state}`,
+      sessionId: 'sess-install',
+    });
+    getMachineConnectStatus.mockResolvedValue({
+      status: 'pending',
+      machineId: null,
+      name: 'Office PC',
+      online: false,
+      remoteEnabled: false,
+      relinked: false,
+    });
+
+    const installId = '11111111-2222-4333-8444-555555555555';
+    render(
+      <MemoryRouter
+        initialEntries={[
+          `/connect-machine?state=${state}&code_challenge=${challenge}&name=Office%20PC&install_id=${installId}`,
+        ]}
+      >
+        <ConnectMachinePage />
+      </MemoryRouter>,
+    );
+
+    await user.click(
+      screen.getByRole('button', { name: 'Connect this machine' }),
+    );
+    expect(authorizeMachineConnect).toHaveBeenCalledWith({
+      state,
+      codeChallenge: challenge,
+      name: 'Office PC',
+      installId,
+    });
+  });
+
   it('polls after handoff and confirms when the PC connects', async () => {
     vi.useFakeTimers();
     const assign = vi.fn();

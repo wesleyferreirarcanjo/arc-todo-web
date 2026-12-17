@@ -45,6 +45,7 @@ export function ConnectMachinePage() {
   const state = params.get('state') ?? '';
   const codeChallenge = params.get('code_challenge') ?? '';
   const name = params.get('name')?.trim() || undefined;
+  const installId = params.get('install_id')?.trim() || undefined;
   const displayName = name || 'this PC';
   const ready =
     /^[A-Za-z0-9_-]{16,128}$/.test(state) &&
@@ -129,6 +130,7 @@ export function ConnectMachinePage() {
         state,
         codeChallenge,
         name,
+        ...(installId ? { installId } : {}),
       });
       const target = machineCallbackTarget(result.callbackUrl);
       window.location.assign(target);
