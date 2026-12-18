@@ -14,7 +14,7 @@ export function SettingsPageShell({
   actions,
 }: SettingsPageShellProps) {
   return (
-    <div className="page-shell is-tight-page">
+    <div className="page-shell is-tight-page settings-page">
       <header
         className={
           actions ? 'page-header page-header-with-actions' : 'page-header'

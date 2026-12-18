@@ -98,38 +98,36 @@ export function StorageSettingsPage() {
       ) : null}
 
       {usage && usage.fileCount > 0 ? (
-        <div className="settings-summary">
-          <div className="token-summary-grid">
-            <article className="token-summary-card">
-              <span className="token-summary-label">Files</span>
-              <strong className="token-summary-value">
-                {usage.fileCount.toLocaleString()}
-              </strong>
-            </article>
-            <article className="token-summary-card">
-              <span className="token-summary-label">Cloudflare</span>
-              <strong className="token-summary-value">
-                {formatDecimalGb(usage.cloudflareBytes)} of 10 GB
-              </strong>
-              <p className="subtitle token-summary-note">
-                {usage.cloudflareBytes.toLocaleString()} bytes
-              </p>
-            </article>
-            <article className="token-summary-card">
-              <span className="token-summary-label">Still on the server</span>
-              <strong className="token-summary-value">
-                {formatBytes(usage.serverMediaBytes)}
-              </strong>
-              <p className="subtitle token-summary-note">
-                {usage.serverMediaBytes.toLocaleString()} bytes
-              </p>
-            </article>
-          </div>
+        <div className="settings-stat-grid">
+          <article className="stat-tile">
+            <span className="stat-tile-label">Files</span>
+            <strong className="stat-tile-value">
+              {usage.fileCount.toLocaleString()}
+            </strong>
+          </article>
+          <article className="stat-tile">
+            <span className="stat-tile-label">Cloudflare</span>
+            <strong className="stat-tile-value">
+              {formatDecimalGb(usage.cloudflareBytes)} of 10 GB
+            </strong>
+            <span className="stat-tile-detail">
+              {usage.cloudflareBytes.toLocaleString()} bytes
+            </span>
+          </article>
+          <article className="stat-tile">
+            <span className="stat-tile-label">Still on the server</span>
+            <strong className="stat-tile-value">
+              {formatBytes(usage.serverMediaBytes)}
+            </strong>
+            <span className="stat-tile-detail">
+              {usage.serverMediaBytes.toLocaleString()} bytes
+            </span>
+          </article>
         </div>
       ) : null}
 
       {usage ? (
-        <p className="subtitle settings-summary-note">
+        <p className="settings-note">
           Evidence older than {retentionDays} day
           {retentionDays === 1 ? '' : 's'} is deleted automatically. Recent
           uploads remain available until they reach that age.

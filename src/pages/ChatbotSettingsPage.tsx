@@ -164,11 +164,11 @@ export function ChatbotSettingsPage() {
 
       {!loading && settings ? (
         <form
-          className="settings-form-card"
+          className="settings-form settings-form-grid"
           noValidate
           onSubmit={(event) => void handleSubmit(event)}
         >
-          <label className="form-field">
+          <label>
             <span>Provider</span>
             <input
               id="chatbot-settings-provider"
@@ -182,7 +182,7 @@ export function ChatbotSettingsPage() {
             />
           </label>
 
-          <label className="form-field">
+          <label>
             <span>Base URL</span>
             <input
               id="chatbot-settings-baseUrl"
@@ -197,7 +197,7 @@ export function ChatbotSettingsPage() {
             />
           </label>
 
-          <label className="form-field">
+          <label>
             <span>Model</span>
             <input
               id="chatbot-settings-model"
@@ -211,7 +211,7 @@ export function ChatbotSettingsPage() {
             />
           </label>
 
-          <label className="form-field">
+          <label>
             <span>Temperature</span>
             <input
               id="chatbot-settings-temperature"
@@ -228,7 +228,7 @@ export function ChatbotSettingsPage() {
             />
           </label>
 
-          <label className="form-field">
+          <label>
             <span>API key</span>
             <PasswordInput
               id="chatbot-settings-apiKey"
@@ -239,7 +239,7 @@ export function ChatbotSettingsPage() {
             />
           </label>
 
-          <label className="form-field">
+          <label>
             <span>Max history messages</span>
             <input
               id="chatbot-settings-maxHistoryMessages"
@@ -255,7 +255,7 @@ export function ChatbotSettingsPage() {
             />
           </label>
 
-          <label className="form-field">
+          <label>
             <span>Max history tokens</span>
             <input
               id="chatbot-settings-maxHistoryTokens"
@@ -271,16 +271,17 @@ export function ChatbotSettingsPage() {
             />
           </label>
 
-          <label className="toggle-row">
-            <span>Enabled</span>
+          <label className="switch settings-form-full">
             <input
               type="checkbox"
+              role="switch"
               checked={enabled}
               onChange={(event) => setEnabled(event.target.checked)}
             />
+            Enabled
           </label>
 
-          <div className="form-actions">
+          <div className="settings-form-actions settings-form-full">
             <button type="submit" className="btn btn-primary" disabled={saving}>
               {saving ? 'Saving...' : 'Save settings'}
             </button>

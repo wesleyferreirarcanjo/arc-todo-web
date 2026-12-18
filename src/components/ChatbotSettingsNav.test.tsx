@@ -1,5 +1,6 @@
 import { cleanup, render, screen } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
+import userEvent from '@testing-library/user-event';
+import { MemoryRouter, useLocation } from 'react-router-dom';
 import { afterEach, describe, expect, it } from 'vitest';
 import { ChatbotSettingsNav } from './ChatbotSettingsNav';
 import { SettingsPageShell } from './SettingsPageShell';
@@ -8,12 +9,17 @@ afterEach(cleanup);
 
 const LABELS = ['Chatbot', 'Testing', 'MCP Tools', 'Storage', 'SEO'] as const;
 
+function CurrentPath() {
+  return <output data-testid="path">{useLocation().pathname}</output>;
+}
+
 function renderNav(path: string) {
   return render(
     <MemoryRouter initialEntries={[path]}>
       <SettingsPageShell title="Chatbot Settings" subtitle="Configure the provider.">
         <ChatbotSettingsNav />
       </SettingsPageShell>
+      <CurrentPath />
     </MemoryRouter>,
   );
 }
@@ -57,5 +63,17 @@ describe('ChatbotSettingsNav', () => {
     expect(
       screen.getByRole('heading', { level: 1, name: 'Chatbot Settings' }),
     ).toBeInTheDocument();
+  });
+
+  it('offers a Settings picker (phone) that shows the current page and navigates', async () => {
+    const user = userEvent.setup();
+    renderNav('/settings/chatbot/testing');
+
+    const picker = screen.getByRole('button', { name: 'Settings' });
+    expect(picker).toHaveTextContent('Testing');
+
+    await user.click(picker);
+    await user.click(screen.getByRole('option', { name: 'Storage' }));
+    expect(screen.getByTestId('path')).toHaveTextContent('/settings/storage');
   });
 });

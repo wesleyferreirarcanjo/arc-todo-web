@@ -242,23 +242,6 @@
   background: var(--bg-surface);
 }
 
-.settings-summary {
-  margin-bottom: 1rem;
-  color: var(--text-muted);
-}
-
-.settings-summary-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-}
-
-.settings-summary-note {
-  margin: 0.45rem 0 0;
-}
-
 .token-summary-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
@@ -288,90 +271,6 @@
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   color: var(--text-primary);
-}
-
-.token-summary-note {
-  margin: 0.35rem 0 0;
-  font-size: 0.82rem;
-}
-
-.token-total {
-  color: var(--text-primary);
-  font-weight: 600;
-}
-
-.settings-tool-meta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.65rem;
-  margin-top: 0.35rem;
-}
-
-.token-badge {
-  display: inline-flex;
-  align-items: center;
-  padding: 0.15rem 0.55rem;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-pill);
-  background: var(--bg-elevated);
-  font-size: 0.75rem;
-  color: var(--text-muted);
-}
-
-.token-badge-startup {
-  border-color: color-mix(in srgb, var(--info-text) 35%, var(--border));
-  color: var(--criticity-low-text);
-}
-
-.token-badge-execution {
-  border-color: color-mix(in srgb, var(--accent-secondary) 35%, var(--border));
-  color: var(--criticity-high-text);
-}
-
-.token-badge-disabled {
-  border-style: dashed;
-  opacity: 0.75;
-}
-
-.settings-group-card {
-  margin-bottom: 1rem;
-  padding: 1rem;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  background: var(--bg-surface);
-}
-
-.settings-group-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  margin-bottom: 0.75rem;
-}
-
-.settings-group-header h2 {
-  margin: 0;
-  font-size: var(--type-section);
-}
-
-.settings-tool-list {
-  display: grid;
-  gap: 0.75rem;
-}
-
-.settings-tool-row {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 1rem;
-  padding: 0.85rem 0;
-  border-top: 1px solid var(--border);
-}
-
-.settings-tool-row:first-child {
-  border-top: none;
-  padding-top: 0;
 }
 
 .toggle-row {
@@ -422,12 +321,6 @@
 .toggle-row:has(input:disabled) {
   cursor: not-allowed;
   opacity: 0.65;
-}
-
-.tool-key {
-  display: inline-block;
-  font-size: 0.75rem;
-  color: var(--text-muted);
 }
 
 .chat-widget-root {

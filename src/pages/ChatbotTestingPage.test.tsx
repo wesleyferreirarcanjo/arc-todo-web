@@ -133,7 +133,8 @@ describe('ChatbotTestingPage', () => {
     await renderPage();
 
     expect(document.querySelector('select')).toBeNull();
-    expect(document.querySelectorAll('.select-trigger')).toHaveLength(2);
+    // The Settings nav adds its own phone picker; count only this page's pickers.
+    expect(document.querySelectorAll('.settings-fields-grid .select-trigger')).toHaveLength(2);
     expect(screen.getByRole('button', { name: 'Scenario' })).toHaveTextContent(
       'Follow-up reference',
     );
