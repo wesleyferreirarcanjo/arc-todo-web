@@ -1,0 +1,153 @@
+/* Design View: pages rail, read-only canvas, tray slot. Tokens only (tokens.css). */
+
+.design-viewer {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 15rem minmax(0, 1fr) 20rem;
+  grid-template-rows: auto minmax(0, 1fr);
+}
+
+.design-viewer.is-tray-closed {
+  grid-template-columns: 15rem minmax(0, 1fr);
+}
+
+.design-viewer-top {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding-right: 0.5rem;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg-shell);
+}
+
+.design-viewer-top > .design-editor-header {
+  flex: 1;
+  min-width: 0;
+  border-bottom: 0;
+}
+
+.design-viewer-rail,
+.design-viewer-tray {
+  min-height: 0;
+  overflow: auto;
+  background: var(--bg-shell);
+}
+
+.design-viewer-rail {
+  border-right: 1px solid var(--border);
+}
+
+.design-viewer-tray {
+  border-left: 1px solid var(--border);
+}
+
+.design-viewer .design-pages {
+  max-height: none;
+  border-bottom: 0;
+}
+
+.design-viewer-canvas {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.design-viewer-tray-open {
+  position: absolute;
+  right: 1rem;
+  bottom: 1rem;
+  z-index: var(--z-banner);
+}
+
+/* Pages drawer (below 1024px): native <dialog> sliding in from the start edge. */
+.design-viewer-drawer {
+  width: min(20rem, 85vw);
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-right: 1px solid var(--border);
+  background: var(--bg-shell);
+  color: var(--text-primary);
+  opacity: 0;
+  transform: translateX(-1.5rem);
+  transition: opacity var(--duration-overlay-exit) var(--ease-in),
+    transform var(--duration-overlay-exit) var(--ease-in),
+    overlay var(--duration-overlay-exit) allow-discrete,
+    display var(--duration-overlay-exit) allow-discrete;
+}
+
+.design-viewer-drawer[open] {
+  opacity: 1;
+  transform: none;
+  transition: opacity var(--duration-overlay) var(--ease-out),
+    transform var(--duration-overlay) var(--ease-out),
+    overlay var(--duration-overlay) allow-discrete,
+    display var(--duration-overlay) allow-discrete;
+}
+
+@starting-style {
+  .design-viewer-drawer[open] {
+    opacity: 0;
+    transform: translateX(-1.5rem);
+  }
+}
+
+.design-viewer-drawer::backdrop {
+  background: color-mix(in srgb, var(--bg-page) 60%, transparent);
+}
+
+.design-viewer-drawer-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.5rem 0.5rem 0.5rem 1rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.design-viewer-drawer-head h2 {
+  margin: 0;
+  font-size: var(--type-body);
+  font-weight: 600;
+}
+
+@media (max-width: 1023px) {
+  .design-viewer,
+  .design-viewer.is-tray-closed {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto;
+  }
+
+  /* Phone header keeps Back, title, Pages and Preview only. */
+  .design-viewer-top [aria-label='Zoom'],
+  .design-viewer-top .design-editor-actions > .btn-quiet {
+    display: none;
+  }
+
+  .design-viewer-tray {
+    max-height: 50dvh;
+    border-left: 0;
+    border-top: 1px solid var(--border);
+    border-radius: var(--radius-md) var(--radius-md) 0 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .design-viewer-drawer,
+  .design-viewer-drawer[open] {
+    transform: none;
+  }
+
+  @starting-style {
+    .design-viewer-drawer[open] {
+      transform: none;
+    }
+  }
+}

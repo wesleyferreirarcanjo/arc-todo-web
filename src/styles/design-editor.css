@@ -71,14 +71,6 @@
   padding: 1rem;
 }
 
-.design-readonly-note {
-  margin: 0;
-  padding: 0.5rem 1rem;
-  background: var(--info-bg);
-  color: var(--info-text);
-  font-size: var(--type-body);
-}
-
 /* Save indicator */
 .design-save {
   display: inline-flex;
@@ -1046,23 +1038,8 @@ button.design-layer-caret {
   animation: design-banner-in var(--transition-base);
 }
 
-/* Below 1024px the editor is read-only: scrolling page tree on top, canvas below. */
+/* Below 1024px the page is View only (design-viewer.css): touch-sized page rows. */
 @media (max-width: 1023px) {
-  .design-editor-body {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto minmax(0, 1fr);
-  }
-
-  .design-left {
-    border-right: 0;
-    border-bottom: 1px solid var(--border);
-  }
-
-  .design-pages {
-    max-height: 42dvh;
-    border-bottom: 0;
-  }
-
   .design-page-main,
   .design-menu summary {
     min-height: 2.75rem;
