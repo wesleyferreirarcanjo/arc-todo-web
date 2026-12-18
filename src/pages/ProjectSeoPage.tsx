@@ -175,7 +175,7 @@ export function ProjectSeoPage() {
 
   return (
     <div
-      className="page-shell seo-list-page"
+      className="page-shell seo-list-page hub-page"
       style={
         currentProject
           ? ({ '--entity-accent': getProjectColor(currentProject) } as CSSProperties)
@@ -292,17 +292,20 @@ export function ProjectSeoPage() {
                       {site.title || site.hostname}
                     </Link>
                   </h2>
-                  <p className="names-session-row-subtitle">{site.hostname}</p>
                   <p className="names-session-row-meta">
+                    {site.hostname} ·{' '}
                     {site.gscConnected
                       ? 'Search Console connected'
                       : 'Search Console not connected'}
                   </p>
+                  <span className="hub-card-open" aria-hidden="true">
+                    Open site audit
+                  </span>
                 </div>
                 <div className="names-session-row-actions">
                   <button
                     type="button"
-                    className="btn btn-secondary btn-sm"
+                    className="btn btn-quiet btn-sm"
                     onClick={() => requestSiteDelete(site)}
                   >
                     Delete

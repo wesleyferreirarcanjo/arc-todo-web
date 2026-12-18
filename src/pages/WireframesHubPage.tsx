@@ -13,6 +13,7 @@ import { WireframesIcon } from '../components/icons';
 import { useRegisterBoardMobileActions } from '../context/BoardMobileShellContext';
 import { useDeferredDelete } from '../hooks/useDeferredDelete';
 import { getProjectColor } from '../lib/color/entityColor';
+import { distinctProjectCount, hubCountLabel } from '../lib/ui/hubCount';
 import { fetchProjectDiagrams } from '../lib/api/diagrams';
 import {
   createProjectWireframe,
@@ -78,10 +79,6 @@ function formatUpdatedAt(value: string): string {
   } catch {
     return value;
   }
-}
-
-function formatBadgeLabel(label: string): string {
-  return label.length > 18 ? `${label.slice(0, 18)}...` : label;
 }
 
 export function WireframesHubPage() {
@@ -355,9 +352,14 @@ export function WireframesHubPage() {
   }
 
   return (
-    <div className="page-shell diagrams-hub-page">
+    <div className="page-shell diagrams-hub-page hub-page">
       <header className="page-header">
         <h1>Wireframes</h1>
+        {!loading && !error && items.length > 0 && (
+          <p className="page-subtitle">
+            {hubCountLabel(items.length, 'wireframe', distinctProjectCount(items))}
+          </p>
+        )}
       </header>
 
       {loading && <p className="status-message">Loading wireframes...</p>}
@@ -449,18 +451,16 @@ export function WireframesHubPage() {
                     options={SORT_OPTIONS}
                   />
                 </label>
-                {!loading && !error && canCreate && (
-                  <button
-                    type="button"
-                    className="btn btn-primary"
-                    onClick={openCreate}
-                  >
-                    New wireframe
-                  </button>
-                )}
               </>
             }
-          />
+            showToggleOnMobile
+          >
+            {canCreate && (
+              <button type="button" className="btn btn-primary" onClick={openCreate}>
+                New wireframe
+              </button>
+            )}
+          </PageFiltersToolbar>
 
           {visibleItems.length === 0 ? (
             <div className="diagrams-empty" role="status">
@@ -480,7 +480,7 @@ export function WireframesHubPage() {
               </button>
             </div>
           ) : (
-            <ul className="diagrams-grid diagrams-grid--wireframe">
+            <ul className="diagrams-grid">
               {visibleItems.map((item) => {
                 const { wireframe, org, project, diagrams } = item;
                 const previewPath = `/organizations/${org.id}/projects/${project.id}/wireframes/${wireframe.id}`;
@@ -488,7 +488,7 @@ export function WireframesHubPage() {
                 return (
                   <li
                     key={wireframe.id}
-                    className="diagram-card diagram-card--wireframe entity-card has-accent"
+                    className="diagram-card diagram-card--wireframe entity-card"
                     style={{ '--entity-accent': accentColor } as CSSProperties}
                   >
                     <WireframeCardPreview
@@ -498,28 +498,12 @@ export function WireframesHubPage() {
                       diagrams={diagrams}
                     />
                     <div className="diagram-card-body">
-                      <div className="diagram-card-badges">
-                        <span
-                          className="task-badge task-badge-org"
-                          title={org.name}
-                        >
-                          {formatBadgeLabel(org.name)}
-                        </span>
-                        <span
-                          className="task-badge task-badge-project"
-                          title={project.name}
-                          style={
-                            { '--entity-accent': accentColor } as CSSProperties
-                          }
-                        >
-                          {formatBadgeLabel(project.name)}
-                        </span>
-                      </div>
-                      <h3 className="diagram-card-title">
+                      <h2 className="diagram-card-title">
                         <Link to={previewPath}>{wireframe.title}</Link>
-                      </h3>
+                      </h2>
                       <p className="diagram-card-meta">
-                        Updated {formatUpdatedAt(wireframe.updatedAt)}
+                        {org.name} · {project.name} · Updated{' '}
+                        {formatUpdatedAt(wireframe.updatedAt)}
                       </p>
                       <WireframeMarkupBlock
                         orgId={org.id}
@@ -549,9 +533,12 @@ export function WireframesHubPage() {
                         }}
                       />
                       <div className="diagram-card-actions">
+                        <span className="hub-card-open" aria-hidden="true">
+                          Open wireframe
+                        </span>
                         <button
                           type="button"
-                          className="btn btn-secondary btn-sm"
+                          className="btn btn-quiet btn-sm"
                           onClick={() => {
                             setRenameTarget(item);
                             setRenameTitle(wireframe.title);
@@ -563,7 +550,7 @@ export function WireframesHubPage() {
                         </button>
                         <button
                           type="button"
-                          className="btn btn-danger btn-sm"
+                          className="btn btn-quiet btn-sm"
                           onClick={() => requestWireframeDelete(item)}
                         >
                           Delete

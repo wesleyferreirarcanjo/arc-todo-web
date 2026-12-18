@@ -1,6 +1,5 @@
 import type { CSSProperties } from 'react';
 import { Link } from 'react-router-dom';
-import { VideosIcon } from '../icons';
 import type { ProjectVideoSummary } from '../../types/video';
 
 export function formatVideoDuration(durationMs: number | null): string {
@@ -17,10 +16,6 @@ function formatUpdatedAt(value: string): string {
   } catch {
     return value;
   }
-}
-
-function formatBadgeLabel(label: string): string {
-  return label.length > 18 ? `${label.slice(0, 18)}…` : label;
 }
 
 interface VideoCardProps {
@@ -46,73 +41,45 @@ export function VideoCard({
   onDelete,
   onDownloadExport,
 }: VideoCardProps) {
+  const where = [orgName, projectName].filter(Boolean).join(' · ');
   return (
     <li
-      className={`diagram-card diagram-card--video entity-card${accentColor ? ' has-accent' : ''}`}
+      className="diagram-card entity-card"
       style={
         accentColor
           ? ({ '--entity-accent': accentColor } as CSSProperties)
           : undefined
       }
     >
-      <Link
-        to={editorPath}
-        className="diagram-card-preview-link video-card-preview"
-        aria-label={`Open ${video.title}`}
-      >
-        <span className="video-card-preview-icon" aria-hidden="true">
-          <VideosIcon className="arc-icon-empty" />
-        </span>
-        <span className="video-card-duration">
-          {formatVideoDuration(video.durationMs)}
-        </span>
-      </Link>
       <div className="diagram-card-body">
-        {(orgName || projectName) && (
-          <div className="diagram-card-badges">
-            {orgName && (
-              <span className="task-badge task-badge-org" title={orgName}>
-                {formatBadgeLabel(orgName)}
-              </span>
-            )}
-            {projectName && (
-              <span
-                className="task-badge task-badge-project"
-                title={projectName}
-                style={
-                  accentColor
-                    ? ({ '--entity-accent': accentColor } as CSSProperties)
-                    : undefined
-                }
-              >
-                {formatBadgeLabel(projectName)}
-              </span>
-            )}
-          </div>
-        )}
-        <h3 className="diagram-card-title">
+        <h2 className="diagram-card-title">
           <Link to={editorPath}>{video.title}</Link>
-        </h3>
+        </h2>
         <p className="diagram-card-meta">
-          Updated {formatUpdatedAt(video.updatedAt)}
+          {where && `${where} · `}
+          {formatVideoDuration(video.durationMs)} · Updated{' '}
+          {formatUpdatedAt(video.updatedAt)}
           {video.hasExport && (
             <>
               {' '}
-              <span className="task-badge video-badge-exported">Exported</span>
+              <span className="badge badge-success">Exported</span>
             </>
           )}
         </p>
         <div className="diagram-card-actions">
+          <span className="hub-card-open" aria-hidden="true">
+            Open video
+          </span>
           <button
             type="button"
-            className="btn btn-secondary btn-sm"
+            className="btn btn-quiet btn-sm"
             onClick={onRename}
           >
             Rename
           </button>
           <button
             type="button"
-            className="btn btn-danger btn-sm"
+            className="btn btn-quiet btn-sm"
             onClick={onDelete}
           >
             Delete
@@ -120,7 +87,7 @@ export function VideoCard({
           {video.hasExport && onDownloadExport && (
             <button
               type="button"
-              className="btn btn-secondary btn-sm"
+              className="btn btn-quiet btn-sm"
               disabled={downloadingExport}
               onClick={onDownloadExport}
             >

@@ -29,7 +29,7 @@ describe('wireframe pages UI floor (#arc-766)', () => {
     expect(project).toContain("wireframes</h1>");
     expect(preview).toContain('<h1 className="wireframe-preview-title">');
     for (const page of [hub, project, preview]) {
-      expect(page).not.toContain('<h2');
+      expect(page).not.toMatch(/<h2>[^<]*Wireframes/i);
     }
   });
 

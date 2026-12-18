@@ -5,6 +5,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { Modal } from '../components/Modal';
 import { PageFiltersToolbar } from '../components/PageFiltersToolbar';
+import { hubCountLabel } from '../lib/ui/hubCount';
 import { Select } from '../components/Select';
 import { UndoToast } from '../components/UndoToast';
 import { NamesIcon } from '../components/icons';
@@ -269,9 +270,12 @@ export function NamesHubPage() {
   }
 
   return (
-    <div className="page-shell names-hub-page">
+    <div className="page-shell names-hub-page hub-page">
       <header className="page-header">
         <h1>Names</h1>
+        {!loading && !error && items.length > 0 && (
+          <p className="page-subtitle">{hubCountLabel(items.length, 'name session')}</p>
+        )}
       </header>
 
       {loading && <p className="status-message">Loading name sessions...</p>}
@@ -297,17 +301,15 @@ export function NamesHubPage() {
             open={filtersOpen}
             onOpenChange={setFiltersOpen}
             activeFilterCount={extraFilterCount}
-            panel={
-              <>
-                {renderFilterControls()}
-                <button type="button" className="btn btn-primary" onClick={openCreate}>
-                  New name session
-                </button>
-              </>
-            }
+            panel={renderFilterControls()}
             mobileOverlayOpen={filtersOpen}
             onMobileOverlayOpenChange={setFiltersOpen}
-          />
+            showToggleOnMobile
+          >
+            <button type="button" className="btn btn-primary" onClick={openCreate}>
+              New name session
+            </button>
+          </PageFiltersToolbar>
           {visibleItems.length === 0 ? (
             <div className="diagrams-empty">
               <p className="status-message" role="status">

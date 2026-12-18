@@ -13,7 +13,7 @@ const markup = readFileSync(
 describe('wireframes hub board standard (#arc-675)', () => {
   it('puts New wireframe in Filters, not the page header', () => {
     expect(page).toContain('PageFiltersToolbar');
-    expect(page).not.toContain('page-subtitle');
+    expect(page).toContain('hubCountLabel(');
     const headerStart = page.indexOf('<header');
     const headerEnd = page.indexOf('</header>', headerStart);
     expect(headerStart).toBeGreaterThan(-1);

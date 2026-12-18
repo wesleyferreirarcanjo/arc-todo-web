@@ -14,10 +14,6 @@ export function formatSessionUpdatedAt(value: string): string {
   }
 }
 
-function formatBadgeLabel(label: string): string {
-  return label.length > 18 ? `${label.slice(0, 18)}...` : label;
-}
-
 function kebabMenuPosition(trigger: HTMLElement) {
   const rect = trigger.getBoundingClientRect();
   const width = 11 * 16;
@@ -42,7 +38,6 @@ export function NameSessionRow(props: {
   namingGoal?: string | null;
   participationMode?: ParticipationMode | null;
   accent?: string;
-  badges?: Array<{ label: string; title?: string; kind: 'org' | 'project' }>;
   onRename: () => void;
   onDelete: () => void;
 }) {
@@ -130,25 +125,7 @@ export function NameSessionRow(props: {
         className="names-session-row-main"
         title={`Updated ${updated}`}
       >
-        {props.badges && props.badges.length > 0 && (
-          <div className="names-session-row-badges">
-            {props.badges.map((badge) => (
-              <span
-                key={`${badge.kind}-${badge.label}`}
-                className={`task-badge task-badge-${badge.kind}`}
-                title={badge.title ?? badge.label}
-                style={
-                  badge.kind === 'project' && props.accent
-                    ? ({ '--entity-accent': props.accent } as CSSProperties)
-                    : undefined
-                }
-              >
-                {formatBadgeLabel(badge.label)}
-              </span>
-            ))}
-          </div>
-        )}
-        <h3 className="names-session-row-title">{props.title}</h3>
+        <h2 className="names-session-row-title">{props.title}</h2>
         <p className="names-session-row-stage">
           {stage} · {modeLabel} · {progress}
         </p>

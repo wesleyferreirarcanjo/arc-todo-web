@@ -59,9 +59,7 @@ describe('wireframe hub carousel a11y CSS (#arc-675)', () => {
     expect(rule).not.toContain('var(--accent)');
   });
 
-  it('uses a 480px minmax on the wireframe hub grid', () => {
-    const rule = ruleBlock('.diagrams-grid--wireframe');
-    expect(rule).toContain('minmax(min(100%, 480px), 1fr)');
-    expect(rule).not.toContain('640px');
+  it('keeps the wireframe preview at 4:3 in the hub card', () => {
+    expect(ruleBlock('.diagram-card--wireframe .diagram-card-preview-link')).toContain('aspect-ratio: 4 / 3');
   });
 });

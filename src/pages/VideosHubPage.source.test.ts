@@ -20,16 +20,13 @@ function ruleBlock(selector: string): string {
 }
 
 describe('videos hub board standard (#arc-689)', () => {
-  it('sizes duration with --type-meta instead of a raw 0.75rem', () => {
-    const duration = ruleBlock('.video-card-duration');
-    expect(duration).toContain('font-size: var(--type-meta)');
-    expect(duration).not.toContain('font-size: 0.75rem');
-    expect(ruleBlock('.diagrams-grid--video')).toContain('minmax(min(100%, 480px)');
+  it('lays video cards in the shared hub grid', () => {
+    expect(ruleBlock('.diagrams-grid,\n.names-session-list')).toContain('minmax(min(100%, 20rem), 1fr)');
   });
 
   it('puts New video in Filters, not the page header', () => {
     expect(page).toContain('PageFiltersToolbar');
-    expect(page).not.toContain('page-subtitle');
+    expect(page).toContain('hubCountLabel(');
     const headerStart = page.indexOf('<header');
     const headerEnd = page.indexOf('</header>', headerStart);
     expect(headerStart).toBeGreaterThan(-1);

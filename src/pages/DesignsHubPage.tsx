@@ -5,6 +5,7 @@ import { Modal } from '../components/Modal';
 import { Select } from '../components/Select';
 import { DesignIcon } from '../components/icons';
 import { getProjectColor } from '../lib/color/entityColor';
+import { distinctProjectCount, hubCountLabel } from '../lib/ui/hubCount';
 import {
   fetchDesign,
   fetchDesignPages,
@@ -160,9 +161,16 @@ export function DesignsHubPage() {
   }
 
   return (
-    <div className="page-shell diagrams-hub-page">
-      <header className="page-header">
-        <h1>Design</h1>
+    <div className="page-shell diagrams-hub-page hub-page">
+      <header className="page-header page-header-with-actions">
+        <div>
+          <h1>Design</h1>
+          {!loading && !error && items.length > 0 && (
+            <p className="page-subtitle">
+              {hubCountLabel(items.length, 'design', distinctProjectCount(items))}
+            </p>
+          )}
+        </div>
         {!loading && !error && items.length > 0 && canCreate && (
           <button type="button" className="btn btn-primary" onClick={openCreate}>
             New design
@@ -207,30 +215,21 @@ export function DesignsHubPage() {
             return (
               <li
                 key={design.id}
-                className="diagram-card entity-card has-accent"
+                className="diagram-card entity-card"
                 style={{ '--entity-accent': accent } as CSSProperties}
               >
                 <div className="diagram-card-body">
-                  <div className="diagram-card-badges">
-                    <span className="task-badge task-badge-org" title={org.name}>
-                      {org.name}
-                    </span>
-                    <span
-                      className="task-badge task-badge-project"
-                      title={project.name}
-                      style={{ '--entity-accent': accent } as CSSProperties}
-                    >
-                      {project.name}
-                    </span>
-                  </div>
-                  <h3 className="diagram-card-title">
+                  <h2 className="diagram-card-title">
                     <Link to={path}>{design.title}</Link>
-                  </h3>
+                  </h2>
                   <p className="diagram-card-meta">
                     {pages} {pages === 1 ? 'page' : 'pages'}
                     {' · '}
                     Updated {formatUpdatedAt(design.updated_at)}
                   </p>
+                  <span className="hub-card-open" aria-hidden="true">
+                    Open design
+                  </span>
                 </div>
               </li>
             );

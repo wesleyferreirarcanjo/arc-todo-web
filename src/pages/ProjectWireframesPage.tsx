@@ -303,7 +303,7 @@ export function ProjectWireframesPage() {
 
   return (
     <div
-      className="page-shell diagrams-page"
+      className="page-shell diagrams-page hub-page"
       style={
         currentProject
           ? ({ '--entity-accent': getProjectColor(currentProject) } as CSSProperties)
@@ -373,12 +373,12 @@ export function ProjectWireframesPage() {
               </button>
             </div>
           ) : (
-            <ul className="diagrams-grid diagrams-grid--wireframe">
+            <ul className="diagrams-grid">
               {visibleWireframes.map((wireframe) => {
                 return (
                   <li
                     key={wireframe.id}
-                    className="diagram-card diagram-card--wireframe entity-card has-accent"
+                    className="diagram-card diagram-card--wireframe entity-card"
                     style={
                       currentProject
                         ? ({
@@ -394,13 +394,13 @@ export function ProjectWireframesPage() {
                       diagrams={diagramsByWireframe.get(wireframe.id) ?? []}
                     />
                     <div className="diagram-card-body">
-                      <h3 className="diagram-card-title">
+                      <h2 className="diagram-card-title">
                         <Link
                           to={`/organizations/${orgId}/projects/${projectId}/wireframes/${wireframe.id}`}
                         >
                           {wireframe.title}
                         </Link>
-                      </h3>
+                      </h2>
                       <p className="diagram-card-meta">
                         Updated {formatUpdatedAt(wireframe.updatedAt)}
                       </p>
@@ -415,9 +415,12 @@ export function ProjectWireframesPage() {
                         }}
                       />
                       <div className="diagram-card-actions">
+                        <span className="hub-card-open" aria-hidden="true">
+                          Open wireframe
+                        </span>
                         <button
                           type="button"
-                          className="btn btn-secondary btn-sm"
+                          className="btn btn-quiet btn-sm"
                           onClick={() => {
                             setRenameTarget(wireframe);
                             setRenameTitle(wireframe.title);
@@ -428,7 +431,7 @@ export function ProjectWireframesPage() {
                         </button>
                         <button
                           type="button"
-                          className="btn btn-danger btn-sm"
+                          className="btn btn-quiet btn-sm"
                           onClick={() => requestDelete(wireframe)}
                         >
                           Delete
