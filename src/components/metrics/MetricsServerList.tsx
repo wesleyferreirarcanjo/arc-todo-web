@@ -23,18 +23,17 @@ export function MetricsServerList({
               aria-pressed={selected}
               onClick={() => onSelect(server.id)}
             >
-              <span className="metrics-server-card-name">{server.name}</span>
+              <span className="metrics-server-card-name">
+                <span
+                  className={`metrics-server-dot is-${server.status}${live?.cpuPct != null && live.cpuPct >= 90 ? ' is-busy' : ''}`}
+                  aria-hidden
+                />
+                {server.name}
+              </span>
               <span className="metrics-server-card-host">
                 {server.hostname?.trim() || '—'}
-              </span>
-              <span className="metrics-server-card-status">
-                {serverStatusLabel(server.status, server.lastSeenAt)}
-              </span>
-              <span className="metrics-server-card-bar" aria-hidden>
-                <span
-                  className="metrics-server-card-bar-fill"
-                  style={{ width: `${live?.cpuPct ?? 0}%` }}
-                />
+                {' · '}
+                <span>{serverStatusLabel(server.status, server.lastSeenAt)}</span>
               </span>
               <span className="metrics-server-card-stats">
                 CPU {formatCpuOfCores(live?.cpuPct, server.cpuCount)}

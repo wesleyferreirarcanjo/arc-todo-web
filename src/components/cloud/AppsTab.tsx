@@ -199,7 +199,7 @@ export function AppsTab({ servers }: { servers: CloudServer[] }) {
         </button>
         <button
           type="button"
-          className="btn"
+          className="btn btn-secondary"
           disabled={targets.length === 0}
           title={
             targets.length === 0
@@ -212,7 +212,7 @@ export function AppsTab({ servers }: { servers: CloudServer[] }) {
         </button>
         <button
           type="button"
-          className="btn"
+          className="btn btn-secondary"
           disabled={targets.length === 0}
           title={
             targets.length === 0

@@ -23,15 +23,15 @@ export function AnalyticsKpiCard({
   info: ReactNode;
 }) {
   return (
-    <article className="analytics-kpi">
+    <article className="analytics-kpi stat-tile">
       <header className="analytics-kpi-head">
-        <h2>{title}</h2>
+        <h2 className="stat-tile-label">{title}</h2>
         <AnalyticsMetricInfo label={title}>{info}</AnalyticsMetricInfo>
       </header>
       {empty ? (
         <p className="analytics-kpi-empty">{value}</p>
       ) : (
-        <p className="analytics-kpi-value">{value}</p>
+        <p className="analytics-kpi-value stat-tile-value">{value}</p>
       )}
       {metric ? <AnalyticsDeltaPill metric={metric} /> : null}
     </article>

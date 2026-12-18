@@ -258,7 +258,7 @@ export function UserList({
                 <div className="entity-actions">
                   <button
                     type="button"
-                    className="btn btn-secondary"
+                    className="btn btn-link"
                     onClick={() => startEdit(user)}
                   >
                     Edit

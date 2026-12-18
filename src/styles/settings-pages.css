@@ -240,3 +240,90 @@
 .page-shell.is-tight-page {
   gap: 1rem;
 }
+
+/* Admin users (New · Admin users): the create form sits inline on the page, not in a card. */
+.users-page .entity-form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  align-items: start;
+  gap: 1rem;
+  max-width: none;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.users-page .entity-form > :is(.user-form-header, .alert, .checkbox-field, fieldset, .user-form-actions) {
+  grid-column: 1 / -1;
+}
+
+.users-page .user-form-header {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.users-page .user-form-header h2,
+.users-page .project-assignment-fieldset legend {
+  margin: 0;
+  padding: 0 0.25rem;
+  color: var(--text-primary);
+  font-family: var(--font-body);
+  font-size: var(--type-label);
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.users-page .user-form-description {
+  max-width: 65ch;
+  margin: 0;
+  padding: 0 0.25rem;
+  color: var(--text-soft);
+  font-size: var(--type-body);
+  line-height: 1.55;
+}
+
+.users-page .project-assignment-fieldset {
+  margin: 0;
+}
+
+.users-page .project-assignment-group-title {
+  padding: 0 0.25rem;
+}
+
+.users-page .project-assignment-list {
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 0.5rem 2rem;
+}
+
+.users-page .user-form-actions .btn-primary {
+  margin-top: 0;
+}
+
+.users-page .entity-list {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
+  gap: 1rem;
+}
+
+.users-page .entity-scope-badge {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: var(--type-meta);
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.users-page .entity-actions {
+  justify-content: space-between;
+  align-items: center;
+  border-top: 0;
+  padding-top: 0;
+}

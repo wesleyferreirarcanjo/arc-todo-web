@@ -1,13 +1,12 @@
-import { Fragment } from 'react';
 import { cpuBreakdown } from './cpuBreakdown';
 import { formatPercent, mcoresToMachinePct } from './format';
 import type { MetricsOtherTask, MetricsResource, MetricsSeries } from '../../types/metrics';
 
 const PARTS = [
-  { key: 'apps', label: 'Apps', className: 'is-apps' },
-  { key: 'system', label: 'Coolify and system', className: 'is-system' },
-  { key: 'other', label: 'Other on this machine', className: 'is-other' },
-  { key: 'steal', label: 'Stolen by VPS', className: 'is-steal' },
+  { key: 'apps', label: 'Apps' },
+  { key: 'system', label: 'Coolify and system' },
+  { key: 'other', label: 'Other on this machine' },
+  { key: 'steal', label: 'Stolen by VPS' },
 ] as const;
 
 export function MetricsCpuBreakdown({
@@ -34,35 +33,31 @@ export function MetricsCpuBreakdown({
 
   return (
     <section className="metrics-cpu-breakdown" aria-label="CPU breakdown">
-      <h2>CPU breakdown</h2>
-      <div className="metrics-cpu-bar" aria-hidden>
-        {PARTS.map((part) => (
-          <span
-            key={part.key}
-            className={`metrics-cpu-bar-seg ${part.className}`}
-            style={{ width: `${percents[part.key] ?? 0}%` }}
-          />
-        ))}
+      <div className="analytics-group-label">
+        <h2>CPU breakdown</h2>
       </div>
-      <dl>
+      <ul className="analytics-list">
         {PARTS.map((part) => (
-          <Fragment key={part.key}>
-            <dt>
-              {part.label}
+          <li key={part.key} className="list-row">
+            <span className="list-row-text">
+              <span className="list-row-title">{part.label}</span>
               {part.key === 'other' && otherTasks && otherTasks.length > 0 ? (
-                <ul className="metrics-other-tasks">
-                  {otherTasks.map((task, index) => (
-                    <li key={`${task.comm}-${index}`}>
-                      {task.comm} {formatPercent(mcoresToMachinePct(task.cpuMcores, cpuCount))}
-                    </li>
-                  ))}
-                </ul>
+                <span className="list-row-detail">
+                  {otherTasks
+                    .map(
+                      (task) =>
+                        `${task.comm} ${formatPercent(mcoresToMachinePct(task.cpuMcores, cpuCount))}`,
+                    )
+                    .join(' · ')}
+                </span>
               ) : null}
-            </dt>
-            <dd>{formatPercent(percents[part.key])}</dd>
-          </Fragment>
+            </span>
+            <span className="list-row-meta analytics-list-value">
+              {formatPercent(percents[part.key])}
+            </span>
+          </li>
         ))}
-      </dl>
+      </ul>
     </section>
   );
 }

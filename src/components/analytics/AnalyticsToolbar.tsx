@@ -11,16 +11,12 @@ export function AnalyticsToolbar({
   filters,
   organizations,
   projectOptions,
-  periodLabel,
-  compareCaption,
   caption,
   onChange,
 }: {
   filters: AnalyticsPageFilters;
   organizations: Organization[];
   projectOptions: Project[];
-  periodLabel: string | undefined;
-  compareCaption: string | null;
   caption: string;
   onChange: (next: AnalyticsPageFilters) => void;
 }) {
@@ -138,7 +134,7 @@ export function AnalyticsToolbar({
   );
 
   return (
-    <header className="analytics-toolbar">
+    <header className="page-header analytics-toolbar">
       <div className="analytics-toolbar-title">
         <h1>Analytics</h1>
         <AnalyticsMetricInfo label="Analytics clocks">{caption}</AnalyticsMetricInfo>
@@ -150,16 +146,12 @@ export function AnalyticsToolbar({
         activeFilterCount={activeFilterCount}
         panel={filterPanel}
         chips={
-          <div
-            className="board-view-toggle analytics-period-toggle"
-            role="group"
-            aria-label="Time window"
-          >
+          <div className="analytics-period-toggle" role="group" aria-label="Time window">
             {ANALYTICS_PERIOD_OPTIONS.map((option) => (
               <button
                 key={option.value}
                 type="button"
-                className={`board-view-toggle-btn${filters.period === option.value ? ' is-active' : ''}`}
+                className="btn btn-quiet"
                 aria-pressed={filters.period === option.value}
                 onClick={() =>
                   onChange({
@@ -178,13 +170,6 @@ export function AnalyticsToolbar({
         onMobileOverlayOpenChange={setMobileOverlayOpen}
         showToggleOnMobile
       />
-
-      {periodLabel ? (
-        <p className="analytics-period-caption">
-          {periodLabel}
-          {compareCaption ? ` vs ${compareCaption}` : ''}
-        </p>
-      ) : null}
     </header>
   );
 }

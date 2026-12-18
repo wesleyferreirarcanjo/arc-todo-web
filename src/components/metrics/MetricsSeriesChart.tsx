@@ -97,10 +97,8 @@ export function MetricsSeriesChart({
   const enoughHistory = hasEnoughHistory(points, historyKeys(kind, cpuAsPct));
 
   return (
-    <section className="analytics-panel-wide metrics-chart-panel" aria-label={title}>
-      <header className="analytics-panel-head">
-        <h2>{title}</h2>
-      </header>
+    <section className="analytics-chart-panel" aria-label={title}>
+      <h2>{title}</h2>
       {enoughHistory ? (
         <div className="analytics-chart">
           <ResponsiveContainer width="100%" height={CHART_HEIGHT}>
