@@ -185,7 +185,7 @@
   flex: 1 1 0;
   min-width: 0;
   min-height: var(--touch-target);
-  padding: 0.25rem 0.35rem;
+  padding: 0.25rem 0.125rem;
   justify-content: center;
   gap: 0.25rem;
   border: 0;
@@ -210,7 +210,10 @@
 }
 
 .mobile-bottom-app-bar-surface .board-status-tab-label {
-  display: none;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-weight: 600;
 }
 
 /* FAB floats above the bar over board content — wrapper has no chrome background. */
@@ -843,14 +846,6 @@
   scrollbar-width: thin;
 }
 
-.board-status-tabs.is-icon-tabs {
-  scrollbar-width: none;
-}
-
-.board-status-tabs.is-icon-tabs::-webkit-scrollbar {
-  display: none;
-}
-
 .board-status-tab {
   flex: 0 0 auto;
   display: inline-flex;
@@ -867,28 +862,6 @@
   font-weight: 600;
   cursor: pointer;
   white-space: nowrap;
-}
-
-.board-status-tab-glyph {
-  width: 1.15rem;
-  height: 1.15rem;
-  display: block;
-  flex-shrink: 0;
-}
-
-.board-status-tabs.is-icon-tabs .board-status-tab {
-  flex-direction: column;
-  border-radius: 0.75rem;
-  gap: 0.1rem;
-}
-
-.board-status-tabs.is-icon-tabs .board-status-tab-count {
-  min-width: 0;
-  padding: 0;
-  background: transparent;
-  font-size: 0.65rem;
-  line-height: 1;
-  font-weight: 700;
 }
 
 .board-status-tab.is-active {

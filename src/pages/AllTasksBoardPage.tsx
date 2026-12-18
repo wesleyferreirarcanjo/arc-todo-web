@@ -41,6 +41,8 @@ import { BoardCycleHeader } from '../components/BoardCycleHeader';
 import { BoardCycleHistoryPanel } from '../components/BoardCycleHistory';
 import { BoardFiltersControls } from '../components/BoardFiltersControls';
 import { BoardQuickFilterChips } from '../components/BoardQuickFilterChips';
+import { BoardViewToggle } from '../components/BoardViewToggle';
+import { QuickTaskCreate } from '../components/QuickTaskCreate';
 import { QaQueueCountChip } from '../components/QaQueueCountChip';
 import { PageFiltersToolbar } from '../components/PageFiltersToolbar';
 import { TaskListView } from '../components/TaskListView';
@@ -660,7 +662,13 @@ export function AllTasksBoardPage() {
 
   const topLevelCount = visibleTasks.filter((task) => !task.parentTaskId).length;
 
-  function renderFilterControls(showQuickCreate: boolean) {
+  const openTasks = (projectFocus ? cycleTasks : tasks).filter(
+    (task) => !task.parentTaskId && task.status !== 'done',
+  );
+  const openProjectCount = new Set(openTasks.map((task) => task.projectId)).size;
+  const openTasksSummary = `${openTasks.length} open task${openTasks.length === 1 ? '' : 's'} in ${openProjectCount} project${openProjectCount === 1 ? '' : 's'}`;
+
+  function renderFilterControls() {
     return (
       <BoardFiltersControls
         searchQuery={searchQuery}
@@ -685,13 +693,9 @@ export function AllTasksBoardPage() {
         }}
         hiddenColumns={hiddenColumns}
         onHiddenColumnsChange={handleHiddenColumnsChange}
-        viewMode={viewMode}
-        onViewModeChange={handleViewModeChange}
         tasks={tasks}
         query={query}
         onImported={projectFocus ? loadProjectCycle : loadTasks}
-        onCreated={projectFocus ? loadProjectCycle : loadTasks}
-        showQuickCreate={showQuickCreate}
         showQuickFilters={false}
       />
     );
@@ -726,8 +730,19 @@ export function AllTasksBoardPage() {
 
   return (
     <div className="tasks-page">
-      <header className="page-header">
-        <h1>All tasks</h1>
+      <header className="page-header page-header-with-actions">
+        <div className="page-header-copy">
+          <h1>All tasks</h1>
+          {!loading && !error ? (
+            <p className="page-subtitle">{openTasksSummary}</p>
+          ) : null}
+        </div>
+        <div className="tasks-page-actions">
+          <BoardViewToggle viewMode={viewMode} onChange={handleViewModeChange} />
+          {!isMobileShell ? (
+            <QuickTaskCreate onCreated={projectFocus ? loadProjectCycle : loadTasks} />
+          ) : null}
+        </div>
       </header>
       <PageFiltersToolbar
         open={chromePanel === 'filters'}
@@ -735,7 +750,8 @@ export function AllTasksBoardPage() {
           setChromePanel((current) => (next ? 'filters' : current === 'filters' ? null : current));
         }}
         activeFilterCount={extraFilterCount}
-        panel={renderFilterControls(!isMobileShell)}
+        panel={renderFilterControls()}
+        showToggleOnMobile
         chips={
           <BoardQuickFilterChips
             value={quickFilter}

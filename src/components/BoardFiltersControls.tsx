@@ -11,8 +11,6 @@ import type { TaskCriticity, TaskStatus, TaskWithContext } from '../types/todo';
 import type { ListTasksQuery } from '../types/todo';
 import { BoardColumnVisibilityMenu } from './BoardColumnVisibilityMenu';
 import { BoardQuickFilterChips } from './BoardQuickFilterChips';
-import { BoardViewToggle } from './BoardViewToggle';
-import { QuickTaskCreate } from './QuickTaskCreate';
 import { Select } from './Select';
 import { TaskImportExportMenu } from './TaskImportExportMenu';
 
@@ -45,14 +43,9 @@ export interface BoardFiltersControlsProps {
   onClearFocus: () => void;
   hiddenColumns: TaskStatus[];
   onHiddenColumnsChange: (columns: TaskStatus[]) => void;
-  viewMode: 'board' | 'list';
-  onViewModeChange: (mode: 'board' | 'list') => void;
   tasks: TaskWithContext[];
   query: ListTasksQuery;
   onImported: () => Promise<void>;
-  onCreated: () => Promise<void>;
-  /** Hide desktop-only actions (quick create lives in FAB on mobile). */
-  showQuickCreate?: boolean;
   /** Page-level chip row owns All / My Tasks / Due Today / Overdue. */
   showQuickFilters?: boolean;
 }
@@ -78,13 +71,9 @@ export function BoardFiltersControls({
   onClearFocus,
   hiddenColumns,
   onHiddenColumnsChange,
-  viewMode,
-  onViewModeChange,
   tasks,
   query,
   onImported,
-  onCreated,
-  showQuickCreate = true,
   showQuickFilters = true,
 }: BoardFiltersControlsProps) {
   return (
@@ -179,23 +168,15 @@ export function BoardFiltersControls({
       ) : null}
 
       <div className="board-filter-actions">
-        <div className="board-filter-viz">
-          <BoardViewToggle viewMode={viewMode} onChange={onViewModeChange} />
-        </div>
-        <div className="board-filter-cta">
-          <BoardColumnVisibilityMenu
-            hiddenColumns={hiddenColumns}
-            onChange={onHiddenColumnsChange}
-          />
-          <TaskImportExportMenu
-            tasks={tasks}
-            query={query}
-            onImported={onImported}
-          />
-          {showQuickCreate ? (
-            <QuickTaskCreate onCreated={onCreated} />
-          ) : null}
-        </div>
+        <BoardColumnVisibilityMenu
+          hiddenColumns={hiddenColumns}
+          onChange={onHiddenColumnsChange}
+        />
+        <TaskImportExportMenu
+          tasks={tasks}
+          query={query}
+          onImported={onImported}
+        />
       </div>
     </>
   );
