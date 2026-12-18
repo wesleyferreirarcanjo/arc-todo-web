@@ -7,7 +7,8 @@ import { ConflictBanner } from '../components/design/ConflictBanner';
 import { HistoryPanel } from '../components/design/HistoryPanel';
 import { LayersPanel } from '../components/design/LayersPanel';
 import { AssetsPanel } from '../components/design/AssetsPanel';
-import { PagesPanel } from '../components/design/PagesPanel';
+import { fetchProjectTasks } from '../lib/api/todos';
+import { PagesPanel, CopyId } from '../components/design/PagesPanel';
 import { PropertiesPanel } from '../components/design/PropertiesPanel';
 import { ReviewPanel } from '../components/design/ReviewPanel';
 import { DesignPreview } from '../components/design/DesignPreview';
@@ -35,6 +36,8 @@ import {
   fetchDesignComponents,
   fetchDesignPage,
   fetchDesignPages,
+  fetchDesignOrganization,
+  organizeDesign,
   restoreDesignVersion,
   saveDesignDoc,
   updateDesignComponent,
@@ -72,6 +75,8 @@ import type {
   DesignDoc,
   DesignNode,
   DesignPageSummary,
+  DesignOrganization,
+  DesignOrganizationAction,
 } from '../types/design';
 
 const ACL_PROJECT = 'ERR-ARC-ACL-02';
@@ -91,6 +96,8 @@ export function ProjectDesignEditorPage() {
   const readOnly = useMediaQuery(SHELL_MOBILE_QUERY);
   const [design, setDesign] = useState<Design | null>(null);
   const [pages, setPages] = useState<DesignPageSummary[]>([]);
+  const [organization, setOrganization] = useState<DesignOrganization>({ folders: [], tags: [] });
+  const [tasks, setTasks] = useState<Awaited<ReturnType<typeof fetchProjectTasks>>>([]);
   const [pageId, setPageId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -132,6 +139,7 @@ export function ProjectDesignEditorPage() {
   const save = useCallback(
     async (id: string, doc: Parameters<typeof saveDesignDoc>[3], version: number) => {
       const result = await saveDesignDoc(orgId ?? '', projectId ?? '', id, doc, version);
+      setPages((prev) => prev.map((p) => p.id === id ? { ...p, updated_at: result.updated_at, version: result.version } : p));
       // The server keeps at most one automatic version per 10 minutes; failures never block editing.
       createDesignVersion(orgId ?? '', projectId ?? '', id, { auto: true }).catch((err: unknown) =>
         console.warn('Design: automatic version not saved', err),
@@ -195,6 +203,8 @@ export function ProjectDesignEditorPage() {
     }
     return counts;
   }, [comments.threads]);
+  const browserPages = !readOnly && comments.threads.length
+    ? pages.map((p) => ({ ...p, open_comment_count: commentCounts[p.id] ?? 0 })) : pages;
   const review = useDesignReview({ orgId: orgId ?? '', projectId: projectId ?? '', pageId, enabled: panel === 'review' && !readOnly, base: editor.doc });
   // Review drafts are projected for display only; editor.doc and autosave never see them until Accept.
   const reviewDraft = panel === 'review' && review.state.view === 'draft' && review.projection.doc !== editor.doc;
@@ -259,7 +269,13 @@ export function ProjectDesignEditorPage() {
       const found = await fetchDesign(orgId, projectId);
       setDesign(found);
       if (found) {
-        const list = await fetchDesignPages(orgId, projectId);
+        const [list, groups] = await Promise.all([
+          fetchDesignPages(orgId, projectId), fetchDesignOrganization(orgId, projectId),
+        ]);
+        setOrganization(groups);
+        fetchProjectTasks(orgId, projectId).then(setTasks).catch((err) =>
+          setNotice(userMessage(err, WEB_ERROR.LOAD, { thing: 'project tasks' })),
+        );
         setPages(list);
         const first = list.find((p) => p.kind === 'screen') ?? list[0];
         if (first) await openPage(first.id);
@@ -292,45 +308,22 @@ export function ProjectDesignEditorPage() {
 
   async function addPage(name: string) {
     if (!orgId || !projectId) return;
-    try {
-      const page = await createDesignPage(orgId, projectId, name);
-      setPages((prev) => [
-        ...prev,
-        { id: page.id, name: page.name, kind: page.kind, sort_order: page.sort_order, version: page.version, updated_at: page.updated_at },
-      ]);
-      await openPage(page.id);
-    } catch (err) {
-      fail(err, WEB_ERROR.CREATE, 'this page');
-    }
+    const page = await createDesignPage(orgId, projectId, name);
+    setPages((prev) => [...prev, page]);
+    await openPage(page.id);
   }
 
   async function renamePage(id: string, name: string) {
     if (!orgId || !projectId) return;
-    try {
-      const updated = await updateDesignPage(orgId, projectId, id, { name });
-      setPages((prev) => prev.map((p) => (p.id === id ? { ...p, name: updated.name } : p)));
-    } catch (err) {
-      fail(err, WEB_ERROR.SAVE, 'this page');
-    }
+    const updated = await updateDesignPage(orgId, projectId, id, { name });
+    setPages((prev) => prev.map((p) => (p.id === id ? updated : p)));
   }
 
-  async function reorderPage(id: string, toIndex: number) {
-    if (!orgId || !projectId) return;
-    const from = pages.findIndex((p) => p.id === id);
-    const to = Math.max(1, Math.min(toIndex, pages.length - 1));
-    if (from < 1 || from === to) return;
-    const next = [...pages];
-    const [moved] = next.splice(from, 1);
-    next.splice(to, 0, moved);
-    setPages(next.map((p, i) => ({ ...p, sort_order: i })));
-    try {
-      for (let i = Math.min(from, to); i <= Math.max(from, to); i += 1) {
-        await updateDesignPage(orgId, projectId, next[i].id, { sort_order: i });
-      }
-    } catch (err) {
-      fail(err, WEB_ERROR.SAVE, 'the page order');
-      setPages(await fetchDesignPages(orgId, projectId));
-    }
+  async function organize(input: DesignOrganizationAction) {
+    if (!orgId || !projectId || readOnly) return;
+    const { pages: list, folders, tags } = await organizeDesign(orgId, projectId, input);
+    setPages(list);
+    setOrganization({ folders, tags });
   }
 
   async function confirmDelete() {
@@ -699,6 +692,7 @@ export function ProjectDesignEditorPage() {
         </div>
         {ready && (
           <div className="design-editor-actions">
+            {design && <CopyId id={design.id} label="Copy design ID" />}
             <Button size="sm" variant="secondary" disabled={previewing || !editor.doc.nodes.some((n) => n.visible && (n.type === 'board' || n.type === 'instance'))}
               onClick={() => setPlaying(true)}>Preview</Button>
             {!readOnly && (
@@ -759,20 +753,20 @@ export function ProjectDesignEditorPage() {
 
       {ready && (
         <div className="design-editor-body">
-          <DesignPreview open={playing} onClose={() => setPlaying(false)} orgId={orgId ?? ''} projectId={projectId ?? ''}
+          <DesignPreview pageId={pageId!} pages={browserPages} {...organization} tasks={tasks}
+            open={playing} onClose={() => setPlaying(false)} orgId={orgId ?? ''} projectId={projectId ?? ''}
             doc={editor.doc} selectedId={editor.selection[0]} components={componentMap} liveMains={liveMains}
             motionPresets={editor.doc.motionPresets} />
           <div className="design-left">
             <PagesPanel
-              pages={pages}
+              pages={browserPages} {...organization} tasks={tasks}
               currentId={pageId}
               readOnly={readOnly}
-              commentCounts={commentCounts}
               onSelect={(id) => void openPage(id)}
-              onAdd={(name) => void addPage(name)}
-              onRename={(id, name) => void renamePage(id, name)}
+              onAdd={addPage}
+              onRename={renamePage}
               onDelete={setDeleting}
-              onReorder={(id, to) => void reorderPage(id, to)}
+              onOrganize={organize}
             />
             {!readOnly && (
               <div className="design-left-tabs" role="tablist" aria-label="Left panel">

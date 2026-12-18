@@ -291,7 +291,42 @@ export interface Design {
   updated_at: string;
 }
 
+export interface DesignFolder {
+  id: string;
+  name: string;
+  parent_id: string | null;
+  sort_order: number;
+}
+
+export interface DesignTag {
+  id: string;
+  name: string;
+  color: string;
+}
+
+export interface DesignOrganization {
+  folders: DesignFolder[];
+  tags: DesignTag[];
+}
+
+export type DesignOrganizationAction =
+  | { action: 'create_folder'; name: string; parent_id: string | null }
+  | { action: 'rename_folder'; folder_id: string; name: string }
+  | { action: 'move_folder'; folder_id: string; parent_id: string | null; before_folder_id?: string }
+  | { action: 'delete_folder'; folder_id: string }
+  | { action: 'create_tag'; name: string; color: string }
+  | { action: 'update_tag'; tag_id: string; name: string; color: string }
+  | { action: 'delete_tag'; tag_id: string }
+  | { action: 'organize_pages'; page_ids: string[]; folder_id?: string | null; before_page_id?: string;
+      add_tag_ids?: string[]; remove_tag_ids?: string[]; add_task_ids?: string[]; remove_task_ids?: string[] };
+
 export interface DesignPageSummary {
+  design_id: string;
+  created_at: string;
+  folder_id: string | null;
+  tag_ids: string[];
+  task_ids: string[];
+  open_comment_count: number;
   id: string;
   name: string;
   kind: 'components' | 'screen';

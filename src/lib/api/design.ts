@@ -9,6 +9,8 @@ import type {
   DesignConflict,
   DesignDoc,
   DesignPage,
+  DesignOrganization,
+  DesignOrganizationAction,
   DesignPageSummary,
   DesignSaveResult,
   DesignVersion,
@@ -53,14 +55,25 @@ export function fetchDesignPages(
   return apiRequest<DesignPageSummary[]>(`${basePath(orgId, projectId)}/pages`);
 }
 
+export function fetchDesignOrganization(orgId: string, projectId: string) {
+  return apiRequest<DesignOrganization>(`${basePath(orgId, projectId)}/organization`);
+}
+
+export function organizeDesign(orgId: string, projectId: string, input: DesignOrganizationAction) {
+  return apiRequest<DesignOrganization & { pages: DesignPageSummary[] }>(
+    `${basePath(orgId, projectId)}/organization`, { method: 'POST', body: input },
+  );
+}
+
 export function createDesignPage(
   orgId: string,
   projectId: string,
   name: string,
+  options: Partial<Pick<DesignPageSummary, 'folder_id' | 'tag_ids' | 'task_ids'>> = {},
 ): Promise<DesignPage> {
   return apiRequest<DesignPage>(`${basePath(orgId, projectId)}/pages`, {
     method: 'POST',
-    body: { name },
+    body: { name, ...options },
   });
 }
 
