@@ -11,6 +11,7 @@ import { PagesPanel } from '../components/design/PagesPanel';
 import { PropertiesPanel } from '../components/design/PropertiesPanel';
 import { ReviewPanel } from '../components/design/ReviewPanel';
 import { DesignPreview } from '../components/design/DesignPreview';
+import { MotionTimeline } from '../components/design/MotionTimeline';
 import { SaveIndicator } from '../components/design/SaveIndicator';
 import { Toolbar } from '../components/design/Toolbar';
 import { useAutosave } from '../components/design/useAutosave';
@@ -168,6 +169,16 @@ export function ProjectDesignEditorPage() {
     [editor, liveMains, componentMap],
   );
   const currentPage = pages.find((p) => p.id === pageId) ?? null;
+  /** Board that owns motion for the selection: the selected board, else its nearest board ancestor. */
+  const motionBoard = useMemo(() => {
+    for (let id: string | undefined = editor.selection[0]?.split('/')[0]; id;) {
+      const entry = index.get(id);
+      if (!entry) return null;
+      if (entry.node.type === 'board') return entry.node;
+      id = entry.parentId ?? undefined;
+    }
+    return null;
+  }, [editor.selection, index]);
 
   const comments = useDesignComments(orgId ?? '', projectId ?? '');
   const history = useDesignHistory(orgId ?? '', projectId ?? '', pageId, panel === 'history');
@@ -749,7 +760,8 @@ export function ProjectDesignEditorPage() {
       {ready && (
         <div className="design-editor-body">
           <DesignPreview open={playing} onClose={() => setPlaying(false)} orgId={orgId ?? ''} projectId={projectId ?? ''}
-            doc={editor.doc} selectedId={editor.selection[0]} components={componentMap} liveMains={liveMains} />
+            doc={editor.doc} selectedId={editor.selection[0]} components={componentMap} liveMains={liveMains}
+            motionPresets={editor.doc.motionPresets} />
           <div className="design-left">
             <PagesPanel
               pages={pages}
@@ -876,6 +888,16 @@ export function ProjectDesignEditorPage() {
               liveMains={liveMains}
               onDropComponent={(id, at, parentId) => place(id, at, parentId)}
             />
+            {!readOnly && !previewing && motionBoard && (
+              <MotionTimeline
+                key={motionBoard.id}
+                board={motionBoard}
+                selection={editor.selection}
+                presets={editor.doc.motionPresets}
+                onChange={(motion) => dispatch({ type: 'update', id: motionBoard.id, patch: { motion: motion.length ? motion : undefined } })}
+                onSelect={(ids) => dispatch({ type: 'select', ids })}
+              />
+            )}
           </main>
           {!readOnly && panel === 'edit' && (
             <PropertiesPanel
