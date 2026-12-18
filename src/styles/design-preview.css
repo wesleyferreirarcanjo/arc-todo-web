@@ -17,7 +17,47 @@
   gap: .5rem;
 }
 
-.design-play-actions > :first-child {
+.design-play-workspace {
+  display: flex;
+  position: relative;
+  min-height: 0;
+  max-width: 90vw;
+}
+.design-play-pages {
+  flex: 0 0 min(19rem, 100%);
+  overflow: auto;
+  max-height: 72dvh;
+  background: var(--bg-surface);
+  border-right: 1px solid var(--border);
+  transition: opacity var(--transition-fast), transform var(--transition-fast);
+}
+.design-play-pages .design-pages {
+  max-height: none;
+  overflow: visible;
+}
+.design-play-pages[inert] {
+  position: absolute;
+  inset: 0 auto 0 0;
+  visibility: hidden;
+  opacity: 0;
+  transform: translateX(-.5rem);
+  transition: visibility 0s var(--duration-micro), opacity var(--transition-fast), transform var(--transition-fast);
+}
+@media (max-width: 40em) {
+  .design-play-pages {
+    position: absolute;
+    inset: 0;
+    z-index: var(--z-banner);
+    width: 100%;
+  }
+  .design-play-workspace:has(.design-play-pages:not([inert])) { min-height: 12rem; }
+  .design-play-pages:not([inert]) + .design-play-scroll { visibility: hidden; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .design-play-pages[inert] { transform: none; }
+}
+.design-play-actions > :first-child:not(button),
+.design-play-actions > button:first-child + :not(button) {
   min-width: min(16rem, 100%);
   flex: 1;
 }

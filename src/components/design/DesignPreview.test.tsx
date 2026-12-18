@@ -11,6 +11,63 @@ vi.mock('../../lib/api/design', () => ({ fetchDesignPage: vi.fn(async () => page
 
 afterEach(cleanup);
 
+it('browses filtered pages, follows links outside the filter and restores the opening board', async () => {
+  const summaries = ['Alpha', 'Beta', 'Gamma'].map((name, sort_order) => ({
+    id: name, name, kind: 'screen' as const, version: 1, updated_at: '2026-12-01T00:00:00Z', sort_order,
+    design_id: 'd', created_at: '', folder_id: null, tag_ids: [], task_ids: [], open_comment_count: 0,
+  }));
+  const scene = (label: string, pageId?: string) => createNode('board', {
+    children: [createNode('board', { interaction: { kind: 'button', label, pageId } })],
+  });
+  const close = vi.fn();
+  const start = scene('Start');
+  render(<DesignPreview open doc={{ schema: 1, nodes: [scene('First'), start] }}
+    selectedId={start.id} pageId="Alpha" pages={summaries} projectId="p" orgId="o"
+    components={new Map()} liveMains={new Map()} onClose={close} />);
+  const click = (name: string) => fireEvent.click(screen.getByRole('button', { name }));
+  click('Pages');
+  expect(screen.queryByText('New folder')).toBeNull();
+  fireEvent.change(screen.getByLabelText('Search pages'), { target: { value: 'bet' } });
+  expect(screen.queryByRole('button', { name: 'Gamma' })).toBeNull();
+  pages.next = { doc: { nodes: [scene('Follow', 'Gamma')] } };
+  click('Beta');
+  await screen.findByLabelText('Follow');
+  pages.next = { doc: { nodes: [scene('Arrived')] } };
+  click('Follow');
+  await screen.findByLabelText('Arrived');
+  click('Reset');
+  expect(screen.getByLabelText('Start')).toBeInTheDocument();
+  let finish!: (value: unknown) => void;
+  pages.next = new Promise(resolve => { finish = resolve; });
+  click('Beta');
+  click('Reset');
+  await act(async () => finish({ doc: { nodes: [scene('Late')] } }));
+  expect(screen.queryByLabelText('Late')).toBeNull();
+  pages.next = { doc: { nodes: [] } };
+  click('Beta');
+  await screen.findByText(/No board/);
+  expect(screen.getByLabelText('Start')).toBeInTheDocument();
+  fireEvent.keyDown(screen.getByLabelText('Search pages'), { key: 'Escape' });
+  expect(close).not.toHaveBeenCalled();
+  const toggle = screen.getByRole('button', { name: 'Pages' });
+  expect(toggle).toHaveFocus();
+  vi.stubGlobal('matchMedia', () => ({ matches: true }));
+  try {
+    click('Pages');
+    pages.next = Promise.reject(new Error('Offline'));
+    click('Beta');
+    await screen.findByText('Retry');
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    expect(toggle).toHaveFocus();
+    expect(screen.getByLabelText('Start')).toBeInTheDocument();
+    pages.next = { doc: { nodes: [scene('Recovered')] } };
+    click('Retry');
+    await screen.findByLabelText('Recovered');
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
 it('applies a style variant before label overrides and preserves instance geometry and component identity', () => {
   const text = createNode('text', { id: 'label' });
   const main = createNode('board', {

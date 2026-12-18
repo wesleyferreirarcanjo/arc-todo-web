@@ -23,11 +23,13 @@ interface HubDesign {
   org: Organization;
   project: Project;
   pages: number;
+  openComments: number;
+  latestEdit: string;
 }
 
 function formatUpdatedAt(value: string): string {
   try {
-    return new Date(value).toLocaleString();
+    return new Date(value).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
   } catch {
     return value;
   }
@@ -73,13 +75,17 @@ export function DesignsHubPage() {
               org,
               project,
               pages: pages.filter((p) => p.kind === 'screen').length,
+              openComments: pages.reduce((count, p) => count + (p.open_comment_count ?? 0), 0),
+              latestEdit: pages.reduce((latest, p) =>
+                Date.parse(p.updated_at) > Date.parse(latest) ? p.updated_at : latest, design.updated_at),
             };
           }),
         );
         if (!cancelled) {
           setOrganizations(orgs);
           setProjects(entries.map((entry) => entry.project));
-          setItems(found.filter((item): item is HubDesign => item !== null));
+          setItems(found.filter((item): item is HubDesign => item !== null)
+            .sort((a, b) => Date.parse(b.latestEdit) - Date.parse(a.latestEdit)));
         }
       } catch (err) {
         if (!cancelled) {
@@ -209,7 +215,7 @@ export function DesignsHubPage() {
 
       {!loading && !error && items.length > 0 && (
         <ul className="diagrams-grid">
-          {items.map(({ design, org, project, pages }) => {
+          {items.map(({ design, org, project, pages, openComments, latestEdit }) => {
             const accent = getProjectColor(project);
             const path = `/organizations/${org.id}/projects/${project.id}/design`;
             return (
@@ -219,17 +225,23 @@ export function DesignsHubPage() {
                 style={{ '--entity-accent': accent } as CSSProperties}
               >
                 <div className="diagram-card-body">
+                  <p className="diagram-card-meta">
+                    {org.name}{project.name !== design.title && <> &middot; {project.name}</>}
+                  </p>
                   <h2 className="diagram-card-title">
                     <Link to={path}>{design.title}</Link>
                   </h2>
                   <p className="diagram-card-meta">
                     {pages} {pages === 1 ? 'page' : 'pages'}
                     {' · '}
-                    Updated {formatUpdatedAt(design.updated_at)}
+                    <time dateTime={latestEdit}>Updated {formatUpdatedAt(latestEdit)}</time>
                   </p>
-                  <span className="hub-card-open" aria-hidden="true">
-                    Open design
-                  </span>
+                  <div className="diagram-card-actions">
+                    <span className="hub-card-open" aria-hidden="true">Open design</span>
+                    {openComments > 0 && <span className="diagram-card-meta">
+                      {openComments} open {openComments === 1 ? 'comment' : 'comments'}
+                    </span>}
+                  </div>
                 </div>
               </li>
             );

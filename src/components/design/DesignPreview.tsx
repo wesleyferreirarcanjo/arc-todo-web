@@ -4,7 +4,8 @@ import type { ComponentMap, LiveMains } from '../../lib/design/components';
 import { boardsWithMotion, type MotionTriggerRef } from '../../lib/design/motion';
 import { resolveMatches } from '../../lib/design/motionMatches';
 import { previewRoot } from '../../lib/design/preview';
-import type { DesignDoc, DesignInteraction, DesignMotionPreset, DesignNode } from '../../types/design';
+import { DesignPageBrowser } from './DesignPageBrowser';
+import type { DesignFolder, DesignPageSummary, DesignTag, DesignDoc, DesignInteraction, DesignMotionPreset, DesignNode } from '../../types/design';
 import { Button } from '../Button';
 import { Modal } from '../Modal';
 import { Select } from '../Select';
@@ -72,6 +73,11 @@ type Props = {
   projectId: string;
   doc: DesignDoc;
   selectedId?: string;
+  pageId?: string;
+  pages?: DesignPageSummary[];
+  folders?: DesignFolder[];
+  tags?: DesignTag[];
+  tasks?: { id: string; title: string; displayId?: string }[];
   components: ComponentMap;
   liveMains: LiveMains;
   /** Named motion presets from the Components page. */
@@ -121,16 +127,42 @@ function includesNode(n: DesignNode, id: string): boolean {
   return n.id === id || !!n.children?.some((c) => includesNode(c, id));
 }
 
-function Stage({ orgId, projectId, doc, selectedId, components, liveMains, motionPresets }: Props) {
+const playable = (n: DesignNode) => n.visible && (n.type === 'board' || n.type === 'instance');
+
+function Stage({ orgId, projectId, doc, selectedId, components, liveMains, motionPresets,
+  pageId, pages = [], folders = [], tags = [], tasks }: Props) {
   const [page, setPage] = useState(doc);
-  const boards = page.nodes.filter((n) => n.visible && (n.type === 'board' || n.type === 'instance'));
-  const [boardId, setBoardId] = useState(() => boards.find((n) => selectedId && includesNode(n, selectedId.split('/')[0]))?.id);
+  const boards = page.nodes.filter(playable);
+  const [openingBoard] = useState(() => boards.find(n => selectedId && includesNode(n, selectedId.split('/')[0]))?.id);
+  const [boardId, setBoardId] = useState(openingBoard);
+  const [currentId, setCurrentId] = useState(pageId);
+  const [browsing, setBrowsing] = useState(false);
+  const [retry, setRetry] = useState<{ id: string; action?: DesignInteraction }>();
+  const panel = useRef<HTMLElement>(null);
+
+  function hidePages() {
+    setBrowsing(false);
+    document.getElementById('preview-pages-toggle')?.focus();
+  }
+  useEffect(() => {
+    if (!browsing) return;
+    panel.current?.focus();
+    function dismiss(event: KeyboardEvent) {
+      if (event.key !== 'Escape') return;
+      event.preventDefault();
+      event.stopPropagation();
+      hidePages();
+    }
+    document.addEventListener('keydown', dismiss, true);
+    return () => document.removeEventListener('keydown', dismiss, true);
+  }, [browsing]);
   const [variant, setVariant] = useState<string>();
   const [width, setWidth] = useState<number>();
   const [values, setValues] = useState(new Map<string, string | boolean>());
   const [resetKey, setResetKey] = useState(0);
   const [status, setStatus] = useState('');
   const request = useRef(0);
+  useEffect(() => () => { request.current++; }, []);
   const stageRef = useRef<HTMLDivElement>(null);
   const pending = useRef<Pending | null>(null);
   const hovered = useRef<string | null>(null);
@@ -185,6 +217,8 @@ function Stage({ orgId, projectId, doc, selectedId, components, liveMains, motio
     setResetKey(k => k + 1);
     setValues(new Map());
     setStatus('');
+    hovered.current = null;
+    setRetry(undefined);
     setVariant(undefined);
     setWidth(undefined);
     setBoardId(id);
@@ -192,29 +226,37 @@ function Stage({ orgId, projectId, doc, selectedId, components, liveMains, motio
   async function navigate(id: string, action?: DesignInteraction) {
     const from = root && stageRef.current && action?.transition
       ? { from: root, rects: measure(stageRef.current), action } : null;
+    setRetry(undefined);
     const current = ++request.current;
     setStatus('Loading preview…');
     try {
-      const next = await fetchDesignPage(orgId, projectId, id);
+      const next = id === pageId ? doc : (await fetchDesignPage(orgId, projectId, id)).doc;
       if (current !== request.current) return;
-      const targets = next.doc.nodes.filter((n) => n.visible && n.type === 'board');
-      if (!targets.length) { setStatus('No board available. Choose another tab.'); return; }
-      setPage(next.doc);
-      reset((targets.find((n) => n.w === board.w) ?? targets[0]).id);
+      const targets = next.nodes.filter(playable);
+      if (!targets.length) { setStatus('No board available. Choose another page.'); return; }
+      setPage(next);
+      setCurrentId(id);
+      const match = action && targets.find(n => n.w === board?.w);
+      reset((match ?? targets[0]).id);
       pending.current = from;
     } catch {
-      if (current === request.current) setStatus('Could not load the board. Try the tab again.');
+      if (current !== request.current) return;
+      setStatus('Could not load the page.');
+      setRetry({ id, action });
     }
   }
-  if (!board || !root) return <p>No board to preview.</p>;
   return <>
     <div className="design-play-actions">
-      <Select aria-label="Preview board" value={board.id} options={boards.map((n) => ({ value: n.id, label: n.name }))}
+      {!!pages.length && <Button id="preview-pages-toggle" size="sm" variant="secondary" aria-expanded={browsing}
+        aria-controls="preview-pages" onClick={() => setBrowsing(!browsing)}>Pages</Button>}
+      {board && root && <>
+        <Select aria-label="Preview board" value={board.id} options={boards.map((n) => ({ value: n.id, label: n.name }))}
         onChange={reset} />
-      {root.variants?.length ? <Select aria-label="Preview variant" value={variant ?? root.variant ?? ''}
+        {root.variants?.length ? <Select aria-label="Preview variant" value={variant ?? root.variant ?? ''}
         options={variantOptions(root)} onChange={(v) => { setValues(new Map()); setVariant(v); }} /> : null}
-      <NumField label="Width" value={root.w} min={1} max={4096} suffix="px" onCommit={setWidth} />
-      <Button size="sm" variant="secondary" onClick={() => { setPage(doc); reset(page === doc ? board.id : undefined); }}>Reset</Button>
+        <NumField label="Width" value={root.w} min={1} max={4096} suffix="px" onCommit={setWidth} />
+      </>}
+      <Button size="sm" variant="secondary" onClick={() => { setPage(doc); setCurrentId(pageId); reset(openingBoard); }}>Reset</Button>
       {hasMotion && <>
         <Button size="sm" variant="secondary" disabled={player.state === 'idle'}
           onClick={player.state === 'paused' ? player.resume : player.pause}>
@@ -223,24 +265,36 @@ function Stage({ orgId, projectId, doc, selectedId, components, liveMains, motio
         <Button size="sm" variant="secondary" onClick={() => player.hasRuns() ? player.replay() : fire({ kind: 'load' })}>Replay</Button>
       </>}
     </div>
-    <div role="status">{status}</div>
-    <div className="design-play-scroll">
-      <div ref={stageRef} className="design-play-stage" style={{ width: root.w, height: root.h }}
-        onClick={(e) => fireFrom(e, 'click')} onPointerDown={(e) => fireFrom(e, 'press')} onFocus={(e) => fireFrom(e, 'focus')}
-        onPointerOver={(e) => fireFrom(e, 'hover')} onPointerLeave={() => { hovered.current = null; }}
-        onKeyDown={(e) => {
-          if ((e.key === 'Enter' || e.key === ' ') && (e.target as HTMLElement).getAttribute('role') === 'button' &&
-              !(e.target as HTMLElement).matches('button')) {
-            e.preventDefault();
-            fireFrom(e, 'click');
-          }
-        }}>
-        <DesignViewContext.Provider value={{ orgId, projectId, editingId: null, onTextCommit: () => undefined }}>
-          <PreviewContext.Provider value={{ values, set: (k, v) => setValues((old) => new Map(old).set(k, v)), navigate }}>
-            <NodeView key={resetKey} node={root} />
-          </PreviewContext.Provider>
-        </DesignViewContext.Provider>
-      </div>
+    <div role="status">{status}
+      {retry && <Button size="sm" variant="quiet" onClick={() => navigate(retry.id, retry.action)}>Retry</Button>}
+    </div>
+    <div className="design-play-workspace">
+      {!!pages.length && <aside id="preview-pages" className="design-play-pages" ref={panel} aria-label="Preview pages"
+        tabIndex={-1} inert={!browsing}>
+        <DesignPageBrowser pages={pages} folders={folders} tags={tags} tasks={tasks}
+          currentId={currentId ?? null} onSelect={id => {
+            if (window.matchMedia?.('(max-width: 40em)').matches) hidePages();
+            void navigate(id);
+          }} />
+      </aside>}
+      {root ? <div className="design-play-scroll" key={currentId}>
+        <div ref={stageRef} className="design-play-stage" style={{ width: root.w, height: root.h }}
+          onClick={(e) => fireFrom(e, 'click')} onPointerDown={(e) => fireFrom(e, 'press')} onFocus={(e) => fireFrom(e, 'focus')}
+          onPointerOver={(e) => fireFrom(e, 'hover')} onPointerLeave={() => { hovered.current = null; }}
+          onKeyDown={(e) => {
+            if ((e.key === 'Enter' || e.key === ' ') && (e.target as HTMLElement).getAttribute('role') === 'button' &&
+                !(e.target as HTMLElement).matches('button')) {
+              e.preventDefault();
+              fireFrom(e, 'click');
+            }
+          }}>
+          <DesignViewContext.Provider value={{ orgId, projectId, editingId: null, onTextCommit: () => undefined }}>
+            <PreviewContext.Provider value={{ values, set: (k, v) => setValues((old) => new Map(old).set(k, v)), navigate }}>
+              <NodeView key={resetKey} node={root} />
+            </PreviewContext.Provider>
+          </DesignViewContext.Provider>
+        </div>
+      </div> : <p>No board to preview.</p>}
     </div>
   </>;
 }
