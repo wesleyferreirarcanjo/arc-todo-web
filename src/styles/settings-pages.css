@@ -1,25 +1,209 @@
 /* settings-pages.css — imported from src/index.css after settings-mobile.css. */
 
+/* New · Settings pages: heading, tabs (desktop) or Settings picker (phone), content. */
+.content-area .page-shell.settings-page {
+  gap: 1.5rem;
+}
+
+.settings-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+
+.settings-tab {
+  padding-inline: 1.25rem;
+}
+
+.settings-picker {
+  display: none;
+  margin-top: 0;
+}
+
 @media (max-width: 1023px) {
-  .settings-page-tabs {
-    display: flex;
-    flex-wrap: wrap;
-    width: 100%;
-    max-width: 100%;
+  .content-area .page-shell.settings-page {
+    gap: 1.25rem;
   }
 
-  .settings-page-tab {
-    flex: 1 1 auto;
-    min-width: 0;
-    white-space: normal;
-    text-align: center;
+  .settings-tabs {
+    display: none;
+  }
+
+  .settings-picker {
+    display: flex;
   }
 }
 
-@media (hover: none) {
-  .settings-page-tab {
-    min-height: 2.75rem;
+/* Forms: Field primitive labels, one column on phone, two on desktop. */
+.settings-form {
+  display: grid;
+  gap: 1rem;
+}
+
+.settings-form > label {
+  margin-top: 0;
+}
+
+.settings-form:not(.settings-form-grid) > label {
+  max-width: 20.5rem;
+}
+
+.settings-form-grid {
+  max-width: 56rem;
+}
+
+@media (min-width: 1024px) {
+  .settings-form-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+
+  .settings-form-full {
+    grid-column: 1 / -1;
+  }
+}
+
+.settings-form > .switch {
+  justify-self: start;
+  margin-top: 0.5rem;
+}
+
+@media (max-width: 1023px) {
+  .settings-form {
+    gap: 0.75rem;
+  }
+
+  .settings-form:not(.settings-form-grid) > label {
+    max-width: none;
+  }
+
+  .settings-form-actions .btn-primary {
+    width: 100%;
+  }
+}
+
+/* Body text (New / Body text). */
+.settings-note {
+  max-width: 41rem;
+  margin: 0;
+  padding-inline: 0.25rem;
+  color: var(--text-soft);
+  font-size: var(--type-body);
+  line-height: 1.55;
+}
+
+/* Stat tiles hug their content on desktop and share the row below 1024px. */
+.settings-stat-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.settings-stat-grid > .stat-tile {
+  flex: 0 1 auto;
+  min-width: min(100%, 16.5rem);
+}
+
+@media (max-width: 1023px) {
+  .settings-stat-grid > .stat-tile {
+    flex-grow: 1;
+  }
+}
+
+/* MCP Tools: Group label, group switch, list rows with a switch each. */
+.settings-tool-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+
+.settings-group-label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.25rem 0.5rem;
+  padding-inline: 0.25rem;
+}
+
+.settings-group-label h2 {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: var(--type-label);
+  font-weight: 600;
+  line-height: 1.5;
+  color: var(--text-soft);
+}
+
+.settings-group-label p {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--type-meta);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.settings-tool-group > .switch {
+  align-self: start;
+}
+
+.settings-tool-cost code {
+  font-size: inherit;
+}
+
+.settings-tool-switch {
+  flex-shrink: 0;
+  min-width: 5rem;
+}
+
+/* Group switch mixed state: thumb parks in the middle. */
+.switch input[type='checkbox']:indeterminate {
+  background: var(--bg-selected);
+}
+
+.switch input[type='checkbox']:indeterminate::before {
+  transform: translateX(0.5rem);
+  background: var(--text-primary);
+}
+
+/* New · Settings menu: restyles the shell's Settings popover (shell.css) to the reference. */
+.sidebar-settings-menu {
+  right: auto;
+  width: min(14.5rem, 100%);
+  gap: 0;
+  padding: 1rem 0.75rem;
+}
+
+.app-navigate .sidebar-settings-menu {
+  left: auto;
+  right: 0;
+}
+
+.sidebar-settings-category {
+  padding: 0 0.25rem 0.25rem;
+  font-size: var(--type-label);
+  line-height: 1.5;
+  color: var(--text-soft);
+}
+
+.sidebar-settings-entry + .sidebar-settings-entry .sidebar-settings-category {
+  margin-top: 0.5rem;
+  padding-top: 0;
+  border-top: 0;
+}
+
+.sidebar-settings-menu-item,
+.sidebar-settings-submenu-item {
+  justify-content: center;
+  min-height: var(--control-height);
+  padding: 0.4rem 0.875rem;
+  border-radius: var(--radius-control);
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+.sidebar-settings-menu-item.active {
+  border-radius: var(--radius-control-alt);
 }
 
 .chatbot-testing-page {

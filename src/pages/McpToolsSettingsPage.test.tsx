@@ -147,7 +147,7 @@ describe('McpToolsSettingsPage', () => {
     renderPage();
 
     await user.click(
-      await screen.findByRole('checkbox', { name: 'On List tasks' }),
+      await screen.findByRole('switch', { name: 'On List tasks' }),
     );
 
     expect(updateMcpToolSetting).toHaveBeenCalledWith('list_tasks', {

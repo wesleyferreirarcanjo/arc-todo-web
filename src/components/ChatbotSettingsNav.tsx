@@ -1,4 +1,5 @@
-import { NavLink } from 'react-router-dom';
+import { matchPath, NavLink, useLocation, useNavigate } from 'react-router-dom';
+import { Select } from './Select';
 
 const settingsTabs = [
   { to: '/settings/chatbot', label: 'Chatbot', end: true },
@@ -8,21 +9,29 @@ const settingsTabs = [
   { to: '/settings/seo', label: 'SEO', end: false },
 ] as const;
 
+/** Desktop: quiet tab buttons (New · Settings pages 1440). Phone: one "Settings" picker (375). */
 export function ChatbotSettingsNav() {
+  const { pathname } = useLocation();
+  const navigate = useNavigate();
+  const current = settingsTabs.find(({ to, end }) => matchPath({ path: to, end }, pathname));
+
   return (
-    <nav className="settings-page-tabs" aria-label="Settings">
-      {settingsTabs.map(({ to, label, end }) => (
-        <NavLink
-          key={to}
-          to={to}
-          end={end}
-          className={({ isActive }) =>
-            isActive ? 'settings-page-tab active' : 'settings-page-tab'
-          }
-        >
-          {label}
-        </NavLink>
-      ))}
-    </nav>
+    <>
+      <nav className="settings-tabs" aria-label="Settings">
+        {settingsTabs.map(({ to, label, end }) => (
+          <NavLink key={to} to={to} end={end} className="btn btn-quiet settings-tab">
+            {label}
+          </NavLink>
+        ))}
+      </nav>
+      <label className="settings-picker">
+        <span>Settings</span>
+        <Select
+          value={current?.to ?? ''}
+          onChange={(to) => navigate(to)}
+          options={settingsTabs.map(({ to, label }) => ({ value: to, label }))}
+        />
+      </label>
+    </>
   );
 }

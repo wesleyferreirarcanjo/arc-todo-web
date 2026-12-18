@@ -67,14 +67,14 @@ export function SeoSettingsPage() {
         </p>
       ) : (
         <form
-          className="seo-settings-form"
+          className="settings-form"
           noValidate
           onSubmit={(event) => {
             event.preventDefault();
             void handleSave();
           }}
         >
-          <label className="form-field">
+          <label>
             <span>Max pages per audit</span>
             <input
               type="number"
@@ -91,7 +91,7 @@ export function SeoSettingsPage() {
               {saved}
             </p>
           )}
-          <div className="hub-actions">
+          <div className="settings-form-actions">
             <button
               type="submit"
               className="btn btn-primary"
@@ -100,7 +100,7 @@ export function SeoSettingsPage() {
               {saving ? 'Saving...' : 'Save'}
             </button>
           </div>
-          <p className="page-subtitle">
+          <p className="settings-note">
             Crawl limits apply to every project. Secrets are never shown.
           </p>
         </form>

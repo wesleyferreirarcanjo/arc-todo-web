@@ -16,9 +16,10 @@ describe('settings page CSS split', () => {
     expect(pages).toContain('.chatbot-testing-page');
   });
 
-  it('moves the mobile settings chip wrap and keeps shell/board owners in place', () => {
-    expect(mobile).not.toContain('.settings-page-tabs');
-    expect(pages).toContain('.settings-page-tabs');
+  it('owns the settings tabs/picker swap and keeps shell/board owners in place', () => {
+    expect(mobile).not.toContain('.settings-tabs');
+    expect(pages).toContain('.settings-tabs');
+    expect(pages).toContain('.settings-picker');
     expect(mobile).toContain('.app-shell');
     expect(mobile).toContain('.mobile-bottom-app-bar');
     expect(mobile).toContain('.task-bug-badge');

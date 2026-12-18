@@ -32,14 +32,10 @@ import {
 } from '../lib/nav/primaryNav';
 import {
   CaretRightIcon,
-  ChatbotIcon,
   CloseIcon,
   ConfigIcon,
   LogoutIcon,
-  McpIcon,
   MenuIcon,
-  SeoIcon,
-  StorageIcon,
 } from './icons';
 
 function SidebarNavLink({
@@ -69,11 +65,11 @@ function SidebarNavLink({
 }
 
 const SETTINGS_LINKS = [
-  { category: 'AI', to: '/settings/chatbot', label: 'Chatbot', icon: ChatbotIcon, end: true },
+  { category: 'AI', to: '/settings/chatbot', label: 'Chatbot', end: true },
   { category: 'AI', to: '/settings/chatbot/testing', label: 'Testing', sub: true },
-  { category: 'AI', to: '/settings/mcp-tools', label: 'MCP Tools', icon: McpIcon },
-  { category: 'System', to: '/settings/storage', label: 'Storage', icon: StorageIcon },
-  { category: 'System', to: '/settings/seo', label: 'SEO', icon: SeoIcon },
+  { category: 'AI', to: '/settings/mcp-tools', label: 'MCP Tools' },
+  { category: 'System', to: '/settings/storage', label: 'Storage' },
+  { category: 'System', to: '/settings/seo', label: 'SEO' },
 ] as const;
 
 function SettingsFlyout({
@@ -147,7 +143,6 @@ function SettingsFlyout({
                 <p className="sidebar-settings-category">{item.category}</p>
               ) : null;
             lastCategory = item.category;
-            const Icon = 'icon' in item ? item.icon : null;
             return (
               <div key={item.to} className="sidebar-settings-entry">
                 {heading}
@@ -165,7 +160,6 @@ function SettingsFlyout({
                   }
                   onClick={choose}
                 >
-                  {Icon ? <Icon className="sidebar-menu-item-icon" /> : null}
                   {item.label}
                 </NavLink>
               </div>
