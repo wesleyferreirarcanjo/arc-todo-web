@@ -86,3 +86,20 @@ export function HistoryPanel({ versions, loading, error, selectedId, saving, onS
     </aside>
   );
 }
+
+/** Bar above the canvas while an older version is shown. */
+export function HistoryPreviewBar({ name, restoring, onRestore, onBack }: {
+  name: string | null; restoring: boolean; onRestore: () => void; onBack: () => void;
+}) {
+  return (
+    <div className="design-preview-bar" role="status">
+      <span>Viewing {name ?? 'Autosaved version'}</span>
+      <Button size="sm" disabled={restoring} onClick={onRestore}>
+        {restoring ? 'Restoring...' : 'Restore this version'}
+      </Button>
+      <Button size="sm" variant="secondary" onClick={onBack}>
+        Back to current
+      </Button>
+    </div>
+  );
+}

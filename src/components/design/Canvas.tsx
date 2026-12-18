@@ -43,6 +43,8 @@ export type DesignTool = 'select' | 'board' | 'rect' | 'ellipse' | 'text' | 'pen
 
 export interface CanvasHandle {
   fit: () => void;
+  /** Fits a page-space box in the viewport with the same padding as `fit`. */
+  fitBox: (box: { x: number; y: number; w: number; h: number }) => void;
   zoomTo100: () => void;
   zoomBy: (factor: number) => void;
   /** Stops an in-flight drag or draw. Returns true when one was active. */
@@ -239,13 +241,11 @@ export const Canvas = forwardRef<CanvasHandle, CanvasProps>(function Canvas(
     [applyView],
   );
 
-  const fit = useCallback(() => {
+  /** Pans and zooms so the box fits the viewport with FIT_PADDING around it; no box resets to 100%. */
+  const fitBox = useCallback((box: { x: number; y: number; w: number; h: number } | null) => {
     const el = wrapRef.current;
     if (!el) return;
     const { width, height } = el.getBoundingClientRect();
-    const box = unionRect(
-      editor.doc.nodes.filter((n) => n.visible).map((n) => ({ x: n.x, y: n.y, w: n.w, h: n.h })),
-    );
     if (!box || width === 0) {
       applyView({ x: width / 2, y: height / 2, zoom: 1 });
       return;
@@ -258,7 +258,11 @@ export const Canvas = forwardRef<CanvasHandle, CanvasProps>(function Canvas(
       x: width / 2 - (box.x + box.w / 2) * zoom,
       y: height / 2 - (box.y + box.h / 2) * zoom,
     });
-  }, [applyView, editor.doc.nodes]);
+  }, [applyView]);
+
+  const fit = useCallback(() => {
+    fitBox(unionRect(editor.doc.nodes.filter((n) => n.visible).map((n) => ({ x: n.x, y: n.y, w: n.w, h: n.h }))));
+  }, [fitBox, editor.doc.nodes]);
 
   const cancelGesture = useCallback(() => {
     const active = gesture.current !== null;
@@ -314,6 +318,7 @@ export const Canvas = forwardRef<CanvasHandle, CanvasProps>(function Canvas(
     () => ({
       editSelectedPath,
       fit,
+      fitBox,
       zoomTo100: () => {
         const r = wrapRef.current!.getBoundingClientRect();
         zoomAt(1 / viewRef.current.zoom, r.width / 2, r.height / 2);
@@ -341,7 +346,7 @@ export const Canvas = forwardRef<CanvasHandle, CanvasProps>(function Canvas(
         };
       },
     }),
-    [fit, zoomAt, cancelGesture, toWorld, applyView, baseIndex, editSelectedPath],
+    [fit, fitBox, zoomAt, cancelGesture, toWorld, applyView, baseIndex, editSelectedPath],
   );
 
   // Fit when the page changes (and once the viewport has a size).

@@ -4,7 +4,7 @@ import { Canvas, type CanvasHandle, type DesignTool } from '../components/design
 import { CommentsLayer, pinPosition, type PinPoint } from '../components/design/CommentsLayer';
 import { CommentsPanel } from '../components/design/CommentsPanel';
 import { ConflictBanner } from '../components/design/ConflictBanner';
-import { HistoryPanel } from '../components/design/HistoryPanel';
+import { HistoryPanel, HistoryPreviewBar } from '../components/design/HistoryPanel';
 import { LayersPanel } from '../components/design/LayersPanel';
 import { AssetsPanel } from '../components/design/AssetsPanel';
 import { fetchProjectTasks } from '../lib/api/todos';
@@ -21,6 +21,7 @@ import { useDesignHistory } from '../components/design/useDesignHistory';
 import { useDesignReview } from '../components/design/useDesignReview';
 import { useDesignShortcuts } from '../components/design/useDesignShortcuts';
 import { useDesignLocation } from '../components/design/useDesignLocation';
+import { BoardList, useBoardNav } from '../components/design/BoardList';
 import { DesignViewer, ModeSwitch, useTrayOpen, ZoomControls } from '../components/design/DesignViewer';
 import { Button } from '../components/Button';
 import { ConfirmDialog } from '../components/ConfirmDialog';
@@ -90,7 +91,7 @@ const GUARDED = new Set<EditorAction['type']>(['add', 'paste', 'duplicate', 'reo
 export function ProjectDesignEditorPage() {
   const { orgId, projectId } = useParams();
   const readOnly = useMediaQuery(SHELL_MOBILE_QUERY);
-  const { page: wanted, mode: urlMode, set: setLocation } = useDesignLocation();
+  const { page: wanted, board: urlBoard, mode: urlMode, set: setLocation } = useDesignLocation();
   // Below 1024px the page is always View; Edit is reachable only on larger screens (BR-DESIGN-05).
   const edit = !readOnly && urlMode === 'edit';
   const [trayOpen, setTrayOpen] = useTrayOpen();
@@ -504,7 +505,6 @@ export function ProjectDesignEditorPage() {
     }
   }
 
-
   const createComponent = () => {
     const ids = editor.selection.filter((id) => !id.includes('/'));
     if (ids.length > 0 && edit) dispatch({ type: 'createComponent', ids, componentId: newId() });
@@ -639,6 +639,9 @@ export function ProjectDesignEditorPage() {
     }
   };
 
+  const boardNav = useBoardNav({ nodes: editor.doc.nodes, pageId, mode: edit ? 'edit' : 'view', canvas: canvasRef,
+    board: urlBoard, setBoard: (board, opts) => setLocation({ board }, opts) });
+
   useDesignShortcuts({
     enabled: !playing && edit && Boolean(pageId) && !editingId,
     locked: panel !== 'edit',
@@ -678,6 +681,8 @@ export function ProjectDesignEditorPage() {
     zoom100: () => canvasRef.current?.zoomTo100(),
     zoomFit: () => canvasRef.current?.fit(),
     addFlexLayout,
+    boardsEnabled: !playing && Boolean(pageId) && !editingId && (!edit || panel === 'edit'),
+    stepBoard: boardNav.step,
   });
 
   if (!orgId || !projectId) return <Navigate to="/organizations" replace />;
@@ -732,19 +737,11 @@ export function ProjectDesignEditorPage() {
   );
   const pagesPanel = <PagesPanel pages={browserPages} {...organization} tasks={tasks} currentId={pageId} readOnly={!edit}
     onSelect={(id) => void openPage(id)} onAdd={addPage} onRename={renamePage} onDelete={setDeleting} onOrganize={organize} />;
+  const boardList = <BoardList boards={boardNav.boards} currentId={boardNav.currentId} onPick={boardNav.pick} />;
   const canvas = (
     <>
-      {previewing && history.preview && (
-        <div className="design-preview-bar" role="status">
-          <span>Viewing {history.preview.name ?? 'Autosaved version'}</span>
-          <Button size="sm" disabled={restoring} onClick={() => void restoreVersion()}>
-            {restoring ? 'Restoring...' : 'Restore this version'}
-          </Button>
-          <Button size="sm" variant="secondary" onClick={history.clearPreview}>
-            Back to current
-          </Button>
-        </div>
-      )}
+      {previewing && history.preview && <HistoryPreviewBar name={history.preview.name} restoring={restoring}
+        onRestore={() => void restoreVersion()} onBack={history.clearPreview} />}
       <Canvas
         ref={canvasRef}
         editor={shownEditor}
@@ -796,7 +793,7 @@ export function ProjectDesignEditorPage() {
 
   return (
     <div className="design-editor-page">
-      {ready && !edit ? <DesignViewer header={header} rail={pagesPanel} canvas={canvas} tray={null} trayOpen={trayOpen} onTrayOpen={setTrayOpen} /> : header}
+      {ready && !edit ? <DesignViewer header={header} rail={<>{pagesPanel}{boardList}</>} canvas={canvas} tray={null} trayOpen={trayOpen} onTrayOpen={setTrayOpen} /> : header}
       {autosave.conflict && (
         <ConflictBanner conflict={autosave.conflict} onReload={() => void reloadFromServer()} onKeepMine={autosave.keepMine} />
       )}
@@ -827,6 +824,7 @@ export function ProjectDesignEditorPage() {
         <div className="design-editor-body">
           <div className="design-left">
             {pagesPanel}
+            {boardList}
             <div className="design-left-tabs" role="tablist" aria-label="Left panel">
               {(['layers', 'assets'] as const).map((tab) => (
                 <button
