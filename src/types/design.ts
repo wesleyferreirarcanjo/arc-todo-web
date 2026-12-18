@@ -333,6 +333,13 @@ export interface DesignPageSummary {
   sort_order: number;
   version: number;
   updated_at: string;
+  /** Agent that made the last change through MCP ops; cleared by a person's save. */
+  updated_by_agent?: string | null;
+  updated_task_ref?: string | null;
+  /** Person who made the last change, when the API sends it. */
+  updated_by_name?: string | null;
+  /** The caller's own last seen version (BR-DESIGN-18); null when never seen. */
+  seen_version?: number | null;
 }
 
 export interface DesignPage extends DesignPageSummary {
@@ -389,6 +396,8 @@ export interface DesignVersionSummary {
   auto: boolean;
   page_version: number;
   author_name: string | null;
+  agent_name?: string | null;
+  task_ref?: string | null;
   created_at: string;
 }
 

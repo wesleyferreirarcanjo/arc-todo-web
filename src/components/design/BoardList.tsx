@@ -12,10 +12,12 @@ export interface BoardItem {
 const FILTER_AFTER = 15;
 
 /** Top-level boards of the open page; picking one flies the canvas to it. */
-export function BoardList({ boards, currentId, onPick }: {
+export function BoardList({ boards, currentId, onPick, changedIds }: {
   boards: BoardItem[];
   currentId: string | null;
   onPick: (id: string) => void;
+  /** Boards changed since the person's last visit; shown with a Changed badge. */
+  changedIds?: Set<string>;
 }) {
   const [query, setQuery] = useState('');
   const filterable = boards.length > FILTER_AFTER;
@@ -41,6 +43,7 @@ export function BoardList({ boards, currentId, onPick }: {
               onClick={() => onPick(b.id)}>
               <span className="design-page-name">{b.name}</span>
               <span className="design-board-size">{Math.round(b.w)} × {Math.round(b.h)}</span>
+              {changedIds?.has(b.id) && <span className="badge badge-warning design-change-badge">Changed</span>}
             </button>
           </li>
         ))}

@@ -76,7 +76,7 @@ export function HistoryPanel({ versions, loading, error, selectedId, saving, onS
               >
                 <strong>{v.name ?? 'Autosaved'}</strong>
                 <span>
-                  {v.author_name ?? 'Unknown'} · {formatWhen(v.created_at)}
+                  {v.agent_name ?? v.author_name ?? 'Unknown'}{v.task_ref && ` · ${v.task_ref}`} · {formatWhen(v.created_at)}
                 </span>
               </button>
             </li>

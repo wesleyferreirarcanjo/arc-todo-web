@@ -3,6 +3,7 @@ import { useRef, useState, type DragEvent } from 'react';
 import { FolderPlus, Folder, File, Tag, SquaresFour } from '@phosphor-icons/react';
 import type { DesignFolder, DesignOrganization, DesignOrganizationAction, DesignPageSummary } from '../../types/design';
 import { userMessage, WEB_ERROR } from '../../lib/errors/messages';
+import { isPageChanged } from '../../lib/design/changes';
 import { Button } from '../Button';
 import { ConfirmDialog } from '../ConfirmDialog';
 import { CaretDownIcon, CaretRightIcon, MoreVerticalIcon, NewTaskIcon } from '../icons';
@@ -256,7 +257,7 @@ export function DesignPageBrowser({ pages, folders, tags, currentId, onSelect, t
             {editable && page && <input type="checkbox" aria-label={`Select ${name}`} checked={selected.includes(id)}
               onChange={() => setSelected(toggle(selected, id))} />}
             <button type="button" className="design-page-main" title={title} data-page-key={id}
-              aria-label={name} aria-current={id === currentId ? 'page' : undefined}
+              aria-label={page && isPageChanged(page) ? `${name}, changed` : name} aria-current={id === currentId ? 'page' : undefined}
               aria-expanded={folder ? open(id) : undefined} aria-disabled={folder && filtered ? true : undefined}
               aria-keyshortcuts={movable ? 'Alt+ArrowUp Alt+ArrowDown' : undefined}
               onClick={() => {
@@ -280,6 +281,7 @@ export function DesignPageBrowser({ pages, folders, tags, currentId, onSelect, t
               {badges.slice(0, 2).map((tag) => <span key={tag.id} title={tag.name} aria-label={tag.name}
                 className="design-tag-dot" style={{ background: tag.color }} />)}
               {!!page?.open_comment_count && <span className="design-page-badge" title="Open comments">{page.open_comment_count}</span>}
+              {page && isPageChanged(page) && <span className="badge badge-warning design-change-badge" aria-hidden>Changed</span>}
             </button>
             {(editable || (allowCopy && page)) && <details className="design-menu"
               onKeyDown={(e) => {

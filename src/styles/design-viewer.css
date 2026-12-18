@@ -170,3 +170,44 @@
     }
   }
 }
+
+/* Change banner (BR-DESIGN-18): one row above the View canvas; fades and rises 4px in once. */
+.design-change-banner {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem 0.75rem;
+  padding: 0.375rem 0.75rem;
+  border-bottom: 1px solid var(--border);
+  background: var(--warning-bg);
+  color: var(--text-primary);
+  font-size: var(--type-meta);
+  transition: opacity var(--duration-micro) var(--ease-out), transform var(--duration-micro) var(--ease-out);
+}
+
+@starting-style {
+  .design-change-banner {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+
+.design-change-banner p {
+  margin: 0;
+  min-width: 0;
+}
+
+.design-change-badge {
+  flex: none;
+  margin-left: 0.5rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  @starting-style {
+    .design-change-banner {
+      transform: none;
+    }
+  }
+}

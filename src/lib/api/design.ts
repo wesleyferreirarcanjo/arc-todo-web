@@ -213,6 +213,19 @@ export function fetchDesignVersion(
   );
 }
 
+/** Records that the caller has seen the page up to `version`; the server keeps the highest (BR-DESIGN-18). */
+export function markDesignPageSeen(
+  orgId: string,
+  projectId: string,
+  pageId: string,
+  version: number,
+): Promise<{ seen_version: number }> {
+  return apiRequest<{ seen_version: number }>(
+    `${basePath(orgId, projectId)}/pages/${pageId}/seen`,
+    { method: 'POST', body: { version } },
+  );
+}
+
 /** Rejects with `DesignConflictError` when the page moved on (409). */
 export async function restoreDesignVersion(
   orgId: string,
