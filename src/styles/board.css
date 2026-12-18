@@ -395,14 +395,6 @@
   box-shadow: var(--entity-corner-glow);
 }
 
-/* New / Task card: project identity is the footer dot, not a left rail. */
-.task-card.has-accent,
-.task-card.has-accent:hover,
-.task-card.has-accent.has-menu-open,
-.task-card.has-accent:focus-within {
-  border-left: 1px solid transparent;
-}
-
 /* Keep the chat-reference hint inside the card so the last column never
    widens the board scroller. */
 .task-board .task-card-tooltip {
