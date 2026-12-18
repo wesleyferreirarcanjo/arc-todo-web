@@ -36,6 +36,10 @@ import { ProductHubPage } from './pages/ProductHubPage';
 const DesignRenderSurface = lazy(() =>
   import('./components/design/DesignRenderSurface').then((m) => ({ default: m.DesignRenderSurface })),
 );
+// Lazy so the anonymous /p/:token viewer loads only its own chunk.
+const PresentationViewPage = lazy(() =>
+  import('./pages/PresentationViewPage').then((m) => ({ default: m.PresentationViewPage })),
+);
 const ProjectDesignEditorPage = lazy(() =>
   import('./pages/ProjectDesignEditorPage').then((m) => ({ default: m.ProjectDesignEditorPage })),
 );
@@ -69,6 +73,7 @@ export default function App() {
             <Route path="/login" element={<LoginPage />} />
             <Route path="/qa/mobile-upload" element={<MobileEvidenceUploadPage />} />
             <Route path="/design-render" element={<Suspense fallback={null}><DesignRenderSurface /></Suspense>} />
+            <Route path="/p/:token" element={<Suspense fallback={null}><PresentationViewPage /></Suspense>} />
             <Route
               element={
                 <>
