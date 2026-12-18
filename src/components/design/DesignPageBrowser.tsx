@@ -1,5 +1,5 @@
 import '../../styles/design-pages.css';
-import { useId, useRef, useState, type DragEvent } from 'react';
+import { useEffect, useId, useRef, useState, type DragEvent } from 'react';
 import { FolderPlus, Folder, File, Tag, SquaresFour } from '@phosphor-icons/react';
 import { REVIEW_STATE_LABEL, REVIEW_STATE_TONE, reviewStateOf, type ReviewState } from '../../lib/design/changes';
 import type { DesignFolder, DesignOrganization, DesignOrganizationAction, DesignPageSummary } from '../../types/design';
@@ -55,6 +55,11 @@ export function DesignPageBrowser({ pages, folders, tags, currentId, onSelect, t
   const retry = useRef<() => void>(undefined);
   const search = useRef<HTMLInputElement>(null);
   const radio = useId();
+  const root = useRef<HTMLElement>(null);
+  // Keep the open page in sight in a long list (169+ pages), on load and after picking another page.
+  useEffect(() => {
+    root.current?.querySelector('[aria-current="page"]')?.scrollIntoView?.({ block: 'nearest' });
+  }, [currentId]);
   const query = filters.query.trim().toLowerCase();
   const filtered = !!(query || filters.from || filters.to || filters.comments || filters.tags.length ||
     filters.tasks.length || filters.folders.length || filters.review);
@@ -182,7 +187,7 @@ export function DesignPageBrowser({ pages, folders, tags, currentId, onSelect, t
     cancelDrag();
   }
 
-  return <section className="design-panel design-pages" aria-label="Pages" aria-busy={busy}
+  return <section ref={root} className="design-panel design-pages" aria-label="Pages" aria-busy={busy}
     onKeyDown={(e) => {
       if (e.key === 'Escape' && drag) { cancelDrag(); setStatus('Move canceled'); e.stopPropagation(); }
     }}>

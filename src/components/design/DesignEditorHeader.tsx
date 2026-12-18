@@ -36,10 +36,11 @@ export interface DesignEditorHeaderProps {
 
 /**
  * View header (Design viewer board), inside the work area: design title over a "page / board" line,
- * then View/Edit, agent status, Preview and Fit; sign-off and Present sit on a second row under them.
+ * then View/Edit, agent status, Preview and Fit in one row. Sign-off and Present sit on the board label
+ * row (`ViewLabelActions`), so the header stays one row tall like the board.
  */
 function ViewHeader(props: DesignEditorHeaderProps & { location: { page: string; board: string | null } }) {
-  const { readOnly, currentPage, location } = props;
+  const { readOnly, location } = props;
   return (
     <header className="design-view-head">
       <div className="page-header">
@@ -57,12 +58,21 @@ function ViewHeader(props: DesignEditorHeaderProps & { location: { page: string;
           <Button size="sm" variant="quiet" className="design-view-fit" onClick={() => props.canvas.current?.fit()}
             title="Zoom to fit (Shift+1)">Fit</Button>
         </div>
-        <div className="design-view-row">
-          {currentPage && <ReviewStatus page={currentPage} onChange={props.onSignOff} compact={readOnly} />}
-          <Button size="sm" variant="quiet" onClick={props.onPresent}>Present</Button>
-        </div>
       </div>
     </header>
+  );
+}
+
+/** View's sign-off and Present, shown on the board label row next to the zoom. */
+export function ViewLabelActions({ currentPage, onSignOff, onPresent, compact }: {
+  currentPage: DesignEditorHeaderProps['currentPage']; onSignOff: DesignEditorHeaderProps['onSignOff'];
+  onPresent: () => void; compact: boolean;
+}) {
+  return (
+    <>
+      {currentPage && <ReviewStatus page={currentPage} onChange={onSignOff} compact={compact} />}
+      <Button size="sm" variant="quiet" onClick={onPresent}>Present</Button>
+    </>
   );
 }
 

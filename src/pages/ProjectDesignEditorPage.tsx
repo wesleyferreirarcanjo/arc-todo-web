@@ -16,7 +16,7 @@ import { NeedsChanges, usePageSignOff } from '../components/design/ReviewStatus'
 import { ChecksList } from '../components/design/ChecksList';
 import { useDesignChecks } from '../components/design/useDesignChecks';
 import { PresentDialog } from '../components/design/PresentDialog';
-import { DesignEditorHeader } from '../components/design/DesignEditorHeader';
+import { DesignEditorHeader, ViewLabelActions } from '../components/design/DesignEditorHeader';
 import { MotionTimeline } from '../components/design/MotionTimeline';
 import { Toolbar } from '../components/design/Toolbar';
 import { useAutosave } from '../components/design/useAutosave';
@@ -654,6 +654,12 @@ export function ProjectDesignEditorPage() {
 
   const boardNav = useBoardNav({ nodes: editor.doc.nodes, pageId, mode: edit ? 'edit' : 'view', canvas: canvasRef,
     board: urlBoard, setBoard: (board, opts) => setLocation({ board }, opts) });
+  // View shows one board at a time (Design viewer board): the URL's board, else the page's first.
+  const viewBoardId = edit ? null : boardNav.currentId ?? boardNav.boards[0]?.id ?? null;
+  const canvasEditor = useMemo(
+    () => (viewBoardId ? { ...shownEditor, doc: { ...shownEditor.doc, nodes: shownEditor.doc.nodes.filter((n) => n.id === viewBoardId) } } : shownEditor),
+    [shownEditor, viewBoardId],
+  );
 
   useDesignShortcuts({
     enabled: !playing && edit && Boolean(pageId) && !editingId,
@@ -718,7 +724,7 @@ export function ProjectDesignEditorPage() {
 
   const ready = Boolean(design && pageId && !loading);
 
-  const currentBoardName = boardNav.boards.find((b) => b.id === boardNav.currentId)?.name ?? null;
+  const currentBoardName = boardNav.boards.find((b) => b.id === (viewBoardId ?? boardNav.currentId))?.name ?? null;
   const banner = changes.by && <ChangeBanner by={changes.by} canCompare={changes.before !== null} side={changes.side} onSide={changes.setSide} />;
   const header = (
     <DesignEditorHeader title={design?.title ?? 'Design'} designId={design?.id} ready={ready} readOnly={readOnly} edit={edit}
@@ -739,7 +745,7 @@ export function ProjectDesignEditorPage() {
         onRestore={() => void restoreVersion()} onBack={history.clearPreview} />}
       <Canvas
         ref={canvasRef}
-        editor={shownEditor}
+        editor={canvasEditor}
         dispatch={dispatch}
         tool={tool}
         onToolChange={setTool}
@@ -798,8 +804,9 @@ export function ProjectDesignEditorPage() {
     <div className="design-editor-page" data-review-view={hasAgentChanges ? (reviewDraft ? 'draft' : 'original') : undefined}>
       {ready && !edit ? <DesignViewer header={header} banner={banner} canvas={canvas} tray={tray} trayOpen={trayOpen} onTrayOpen={setTrayOpen}
         label={currentBoardName ?? currentPage?.name ?? 'Page'} zoom={zoom} canvasRef={canvasRef}
-        rail={<ViewRail pages={browserPages} currentPageId={pageId} onPage={(id) => void openPage(id)} boards={boardNav.boards}
-          currentBoardId={boardNav.currentId} onBoard={boardNav.pick} changedBoardIds={changes.changedBoardIds} />} /> : header}
+        labelActions={<ViewLabelActions currentPage={currentPage} onSignOff={signOff} onPresent={() => setPresenting(true)} compact={readOnly} />}
+        rail={<ViewRail pages={pagesPanel} boards={boardNav.boards}
+          currentBoardId={viewBoardId} onBoard={boardNav.pick} changedBoardIds={changes.changedBoardIds} />} /> : header}
       {autosave.conflict && (
         <ConflictBanner conflict={autosave.conflict} onReload={() => void reloadFromServer()} onKeepMine={autosave.keepMine} />
       )}

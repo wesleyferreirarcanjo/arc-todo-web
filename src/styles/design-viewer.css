@@ -110,6 +110,25 @@
   margin-top: 1.5rem;
 }
 
+/* Sign-off and Present share the label row with the zoom, so the header stays one row (board dv). */
+.design-viewer-label-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-left: auto;
+}
+
+.design-viewer-label-actions + .group-label-count {
+  margin-left: 0.75rem;
+}
+
+/* Board buttons are 36px tall. */
+.design-view-head .btn,
+.design-viewer-label-actions .btn {
+  min-height: 2.25rem;
+}
+
 .design-viewer-label .design-zoom-value {
   min-height: 0;
   margin: 0;
@@ -169,9 +188,35 @@
   color: var(--frame-text);
 }
 
+/* The shared page browser (folders, tags, filters) fills the rail; Boards stays below it. */
+.view-rail-pages {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 8rem;
+}
+
+.view-rail .design-pages {
+  flex: 1;
+  max-height: none;
+  border: 0;
+  background: transparent;
+  color: var(--frame-text);
+}
+
+.view-rail .design-pages .design-panel-head {
+  padding: 0 0.25rem 0.5rem;
+  border: 0;
+}
+
+.view-rail .design-page-row.is-current {
+  background: var(--frame-hover);
+}
+
 .view-rail-section {
   display: flex;
   flex: 0 1 auto;
+  max-height: 40%;
   flex-direction: column;
   gap: 0.5rem;
   min-height: 0;

@@ -79,11 +79,13 @@ export function ViewModeSwitch({ onEdit }: { onEdit: () => void }) {
  * the header, change banner, board label row, canvas and the Ask AI tray card. Below 1024px the rail
  * is a drawer and the tray a bottom sheet inside the work area.
  */
-export function DesignViewer({ header, banner, rail, canvas, tray, trayOpen, onTrayOpen, label, zoom, canvasRef }: {
+export function DesignViewer({ header, banner, rail, canvas, tray, trayOpen, onTrayOpen, label, labelActions, zoom, canvasRef }: {
   header: ReactNode; banner?: ReactNode; rail: ReactNode; canvas: ReactNode; tray: ReactNode;
   trayOpen: boolean; onTrayOpen: (open: boolean) => void;
   /** Board (or page) the canvas shows, named on the label row above it. */
   label: string; zoom: number; canvasRef: RefObject<CanvasHandle | null>;
+  /** Sign-off and Present, on the label row before the zoom. */
+  labelActions?: ReactNode;
 }) {
   const small = useMediaQuery(SHELL_MOBILE_QUERY);
   const drawer = useRef<HTMLDialogElement>(null);
@@ -91,7 +93,8 @@ export function DesignViewer({ header, banner, rail, canvas, tray, trayOpen, onT
   // Picking a page or board, or clicking the backdrop, closes the drawer; focus returns to the Pages button.
   const closeOnPick = (e: MouseEvent<HTMLDialogElement>) => {
     const target = e.target as HTMLElement;
-    if (target === e.currentTarget || target.closest('[data-rail-pick]')) drawer.current?.close();
+    // Page rows in the browser are `.design-page-main` without aria-expanded (folders toggle instead).
+    if (target === e.currentTarget || target.closest('[data-rail-pick], .design-page-main:not([aria-expanded])')) drawer.current?.close();
   };
   return (
     <div className={`design-viewer${trayOpen && tray ? '' : ' is-tray-closed'}`}>
@@ -120,6 +123,7 @@ export function DesignViewer({ header, banner, rail, canvas, tray, trayOpen, onT
           {banner}
           <div className="group-label design-viewer-label">
             <span>{label}</span>
+            {labelActions && <span className="design-viewer-label-actions">{labelActions}</span>}
             <span className="group-label-count">
               <button type="button" className="design-zoom-value" onClick={() => canvasRef.current?.zoomTo100()}
                 title="Zoom to 100% (Shift+0)">
