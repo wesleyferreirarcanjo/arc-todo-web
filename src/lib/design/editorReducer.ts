@@ -74,6 +74,8 @@ export type EditorAction =
   | { type: 'select'; ids: string[] }
   | { type: 'measure'; sizes: Record<string, { w: number; h: number }> }
   | { type: 'load'; doc: DesignDoc }
+  /** Accepted review changes: one undoable step that keeps the selection where it still exists. */
+  | { type: 'replaceDoc'; doc: DesignDoc }
   | { type: 'undo' }
   | { type: 'redo' };
 
@@ -390,6 +392,9 @@ function reduce(state: EditorState, action: EditorAction): EditorState {
 
     case 'load':
       return initialEditorState(action.doc);
+
+    case 'replaceDoc':
+      return commit(state, action.doc, cleanSelection(action.doc, state.selection));
 
     case 'add': {
       const nodes = normalize(

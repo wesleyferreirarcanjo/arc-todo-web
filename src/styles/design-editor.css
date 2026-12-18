@@ -1266,3 +1266,133 @@ button.design-layer-caret {
   font-size: var(--type-body);
   font-weight: 600;
 }
+
+/* Review: pins, proposals and Accept (#arc-1025) */
+.design-review .design-props-body {
+  flex: 1;
+}
+
+.design-pin.is-review {
+  pointer-events: none;
+  background: var(--accent-secondary);
+}
+
+.design-review-pins,
+.design-review-changes,
+.design-review-warnings {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin: 0 0 0.5rem;
+  padding: 0;
+  list-style: none;
+}
+
+.design-review-pin-head {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.design-review-pin-name {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+  min-height: 1.75rem;
+  padding: 0 0.25rem;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: var(--type-body);
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.design-review-num {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 1.25rem;
+  height: 1.25rem;
+  border-radius: var(--radius-pill);
+  background: var(--accent-secondary);
+  color: var(--accent-contrast);
+  font-size: var(--type-meta);
+}
+
+.is-missing .design-review-pin-name {
+  color: var(--text-muted);
+  cursor: default;
+}
+
+.design-review-note,
+.design-review-select {
+  width: 100%;
+  min-width: 0;
+  min-height: 1.75rem;
+  padding: 0.125rem 0.5rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface);
+  color: inherit;
+  font: inherit;
+  font-size: var(--type-body);
+}
+
+.design-review-code {
+  display: block;
+  padding: 0.5rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface);
+  font-family: var(--font-mono, monospace);
+  font-size: var(--type-body);
+  letter-spacing: 0.1em;
+  user-select: all;
+}
+
+.design-review-agent,
+.design-review-warnings,
+.design-review-conflict {
+  margin: 0;
+  font-size: var(--type-meta);
+}
+
+.design-review-conflict {
+  color: var(--danger-text);
+}
+
+.design-review-change-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.design-review summary {
+  min-height: 1.75rem;
+  font-size: var(--type-meta);
+  font-weight: 600;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.design-review-accept {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  border-top: 1px solid var(--border);
+}
+
+.design-review-accept .design-panel-error {
+  flex-basis: 100%;
+  padding: 0;
+}

@@ -9,12 +9,14 @@ import { LayersPanel } from '../components/design/LayersPanel';
 import { AssetsPanel } from '../components/design/AssetsPanel';
 import { PagesPanel } from '../components/design/PagesPanel';
 import { PropertiesPanel } from '../components/design/PropertiesPanel';
+import { ReviewPanel } from '../components/design/ReviewPanel';
 import { DesignPreview } from '../components/design/DesignPreview';
 import { SaveIndicator } from '../components/design/SaveIndicator';
 import { Toolbar } from '../components/design/Toolbar';
 import { useAutosave } from '../components/design/useAutosave';
 import { useDesignComments } from '../components/design/useDesignComments';
 import { useDesignHistory } from '../components/design/useDesignHistory';
+import { useDesignReview } from '../components/design/useDesignReview';
 import { useDesignShortcuts } from '../components/design/useDesignShortcuts';
 import { Button } from '../components/Button';
 import { ConfirmDialog } from '../components/ConfirmDialog';
@@ -74,7 +76,7 @@ import type {
 const ACL_PROJECT = 'ERR-ARC-ACL-02';
 const IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/webp', 'image/gif'];
 const IMAGE_ERROR = 'Only PNG, JPEG, WebP or GIF images can be added.';
-const GUARDED = new Set<EditorAction['type']>(['add', 'paste', 'duplicate', 'reorder', 'swap', 'duplicateBoardAtSize']);
+const GUARDED = new Set<EditorAction['type']>(['add', 'paste', 'duplicate', 'reorder', 'swap', 'duplicateBoardAtSize', 'replaceDoc']);
 
 function renameInTree(nodes: DesignNode[], id: string, name: string): DesignNode[] {
   return nodes.map((n) => {
@@ -105,7 +107,7 @@ export function ProjectDesignEditorPage() {
   const [imageMessage, setImageMessage] = useState<string | null>(null);
   const [deleting, setDeleting] = useState<DesignPageSummary | null>(null);
   const [deleteBusy, setDeleteBusy] = useState(false);
-  const [panel, setPanel] = useState<'edit' | 'comments' | 'history'>('edit');
+  const [panel, setPanel] = useState<'edit' | 'comments' | 'history' | 'review'>('edit');
   const [draftPin, setDraftPin] = useState<PinPoint | null>(null);
   const [threadId, setThreadId] = useState<string | null>(null);
   const [restoring, setRestoring] = useState(false);
@@ -182,9 +184,21 @@ export function ProjectDesignEditorPage() {
     }
     return counts;
   }, [comments.threads]);
+  const review = useDesignReview({ orgId: orgId ?? '', projectId: projectId ?? '', pageId, enabled: panel === 'review' && !readOnly, base: editor.doc });
+  // Review drafts are projected for display only; editor.doc and autosave never see them until Accept.
+  const reviewDraft = panel === 'review' && review.state.view === 'draft' && review.projection.doc !== editor.doc;
   const shownEditor = useMemo(
-    () => (history.preview ? { ...editor, doc: history.preview.doc, selection: [] } : editor),
-    [editor, history.preview],
+    () =>
+      history.preview
+        ? { ...editor, doc: history.preview.doc, selection: [] }
+        : reviewDraft
+          ? { ...editor, doc: review.projection.doc }
+          : editor,
+    [editor, history.preview, reviewDraft, review.projection.doc],
+  );
+  const reviewIndex = useMemo(
+    () => (reviewDraft ? indexDoc(review.projection.doc) : resolvedIndex),
+    [reviewDraft, review.projection.doc, resolvedIndex],
   );
   const { refresh: refreshComments } = comments;
   useEffect(() => {
@@ -373,7 +387,7 @@ export function ProjectDesignEditorPage() {
     [resolvedIndex, dispatch],
   );
 
-  function togglePanel(next: 'comments' | 'history') {
+  function togglePanel(next: 'comments' | 'history' | 'review') {
     setDraftPin(null);
     setThreadId(null);
     history.clearPreview();
@@ -799,6 +813,8 @@ export function ProjectDesignEditorPage() {
                 historyOpen={panel === 'history'}
                 onToggleComments={() => togglePanel('comments')}
                 onToggleHistory={() => togglePanel('history')}
+                reviewOpen={panel === 'review'}
+                onToggleReview={() => togglePanel('review')}
                 message={editor.error ?? notice ?? imageMessage}
                 pickerRef={pickerRef}
               />
@@ -820,7 +836,7 @@ export function ProjectDesignEditorPage() {
               dispatch={dispatch}
               tool={tool}
               onToolChange={setTool}
-              readOnly={readOnly || previewing}
+              readOnly={readOnly || previewing || reviewDraft}
               commentsMode={commentsMode}
               onCommentPoint={(pin) => {
                 setThreadId(null);
@@ -838,6 +854,15 @@ export function ProjectDesignEditorPage() {
                       setThreadId(id);
                     }}
                   />
+                ) : panel === 'review' ? (
+                  review.state.pins.map((pin) => {
+                    const at = reviewIndex.get(pin.nodeId)?.abs;
+                    return at ? (
+                      <span key={pin.n} className="design-pin is-review" style={{ left: at.x, top: at.y }} aria-hidden="true">
+                        {pin.n}
+                      </span>
+                    ) : null;
+                  })
                 ) : null
               }
               orgId={orgId}
@@ -913,6 +938,22 @@ export function ProjectDesignEditorPage() {
               onReply={comments.reply}
               onSetStatus={comments.setStatus}
               onEdit={comments.edit}
+            />
+          )}
+          {!readOnly && panel === 'review' && pageId && (
+            <ReviewPanel
+              review={review}
+              page={{ id: pageId, name: currentPage?.name ?? 'Page' }}
+              version={autosave.version()}
+              base={editor.doc}
+              resolved={resolvedDoc}
+              selection={editor.selection}
+              onSelect={(ids) => dispatch({ type: 'select', ids })}
+              onCenter={(id) => {
+                const at = resolvedIndex.get(id)?.abs;
+                if (at) canvasRef.current?.centerOn(at.x + at.w / 2, at.y + at.h / 2);
+              }}
+              onAccept={(doc) => dispatch({ type: 'replaceDoc', doc })}
             />
           )}
           {!readOnly && panel === 'history' && (

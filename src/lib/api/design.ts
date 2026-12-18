@@ -268,3 +268,76 @@ export function updateDesignComponent(
     { method: 'PATCH', body: input },
   );
 }
+
+/** Private review session for one page (#arc-1025): only its owner reads or writes it. */
+export interface DesignReviewInboxItem {
+  seq: number;
+  proposal_id: string;
+  request_id: string | null;
+  label: string;
+  agent: string | null;
+  base_version: number;
+  ops: unknown[];
+  created_at: string;
+}
+
+export interface DesignReviewPairing {
+  status: 'none' | 'invited' | 'paired';
+  agent_name: string | null;
+  expires_at: string | null;
+  /** Requests the agent has not pulled yet. */
+  pending: number;
+}
+
+export interface DesignReview {
+  revision: number;
+  state: unknown;
+  pairing: DesignReviewPairing;
+  proposals: DesignReviewInboxItem[];
+}
+
+const reviewPath = (orgId: string, projectId: string, pageId: string) =>
+  `${basePath(orgId, projectId)}/pages/${pageId}/review`;
+
+export function fetchDesignReview(orgId: string, projectId: string, pageId: string): Promise<DesignReview> {
+  return apiRequest<DesignReview>(reviewPath(orgId, projectId, pageId));
+}
+
+/** 409 when another tab saved the review first. */
+export function saveDesignReview(
+  orgId: string,
+  projectId: string,
+  pageId: string,
+  state: unknown,
+  baseRevision: number,
+): Promise<{ revision: number }> {
+  return apiRequest<{ revision: number }>(reviewPath(orgId, projectId, pageId), {
+    method: 'PUT',
+    body: { state, base_revision: baseRevision },
+  });
+}
+
+export function inviteDesignReviewAgent(
+  orgId: string,
+  projectId: string,
+  pageId: string,
+): Promise<{ code: string; expires_at: string }> {
+  return apiRequest(`${reviewPath(orgId, projectId, pageId)}/invite`, { method: 'POST' });
+}
+
+export function sendDesignReviewRequest(
+  orgId: string,
+  projectId: string,
+  pageId: string,
+  requestId: string,
+  context: unknown,
+): Promise<{ seq: number; duplicate: boolean }> {
+  return apiRequest(`${reviewPath(orgId, projectId, pageId)}/requests`, {
+    method: 'POST',
+    body: { request_id: requestId, context },
+  });
+}
+
+export function disconnectDesignReviewAgent(orgId: string, projectId: string, pageId: string): Promise<void> {
+  return apiRequest<void>(`${reviewPath(orgId, projectId, pageId)}/pair`, { method: 'DELETE' });
+}
