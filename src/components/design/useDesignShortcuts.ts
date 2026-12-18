@@ -31,6 +31,9 @@ export interface ShortcutHandlers {
   toggleComments: () => void;
   /** Comments or history is open: only C and Escape work. */
   locked: boolean;
+  /** `[` and `]` step through boards; also active in View, where the other shortcuts are off. */
+  boardsEnabled: boolean;
+  stepBoard: (dir: 1 | -1) => void;
 }
 
 const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform);
@@ -50,9 +53,16 @@ export function useDesignShortcuts(handlers: ShortcutHandlers): void {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const h = ref.current;
-      if (!h.enabled || inTextField(e.target) || e.isComposing) return;
+      if (inTextField(e.target) || e.isComposing) return;
       if (document.querySelector('[role="dialog"]')) return;
       const mod = isMac ? e.metaKey : e.ctrlKey;
+      const bracket = e.code === 'BracketLeft' ? -1 : e.code === 'BracketRight' ? 1 : 0;
+      // Mod+[ / Mod+] stay the reorder shortcuts below; bare brackets move between boards.
+      if (bracket && h.boardsEnabled && !mod && !e.altKey && !e.shiftKey) {
+        e.preventDefault();
+        return h.stepBoard(bracket);
+      }
+      if (!h.enabled) return;
       const key = e.key.toLowerCase();
       const run = (fn: () => void) => {
         e.preventDefault();
