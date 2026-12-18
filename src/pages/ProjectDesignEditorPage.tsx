@@ -29,6 +29,7 @@ import { BoardList, useBoardNav } from '../components/design/BoardList';
 import { DesignViewer, useTrayOpen } from '../components/design/DesignViewer';
 import { useDesignChanges } from '../components/design/useDesignChanges';
 import { ChangeBanner } from '../components/design/ChangeBanner';
+import { ViewRail } from '../components/design/ViewRail';
 import { Button } from '../components/Button';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { ErrorAlert } from '../components/ErrorAlert';
@@ -717,6 +718,8 @@ export function ProjectDesignEditorPage() {
 
   const ready = Boolean(design && pageId && !loading);
 
+  const currentBoardName = boardNav.boards.find((b) => b.id === boardNav.currentId)?.name ?? null;
+  const banner = changes.by && <ChangeBanner by={changes.by} canCompare={changes.before !== null} side={changes.side} onSide={changes.setSide} />;
   const header = (
     <DesignEditorHeader title={design?.title ?? 'Design'} designId={design?.id} ready={ready} readOnly={readOnly} edit={edit}
       onMode={(mode) => setLocation({ mode })} currentPage={currentPage} onSignOff={signOff} review={review}
@@ -724,14 +727,14 @@ export function ProjectDesignEditorPage() {
       onPreview={() => setPlaying(true)} onPresent={() => setPresenting(true)}
       canUndo={editor.past.length > 0} canRedo={editor.future.length > 0}
       onUndo={() => dispatch({ type: 'undo' })} onRedo={() => dispatch({ type: 'redo' })}
-      canvas={canvasRef} zoom={zoom} saveStatus={autosave.status} />
+      canvas={canvasRef} zoom={zoom} saveStatus={autosave.status} location={{ page: currentPage?.name ?? 'Page', board: currentBoardName }} />
   );
   const pagesPanel = <PagesPanel pages={browserPages} {...organization} tasks={tasks} currentId={pageId} readOnly={!edit}
     onSelect={(id) => void openPage(id)} onAdd={addPage} onRename={renamePage} onDelete={setDeleting} onOrganize={organize} />;
   const boardList = <BoardList boards={boardNav.boards} currentId={boardNav.currentId} onPick={boardNav.pick} changedIds={changes.changedBoardIds} />;
   const canvas = (
     <>
-      {changes.by && <ChangeBanner by={changes.by} canCompare={changes.before !== null} side={changes.side} onSide={changes.setSide} />}
+      {edit && banner}
       {previewing && history.preview && <HistoryPreviewBar name={history.preview.name} restoring={restoring}
         onRestore={() => void restoreVersion()} onBack={history.clearPreview} />}
       <Canvas
@@ -785,7 +788,7 @@ export function ProjectDesignEditorPage() {
     <ReviewTray ref={trayRef} review={review} page={{ id: pageId, name: currentPage?.name ?? 'Page' }} version={autosave.version()}
       base={editor.doc} resolved={resolvedDoc} selection={editor.selection} onSelect={(ids) => dispatch({ type: 'select', ids })}
       onCenter={(x, y) => canvasRef.current?.centerOn(x, y)} onAccept={(doc) => dispatch({ type: 'replaceDoc', doc })}
-      onCollapse={edit ? () => togglePanel('review') : () => setTrayOpen(false)} compact={readOnly}>
+      onCollapse={edit ? () => togglePanel('review') : () => setTrayOpen(false)} compact={readOnly} view={!edit}>
       {readOnly && currentPage && <NeedsChanges page={currentPage} onChange={signOff} />}
       <ChecksList checks={checks} onPick={(board, r) => { setLocation({ board }); canvasRef.current?.centerOn(r.x + r.w / 2, r.y + r.h / 2); }} />
     </ReviewTray>
@@ -793,7 +796,10 @@ export function ProjectDesignEditorPage() {
 
   return (
     <div className="design-editor-page" data-review-view={hasAgentChanges ? (reviewDraft ? 'draft' : 'original') : undefined}>
-      {ready && !edit ? <DesignViewer header={header} rail={<>{pagesPanel}{boardList}</>} canvas={canvas} tray={tray} trayOpen={trayOpen} onTrayOpen={setTrayOpen} /> : header}
+      {ready && !edit ? <DesignViewer header={header} banner={banner} canvas={canvas} tray={tray} trayOpen={trayOpen} onTrayOpen={setTrayOpen}
+        label={currentBoardName ?? currentPage?.name ?? 'Page'} zoom={zoom} canvasRef={canvasRef}
+        rail={<ViewRail pages={browserPages} currentPageId={pageId} onPage={(id) => void openPage(id)} boards={boardNav.boards}
+          currentBoardId={boardNav.currentId} onBoard={boardNav.pick} changedBoardIds={changes.changedBoardIds} />} /> : header}
       {autosave.conflict && (
         <ConflictBanner conflict={autosave.conflict} onReload={() => void reloadFromServer()} onKeepMine={autosave.keepMine} />
       )}

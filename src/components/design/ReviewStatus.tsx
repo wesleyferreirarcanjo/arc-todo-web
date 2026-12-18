@@ -134,7 +134,7 @@ export function ReviewStatus({ page, onChange, compact }: { page: Page; onChange
           Undo approval
         </Button>
       ) : (
-        <Button size="sm" aria-busy={busy || undefined} onClick={() => void submit('approved')}>
+        <Button size="sm" variant="secondary" aria-busy={busy || undefined} onClick={() => void submit('approved')}>
           Approve
         </Button>
       )}
