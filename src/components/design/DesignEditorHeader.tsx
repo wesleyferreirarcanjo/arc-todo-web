@@ -2,7 +2,7 @@ import type { ComponentProps } from 'react';
 import { Link } from 'react-router-dom';
 import { Button } from '../Button';
 import { RedoIcon, UndoIcon } from '../icons';
-import { ModeSwitch, ZoomControls } from './DesignViewer';
+import { ModeSwitch, ViewModeSwitch, ZoomControls } from './DesignViewer';
 import { CopyId } from './PagesPanel';
 import { AgentStatus } from './ReviewTray';
 import { ReviewStatus } from './ReviewStatus';
@@ -30,11 +30,46 @@ export interface DesignEditorHeaderProps {
   canvas: ComponentProps<typeof ZoomControls>['canvas'];
   zoom: number;
   saveStatus: ComponentProps<typeof SaveIndicator>['status'];
+  /** View only: names the open page and board under the title. */
+  location?: { page: string; board: string | null };
+}
+
+/**
+ * View header (Design viewer board), inside the work area: design title over a "page / board" line,
+ * then View/Edit, agent status, Preview and Fit; sign-off and Present sit on a second row under them.
+ */
+function ViewHeader(props: DesignEditorHeaderProps & { location: { page: string; board: string | null } }) {
+  const { readOnly, currentPage, location } = props;
+  return (
+    <header className="design-view-head">
+      <div className="page-header">
+        <h1>{props.title}</h1>
+        <p className="page-subtitle">
+          <span className="design-view-crumb-page">{location.page}{location.board && ' / '}</span>
+          {location.board}
+        </p>
+      </div>
+      <div className="design-view-actions">
+        <div className="design-view-row">
+          {!readOnly && <ViewModeSwitch onEdit={() => props.onMode('edit')} />}
+          <AgentStatus review={props.review} />
+          <Button size="sm" variant="secondary" disabled={!props.canPreview} onClick={props.onPreview}>Preview</Button>
+          <Button size="sm" variant="quiet" className="design-view-fit" onClick={() => props.canvas.current?.fit()}
+            title="Zoom to fit (Shift+1)">Fit</Button>
+        </div>
+        <div className="design-view-row">
+          {currentPage && <ReviewStatus page={currentPage} onChange={props.onSignOff} compact={readOnly} />}
+          <Button size="sm" variant="quiet" onClick={props.onPresent}>Present</Button>
+        </div>
+      </div>
+    </header>
+  );
 }
 
 /** Design page header: title, mode switch, sign-off, agent status and canvas actions. */
 export function DesignEditorHeader(props: DesignEditorHeaderProps) {
-  const { edit, readOnly, currentPage } = props;
+  const { edit, readOnly } = props;
+  if (!edit && props.ready && props.location) return <ViewHeader {...props} location={props.location} />;
   return (
     <header className="design-editor-header">
       <div className="design-editor-title">
@@ -44,8 +79,6 @@ export function DesignEditorHeader(props: DesignEditorHeaderProps) {
       {props.ready && (
         <div className="design-editor-actions">
           {!readOnly && <ModeSwitch value={edit ? 'edit' : 'view'} onChange={props.onMode} />}
-          {!edit && currentPage && <ReviewStatus page={currentPage} onChange={props.onSignOff} compact={readOnly} />}
-          {!edit && <AgentStatus review={props.review} />}
           {props.designId && <CopyId id={props.designId} label="Copy design ID" />}
           <Button size="sm" variant="secondary" disabled={!props.canPreview} onClick={props.onPreview}>Preview</Button>
           <Button size="sm" variant="secondary" onClick={props.onPresent}>Present</Button>

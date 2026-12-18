@@ -27,6 +27,8 @@ interface ReviewTrayProps {
   compact: boolean;
   /** Extra sections below Ask AI (Checks, and Needs changes in the compact sheet). */
   children?: ReactNode;
+  /** View's tray card (Design viewer board): visible note labels, Original/Draft as buttons, quiet Copy notes. */
+  view?: boolean;
 }
 
 export interface ReviewTrayHandle {
@@ -45,16 +47,16 @@ const hasAgentDraft = (review: DesignReviewApi) =>
 /** Agent connection for the Design header (role=status). */
 export function AgentStatus({ review }: { review: DesignReviewApi }) {
   const { pairing } = review;
-  const text =
+  const [text, tone] =
     pairing.status !== 'paired'
-      ? 'No agent'
+      ? ['No agent', 'badge-neutral']
       : pairing.agent_state === 'working'
-        ? 'Working'
+        ? ['Working', 'badge-warning']
         : hasAgentDraft(review)
-          ? 'Proposal ready'
-          : `Connected: ${pairing.agent_name ?? 'Agent'}`;
+          ? ['Proposal ready', '']
+          : [`Connected: ${pairing.agent_name ?? 'Agent'}`, 'badge-success'];
   return (
-    <span className="design-agent-status" role="status">
+    <span className={`badge ${tone} design-agent-status`} role="status">
       {text}
     </span>
   );
@@ -77,7 +79,7 @@ export function ReviewPins({ review, index }: { review: DesignReviewApi; index: 
  * draft and Accept). One implementation for View's tray and Edit's Review panel.
  */
 export const ReviewTray = forwardRef<ReviewTrayHandle, ReviewTrayProps>(function ReviewTray(
-  { review, page, version, base, resolved, selection, onSelect, onCenter, onAccept, onCollapse, compact, children },
+  { review, page, version, base, resolved, selection, onSelect, onCenter, onAccept, onCollapse, compact, children, view },
   ref,
 ) {
   const { state, dispatch, branch, pairing, invite } = review;
@@ -310,15 +312,21 @@ export const ReviewTray = forwardRef<ReviewTrayHandle, ReviewTrayProps>(function
                       <CloseIcon className="icon-btn-glyph" />
                     </button>
                   </div>
-                  <label className="sr-only" htmlFor={`${ids}-note-${pin.n}`}>
-                    Note for pin {pin.n}
-                  </label>
+                  {view ? (
+                    <label className="review-tray-label" htmlFor={`${ids}-note-${pin.n}`}>
+                      <span className="sr-only">Pin {pin.n}: </span>What should change?
+                    </label>
+                  ) : (
+                    <label className="sr-only" htmlFor={`${ids}-note-${pin.n}`}>
+                      Note for pin {pin.n}
+                    </label>
+                  )}
                   <input
                     id={`${ids}-note-${pin.n}`}
                     data-pin-node={pin.nodeId}
                     className="design-review-note"
                     value={pin.note}
-                    placeholder="What should change?"
+                    placeholder={view ? undefined : 'What should change?'}
                     onChange={(e) => dispatch({ type: 'setNote', n: pin.n, note: e.target.value })}
                   />
                 </li>
@@ -374,10 +382,10 @@ export const ReviewTray = forwardRef<ReviewTrayHandle, ReviewTrayProps>(function
           )}
           {hasDraft && (
             <div className="design-tabs" role="group" aria-label="Canvas shows">
-              {(['original', 'draft'] as const).map((view) => (
-                <button key={view} type="button" className="design-tab" aria-pressed={state.view === view}
-                  onClick={() => dispatch({ type: 'setView', view })}>
-                  {view === 'original' ? 'Original' : 'Draft'}
+              {(['original', 'draft'] as const).map((shown) => (
+                <button key={shown} type="button" className={view ? 'btn btn-quiet btn-sm' : 'design-tab'}
+                  aria-pressed={state.view === shown} onClick={() => dispatch({ type: 'setView', view: shown })}>
+                  {shown === 'original' ? 'Original' : 'Draft'}
                 </button>
               ))}
             </div>
@@ -385,7 +393,10 @@ export const ReviewTray = forwardRef<ReviewTrayHandle, ReviewTrayProps>(function
         </section>
 
         <details className="review-tray-more">
-          <summary>More</summary>
+          <summary>
+            More
+            {state.branches.length > 1 && <span className="review-tray-meta">{state.branches.length} alternatives</span>}
+          </summary>
           <ReviewPanel review={review} version={version} base={base} resolved={resolved} selection={selection} />
           {pairing.status !== 'none' && (
             <Button size="sm" variant="secondary" onClick={() => void review.disconnect()}>
@@ -424,7 +435,7 @@ export const ReviewTray = forwardRef<ReviewTrayHandle, ReviewTrayProps>(function
         )}
         <div className="review-tray-row">
           {primary}
-          <Button size="sm" variant="secondary" disabled={!hasNotes} aria-describedby={noNotes}
+          <Button size="sm" variant={view ? 'quiet' : 'secondary'} disabled={!hasNotes} aria-describedby={noNotes}
             onClick={() => void copyNotes()}>
             {copied ? 'Copied' : 'Copy notes'}
           </Button>

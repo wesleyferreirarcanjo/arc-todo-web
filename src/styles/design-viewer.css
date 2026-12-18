@@ -1,49 +1,241 @@
 /* Design View: pages rail, read-only canvas, tray slot. Tokens only (tokens.css). */
 
+/* Design viewer board (#arc-1055): the rail sits on the navy frame; the work-area card holds the
+   header, banner, board label row, canvas and the Ask AI tray card. */
 .design-viewer {
   position: relative;
   flex: 1;
   min-height: 0;
   display: grid;
-  grid-template-columns: 15rem minmax(0, 1fr) 20rem;
-  grid-template-rows: auto minmax(0, 1fr);
-}
-
-.design-viewer.is-tray-closed {
-  grid-template-columns: 15rem minmax(0, 1fr) 0;
-  /* No column animation: the column closes in one step once the tray has slid out. */
-  transition: grid-template-columns 0s linear var(--duration-overlay-exit);
-}
-
-.design-viewer-top {
-  grid-column: 1 / -1;
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding-right: 0.5rem;
-  border-bottom: 1px solid var(--border);
-  background: var(--bg-shell);
-}
-
-.design-viewer-top > .design-editor-header {
-  flex: 1;
-  min-width: 0;
-  border-bottom: 0;
-}
-
-.design-viewer-rail,
-.design-viewer-tray {
-  min-height: 0;
-  overflow: auto;
-  background: var(--bg-shell);
+  grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
+  background: var(--frame-bg);
 }
 
 .design-viewer-rail {
-  border-right: 1px solid var(--border);
+  min-height: 0;
+  overflow: auto;
+  padding: 1rem;
+  color: var(--frame-text);
+  scrollbar-width: thin;
+  scrollbar-color: var(--frame-divider) transparent;
+}
+
+.design-viewer-work {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 20rem;
+  gap: 1rem;
+  min-width: 0;
+  min-height: 0;
+  margin: var(--frame-inset) var(--frame-inset) var(--frame-inset) 0;
+  padding: 1rem;
+  border-radius: var(--radius-blob);
+  background: var(--bg-work);
+  overflow: hidden;
+}
+
+.design-viewer.is-tray-closed .design-viewer-work {
+  grid-template-columns: minmax(0, 1fr) 0;
+  column-gap: 0;
+  /* No column animation: the column closes in one step once the tray has slid out. */
+  transition: grid-template-columns 0s linear var(--duration-overlay-exit), column-gap 0s linear var(--duration-overlay-exit);
+}
+
+.design-viewer-main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  padding: 0.25rem 0.5rem 0;
+}
+
+.design-viewer-top {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+}
+
+.design-view-head {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem 1rem;
+}
+
+/* New / Page heading, Compact variant. */
+.design-view-head .page-header {
+  min-width: 0;
+}
+
+.design-view-head .page-header h1 {
+  font-size: var(--type-heading-compact);
+  overflow-wrap: anywhere;
+}
+
+.design-view-head .page-subtitle {
+  margin-top: 0.25rem;
+}
+
+.design-view-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.5rem;
+  padding-top: 0.5rem;
+}
+
+.design-view-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+
+.design-view-mode {
+  display: flex;
+  gap: 0.25rem;
+}
+
+.design-view-mode,
+.design-view-row > .design-agent-status {
+  margin-right: 0.5rem;
+}
+
+.design-viewer-label {
+  flex: none;
+  margin-top: 1.5rem;
+}
+
+.design-viewer-label .design-zoom-value {
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.design-viewer-canvas {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  margin-top: 0.75rem;
+}
+
+/* The label row names the board, so the canvas drops its floating board names. */
+.design-viewer .design-board-label {
+  display: none;
+}
+
+/* New / Pin on the canvas. */
+.design-viewer .design-pin.is-review {
+  width: 1.5rem;
+  height: 1.5rem;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--link);
+  color: var(--bg-page);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
 }
 
 .design-viewer-tray {
-  border-left: 1px solid var(--border);
+  min-height: 0;
+  overflow: auto;
+  border-radius: var(--radius-blob);
+  background: var(--glow-dialog), var(--bg-panel);
+  box-shadow: var(--shadow-dialog);
+}
+
+/* Pages rail (ViewRail): New / Label and New / List row on the frame colours. */
+.view-rail {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  height: 100%;
+  min-height: 0;
+}
+
+.view-rail-back {
+  flex: none;
+  align-self: flex-start;
+  color: var(--frame-text);
+}
+
+.view-rail-section {
+  display: flex;
+  flex: 0 1 auto;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-height: 0;
+}
+
+.view-rail-section + .view-rail-section {
+  margin-top: 0.75rem;
+}
+
+.view-rail .group-label > :first-child {
+  color: var(--frame-text);
+}
+
+.view-rail .group-label-count {
+  color: var(--frame-icon);
+}
+
+.view-rail-list {
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  overflow: auto;
+  list-style: none;
+}
+
+.view-rail .list-row {
+  border-bottom-color: var(--frame-divider);
+}
+
+.view-rail .list-row-title {
+  color: var(--frame-text-strong);
+}
+
+.view-rail .list-row-detail {
+  color: var(--frame-icon);
+}
+
+.view-rail .list-row-meta {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.view-rail-here {
+  color: var(--frame-focus);
+}
+
+.view-rail-empty {
+  padding: 0 0.25rem;
+  color: var(--frame-icon);
+  font-size: var(--type-label);
+}
+
+.view-rail .list-row:focus-visible,
+.view-rail-back:focus-visible {
+  outline-color: var(--frame-focus);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .view-rail :is(a, button).list-row:hover,
+  .view-rail-back.btn-quiet:hover:not(:disabled) {
+    background: var(--frame-hover);
+    color: var(--frame-text-strong);
+  }
 }
 
 /* Motion (#arc-1059). Only transform and opacity move; tokens from tokens.css. */
@@ -117,11 +309,6 @@
   }
 }
 
-.design-viewer .design-pages {
-  max-height: none;
-  border-bottom: 0;
-}
-
 /* Boards of the open page, under the page browser in View and Edit. */
 .design-boards {
   flex-shrink: 0;
@@ -151,18 +338,145 @@
 
 .design-viewer-tray-open {
   position: absolute;
-  right: 1rem;
-  bottom: 1rem;
+  right: 1.5rem;
+  bottom: 1.5rem;
   z-index: var(--z-banner);
 }
 
-/* Ask AI tray (#arc-1057): pins, request, agent status and actions. Shared by View and Edit's Review panel. */
-.design-agent-status {
-  font-size: var(--type-meta);
-  color: var(--text-muted);
-  white-space: nowrap;
+/* Ask AI tray card (Design viewer board): label-style head, New / Field notes, buttons in the footer. */
+.design-viewer-tray .review-tray-head {
+  padding: 0.75rem 0.75rem 0.25rem 1rem;
+  border-bottom: 0;
 }
 
+.design-viewer-tray .review-tray-head h2,
+.design-viewer-tray .review-tray h3,
+.design-viewer-tray .review-tray-label,
+.design-viewer-tray .design-comment-form label,
+.design-viewer-tray .review-tray-more summary,
+.design-viewer-tray .design-review-pin-name {
+  margin: 0;
+  color: var(--text-soft);
+  font-size: var(--type-label);
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.design-viewer-tray .review-tray-body {
+  gap: 1.25rem;
+  padding: 0.75rem 1rem 1rem;
+}
+
+.design-viewer-tray .design-review-pins {
+  gap: 1.25rem;
+  margin: 0;
+}
+
+.design-viewer-tray .design-review-pins > li,
+.design-viewer-tray .design-comment-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+}
+
+.design-viewer-tray .design-review-pin-head {
+  margin-bottom: 0.25rem;
+}
+
+.design-viewer-tray .design-review-pin-name {
+  padding: 0;
+}
+
+.design-viewer-tray .design-review-num {
+  width: 1.5rem;
+  height: 1.5rem;
+  background: var(--link);
+  color: var(--bg-page);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.design-viewer-tray .design-review-note,
+.design-viewer-tray .design-comment-form :is(input, textarea) {
+  min-height: var(--field-height);
+  padding: 0.5rem 0.75rem;
+  border: 1px solid transparent;
+  border-radius: var(--radius-control-alt);
+  background: var(--bg-field);
+  font-size: 1rem;
+  line-height: 1.25;
+}
+
+.design-viewer-tray .design-comment-form textarea {
+  min-height: 6rem;
+  padding: 0.625rem 0.75rem;
+}
+
+.design-viewer-tray .design-review-note:focus,
+.design-viewer-tray .design-comment-form :is(input, textarea):focus {
+  border-color: var(--link);
+  box-shadow: 0 0 0 1px var(--link);
+}
+
+.design-viewer-tray .review-tray-live {
+  gap: 0.75rem;
+}
+
+.design-viewer-tray .review-tray-agent:empty {
+  display: none;
+}
+
+.design-viewer-tray .review-tray-live .design-check {
+  margin: 0;
+}
+
+.design-viewer-tray .review-tray-head h2 {
+  margin-right: auto;
+}
+
+.design-viewer-tray .review-tray-head .review-tray-meta {
+  margin-right: 0;
+}
+
+.design-viewer-tray .design-tabs {
+  gap: 0.25rem;
+}
+
+.design-viewer-tray .design-tabs .btn {
+  min-width: 6.25rem;
+}
+
+.design-viewer-tray .review-tray-more summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  min-height: 1.25rem;
+  padding: 0 0.25rem;
+  list-style: none;
+  cursor: pointer;
+}
+
+.design-viewer-tray .review-tray-more summary::-webkit-details-marker {
+  display: none;
+}
+
+.design-viewer-tray .review-tray-more summary .review-tray-meta {
+  margin: 0;
+  font-weight: 500;
+}
+
+.design-viewer-tray .review-tray-foot {
+  gap: 0.75rem;
+  padding: 1rem;
+  border-top: 0;
+  background: var(--bg-panel);
+}
+
+.design-viewer-tray .review-tray-foot .review-tray-row > .btn {
+  flex: 1;
+}
+
+/* Ask AI tray (#arc-1057): pins, request, agent status and actions. Shared by View and Edit's Review panel. */
 .review-tray {
   display: flex;
   flex-direction: column;
@@ -214,6 +528,12 @@
   flex-direction: column;
   gap: 0.75rem;
   padding: 0.75rem;
+}
+
+/* The collapsed sheet hides body and footer; display: flex above would otherwise override [hidden]. */
+.review-tray-body[hidden],
+.review-tray-foot[hidden] {
+  display: none;
 }
 
 .review-tray-body:not([hidden]) {
@@ -305,11 +625,10 @@
   height: 100dvh;
   max-height: none;
   margin: 0;
-  padding: 0;
+  padding: 1rem;
   border: 0;
-  border-right: 1px solid var(--border);
-  background: var(--bg-shell);
-  color: var(--text-primary);
+  background: var(--frame-bg);
+  color: var(--frame-text);
   opacity: 0;
   transform: translateX(-1.5rem);
   transition: opacity var(--duration-overlay-exit) var(--ease-in),
@@ -338,38 +657,61 @@
   background: color-mix(in srgb, var(--bg-page) 60%, transparent);
 }
 
-.design-viewer-drawer-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0.5rem 0.5rem 0.5rem 1rem;
-  border-bottom: 1px solid var(--border);
+.design-viewer-drawer-close {
+  position: absolute;
+  top: 1rem;
+  right: 1rem;
+  color: var(--frame-text);
 }
 
-.design-viewer-drawer-head h2 {
-  margin: 0;
-  font-size: var(--type-body);
-  font-weight: 600;
-}
-
+/* Phone (Design viewer 375): title and board with Pages, agent status, full-width canvas, tray sheet. */
 @media (max-width: 1023px) {
-  .design-viewer,
-  .design-viewer.is-tray-closed {
+  .design-viewer {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto minmax(0, 1fr) auto;
   }
 
-  /* Phone header keeps Back, title, Pages and Preview only. */
-  .design-viewer-top [aria-label='Zoom'],
-  .design-viewer-top .design-editor-actions > .btn-quiet {
+  .design-viewer-work,
+  .design-viewer.is-tray-closed .design-viewer-work {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto;
+    gap: 0;
+    margin: var(--frame-inset);
+    padding: 0;
+  }
+
+  .design-viewer-main {
+    padding: 1.25rem 1rem 0;
+  }
+
+  .design-view-head {
+    flex-direction: column;
+  }
+
+  .design-view-actions {
+    align-items: flex-start;
+    padding-top: 0;
+  }
+
+  .design-view-row {
+    justify-content: flex-start;
+  }
+
+  .design-view-crumb-page,
+  .design-view-fit,
+  .design-viewer-label {
     display: none;
+  }
+
+  .design-viewer-canvas {
+    margin-top: 1rem;
   }
 
   .design-viewer-tray {
     max-height: 50dvh;
-    border-left: 0;
-    border-top: 1px solid var(--border);
-    border-radius: var(--radius-md) var(--radius-md) 0 0;
+  }
+
+  .design-viewer-tray .review-tray.is-compact > .review-tray-head:has(.review-tray-count) {
+    padding: 1.5rem 1rem;
   }
 
   /* Bottom sheet: rises from the bottom edge; closed it leaves the layout. */
