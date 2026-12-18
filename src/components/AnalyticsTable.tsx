@@ -4,6 +4,8 @@ export type AnalyticsColumn<T> = {
   id: string;
   header: string;
   cell: (row: T) => ReactNode;
+  /** Cell modifier from the table-row primitive: `is-primary` or `is-numeric`. */
+  cellClassName?: string;
 };
 
 export function AnalyticsTable<T>({
@@ -20,8 +22,8 @@ export function AnalyticsTable<T>({
   selectedKey?: string | null;
 }) {
   return (
-    <div className="analytics-table-wrap">
-      <table className="analytics-table">
+    <div className="data-table-wrap">
+      <table className="data-table">
         <thead>
           <tr>
             {columns.map((column) => (
@@ -34,14 +36,22 @@ export function AnalyticsTable<T>({
         <tbody>
           {rows.map((row) => {
             const key = rowKey(row);
+            const rowClass = [
+              onRowClick ? 'is-interactive' : '',
+              key === selectedKey ? 'is-selected' : '',
+            ]
+              .filter(Boolean)
+              .join(' ');
             return (
               <tr
                 key={key}
-                className={key === selectedKey ? 'is-selected' : undefined}
+                className={rowClass || undefined}
                 onClick={onRowClick ? () => onRowClick(row) : undefined}
               >
                 {columns.map((column) => (
-                  <td key={column.id}>{column.cell(row)}</td>
+                  <td key={column.id} className={column.cellClassName}>
+                    {column.cell(row)}
+                  </td>
                 ))}
               </tr>
             );

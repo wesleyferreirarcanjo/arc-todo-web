@@ -42,11 +42,13 @@ export function BrowserExtensionDownload() {
 
   return (
     <section className="extension-download" aria-labelledby="extension-download-heading">
-      <h2 id="extension-download-heading">Browser extension</h2>
+      <div className="extension-download-head">
+        <h2 id="extension-download-heading">Browser extension</h2>
+        {version ? <p className="extension-download-version">Version {version}</p> : null}
+      </div>
       {loadError ? (
         <ErrorAlert code={WEB_ERROR.LOAD}>{loadError}</ErrorAlert>
       ) : null}
-      {version ? <p className="extension-download-version">Version {version}</p> : null}
       <p className="extension-download-lede">
         Unzip the Chrome/Edge package once, then load the folder at chrome://extensions
         (or edge://extensions): Developer mode → Load unpacked. Later versions: open the
