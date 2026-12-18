@@ -12,6 +12,8 @@ import type {
   DesignOrganization,
   DesignOrganizationAction,
   DesignPageSummary,
+  DesignInspectResult,
+  DesignReviewStatus,
   DesignSaveResult,
   DesignVersion,
   DesignVersionSummary,
@@ -95,6 +97,31 @@ export function updateDesignPage(
     `${basePath(orgId, projectId)}/pages/${pageId}`,
     { method: 'PATCH', body: input },
   );
+}
+
+export function setDesignPageReviewStatus(
+  orgId: string,
+  projectId: string,
+  pageId: string,
+  input: { status: DesignReviewStatus; note?: string },
+): Promise<DesignPageSummary> {
+  return apiRequest<DesignPageSummary>(`${basePath(orgId, projectId)}/pages/${pageId}/review-status`, {
+    method: 'PATCH',
+    body: input,
+  });
+}
+
+/** Layout findings for one saved board; `image: false` skips the screenshot. */
+export function inspectDesignBoard(
+  orgId: string,
+  projectId: string,
+  pageId: string,
+  input: { board_id: string; image: false },
+): Promise<DesignInspectResult> {
+  return apiRequest<DesignInspectResult>(`${basePath(orgId, projectId)}/pages/${pageId}/inspect`, {
+    method: 'POST',
+    body: input,
+  });
 }
 
 export function deleteDesignPage(

@@ -284,3 +284,170 @@
     opacity: 0;
   }
 }
+
+/* Page sign-off (#arc-1065): state badge, Approve / Undo approval, Needs changes popover. */
+.design-review-status {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.design-review-state {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+}
+
+.design-review-state .badge,
+.design-page-review {
+  animation: design-badge-in var(--duration-micro) var(--ease-out);
+}
+
+.design-review-state-note {
+  max-width: 12rem;
+  overflow: hidden;
+  color: var(--text-muted);
+  font-size: var(--type-meta);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.design-review-popover {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  width: min(20rem, calc(100vw - 1rem));
+  padding: 0.75rem;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: var(--bg-panel);
+  box-shadow: var(--shadow-dialog);
+  color: var(--text-primary);
+  z-index: var(--z-banner);
+  transform-origin: top right;
+  animation: design-popover-in var(--duration-overlay) var(--ease-out);
+}
+
+.design-review-filter {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.75rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.design-review-filter legend {
+  padding: 0;
+  font-weight: 600;
+}
+
+.design-page-review {
+  flex-shrink: 0;
+}
+
+/* Checks: automatic layout findings in the tray. */
+.design-checks-count {
+  margin-left: 0.5rem;
+  color: var(--text-muted);
+  font-size: var(--type-meta);
+  font-variant-numeric: tabular-nums;
+}
+
+.design-checks-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding-top: 0.5rem;
+}
+
+.design-checks-board {
+  margin: 0;
+  font-size: var(--type-meta);
+  font-weight: 600;
+}
+
+.design-checks-group ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.design-checks-finding {
+  width: 100%;
+  min-height: var(--control-height);
+  padding: 0.25rem 0.5rem;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: var(--type-body);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--duration-micro) var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .design-checks-finding:hover {
+    background: var(--bg-control);
+  }
+}
+
+.design-checks-finding:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+}
+
+/* Skeleton appears only when loading takes longer than 300ms. */
+.design-checks-skeleton {
+  height: var(--control-height);
+  border-radius: var(--radius-control);
+  background: var(--bg-control);
+  opacity: 0;
+  animation: design-checks-show 0s 300ms forwards;
+}
+
+@keyframes design-checks-show {
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes design-badge-in {
+  from {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+}
+
+@keyframes design-popover-in {
+  from {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+}
+
+@media (max-width: 639px) {
+  .design-review-popover {
+    left: 0.5rem;
+    right: 0.5rem !important;
+    width: auto;
+  }
+}
+
+@media (max-width: 1023px) {
+  .design-review-state-note {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .design-review-state .badge,
+  .design-page-review,
+  .design-review-popover {
+    animation-name: review-tray-fade;
+  }
+}

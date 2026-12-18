@@ -1,3 +1,4 @@
+import type { FindingGroup } from '../lib/design/diagnostics';
 export type DesignNodeType =
   | 'board'
   | 'rect'
@@ -333,6 +334,21 @@ export interface DesignPageSummary {
   sort_order: number;
   version: number;
   updated_at: string;
+  /** Reviewer sign-off (BR-DESIGN-19); optional so older payloads and fixtures still type-check. */
+  review_status?: DesignReviewStatus;
+  review_note?: string | null;
+  reviewed_version?: number | null;
+  reviewed_by_name?: string | null;
+  reviewed_at?: string | null;
+}
+
+export type DesignReviewStatus = 'none' | 'approved' | 'changes_requested';
+
+/** `POST pages/:pageId/inspect` with `image: false`: geometry-free findings for one saved board. */
+export interface DesignInspectResult {
+  board_id: string;
+  revision: string;
+  findings?: FindingGroup[];
 }
 
 export interface DesignPage extends DesignPageSummary {
