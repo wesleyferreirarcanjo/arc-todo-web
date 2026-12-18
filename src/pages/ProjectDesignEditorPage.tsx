@@ -8,16 +8,16 @@ import { HistoryPanel, HistoryPreviewBar } from '../components/design/HistoryPan
 import { LayersPanel } from '../components/design/LayersPanel';
 import { AssetsPanel } from '../components/design/AssetsPanel';
 import { fetchProjectTasks } from '../lib/api/todos';
-import { PagesPanel, CopyId } from '../components/design/PagesPanel';
+import { PagesPanel } from '../components/design/PagesPanel';
 import { PropertiesPanel } from '../components/design/PropertiesPanel';
-import { AgentStatus, ReviewPins, ReviewTray, type ReviewTrayHandle } from '../components/design/ReviewTray';
+import { ReviewPins, ReviewTray, type ReviewTrayHandle } from '../components/design/ReviewTray';
 import { DesignPreview } from '../components/design/DesignPreview';
-import { NeedsChanges, ReviewStatus, usePageSignOff } from '../components/design/ReviewStatus';
+import { NeedsChanges, usePageSignOff } from '../components/design/ReviewStatus';
 import { ChecksList } from '../components/design/ChecksList';
 import { useDesignChecks } from '../components/design/useDesignChecks';
 import { PresentDialog } from '../components/design/PresentDialog';
+import { DesignEditorHeader } from '../components/design/DesignEditorHeader';
 import { MotionTimeline } from '../components/design/MotionTimeline';
-import { SaveIndicator } from '../components/design/SaveIndicator';
 import { Toolbar } from '../components/design/Toolbar';
 import { useAutosave } from '../components/design/useAutosave';
 import { useDesignComments } from '../components/design/useDesignComments';
@@ -26,13 +26,12 @@ import { useDesignReview } from '../components/design/useDesignReview';
 import { useDesignShortcuts } from '../components/design/useDesignShortcuts';
 import { useDesignLocation } from '../components/design/useDesignLocation';
 import { BoardList, useBoardNav } from '../components/design/BoardList';
-import { DesignViewer, ModeSwitch, useTrayOpen, ZoomControls } from '../components/design/DesignViewer';
+import { DesignViewer, useTrayOpen } from '../components/design/DesignViewer';
 import { useDesignChanges } from '../components/design/useDesignChanges';
 import { ChangeBanner } from '../components/design/ChangeBanner';
 import { Button } from '../components/Button';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { ErrorAlert } from '../components/ErrorAlert';
-import { RedoIcon, UndoIcon } from '../components/icons';
 import { useAuth } from '../context/AuthContext';
 import { SHELL_MOBILE_QUERY, useMediaQuery } from '../hooks/useMediaQuery';
 import { ApiError } from '../lib/api/client';
@@ -718,37 +717,13 @@ export function ProjectDesignEditorPage() {
   const ready = Boolean(design && pageId && !loading);
 
   const header = (
-    <header className="design-editor-header">
-      <div className="design-editor-title">
-        <Link to="/designs" className="text-link">Back to designs</Link>
-        <h1>{design?.title ?? 'Design'}</h1>
-      </div>
-      {ready && (
-        <div className="design-editor-actions">
-          {!readOnly && <ModeSwitch value={edit ? 'edit' : 'view'} onChange={(mode) => setLocation({ mode })} />}
-          {!edit && currentPage && <ReviewStatus page={currentPage} onChange={signOff} compact={readOnly} />}
-          {!edit && <AgentStatus review={review} />}
-          {design && <CopyId id={design.id} label="Copy design ID" />}
-          <Button size="sm" variant="secondary" disabled={previewing || !editor.doc.nodes.some((n) => n.visible && (n.type === 'board' || n.type === 'instance'))}
-            onClick={() => setPlaying(true)}>Preview</Button>
-          <Button size="sm" variant="secondary" onClick={() => setPresenting(true)}>Present</Button>
-          {edit && (
-            <div className="design-header-group" role="group" aria-label="History">
-              <Button size="sm" variant="secondary" disabled={editor.past.length === 0} onClick={() => dispatch({ type: 'undo' })} title="Undo (Ctrl+Z)">
-                <UndoIcon className="arc-icon" />
-                <span className="sr-only">Undo</span>
-              </Button>
-              <Button size="sm" variant="secondary" disabled={editor.future.length === 0} onClick={() => dispatch({ type: 'redo' })} title="Redo (Ctrl+Shift+Z)">
-                <RedoIcon className="arc-icon" />
-                <span className="sr-only">Redo</span>
-              </Button>
-            </div>
-          )}
-          <ZoomControls canvas={canvasRef} zoom={zoom} />
-          {edit && <SaveIndicator status={autosave.status} />}
-        </div>
-      )}
-    </header>
+    <DesignEditorHeader title={design?.title ?? 'Design'} designId={design?.id} ready={ready} readOnly={readOnly} edit={edit}
+      onMode={(mode) => setLocation({ mode })} currentPage={currentPage} onSignOff={signOff} review={review}
+      canPreview={!previewing && editor.doc.nodes.some((n) => n.visible && (n.type === 'board' || n.type === 'instance'))}
+      onPreview={() => setPlaying(true)} onPresent={() => setPresenting(true)}
+      canUndo={editor.past.length > 0} canRedo={editor.future.length > 0}
+      onUndo={() => dispatch({ type: 'undo' })} onRedo={() => dispatch({ type: 'redo' })}
+      canvas={canvasRef} zoom={zoom} saveStatus={autosave.status} />
   );
   const pagesPanel = <PagesPanel pages={browserPages} {...organization} tasks={tasks} currentId={pageId} readOnly={!edit}
     onSelect={(id) => void openPage(id)} onAdd={addPage} onRename={renamePage} onDelete={setDeleting} onOrganize={organize} />;
