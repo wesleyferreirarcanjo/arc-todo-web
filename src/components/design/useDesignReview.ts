@@ -48,7 +48,11 @@ interface Options {
   base: DesignDoc;
 }
 
-/** Agent replies become separate alternatives so several answers can be compared side by side. */
+/**
+ * Agent replies become separate alternatives so several answers can be compared side by side.
+ * The newest one is shown on the canvas once, when it arrives; after that the person's
+ * Original/Draft choice stands (each proposal is imported only once, tracked by `lastSeq`).
+ */
 function importProposals(state: ReviewState, items: DesignReviewInboxItem[]): ReviewState {
   let next = state;
   for (const item of items.filter((i) => i.seq > state.lastSeq).sort((a, b) => a.seq - b.seq)) {
@@ -65,7 +69,7 @@ function importProposals(state: ReviewState, items: DesignReviewInboxItem[]): Re
       requestId: item.request_id ?? undefined,
     };
     const branch = newBranch(`${item.agent ?? 'Agent'}: ${item.label}`.slice(0, 60), null, [change]);
-    next = { ...next, branches: [...next.branches, branch], lastSeq: Math.max(next.lastSeq, item.seq) };
+    next = { ...next, branches: [...next.branches, branch], activeId: branch.id, view: 'draft', lastSeq: Math.max(next.lastSeq, item.seq) };
   }
   return next;
 }
@@ -80,6 +84,11 @@ export function useDesignReview({ orgId, projectId, pageId, enabled, base }: Opt
   const [invite, setInvite] = useState<{ code: string; expires_at: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loaded, setLoaded] = useState(false);
+  /** Polite announcement for the tray, e.g. "Proposal ready". */
+  const [announce, setAnnounce] = useState('');
+  /** The connection ended while a request was waiting for the agent. */
+  const [dropped, setDropped] = useState(false);
+  const pairingRef = useRef(pairing);
   const revision = useRef(0);
   const offline = useRef(false);
   const lastSaved = useRef<string>('');
@@ -111,10 +120,20 @@ export function useDesignReview({ orgId, projectId, pageId, enabled, base }: Opt
   const projection = useMemo(() => projectReview(base, branch), [base, branch]);
 
   const applyServer = useCallback((proposals: DesignReviewInboxItem[], nextPairing: DesignReviewPairing) => {
+    const prev = pairingRef.current;
+    if (prev.status === 'paired' && nextPairing.status === 'none') {
+      setDropped(prev.pending > 0 || prev.agent_state === 'working');
+    } else if (nextPairing.status !== 'none') {
+      setDropped(false);
+    }
+    pairingRef.current = nextPairing;
     setPairing(nextPairing);
     if (nextPairing.status !== 'invited') setInvite(null);
     if (proposals.some((p) => p.seq > stateRef.current.lastSeq)) {
-      rawDispatch({ type: 'replace', state: importProposals(stateRef.current, proposals) });
+      const next = importProposals(stateRef.current, proposals);
+      if (next.branches.length > stateRef.current.branches.length) setAnnounce('Proposal ready');
+      stateRef.current = next;
+      rawDispatch({ type: 'replace', state: next });
     }
   }, []);
 
@@ -193,7 +212,10 @@ export function useDesignReview({ orgId, projectId, pageId, enabled, base }: Opt
     try {
       const created = await inviteDesignReviewAgent(orgId, projectId);
       setInvite(created);
-      setPairing({ ...NO_PAIRING, status: 'invited', expires_at: created.expires_at });
+      const next: DesignReviewPairing = { ...NO_PAIRING, status: 'invited', expires_at: created.expires_at };
+      pairingRef.current = next;
+      setPairing(next);
+      setDropped(false);
       setError(null);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'The agent invitation could not be created.');
@@ -203,7 +225,9 @@ export function useDesignReview({ orgId, projectId, pageId, enabled, base }: Opt
   const disconnect = useCallback(async () => {
     try {
       await disconnectDesignReviewAgent(orgId, projectId);
+      pairingRef.current = NO_PAIRING;
       setPairing(NO_PAIRING);
+      setDropped(false);
       setInvite(null);
       lastSent.current = '';
     } catch (err) {
@@ -231,6 +255,10 @@ export function useDesignReview({ orgId, projectId, pageId, enabled, base }: Opt
   );
 
   return {
+    orgId,
+    projectId,
+    announce,
+    dropped,
     state,
     dispatch,
     branch,

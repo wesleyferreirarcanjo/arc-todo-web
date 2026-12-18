@@ -8,6 +8,7 @@ import {
   buildSelectionContext,
   checkOps,
   conflictBetween,
+  CONNECT_PROMPT,
   impactOf,
   initialReview,
   missingPins,
@@ -229,5 +230,13 @@ describe('selection context', () => {
     expect(missingPins(state.pins, seed())).toEqual(new Set([1]));
     const ctx = buildSelectionContext({ id: 'p1', name: 'Home', version: 3 }, seed(), state);
     expect(ctx.pins[0]).toMatchObject({ missing: true, note: 'Keep me' });
+  });
+});
+
+describe('CONNECT_PROMPT', () => {
+  it('is the exact line the arc-todo-design skill parses', () => {
+    expect(CONNECT_PROMPT('AB12CD', 'o1', 'p1')).toBe(
+      'Use the arc-todo-design skill to answer my Arc Todo design review. Code: AB12CD. Organization: o1. Project: p1.',
+    );
   });
 });

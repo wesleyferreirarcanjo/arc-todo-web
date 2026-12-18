@@ -77,6 +77,8 @@ interface CanvasProps {
   /** Comments mode: a click drops a pin instead of selecting or drawing. */
   commentsMode?: boolean;
   onCommentPoint?: (point: { boardId: string | null; x: number; y: number }) => void;
+  /** Read-only canvas: a click without a drag picks this layer (null for empty canvas). */
+  onPick?: (id: string | null) => void;
   /** Drawn inside the page space, e.g. comment pins. */
   overlay?: ReactNode;
 }
@@ -84,7 +86,7 @@ interface CanvasProps {
 export const COMPONENT_DRAG_TYPE = 'application/x-arc-design-component';
 
 type Gesture =
-  | { kind: 'pan'; sx: number; sy: number; vx: number; vy: number }
+  | { kind: 'pan'; sx: number; sy: number; vx: number; vy: number; pick?: string | null }
   | {
       kind: 'move';
       start: { x: number; y: number };
@@ -184,6 +186,7 @@ export const Canvas = forwardRef<CanvasHandle, CanvasProps>(function Canvas(
     onDropComponent,
     commentsMode = false,
     onCommentPoint,
+    onPick,
     overlay,
   },
   ref,
@@ -521,6 +524,10 @@ export const Canvas = forwardRef<CanvasHandle, CanvasProps>(function Canvas(
     };
     if (e.button === 1 || spaceDown || readOnly) {
       if (e.button === 0 || e.button === 1) startPan();
+      if (readOnly && onPick && e.button === 0 && !spaceDown && gesture.current?.kind === 'pan') {
+        const hit = target.closest<HTMLElement>('[data-node-id]')?.dataset.nodeId;
+        gesture.current.pick = hit && baseIndex.has(hit) ? resolveSelectable(baseIndex, hit, entered) : null;
+      }
       return;
     }
     if (e.button !== 0) return;
@@ -695,6 +702,9 @@ export const Canvas = forwardRef<CanvasHandle, CanvasProps>(function Canvas(
     if (e.currentTarget.hasPointerCapture(e.pointerId)) e.currentTarget.releasePointerCapture(e.pointerId);
     setPanning(false);
     if (!g) return;
+    if (g.kind === 'pan' && g.pick !== undefined && Math.hypot(e.clientX - g.sx, e.clientY - g.sy) < DRAG_SLOP_PX) {
+      onPick?.(g.pick);
+    }
     const w = toWorld(e.clientX, e.clientY);
     if (g.kind === 'move' || g.kind === 'resize' || g.kind === 'rotate') {
       if (g.kind === 'move' && g.flowParent) {

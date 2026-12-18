@@ -1266,10 +1266,6 @@ button.design-layer-caret {
 }
 
 /* Review: pins, proposals and Accept (#arc-1025) */
-.design-review .design-props-body {
-  flex: 1;
-}
-
 .design-pin.is-review {
   pointer-events: none;
   background: var(--accent-secondary);
@@ -1356,7 +1352,6 @@ button.design-layer-caret {
   user-select: all;
 }
 
-.design-review-agent,
 .design-review-warnings,
 .design-review-conflict {
   margin: 0;
@@ -1372,25 +1367,10 @@ button.design-layer-caret {
   text-overflow: ellipsis;
 }
 
-.design-review summary {
+.review-tray summary {
   min-height: 1.75rem;
   font-size: var(--type-meta);
   font-weight: 600;
   color: var(--text-muted);
   cursor: pointer;
-}
-
-.design-review-accept {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 0.5rem;
-  padding: 0.5rem 0.75rem;
-  border-top: 1px solid var(--border);
-}
-
-.design-review-accept .design-panel-error {
-  flex-basis: 100%;
-  padding: 0;
 }

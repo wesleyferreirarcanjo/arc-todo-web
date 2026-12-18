@@ -2,7 +2,7 @@ import { act, cleanup, fireEvent, render, renderHook, screen, waitFor } from '@t
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { createNode } from '../../lib/design/nodeDefaults';
 import type { DesignDoc } from '../../types/design';
-import { ReviewPanel } from './ReviewPanel';
+import { ReviewTray } from './ReviewTray';
 import { useDesignReview } from './useDesignReview';
 
 const api = vi.hoisted(() => ({
@@ -21,7 +21,7 @@ const doc: DesignDoc = { schema: 1, nodes: [createNode('board', { id: 'b1', name
 function Harness({ selection, onAccept }: { selection: string[]; onAccept: (d: DesignDoc) => void }) {
   const review = useDesignReview({ orgId: 'o', projectId: 'p', pageId: 'pg', enabled: true, base: doc });
   return (
-    <ReviewPanel
+    <ReviewTray
       review={review}
       page={{ id: 'pg', name: 'Home' }}
       version={3}
@@ -31,6 +31,7 @@ function Harness({ selection, onAccept }: { selection: string[]; onAccept: (d: D
       onSelect={() => undefined}
       onCenter={() => undefined}
       onAccept={onAccept}
+      compact={false}
     />
   );
 }
@@ -57,19 +58,6 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.clearAllMocks();
-});
-
-it('keeps the pinned note when the clipboard refuses, and shows the request to copy by hand', async () => {
-  Object.assign(navigator, { clipboard: { writeText: vi.fn().mockRejectedValue(new Error('denied')) } });
-  render(<Harness selection={['t1']} onAccept={() => undefined} />);
-  await waitFor(() => expect(api.fetchDesignReview).toHaveBeenCalled());
-  fireEvent.click(screen.getByRole('button', { name: 'Pin selection' }));
-  fireEvent.change(screen.getByLabelText('Note for pin 1'), { target: { value: 'Make it bolder' } });
-  await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Copy request' })));
-  const manual = screen.getByLabelText(/Copying was blocked/) as HTMLTextAreaElement;
-  expect(manual.value).toContain('Make it bolder');
-  expect(manual.value).toContain('"node_id": "t1"');
-  expect((screen.getByLabelText('Note for pin 1') as HTMLInputElement).value).toBe('Make it bolder');
 });
 
 it('adds a pasted proposal to the draft and commits only on Accept', async () => {

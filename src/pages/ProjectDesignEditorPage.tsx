@@ -10,7 +10,7 @@ import { AssetsPanel } from '../components/design/AssetsPanel';
 import { fetchProjectTasks } from '../lib/api/todos';
 import { PagesPanel, CopyId } from '../components/design/PagesPanel';
 import { PropertiesPanel } from '../components/design/PropertiesPanel';
-import { ReviewPanel } from '../components/design/ReviewPanel';
+import { AgentStatus, ReviewPins, ReviewTray, type ReviewTrayHandle } from '../components/design/ReviewTray';
 import { DesignPreview } from '../components/design/DesignPreview';
 import { MotionTimeline } from '../components/design/MotionTimeline';
 import { SaveIndicator } from '../components/design/SaveIndicator';
@@ -122,6 +122,7 @@ export function ProjectDesignEditorPage() {
   const [restoring, setRestoring] = useState(false);
   const { user } = useAuth();
   const canvasRef = useRef<CanvasHandle>(null);
+  const trayRef = useRef<ReviewTrayHandle>(null);
   const pickerRef = useRef<(() => void) | null>(null);
   const clipboard = useRef<{ nodes: DesignNode[]; parentId: string | null; x: number; y: number } | null>(null);
   const newTextId = useRef<string | null>(null);
@@ -208,7 +209,7 @@ export function ProjectDesignEditorPage() {
     ? pages.map((p) => ({ ...p, open_comment_count: commentCounts[p.id] ?? 0 })) : pages;
   const review = useDesignReview({ orgId: orgId ?? '', projectId: projectId ?? '', pageId, enabled: !edit || panel === 'review', base: editor.doc });
   // Review drafts are projected for display only; editor.doc and autosave never see them until Accept.
-  const reviewDraft = panel === 'review' && review.state.view === 'draft' && review.projection.doc !== editor.doc;
+  const reviewDraft = (!edit || panel === 'review') && review.state.view === 'draft' && review.projection.doc !== editor.doc;
   const shownEditor = useMemo(
     () =>
       history.preview
@@ -709,6 +710,7 @@ export function ProjectDesignEditorPage() {
       {ready && (
         <div className="design-editor-actions">
           {!readOnly && <ModeSwitch value={edit ? 'edit' : 'view'} onChange={(mode) => setLocation({ mode })} />}
+          {!edit && <AgentStatus review={review} />}
           {design && <CopyId id={design.id} label="Copy design ID" />}
           <Button size="sm" variant="secondary" disabled={previewing || !editor.doc.nodes.some((n) => n.visible && (n.type === 'board' || n.type === 'instance'))}
             onClick={() => setPlaying(true)}>Preview</Button>
@@ -769,17 +771,15 @@ export function ProjectDesignEditorPage() {
                 setThreadId(id);
               }}
             />
-          ) : panel === 'review' ? (
-            review.state.pins.map((pin) => {
-              const at = reviewIndex.get(pin.nodeId)?.abs;
-              return at ? (
-                <span key={pin.n} className="design-pin is-review" style={{ left: at.x, top: at.y }} aria-hidden="true">
-                  {pin.n}
-                </span>
-              ) : null;
-            })
-          ) : null
+          ) : panel === 'review' || !edit ? <ReviewPins review={review} index={reviewIndex} /> : null
         }
+        onPick={edit ? undefined : (id) => {
+          // View: clicking a layer pins it and focuses its note; an empty click only clears the selection.
+          dispatch({ type: 'select', ids: id ? [id] : [] });
+          if (!id) return;
+          setTrayOpen(true);
+          requestAnimationFrame(() => trayRef.current?.pin(id));
+        }}
         orgId={orgId}
         projectId={projectId}
         editingId={editingId}
@@ -794,9 +794,16 @@ export function ProjectDesignEditorPage() {
     </>
   );
 
+  const tray = pageId && (
+    <ReviewTray ref={trayRef} review={review} page={{ id: pageId, name: currentPage?.name ?? 'Page' }} version={autosave.version()}
+      base={editor.doc} resolved={resolvedDoc} selection={editor.selection} onSelect={(ids) => dispatch({ type: 'select', ids })}
+      onCenter={(x, y) => canvasRef.current?.centerOn(x, y)} onAccept={(doc) => dispatch({ type: 'replaceDoc', doc })}
+      onCollapse={edit ? () => togglePanel('review') : () => setTrayOpen(false)} compact={readOnly} />
+  );
+
   return (
     <div className="design-editor-page">
-      {ready && !edit ? <DesignViewer header={header} rail={pagesPanel} canvas={canvas} tray={null} trayOpen={trayOpen} onTrayOpen={setTrayOpen} /> : header}
+      {ready && !edit ? <DesignViewer header={header} rail={pagesPanel} canvas={canvas} tray={tray} trayOpen={trayOpen} onTrayOpen={setTrayOpen} /> : header}
       {autosave.conflict && (
         <ConflictBanner conflict={autosave.conflict} onReload={() => void reloadFromServer()} onKeepMine={autosave.keepMine} />
       )}
@@ -955,21 +962,8 @@ export function ProjectDesignEditorPage() {
               onEdit={comments.edit}
             />
           )}
-          {panel === 'review' && pageId && (
-            <ReviewPanel
-              review={review}
-              page={{ id: pageId, name: currentPage?.name ?? 'Page' }}
-              version={autosave.version()}
-              base={editor.doc}
-              resolved={resolvedDoc}
-              selection={editor.selection}
-              onSelect={(ids) => dispatch({ type: 'select', ids })}
-              onCenter={(id) => {
-                const at = resolvedIndex.get(id)?.abs;
-                if (at) canvasRef.current?.centerOn(at.x + at.w / 2, at.y + at.h / 2);
-              }}
-              onAccept={(doc) => dispatch({ type: 'replaceDoc', doc })}
-            />
+          {panel === 'review' && (
+            <aside className="design-panel design-props design-panel-swap design-review" aria-label="Review">{tray}</aside>
           )}
           {panel === 'history' && (
             <HistoryPanel
