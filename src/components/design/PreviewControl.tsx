@@ -1,5 +1,6 @@
 import { createContext, useEffect, useRef, type CSSProperties } from 'react';
 import type { DesignNode } from '../../types/design';
+import { controlGroup } from '../../lib/design/preview';
 
 export interface PreviewState {
   values: Map<string, string | boolean>;
@@ -26,7 +27,7 @@ export function PreviewControl({ node, preview }: { node: DesignNode; preview: P
   const action = node.interaction!;
   const { kind, disabled } = action;
   const label = action.label || firstLabel(node) || node.name;
-  const group = kind === 'tab' ? 'tabs:' + (action.group || node.id.split('/').slice(0, -1).join('/')) : node.id;
+  const group = controlGroup(node);
   const value = preview.values.get(group);
   const on = value === undefined ? (action.selected ?? (kind === 'disclosure' && !action.options?.length)) : kind === 'tab' ? value === node.id : value === true;
   const options = Array.isArray(action.options) ? action.options.filter((s) => typeof s === 'string') : [];

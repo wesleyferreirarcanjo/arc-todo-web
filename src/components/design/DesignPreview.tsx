@@ -1,12 +1,14 @@
 import { useRef, useState } from 'react';
 import { fetchDesignPage } from '../../lib/api/design';
-import { resolveDoc, variantTree, type ComponentMap, type LiveMains } from '../../lib/design/components';
+import type { ComponentMap, LiveMains } from '../../lib/design/components';
+import { previewRoot } from '../../lib/design/preview';
 import type { DesignDoc, DesignInteraction, DesignNode } from '../../types/design';
 import { Button } from '../Button';
 import { Modal } from '../Modal';
 import { Select } from '../Select';
 import { DesignViewContext, NodeView } from './NodeView';
 import { PreviewContext } from './PreviewControl';
+import { NumField } from './PropertiesPanel';
 import '../../styles/design-preview.css';
 
 const kinds = ['button', 'toggle', 'tab', 'disclosure', 'dropdown'] as const;
@@ -68,25 +70,12 @@ function includesNode(n: DesignNode, id: string): boolean {
   return n.id === id || !!n.children?.some((c) => includesNode(c, id));
 }
 
-function project(node: DesignNode, values: Map<string, string | boolean>): DesignNode {
-  const value = values.get(node.id);
-  let children = node.children?.map((n) => project(n, values));
-  if (node.interaction?.kind === 'dropdown' && typeof value === 'string') {
-    children = children?.map((n) => n.text ? { ...n, text: { ...n.text, content: value } } : n);
-  }
-  if (node.interaction?.kind === 'disclosure' && !node.interaction.options?.length && children?.length &&
-      !(value ?? node.interaction.selected ?? true)) {
-    const first = children[0];
-    return { ...node, children: [first], clip: true, h: first.y * 2 + first.h, sizing: undefined };
-  }
-  return { ...node, children };
-}
-
 function Stage({ orgId, projectId, doc, selectedId, components, liveMains }: Props) {
   const [page, setPage] = useState(doc);
   const boards = page.nodes.filter((n) => n.visible && (n.type === 'board' || n.type === 'instance'));
   const [boardId, setBoardId] = useState(() => boards.find((n) => selectedId && includesNode(n, selectedId.split('/')[0]))?.id);
   const [variant, setVariant] = useState<string>();
+  const [width, setWidth] = useState<number>();
   const [values, setValues] = useState(new Map<string, string | boolean>());
   const [resetKey, setResetKey] = useState(0);
   const [status, setStatus] = useState('');
@@ -98,6 +87,7 @@ function Stage({ orgId, projectId, doc, selectedId, components, liveMains }: Pro
     setValues(new Map());
     setStatus('');
     setVariant(undefined);
+    setWidth(undefined);
     setBoardId(id);
   }
   async function navigate(id: string) {
@@ -115,15 +105,14 @@ function Stage({ orgId, projectId, doc, selectedId, components, liveMains }: Pro
     }
   }
   if (!board) return <p>No board to preview.</p>;
-  const source = board.type === 'instance' ? { ...board, variant: variant ?? board.variant } : variantTree(board, variant);
-  const resolved = resolveDoc({ schema: 1, nodes: [source] }, components, liveMains).nodes[0];
-  const root = project({ ...resolved, x: 0, y: 0 }, values);
+  const root = previewRoot({ board, components, liveMains, variant, width, values });
   return <>
     <div className="design-play-actions">
       <Select aria-label="Preview board" value={board.id} options={boards.map((n) => ({ value: n.id, label: n.name }))}
         onChange={reset} />
-      {resolved.variants?.length ? <Select aria-label="Preview variant" value={variant ?? resolved.variant ?? ''}
-        options={variantOptions(resolved)} onChange={(v) => { setValues(new Map()); setVariant(v); }} /> : null}
+      {root.variants?.length ? <Select aria-label="Preview variant" value={variant ?? root.variant ?? ''}
+        options={variantOptions(root)} onChange={(v) => { setValues(new Map()); setVariant(v); }} /> : null}
+      <NumField label="Width" value={root.w} min={1} max={4096} suffix="px" onCommit={setWidth} />
       <Button size="sm" variant="secondary" onClick={() => { setPage(doc); reset(page === doc ? board.id : undefined); }}>Reset</Button>
     </div>
     <div role="status">{status}</div>

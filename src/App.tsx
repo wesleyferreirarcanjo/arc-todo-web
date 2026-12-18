@@ -33,6 +33,9 @@ import { ProjectDiagramsPage } from './pages/ProjectDiagramsPage';
 import { DesignsHubPage } from './pages/DesignsHubPage';
 import { ProductHubPage } from './pages/ProductHubPage';
 // Lazy so paper.js (path booleans) ships only with the editor route.
+const DesignRenderSurface = lazy(() =>
+  import('./components/design/DesignRenderSurface').then((m) => ({ default: m.DesignRenderSurface })),
+);
 const ProjectDesignEditorPage = lazy(() =>
   import('./pages/ProjectDesignEditorPage').then((m) => ({ default: m.ProjectDesignEditorPage })),
 );
@@ -65,6 +68,7 @@ export default function App() {
           <Routes>
             <Route path="/login" element={<LoginPage />} />
             <Route path="/qa/mobile-upload" element={<MobileEvidenceUploadPage />} />
+            <Route path="/design-render" element={<Suspense fallback={null}><DesignRenderSurface /></Suspense>} />
             <Route
               element={
                 <>
