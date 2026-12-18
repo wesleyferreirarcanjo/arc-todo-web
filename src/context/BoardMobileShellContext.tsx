@@ -144,8 +144,10 @@ export function useRegisterBoardMobileStatusTabs(
     ? tabs.columns.map((c) => `${c.status}:${tabs.counts[c.status] ?? 0}`).join(',')
     : '';
 
+  const hasTabs = Boolean(tabs);
+
   useEffect(() => {
-    if (!tabs || !activeStatus) {
+    if (!hasTabs || !activeStatus) {
       registerStatusTabs(null);
       return () => registerStatusTabs(null);
     }
@@ -159,7 +161,7 @@ export function useRegisterBoardMobileStatusTabs(
 
     return () => registerStatusTabs(null);
     // tabs object identity changes every render; use stable keys above.
-  }, [activeStatus, columnsKey, countsKey, registerStatusTabs, tabs]);
+  }, [activeStatus, columnsKey, countsKey, registerStatusTabs, hasTabs]);
 }
 
 /** Names session (and later hosts) register labeled mode tabs for the Bottom App Bar. */
