@@ -24,7 +24,7 @@ import { useDesignComments } from '../components/design/useDesignComments';
 import { useDesignHistory } from '../components/design/useDesignHistory';
 import { useDesignReview } from '../components/design/useDesignReview';
 import { useDesignShortcuts } from '../components/design/useDesignShortcuts';
-import { useDesignLocation } from '../components/design/useDesignLocation';
+import { pageToOpen, useDesignLocation } from '../components/design/useDesignLocation';
 import { BoardList, useBoardNav } from '../components/design/BoardList';
 import { DesignViewer, useTrayOpen } from '../components/design/DesignViewer';
 import { useDesignChanges } from '../components/design/useDesignChanges';
@@ -280,9 +280,10 @@ export function ProjectDesignEditorPage() {
 
   // The URL names the page: open it, or fall back to the first screen when it is missing or gone.
   useEffect(() => {
-    if (loading || !pages.length || wanted === pageId || opening.current === wanted) return;
-    if (wanted && pages.some((p) => p.id === wanted)) void openPage(wanted, true);
-    else setLocation({ page: (pages.find((p) => p.kind === 'screen') ?? pages[0]).id }, { replace: true });
+    if (loading) return;
+    const next = pageToOpen(wanted, pageId, opening.current, pages);
+    if (next && 'open' in next) void openPage(next.open, true);
+    else if (next) setLocation({ page: next.fallback }, { replace: true });
   }, [loading, pages, wanted, pageId, openPage, setLocation]);
 
   // Leaving Edit saves pending changes and closes edit-only modes (history preview, comment pins).
