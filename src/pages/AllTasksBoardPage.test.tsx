@@ -175,11 +175,15 @@ describe('AllTasksBoardPage chrome', () => {
     );
     expect(document.querySelector('details.board-filters-disclosure')).not.toBeInTheDocument();
     expect(screen.queryByLabelText('Filter tasks by title or ID')).not.toBeInTheDocument();
+    const header = document.querySelector('.page-header');
+    expect(header).toContainElement(screen.getByRole('button', { name: 'Board' }));
+    expect(header).toContainElement(screen.getByRole('button', { name: 'New task' }));
+    expect(screen.getByText('0 open tasks in 0 projects')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Weekly cycle' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Sprint history' })).not.toBeInTheDocument();
   });
 
-  it('keeps chips on the tabbed board and hides the desktop Filters button', async () => {
+  it('keeps chips on the tabbed board and shows Filters beside the view toggle row', async () => {
     mediaState.mobile = true;
     renderBoard();
 
@@ -194,7 +198,9 @@ describe('AllTasksBoardPage chrome', () => {
     expect(tabs).toContainElement(screen.getByRole('button', { name: 'All' }));
     expect(actions).toBeInTheDocument();
     expect(actions).toContainElement(screen.getByRole('link', { name: 'QA extension' }));
-    expect(screen.queryByRole('button', { name: 'Filters' })).not.toBeInTheDocument();
+    expect(actions).toContainElement(screen.getByRole('button', { name: 'Filters' }));
+    expect(screen.getByRole('button', { name: 'Board' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.queryByRole('button', { name: 'New task' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Weekly cycle' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Sprint history' })).not.toBeInTheDocument();
   });

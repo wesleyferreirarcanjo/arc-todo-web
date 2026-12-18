@@ -113,7 +113,7 @@ describe('board columns never paint a scrollbar', () => {
     expect(ruleBlock('.task-card-qa-progress-well')).toContain('inset: 0.38rem');
     expect(css).not.toContain('.task-card-done-hold .task-card-qa-progress-well');
     const detached = ruleBlock('.task-card.is-subtask.is-detached-subtask');
-    expect(detached).toContain('padding: 0.75rem 0.85rem 0.75rem 0.95rem');
+    expect(detached).toContain('padding: 0.75rem 0.875rem');
     expect(detached).not.toContain('3.5rem');
   });
 });

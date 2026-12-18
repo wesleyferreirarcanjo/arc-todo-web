@@ -91,8 +91,46 @@ function formatDueDateForInput(dueDate: string | null): string {
   return new Date(dueDate).toISOString().slice(0, 10);
 }
 
-function formatBadgeLabel(label: string): string {
-  return label.length > 15 ? `${label.slice(0, 15)}...` : label;
+/** New / Task card footer: project dot + display ID left, priority right. */
+function TaskCardFooter({
+  task,
+  organizationName,
+  projectName,
+  bugBadgeLabel,
+}: {
+  task: Task;
+  organizationName?: string;
+  projectName?: string;
+  bugBadgeLabel?: string | null;
+}) {
+  const context = [organizationName, projectName].filter(Boolean).join(' / ');
+  return (
+    <div className="task-context-badges">
+      <div className="task-context-badges-main" title={context || undefined}>
+        {context ? (
+          <>
+            <span className="task-card-project-dot" aria-hidden="true" />
+            <span className="sr-only">{context}</span>
+          </>
+        ) : null}
+        {task.displayId && (
+          <span className="task-display-id" title={task.displayId}>
+            {task.displayId}
+          </span>
+        )}
+      </div>
+      <div className="task-context-badges-meta">
+        {bugBadgeLabel && (
+          <span
+            className={`task-bug-badge${bugBadgeLabel === 'Bug resolvido' ? ' is-resolved' : ''}`}
+          >
+            {bugBadgeLabel}
+          </span>
+        )}
+        <span className="task-card-priority">{task.criticity}</span>
+      </div>
+    </div>
+  );
 }
 
 function resetScatterPointer(card: HTMLElement) {
@@ -1097,45 +1135,6 @@ export function TaskCard({
           </span>
         )}
 
-        {(!isSubtask || isDetachedSubtask) && (
-          <div className="task-context-badges">
-            <div className="task-context-badges-main">
-              {task.displayId && (
-                <span className="task-display-id" title={task.displayId}>
-                  {task.displayId}
-                </span>
-              )}
-              {organizationName && (
-                <span className="task-badge task-badge-org" title={organizationName}>
-                  {formatBadgeLabel(organizationName)}
-                </span>
-              )}
-              {projectName && (
-                <span
-                  className="task-badge task-badge-project"
-                  title={projectName}
-                  style={
-                    accentColor
-                      ? ({ '--entity-accent': accentColor } as CSSProperties)
-                      : undefined
-                  }
-                >
-                  {formatBadgeLabel(projectName)}
-                </span>
-              )}
-            </div>
-            <div className="task-context-badges-meta">
-              {bugBadgeLabel && (
-                <span
-                  className={`task-bug-badge${bugBadgeLabel === 'Bug resolvido' ? ' is-resolved' : ''}`}
-                >
-                  {bugBadgeLabel}
-                </span>
-              )}
-            </div>
-          </div>
-        )}
-
         {isDetachedSubtask && parentDisplayId && (
           <p
             className="task-subtask-parent-chip"
@@ -1225,6 +1224,15 @@ export function TaskCard({
             </div>
           )}
         </motion.div>
+
+        {(!isSubtask || isDetachedSubtask) && (
+          <TaskCardFooter
+            task={task}
+            organizationName={organizationName}
+            projectName={projectName}
+            bugBadgeLabel={bugBadgeLabel}
+          />
+        )}
 
         {(!isSubtask || isDetachedSubtask) && chatContextTask ? (
           <span className="task-card-tooltip" role="tooltip">
@@ -1568,8 +1576,8 @@ export function TaskCard({
       <ConfirmDialog
         open={deferredDelete.confirmOpen}
         title="Delete task"
-        description="Delete this task? This cannot be undone."
-        confirmLabel="Delete"
+        description={`Delete ${task.displayId ? `${task.displayId} ` : ''}${task.title}? This cannot be undone.`}
+        confirmLabel="Delete task"
         variant="danger"
         loading={deleting}
         onConfirm={deferredDelete.confirm}
@@ -1610,39 +1618,17 @@ export function TaskCardOverlay({
       className={`task-card task-card-overlay criticity-${task.criticity}${accentColor ? ' has-accent' : ''}${compact ? ' is-compact' : ''}`}
       style={cardStyle}
     >
-      <div className="task-context-badges">
-        <div className="task-context-badges-main">
-          {task.displayId && (
-            <span className="task-display-id" title={task.displayId}>
-              {task.displayId}
-            </span>
-          )}
-          {organizationName && (
-            <span className="task-badge task-badge-org" title={organizationName}>
-              {formatBadgeLabel(organizationName)}
-            </span>
-          )}
-          {projectName && (
-            <span
-              className="task-badge task-badge-project"
-              title={projectName}
-              style={
-                accentColor
-                  ? ({ '--entity-accent': accentColor } as CSSProperties)
-                  : undefined
-              }
-            >
-              {formatBadgeLabel(projectName)}
-            </span>
-          )}
-        </div>
-      </div>
-
       <div className="task-card-header">
         <div className="task-card-heading">
           <h3>{task.title}</h3>
         </div>
       </div>
+
+      <TaskCardFooter
+        task={task}
+        organizationName={organizationName}
+        projectName={projectName}
+      />
     </article>
   );
 }

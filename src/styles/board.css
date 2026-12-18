@@ -1,5 +1,37 @@
 /* board.css — imported from src/index.css; keep cascade order. */
 
+/* Page heading actions (New · Board): Board / List and New task. */
+.tasks-page-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.tasks-page-actions .quick-create-trigger {
+  margin-top: 0;
+}
+
+@media (max-width: 1023px) {
+  .tasks-page-actions {
+    flex-basis: 100%;
+  }
+}
+
+/* Board toolbar wraps instead of scrolling sideways (no hidden chips). */
+.tasks-page .board-chrome-toolbar {
+  flex-wrap: wrap;
+  row-gap: 0.5rem;
+  overflow-x: visible;
+}
+
+.tasks-page .board-chrome-filters-cluster,
+.tasks-page .board-chrome-toolbar .board-quick-filters {
+  flex: 0 1 auto;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
 .task-board-shell {
   min-width: 0;
   max-width: 100%;
@@ -14,10 +46,12 @@
 }
 
 .task-board {
+  /* New · Board fits five columns at 1440 (lib/board/boardLayout.ts mirrors these). */
+  --board-column-min-width: 12.5rem;
   display: flex;
   flex-wrap: nowrap;
   align-items: stretch;
-  gap: 1rem;
+  gap: 0.875rem;
   height: auto;
   min-height: 100%;
 }
@@ -67,28 +101,22 @@
 
 .board-column {
   position: relative;
-  background: var(--bg-surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-md);
   min-height: 320px;
   display: flex;
   flex-direction: column;
   overflow: visible;
-  box-shadow: var(--shadow-card);
   transform-origin: center top;
   flex: 1 1 0;
   min-width: 0;
   cursor: pointer;
-  transition:
-    flex-grow var(--transition-base),
-    border-color var(--transition-base),
-    box-shadow var(--transition-base);
+  transition: flex-grow var(--duration-overlay) var(--ease-out);
 }
 
 .board-column.is-focused {
   flex: 2.4 1 0;
-  border-color: var(--border-strong);
-  box-shadow: var(--shadow-lift);
 }
 
 .board-column.is-compact:not(.is-focused) {
@@ -131,7 +159,6 @@
 }
 
 .board-column.is-drop-target {
-  border-color: var(--accent);
   box-shadow: var(--drop-glow);
 }
 
@@ -140,9 +167,9 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 0.65rem;
-  padding: 0.75rem 0.85rem;
-  border-bottom: 1px solid var(--border);
+  gap: 0.5rem;
+  min-height: 1.5rem;
+  padding: 0 0.25rem;
   background: transparent;
 }
 
@@ -160,24 +187,37 @@
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  width: 2rem;
-  height: 2rem;
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-pill);
-  background: color-mix(in srgb, var(--bg-elevated) 82%, transparent);
+  width: 1.5rem;
+  height: 1.5rem;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
   color: var(--text-muted);
   cursor: pointer;
   transition:
-    color var(--transition-fast),
-    border-color var(--transition-fast),
-    background var(--transition-fast);
+    color var(--duration-micro) var(--ease-out),
+    background-color var(--duration-micro) var(--ease-out),
+    opacity var(--duration-micro) var(--ease-out);
 }
 
+.board-column-visibility-toggle:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 1px;
+}
+
+/* Quiet until the column is hovered or focused; touch keeps it visible. */
 @media (hover: hover) and (pointer: fine) {
+  .board-column-visibility-toggle {
+    opacity: 0;
+  }
+
+  .board-column:is(:hover, :focus-within) .board-column-visibility-toggle {
+    opacity: 1;
+  }
+
   .board-column-visibility-toggle:hover:not(:disabled) {
     color: var(--text-primary);
-    border-color: var(--accent);
-    background: color-mix(in srgb, var(--accent) 12%, var(--bg-elevated));
+    background: var(--bg-control);
   }
 }
 
@@ -191,31 +231,28 @@
 }
 
 .board-column-header h2 {
-  font-size: var(--type-section);
-  font-weight: 700;
-  line-height: 1.2;
-  letter-spacing: -0.01em;
+  font-family: var(--font-body);
+  font-size: var(--type-label);
+  font-weight: 600;
+  line-height: 1.5;
+  letter-spacing: 0;
+  color: var(--text-primary);
 }
 
+/* New / Group label count. */
 .count-badge {
-  background: var(--bg-elevated);
-  color: var(--accent);
-  border-radius: var(--radius-pill);
-  padding: 0.2rem 0.65rem;
-  font-size: 0.7rem;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  border: 1px solid var(--border-strong);
+  color: var(--text-soft);
+  font-size: var(--type-meta);
+  font-weight: 500;
   font-variant-numeric: tabular-nums;
 }
 
 .board-column-body {
   position: relative;
-  padding: 0.75rem;
+  padding: 0.5rem 0 0;
   display: flex;
   flex-direction: column;
-  gap: 0.7rem;
+  gap: 0.5rem;
 }
 
 .board-org-group {
@@ -264,12 +301,11 @@
 
 .empty-column {
   color: var(--text-muted);
-  font-size: var(--type-body);
-  font-style: italic;
+  font-size: var(--type-label);
   padding: 1rem;
   text-align: center;
-  border: 1px dashed var(--border);
-  border-radius: var(--radius-md);
+  border: 1px dashed var(--divider);
+  border-radius: var(--radius-control);
 }
 
 .board-column-show-more {
@@ -305,27 +341,20 @@
   position: relative;
   display: flex;
   flex-direction: column;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-blob-alt);
-  padding: 0.9rem 1rem;
-  background: var(--bg-elevated);
+  gap: 0.5rem;
+  border: 1px solid transparent;
+  border-radius: var(--radius-control);
+  padding: 0.75rem 0.875rem;
+  background: var(--bg-panel);
   cursor: grab;
-  box-shadow: var(--shadow-soft);
-  transition: border-color var(--transition-base), box-shadow var(--transition-base);
+  transition: background-color var(--duration-micro) var(--ease-out),
+    box-shadow var(--duration-micro) var(--ease-out);
 }
 
 .task-card.is-draggable {
   touch-action: none;
 }
 
-.task-card:not(.is-compact):not(.is-subtask) {
-  padding-bottom: 0.9rem;
-}
-
-.task-card:not(.is-compact) .task-card-content {
-  padding-right: 0.35rem;
-  padding-bottom: 0.35rem;
-}
 
 .task-card-content {
   flex: 1;
@@ -342,12 +371,11 @@
 @media (hover: hover) and (pointer: fine) {
   .task-card:hover {
     z-index: 20;
-    border-color: var(--border-strong);
-    box-shadow: var(--shadow-card);
+    background: color-mix(in srgb, var(--bg-panel) 80%, var(--bg-control));
   }
 
   .task-card.has-accent.has-scatter-lights:hover {
-    box-shadow: var(--shadow-soft), var(--entity-corner-glow), var(--entity-rail-glow);
+    box-shadow: var(--entity-corner-glow);
   }
 }
 
@@ -363,23 +391,39 @@
   cursor: grabbing;
   transform: scale(1.015);
   box-shadow: var(--shadow-lift);
-  border-color: var(--accent);
 }
 
 .task-card.has-accent {
-  box-shadow: var(--shadow-soft), var(--entity-corner-glow), var(--entity-rail-glow);
+  box-shadow: var(--entity-corner-glow);
+}
+
+/* New / Task card: project identity is the footer dot, not a left rail. */
+.task-card.has-accent,
+.task-card.has-accent:hover,
+.task-card.has-accent.has-menu-open,
+.task-card.has-accent:focus-within {
+  border-left: 1px solid transparent;
+}
+
+/* Keep the chat-reference hint inside the card so the last column never
+   widens the board scroller. */
+.task-board .task-card-tooltip {
+  width: max-content;
+  max-width: 100%;
+  white-space: normal;
+  text-align: center;
 }
 
 .task-card.has-accent.has-menu-open,
 .task-card.has-accent:focus-within {
-  box-shadow: var(--shadow-card), var(--entity-corner-glow), var(--entity-rail-glow);
+  box-shadow: var(--entity-corner-glow);
 }
 
 @media (hover: hover) {
   .task-card.has-accent:hover:not(.has-menu-open):not(:focus-within):not(.has-scatter-lights):not(
       :where(.has-scatter-lights *)
     ) {
-    box-shadow: var(--shadow-card);
+    box-shadow: none;
   }
 
   .task-card.has-accent:hover:not(.has-menu-open):not(:focus-within):not(.has-scatter-lights):not(
@@ -411,12 +455,12 @@
 
   .task-card.has-scatter-lights:hover:not(.has-menu-open):not(:focus-within) {
     --scatter-flee: var(--scatter-flee-cap, 1);
-    box-shadow: var(--shadow-card), var(--entity-corner-glow), var(--entity-rail-glow);
+    box-shadow: var(--entity-corner-glow);
   }
 }
 
 .task-card-overlay.has-accent {
-  box-shadow: var(--shadow-lift), var(--entity-corner-glow), var(--entity-rail-glow);
+  box-shadow: var(--shadow-lift), var(--entity-corner-glow);
 }
 
 .task-card.has-accent::before {
@@ -709,13 +753,7 @@
 }
 
 .task-card.is-compact {
-  min-height: 9rem;
-  padding: 0.9rem 1rem;
-}
-
-.task-card.is-compact .task-context-badges {
-  margin-bottom: 0.55rem;
-  padding-right: 4.25rem;
+  min-height: 5.625rem;
 }
 
 .task-card.is-compact .task-card-header {
@@ -723,8 +761,6 @@
 }
 
 .task-card.is-compact .task-card-header h3 {
-  font-size: calc(var(--type-card) - 0.02rem);
-  line-height: 1.35;
   -webkit-line-clamp: 2;
 }
 
@@ -737,10 +773,8 @@
   display: inline-flex;
   align-items: center;
   font-size: var(--type-meta);
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  color: var(--text-muted);
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-weight: 500;
+  color: var(--text-soft);
   font-variant-numeric: tabular-nums;
   margin-bottom: 0.45rem;
 }
@@ -753,20 +787,21 @@
   margin-bottom: 0;
 }
 
+/* Task card footer (New / Task card): project dot + ID left, priority right. */
 .task-context-badges {
+  position: relative;
   display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 0.35rem;
-  margin-bottom: 0.65rem;
-  padding-right: 4.25rem;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  min-width: 0;
 }
 
 .task-context-badges-main {
   display: flex;
   flex-wrap: nowrap;
   align-items: center;
-  gap: 0.35rem;
+  gap: 0.375rem;
   min-width: 0;
   overflow: hidden;
 }
@@ -774,28 +809,35 @@
 .task-context-badges-meta {
   display: flex;
   flex-wrap: wrap;
+  justify-content: flex-end;
   align-items: center;
-  gap: 0.35rem;
+  gap: 0.375rem;
   min-width: 0;
 }
 
-.task-context-badges .task-badge,
-.task-context-badges .category-badge,
-.task-context-badges .task-card-status-badge,
-.task-context-badges .subtask-progress-badge,
-.task-context-badges .criticity-badge {
-  font-size: 0.62rem;
-  padding: 0.18rem 0.48rem;
-  letter-spacing: 0.05em;
+.task-card-project-dot {
+  flex-shrink: 0;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: var(--entity-accent, var(--text-muted));
+}
+
+.task-card-priority {
+  font-size: var(--type-meta);
+  font-weight: 600;
+  color: var(--text-soft);
+  text-transform: capitalize;
   white-space: nowrap;
 }
 
-.task-context-badges .task-badge {
-  flex-shrink: 0;
+.task-card.criticity-high .task-card-priority,
+.task-card.criticity-critical .task-card-priority {
+  color: var(--text-primary);
 }
 
-.task-context-badges .criticity-badge {
-  flex-shrink: 0;
+.task-card.criticity-low .task-card-priority {
+  font-weight: 500;
 }
 
 .task-badge {
@@ -838,7 +880,6 @@
   align-items: flex-start;
   justify-content: space-between;
   gap: 0.5rem;
-  padding-right: 0.5rem;
 }
 
 .task-card-heading {
@@ -916,8 +957,10 @@
   cursor: grab;
 }
 
-.task-card.is-subtask .task-card-header {
-  padding-right: 5.5rem;
+@media not ((hover: hover) and (pointer: fine)) {
+  .task-card.is-subtask .task-card-header {
+    padding-right: 5.5rem;
+  }
 }
 
 .task-card.is-subtask .task-card-actions {
@@ -926,8 +969,7 @@
 }
 
 .task-card.is-subtask .task-card-header h3 {
-  font-size: calc(var(--type-card) - 0.12rem);
-  line-height: 1.3;
+  font-size: var(--type-label);
 }
 
 .task-card.is-subtask .task-description {
@@ -948,28 +990,18 @@
 
 .task-card.is-subtask.is-detached-subtask {
   margin-left: 0;
-  padding: 0.75rem 0.85rem 0.75rem 0.95rem;
-  border-style: dashed;
-  border-left-width: 3px;
+  padding: 0.75rem 0.875rem;
+  border: 1px dashed var(--divider);
   cursor: grab;
 }
 
 .task-card.is-subtask.is-detached-subtask .task-card-actions {
-  top: 0.65rem;
-  right: 0.65rem;
-}
-
-.task-card.is-subtask.is-detached-subtask .task-context-badges {
-  padding-right: 4.25rem;
-}
-
-.task-card.is-subtask.is-detached-subtask .task-card-header {
-  padding-right: 5.5rem;
+  top: 0.375rem;
+  right: 0.375rem;
 }
 
 .task-card.is-subtask.is-detached-subtask .task-card-header h3 {
-  font-size: calc(var(--type-card) - 0.02rem);
-  line-height: 1.35;
+  font-size: var(--type-body);
 }
 
 .task-subtask-parent-chip {
@@ -1037,7 +1069,6 @@
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 0.45rem;
 }
 
 .task-details-subtask-list li {
@@ -1045,10 +1076,11 @@
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
-  padding: 0.55rem 0.7rem;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  background: var(--bg-surface);
+  min-height: 3rem;
+  padding: 0.5rem 0;
+  border-bottom: 1px solid var(--divider);
+  font-size: var(--type-body);
+  font-weight: 600;
 }
 
 .task-card-action-btn.task-card-copy-btn {
@@ -1289,12 +1321,33 @@
 
 .task-card-actions {
   position: absolute;
-  top: 0.65rem;
-  right: 0.65rem;
+  top: 0.375rem;
+  right: 0.375rem;
   z-index: 15;
   display: flex;
   align-items: center;
   gap: 0.1rem;
+  border-radius: var(--radius-control);
+  background: inherit;
+  transition: opacity var(--duration-micro) var(--ease-out);
+}
+
+/* Fine pointers: View details and Task actions show on hover or keyboard focus
+   (right-click and double-click reach the same actions). Touch keeps them visible. */
+@media (hover: hover) and (pointer: fine) {
+  .task-card-actions {
+    opacity: 0;
+  }
+
+  .task-card:is(:hover, :focus-within, .has-menu-open) > .task-card-actions {
+    opacity: 1;
+  }
+}
+
+@media not ((hover: hover) and (pointer: fine)) {
+  .task-card:not(.is-subtask) > .task-card-content {
+    padding-right: 4.25rem;
+  }
 }
 
 .task-card-action-btn {
@@ -1516,10 +1569,10 @@
 .task-card-header h3 {
   min-width: 0;
   margin: 0;
-  font-size: var(--type-card);
+  font-size: var(--type-body);
   font-weight: 600;
-  letter-spacing: -0.01em;
-  line-height: 1.3;
+  letter-spacing: 0;
+  line-height: 1.43;
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 3;
@@ -1644,7 +1697,7 @@
 }
 
 .task-meta {
-  margin-top: 0.55rem;
+  margin-top: 0.25rem;
   font-size: var(--type-meta);
   font-weight: 500;
   letter-spacing: 0.02em;
@@ -1698,7 +1751,14 @@
 }
 
 .task-details-modal {
-  width: min(100%, 820px);
+  width: min(100%, 45rem);
+}
+
+/* New / Dialog has no project rail on task dialogs. */
+.task-details-modal.has-accent,
+.task-create-modal.has-accent,
+.task-edit-modal.has-accent {
+  border-left: 0;
 }
 
 .task-details-layout {
@@ -1729,11 +1789,29 @@
 }
 
 .task-details-status {
-  font-size: 0.75rem;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--text-muted);
+  font-size: var(--type-meta);
+  font-weight: 600;
+  color: var(--text-soft);
+}
+
+.task-details-priority {
+  text-transform: capitalize;
+}
+
+/* New · Task details: the task title is the visible heading; "Task details"
+   stays the dialog's accessible name. */
+.task-details-modal .modal-header h2 {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.task-details-modal .modal-header {
+  border-bottom: 0;
+  padding-bottom: 0;
 }
 
 .task-details-actions {
@@ -1760,8 +1838,8 @@
 
 .task-details-title {
   font-family: var(--font-display);
-  font-size: var(--type-page);
-  font-weight: 700;
+  font-size: var(--type-heading-compact);
+  font-weight: 600;
   font-optical-sizing: auto;
   line-height: 1.25;
   letter-spacing: -0.02em;
@@ -1777,18 +1855,18 @@
 }
 
 .task-details-more {
-  border: 1px solid var(--border);
-  border-radius: var(--radius-control);
-  padding: 0.65rem 0.85rem;
-  background: var(--bg-surface);
+  border-top: 1px solid var(--divider);
+  padding: 0.75rem 0 0;
 }
 
 .task-details-more > summary {
   cursor: pointer;
-  font-size: var(--type-meta);
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  color: var(--text-muted);
+  min-height: var(--control-height);
+  display: flex;
+  align-items: center;
+  font-size: var(--type-label);
+  font-weight: 600;
+  color: var(--text-soft);
 }
 
 .task-details-more[open] > summary {
@@ -1836,11 +1914,9 @@
 
 .task-details-section h4 {
   margin-bottom: 0.5rem;
-  font-size: var(--type-meta);
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--text-muted);
+  font-size: var(--type-label);
+  font-weight: 600;
+  color: var(--text-primary);
 }
 
 .task-details-description {
@@ -1859,18 +1935,12 @@
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
   gap: 0.75rem;
-  padding: 0.85rem 1rem;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  background: var(--bg-surface);
 }
 
 .task-details-meta-grid dt {
-  font-size: 0.7rem;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--text-muted);
+  font-size: var(--type-meta);
+  font-weight: 600;
+  color: var(--text-soft);
 }
 
 .task-details-meta-grid dd {
@@ -2011,6 +2081,11 @@
 }
 
 .task-comment-form label {
+  margin-top: 0;
+}
+
+.task-comment-form > .btn-primary {
+  align-self: flex-end;
   margin-top: 0;
 }
 

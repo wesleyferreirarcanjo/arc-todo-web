@@ -84,7 +84,7 @@ export function BoardColumn({
         aria-hidden="true"
         initial={false}
         animate={{
-          opacity: highlighted ? 1 : 0.35,
+          opacity: highlighted ? 1 : 0,
           scaleX: highlighted ? 1 : 0.55,
         }}
         transition={base}

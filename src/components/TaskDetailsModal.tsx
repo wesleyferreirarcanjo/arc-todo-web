@@ -516,9 +516,15 @@ export function TaskDetailsModal({
 
         <div className="task-details-header">
           <div className="task-details-badges">
-            <span className="task-details-status">
+            <span className="task-details-status badge badge-success">
               {formatTaskStatusLabel(task.status)}
             </span>
+            <span className="task-details-priority badge badge-neutral">
+              {task.criticity} priority
+            </span>
+            {task.assignee ? (
+              <span className="badge badge-neutral">{task.assignee.username}</span>
+            ) : null}
             {bugBadgeLabel && (
               <span
                 className={`task-bug-badge${bugBadgeLabel === 'Bug resolvido' ? ' is-resolved' : ''}`}
