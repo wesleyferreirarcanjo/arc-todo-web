@@ -269,6 +269,16 @@ textarea {
   background: var(--accent-contrast);
 }
 
+/* Mixed state (a group switch with some items on): the thumb parks in the middle. */
+.switch input[type='checkbox']:indeterminate {
+  background: var(--bg-selected);
+}
+
+.switch input[type='checkbox']:indeterminate::before {
+  transform: translateX(0.5rem);
+  background: var(--text-primary);
+}
+
 .switch input[type='checkbox']:focus {
   box-shadow: none;
 }
@@ -558,7 +568,7 @@ textarea {
   min-height: var(--control-height);
   border: 1px solid transparent;
   border-radius: var(--radius-control);
-  padding: 0.4rem 0.875rem;
+  padding: 0.4rem 1.5rem;
   background: transparent;
   color: var(--text-primary);
   cursor: pointer;
@@ -600,6 +610,12 @@ textarea {
   background: var(--gradient-accent);
   color: var(--accent-contrast);
   margin-top: 1.25rem;
+}
+
+/* That top margin spaces a submit stacked under form fields (#arc-266). In a row of
+   actions the row owns the spacing, so toolbars, headers and *-actions rows reset it. */
+:is([role='toolbar'], [class*='-toolbar'], [class*='-actions']) > .btn-primary {
+  margin-top: 0;
 }
 
 @media (hover: hover) and (pointer: fine) {

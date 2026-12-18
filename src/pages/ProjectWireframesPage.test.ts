@@ -51,7 +51,7 @@ describe('project wireframes list (#arc-677)', () => {
   });
 
   it('keeps New wireframe out of the header and uses default Layout', () => {
-    const headerStart = page.indexOf('<header className={`page-header');
+    const headerStart = page.lastIndexOf('<header className="page-header">');
     const headerEnd = page.indexOf('</header>', headerStart);
     const header = page.slice(headerStart, headerEnd);
     expect(header).toContain('Back to board');

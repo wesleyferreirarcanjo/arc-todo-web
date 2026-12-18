@@ -25,9 +25,9 @@ const EMPTY_METRICS =
   'No custom app metrics yet. Ingest via POST /v1/apps/ingest/metrics with an aap_ token.';
 const EMPTY_HISTORY = 'Not enough history for this window yet.';
 const LINE_COLORS = (colors: ReturnType<typeof useChartColors>) => [
-  colors.accent,
-  colors.secondary,
-  colors.tertiary,
+  colors.series1,
+  colors.series2,
+  colors.series3,
 ];
 
 function tickLabel(value: string): string {
@@ -201,7 +201,7 @@ export function MetricsAppPanel({
 
       {selected ? (
         <section
-          className="analytics-chart-panel"
+          className="chart-panel"
           aria-label={`${selected.app} ${selected.metric}`}
         >
           <h2>{selected.app} — {selected.metric}</h2>

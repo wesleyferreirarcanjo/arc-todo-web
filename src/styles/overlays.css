@@ -74,8 +74,7 @@ dialog.modal::backdrop {
   justify-content: space-between;
   align-items: flex-start;
   gap: 1rem;
-  padding: 1.5rem 1.5rem 1rem;
-  border-bottom: 1px solid var(--divider);
+  padding: 1.5rem 1.5rem 0;
   background: transparent;
   position: relative;
   z-index: 1;
@@ -88,13 +87,50 @@ dialog.modal::backdrop {
   min-width: 0;
 }
 
+/* Dialog title = compact Page heading (New / Dialog): display face, no divider under it. */
 .modal-header h2 {
   font-family: var(--font-display);
-  font-size: var(--type-section);
-  font-weight: 700;
+  font-size: var(--type-heading-compact);
+  font-weight: 500;
   font-optical-sizing: auto;
-  line-height: 1.2;
-  letter-spacing: -0.02em;
+  line-height: 1.22;
+  letter-spacing: -0.01em;
+}
+
+/* Confirm dialog (New · Delete task): narrow, Cancel then the action at the end;
+   on phones the sheet stacks the action above Cancel at full width. */
+.modal.confirm-dialog {
+  width: min(100%, 30rem);
+}
+
+.modal-header + .modal-body {
+  padding-top: 1rem;
+}
+
+.confirm-dialog-description {
+  margin: 0;
+  color: var(--text-soft);
+  font-size: var(--type-body);
+  line-height: 1.6;
+}
+
+.confirm-dialog-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+
+@media (max-width: 640px) {
+  .confirm-dialog .modal-body {
+    flex: 1;
+  }
+
+  .confirm-dialog-actions {
+    flex-direction: column-reverse;
+    margin-top: auto;
+  }
 }
 
 .modal-identity {
@@ -169,19 +205,11 @@ dialog.modal::backdrop {
   }
 
   .modal-header {
-    padding-top: max(1rem, env(safe-area-inset-top, 0px));
+    padding: max(1rem, env(safe-area-inset-top, 0px)) 1.25rem 0;
   }
 
   .modal-body {
-    padding-bottom: max(1.25rem, env(safe-area-inset-bottom, 0px));
-  }
-
-  .modal-header {
-    padding: 1rem 1.25rem;
-  }
-
-  .modal-body {
-    padding: 1.25rem;
+    padding: 1.25rem 1.25rem max(1.25rem, env(safe-area-inset-bottom, 0px));
   }
 }
 
@@ -194,7 +222,7 @@ dialog.modal::backdrop {
     var(--border)
   );
   background: var(--bg-panel);
-  box-shadow: var(--shadow-dialog), var(--entity-corner-glow), var(--entity-rail-glow);
+  box-shadow: var(--shadow-dialog), var(--entity-corner-glow);
   --scatter-mx: 50%;
   --scatter-my: 50%;
   --scatter-flee: 0;
@@ -269,7 +297,6 @@ dialog.modal::backdrop {
 /* has-accent sets its own radius above; keep the full-screen sheet at 640. */
 @media (max-width: 640px) {
   .modal.has-accent {
-    border-left: none;
     border-radius: 0;
   }
 }
@@ -301,19 +328,7 @@ dialog.modal::backdrop {
   margin-top: 0;
 }
 
-/* New · New task / Edit task: display title, three-up fields, action at the end. */
-.task-create-modal .modal-header h2,
-.task-edit-modal .modal-header h2 {
-  font-size: var(--type-heading-compact);
-  font-weight: 600;
-}
-
-.task-create-modal .modal-header,
-.task-edit-modal .modal-header {
-  border-bottom: 0;
-  padding-bottom: 0;
-}
-
+/* New · New task / Edit task: three-up fields, action at the end. */
 .task-create-modal .form-row,
 .task-edit-modal .form-row {
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 12rem), 1fr));

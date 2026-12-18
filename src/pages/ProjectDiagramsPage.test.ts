@@ -22,7 +22,7 @@ describe('project diagrams list (#arc-665)', () => {
   });
 
   it('keeps New diagram out of the header', () => {
-    const headerStart = page.indexOf('<header className={`page-header');
+    const headerStart = page.lastIndexOf('<header className="page-header">');
     const headerEnd = page.indexOf('</header>', headerStart);
     const header = page.slice(headerStart, headerEnd);
     expect(header).toContain('Back to board');

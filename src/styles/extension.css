@@ -118,11 +118,6 @@
   white-space: normal;
 }
 
-.devices-page .data-table tbody tr.is-selected td {
-  background: var(--bg-selected);
-  color: var(--text-primary);
-}
-
 .devices-page .data-table :is(th, td):last-child {
   text-align: right;
 }

@@ -115,9 +115,9 @@ export function OrganizationsPage() {
         aria-labelledby="organizations-list-heading"
       >
         {!loadingOrganizations && organizationCount > 0 && (
-          <div className="hub-group-label">
+          <div className="group-label">
             <h2 id="organizations-list-heading">Your workspaces</h2>
-            <p className="hub-group-count">
+            <p className="group-label-count">
               {visibleCount}
               <span className="sr-only">{visibleCount === 1 ? ' organization shown' : ' organizations shown'}</span>
             </p>

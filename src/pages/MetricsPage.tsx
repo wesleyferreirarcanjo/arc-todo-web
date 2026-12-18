@@ -471,7 +471,7 @@ export function MetricsPage() {
                 }
               />
               <div className="metrics-charts">
-                <div className="analytics-group-label">
+                <div className="group-label">
                   <h2>Server totals</h2>
                 </div>
                 <div className="metrics-chart-grid">
@@ -500,7 +500,7 @@ export function MetricsPage() {
               </div>
               {resourceId != null ? (
                 <div className="metrics-charts">
-                  <div className="analytics-group-label">
+                  <div className="group-label">
                     <h2>App</h2>
                   </div>
                   <div className="metrics-chart-grid">

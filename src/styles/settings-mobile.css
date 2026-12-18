@@ -59,10 +59,16 @@
     padding-bottom: calc(3.5rem + 1.25rem);
   }
 
-  /* Keep page titles and the offline banner clear of the Menu icon button. */
-  .app-main .page-header,
-  .content-area > .offline-banner {
+  /* Keep page titles clear of the Menu icon button. */
+  .app-main .page-header {
     margin-inline-end: var(--shell-menu-clearance);
+  }
+
+  /* The offline banner is too long to sit beside Menu: it starts below the button. */
+  .content-area > .offline-banner {
+    margin-top: calc(
+      0.75rem + max(var(--icon-btn-size), var(--touch-target)) + 0.5rem - 1.25rem
+    );
   }
 
   .app-main,
@@ -973,12 +979,6 @@
 }
 
 @media (max-width: 640px) {
-  :root,
-  [data-theme='dark'],
-  [data-theme='light'] {
-    --board-column-min-width: min(280px, 85vw);
-  }
-
   .entity-form,
   .task-form {
     padding: 1.25rem;
@@ -1021,8 +1021,6 @@
 
   .modal.has-accent {
     border-radius: 0;
-    border-left: none;
-    border-top: var(--entity-rail-width) solid var(--entity-accent, var(--border-strong));
     box-shadow: var(--shadow-lift), var(--entity-corner-glow);
   }
 
@@ -1031,8 +1029,7 @@
   }
 
   .modal-header {
-    padding: 1rem 1.1rem;
-    padding-top: max(1rem, env(safe-area-inset-top, 0px));
+    padding: max(1rem, env(safe-area-inset-top, 0px)) 1.1rem 0;
     flex-shrink: 0;
   }
 

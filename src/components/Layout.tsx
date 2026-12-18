@@ -66,20 +66,36 @@ function SidebarNavLink({
 
 const SETTINGS_LINKS = [
   { category: 'AI', to: '/settings/chatbot', label: 'Chatbot', end: true },
-  { category: 'AI', to: '/settings/chatbot/testing', label: 'Testing', sub: true },
+  { category: 'AI', to: '/settings/chatbot/testing', label: 'Testing' },
   { category: 'AI', to: '/settings/mcp-tools', label: 'MCP Tools' },
   { category: 'System', to: '/settings/storage', label: 'Storage' },
   { category: 'System', to: '/settings/seo', label: 'SEO' },
 ] as const;
 
+type MenuPlacement = { left: number; bottom: number };
+
+/** Desktop: open beside the navy frame, bottom-aligned with the trigger, kept on screen. */
+function placeBesideSidebar(trigger: HTMLElement): MenuPlacement {
+  const frame = trigger.closest('.sidebar') ?? trigger;
+  const gap = 8;
+  return {
+    left: frame.getBoundingClientRect().right + gap,
+    bottom: Math.max(gap, window.innerHeight - trigger.getBoundingClientRect().bottom),
+  };
+}
+
 function SettingsFlyout({
   active,
+  beside = false,
   onNavigate,
 }: {
   active: boolean;
+  /** Desktop sidebar: fixed beside the frame so the sidebar's scroll box cannot clip it. */
+  beside?: boolean;
   onNavigate?: () => void;
 }) {
   const [open, setOpen] = useState(false);
+  const [placement, setPlacement] = useState<MenuPlacement | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const menuId = useId();
@@ -89,9 +105,26 @@ function SettingsFlyout({
     function handlePointerDown(event: MouseEvent) {
       if (!rootRef.current?.contains(event.target as Node)) setOpen(false);
     }
+    // ponytail: a fixed menu does not follow its trigger, so it closes on resize or
+    // sidebar scroll instead of re-measuring. Re-place it here if that ever feels abrupt.
+    const close = () => setOpen(false);
+    const scroller = beside ? rootRef.current?.closest('.sidebar') : null;
     document.addEventListener('mousedown', handlePointerDown);
-    return () => document.removeEventListener('mousedown', handlePointerDown);
-  }, [open]);
+    window.addEventListener('resize', close);
+    scroller?.addEventListener('scroll', close);
+    return () => {
+      document.removeEventListener('mousedown', handlePointerDown);
+      window.removeEventListener('resize', close);
+      scroller?.removeEventListener('scroll', close);
+    };
+  }, [open, beside]);
+
+  function toggle() {
+    if (!open && beside && triggerRef.current) {
+      setPlacement(placeBesideSidebar(triggerRef.current));
+    }
+    setOpen((value) => !value);
+  }
 
   function handleBlur(event: FocusEvent<HTMLDivElement>) {
     const next = event.relatedTarget;
@@ -128,7 +161,7 @@ function SettingsFlyout({
         className={`sidebar-nav-link${active ? ' active' : ''}`}
         aria-expanded={open}
         aria-controls={menuId}
-        onClick={() => setOpen((value) => !value)}
+        onClick={toggle}
       >
         <ConfigIcon className="sidebar-nav-icon" />
         <span className="sidebar-nav-label">Settings</span>
@@ -136,7 +169,11 @@ function SettingsFlyout({
       </button>
 
       {open ? (
-        <div className="sidebar-settings-menu" id={menuId}>
+        <div
+          className={`sidebar-settings-menu${beside ? ' is-beside' : ''}`}
+          id={menuId}
+          style={beside && placement ? placement : undefined}
+        >
           {SETTINGS_LINKS.map((item) => {
             const heading =
               item.category !== lastCategory ? (
@@ -150,13 +187,7 @@ function SettingsFlyout({
                   to={item.to}
                   end={'end' in item ? item.end : undefined}
                   className={({ isActive }) =>
-                    [
-                      'sidebar-settings-menu-item',
-                      'sub' in item ? 'sidebar-settings-submenu-item' : '',
-                      isActive ? 'active' : '',
-                    ]
-                      .filter(Boolean)
-                      .join(' ')
+                    isActive ? 'sidebar-settings-menu-item active' : 'sidebar-settings-menu-item'
                   }
                   onClick={choose}
                 >
@@ -227,6 +258,7 @@ function SidebarBody({
         {isAdmin ? (
           <SettingsFlyout
             active={pathname.startsWith('/settings')}
+            beside={!onNavigate}
             onNavigate={onNavigate}
           />
         ) : null}

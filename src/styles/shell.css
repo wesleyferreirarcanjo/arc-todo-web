@@ -360,76 +360,75 @@
   margin-left: auto;
 }
 
-/* Settings popover opens above its trigger and grows from it. */
+/* Settings popover (New · Settings menu). In the desktop sidebar it opens beside the
+   frame (.is-beside: fixed, placed from the trigger in Layout.tsx) so the sidebar's
+   scroll box cannot clip it; inside phone Navigate it opens above its trigger. */
 .sidebar-settings-menu {
   position: absolute;
-  left: 0;
   right: 0;
   bottom: calc(100% + 0.35rem);
   z-index: var(--z-banner);
   display: flex;
   flex-direction: column;
-  gap: 0.15rem;
-  padding: 0.5rem;
+  width: min(14.5rem, 100%);
+  padding: 1rem 0.75rem;
   background: var(--bg-panel);
-  border-radius: var(--radius-blob-alt);
+  border-radius: var(--radius-blob);
   box-shadow: var(--shadow-dialog);
   color: var(--text-primary);
-  transform-origin: bottom left;
+  transform-origin: bottom right;
   animation: shell-popover-in var(--duration-overlay) var(--ease-out);
+}
+
+.sidebar-settings-menu.is-beside {
+  position: fixed;
+  right: auto;
+  width: 14.5rem;
+  transform-origin: bottom left;
 }
 
 .sidebar-settings-category {
   margin: 0;
-  padding: 0.4rem 0.5rem 0.2rem;
-  font-size: var(--type-meta);
+  padding: 0 0.25rem 0.25rem;
+  font-size: var(--type-label);
   font-weight: 600;
-  color: var(--text-muted);
+  line-height: 1.5;
+  color: var(--text-soft);
 }
 
 .sidebar-settings-entry + .sidebar-settings-entry .sidebar-settings-category {
-  margin-top: 0.3rem;
-  padding-top: 0.6rem;
-  border-top: 1px solid var(--divider);
+  margin-top: 0.5rem;
 }
 
 .sidebar-settings-menu-item {
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: 0.5rem;
-  min-height: 2rem;
-  padding: 0.35rem 0.5rem;
-  border-radius: var(--radius-control-alt);
-  color: var(--text-soft);
+  min-height: var(--control-height);
+  padding: 0.4rem 0.875rem;
+  border-radius: var(--radius-control);
+  color: var(--text-primary);
   text-decoration: none;
   font-size: var(--type-label);
-  font-weight: 500;
+  font-weight: 600;
   transition: background-color var(--duration-micro) var(--ease-out);
 }
 
 @media (hover: hover) and (pointer: fine) {
   .sidebar-settings-menu-item:hover {
     background: var(--bg-control);
-    color: var(--text-primary);
   }
+}
+
+.sidebar-settings-menu-item:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
 }
 
 .sidebar-settings-menu-item.active {
   background: var(--bg-selected);
-  color: var(--text-primary);
-  font-weight: 600;
-}
-
-.sidebar-settings-submenu-item {
-  padding-left: 2rem;
-  color: var(--text-muted);
-}
-
-.sidebar-menu-item-icon {
-  width: var(--icon-glyph);
-  height: var(--icon-glyph);
-  font-size: var(--icon-glyph);
-  flex-shrink: 0;
+  border-radius: var(--radius-control-alt);
 }
 
 @keyframes shell-popover-in {
@@ -527,9 +526,10 @@
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
+  margin-bottom: 1rem;
   padding: 0.65rem 1rem;
-  background: color-mix(in srgb, var(--accent) 18%, var(--bg-page));
-  border-bottom: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--info-bg);
   color: var(--text);
   font-size: var(--type-body);
   line-height: 1.4;
@@ -550,95 +550,6 @@
   .offline-banner-dismiss:hover {
     color: var(--text);
   }
-}
-
-.settings-page-tabs {
-  display: inline-flex;
-  justify-self: start;
-  align-self: start;
-  align-items: stretch;
-  gap: 0;
-  max-width: 100%;
-  padding: 0.22rem;
-  margin-bottom: 1.25rem;
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-blob);
-  background: color-mix(in srgb, var(--bg-elevated) 78%, transparent);
-  box-shadow: var(--shadow-soft), inset 0 1px 0 color-mix(in srgb, white 5%, transparent);
-  overflow: hidden;
-}
-
-.settings-page-tab {
-  position: relative;
-  z-index: 0;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 2.25rem;
-  padding: 0.5rem 1rem;
-  border: none;
-  border-radius: 0;
-  background: transparent;
-  color: var(--text-muted);
-  text-decoration: none;
-  font-size: var(--type-body);
-  font-weight: 600;
-  letter-spacing: 0.01em;
-  transition: background var(--transition-base), color var(--transition-base),
-    box-shadow var(--transition-base), border-radius var(--transition-base);
-}
-
-.settings-page-tab:not(:last-child) {
-  border-right: 1px solid color-mix(in srgb, var(--border-strong) 75%, transparent);
-}
-
-.settings-page-tab:focus-visible {
-  z-index: 1;
-  outline: 2px solid var(--ring);
-  outline-offset: -2px;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .settings-page-tab:hover:not(.active) {
-    color: var(--text-primary);
-    background: color-mix(in srgb, var(--accent) 12%, var(--bg-surface));
-  }
-}
-
-.settings-page-tab.active {
-  z-index: 1;
-  color: var(--accent-contrast);
-  border-right-color: transparent;
-  background: var(--gradient-accent);
-  box-shadow: var(--shadow-soft), 0 0 12px color-mix(in srgb, var(--accent) 24%, transparent);
-}
-
-.settings-page-tab:has(+ .settings-page-tab.active) {
-  border-right-color: transparent;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .settings-page-tab.active:hover {
-    color: var(--accent-contrast);
-    background: var(--gradient-accent);
-    box-shadow: var(--shadow-lift), 0 0 16px color-mix(in srgb, var(--accent-secondary) 30%, transparent);
-  }
-
-  .settings-page-tab:first-child:hover:not(.active) {
-    border-radius: 24px 0 0 8px;
-  }
-
-  .settings-page-tab:last-child:hover:not(.active) {
-    border-radius: 0 8px 24px 0;
-  }
-}
-
-.settings-page-tab:first-child.active {
-  border-radius: 24px 0 0 8px;
-}
-
-.settings-page-tab:last-child.active {
-  border-radius: 0 8px 24px 0;
 }
 
 .content-area {
@@ -676,6 +587,43 @@
 
 .tasks-page > .page-header {
   flex-shrink: 0;
+}
+
+/* Hub heading row (Organizations, Projects, Make hubs): title left, Filters and New
+   right; every other block spans the work area. Below 1024 the toolbar wraps under,
+   because the phone Menu button owns the top-right corner. */
+.content-area .page-shell.hub-page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 1.25rem 1rem;
+}
+
+.hub-page > * {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+
+.hub-page > .board-chrome-toolbar + .board-filters {
+  margin-top: 0;
+}
+
+@media (min-width: 1024px) {
+  .content-area .page-shell.hub-page {
+    row-gap: 1.5rem;
+  }
+
+  .hub-page > .page-header {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .hub-page > .board-chrome-toolbar {
+    grid-column: 2;
+    grid-row: 1;
+    width: auto;
+    padding-top: 0.5rem;
+  }
 }
 
 /* Page heading primitive (New / Page heading): Newsreader title + Figtree detail. */
@@ -718,17 +666,6 @@
   color: var(--text-primary);
 }
 
-.page-header.has-accent {
-  padding: 0.35rem 0.75rem 0.45rem 0.9rem;
-  border-left: var(--entity-rail-width) solid var(--entity-accent, var(--border-strong));
-  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
-  background: linear-gradient(
-    90deg,
-    color-mix(in srgb, var(--entity-accent, var(--accent-secondary)) var(--entity-mix-header), transparent),
-    transparent 62%
-  );
-}
-
 .page-subtitle {
   color: var(--text-muted);
   margin-top: 0.2rem;
@@ -744,9 +681,7 @@
   gap: 1rem;
 }
 
-/* Global .btn-primary margin-top is for stacked forms (#arc-266). Header actions must not inherit it. */
 .page-header-with-actions > .btn-primary {
-  margin-top: 0;
   flex-shrink: 0;
 }
 

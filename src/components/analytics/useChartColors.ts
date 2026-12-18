@@ -5,27 +5,24 @@ function readToken(name: string, fallback: string): string {
   return value || fallback;
 }
 
+/* Chart series follow New / Chart panel: blue, green, amber, red (tokens.css --chart-*). */
+function readChartColors() {
+  return {
+    series1: readToken('--chart-1', '#a9c7ff'),
+    series2: readToken('--chart-2', '#7fc19b'),
+    series3: readToken('--chart-3', '#f0be6a'),
+    series4: readToken('--chart-4', '#ff959f'),
+    text: readToken('--text-primary', '#e8ecf4'),
+    muted: readToken('--text-muted', '#9aa6bc'),
+    grid: readToken('--chart-grid', '#222a37'),
+  };
+}
+
 export function useChartColors() {
-  const [colors, setColors] = useState({
-    accent: '#4862ce',
-    secondary: '#6846b8',
-    tertiary: '#4a5d9c',
-    text: '#e8ecf4',
-    muted: '#9aa6bc',
-    grid: 'rgba(142, 160, 188, 0.18)',
-  });
+  const [colors, setColors] = useState(readChartColors);
 
   useEffect(() => {
-    function sync() {
-      setColors({
-        accent: readToken('--accent', '#4862ce'),
-        secondary: readToken('--accent-secondary', '#6846b8'),
-        tertiary: readToken('--accent-tertiary', '#4a5d9c'),
-        text: readToken('--text-primary', '#e8ecf4'),
-        muted: readToken('--text-muted', '#9aa6bc'),
-        grid: readToken('--border', 'rgba(142, 160, 188, 0.18)'),
-      });
-    }
+    const sync = () => setColors(readChartColors());
     sync();
     const observer = new MutationObserver(sync);
     observer.observe(document.documentElement, {

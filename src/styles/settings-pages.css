@@ -117,32 +117,6 @@
   margin-top: 0.5rem;
 }
 
-.settings-group-label {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 0.25rem 0.5rem;
-  padding-inline: 0.25rem;
-}
-
-.settings-group-label h2 {
-  margin: 0;
-  font-family: var(--font-body);
-  font-size: var(--type-label);
-  font-weight: 600;
-  line-height: 1.5;
-  color: var(--text-soft);
-}
-
-.settings-group-label p {
-  margin: 0;
-  color: var(--text-muted);
-  font-size: var(--type-meta);
-  font-weight: 500;
-  font-variant-numeric: tabular-nums;
-}
-
 .settings-tool-group > .switch {
   align-self: start;
 }
@@ -154,56 +128,6 @@
 .settings-tool-switch {
   flex-shrink: 0;
   min-width: 5rem;
-}
-
-/* Group switch mixed state: thumb parks in the middle. */
-.switch input[type='checkbox']:indeterminate {
-  background: var(--bg-selected);
-}
-
-.switch input[type='checkbox']:indeterminate::before {
-  transform: translateX(0.5rem);
-  background: var(--text-primary);
-}
-
-/* New · Settings menu: restyles the shell's Settings popover (shell.css) to the reference. */
-.sidebar-settings-menu {
-  right: auto;
-  width: min(14.5rem, 100%);
-  gap: 0;
-  padding: 1rem 0.75rem;
-}
-
-.app-navigate .sidebar-settings-menu {
-  left: auto;
-  right: 0;
-}
-
-.sidebar-settings-category {
-  padding: 0 0.25rem 0.25rem;
-  font-size: var(--type-label);
-  line-height: 1.5;
-  color: var(--text-soft);
-}
-
-.sidebar-settings-entry + .sidebar-settings-entry .sidebar-settings-category {
-  margin-top: 0.5rem;
-  padding-top: 0;
-  border-top: 0;
-}
-
-.sidebar-settings-menu-item,
-.sidebar-settings-submenu-item {
-  justify-content: center;
-  min-height: var(--control-height);
-  padding: 0.4rem 0.875rem;
-  border-radius: var(--radius-control);
-  color: var(--text-primary);
-  font-weight: 600;
-}
-
-.sidebar-settings-menu-item.active {
-  border-radius: var(--radius-control-alt);
 }
 
 .chatbot-testing-page {

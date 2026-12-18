@@ -358,7 +358,7 @@ export function SeoSitePage() {
       }
     >
       <header
-        className={`page-header page-header-with-actions${currentProject ? ' has-accent' : ''}`}
+        className="page-header page-header-with-actions"
       >
         <div>
           <WorkspaceEyebrow />

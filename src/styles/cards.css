@@ -1,6 +1,8 @@
 /* cards.css — imported from src/index.css; keep cascade order. */
 
-/* Hub card primitive (New / Hub card): .entity-card > h2|h3, .entity-meta, .entity-card-action. */
+/* Hub card primitive (New / Hub card): .entity-card > h2|h3, .entity-meta, .entity-card-action.
+   The card is the only positioned box, so a link's ::after (.hub-card-open, a title link)
+   can stretch over the whole card. */
 .entity-card {
   position: relative;
   text-align: left;
@@ -15,26 +17,6 @@
     box-shadow var(--duration-micro) var(--ease-out);
 }
 
-.entity-card.project-card {
-  display: flex;
-  align-items: stretch;
-  gap: 0.75rem;
-  padding: 0;
-  overflow: hidden;
-}
-
-.entity-card-main {
-  position: relative;
-  flex: 1;
-  text-align: left;
-  background: transparent;
-  border: none;
-  padding: 1.15rem 0 1.15rem 1.35rem;
-  cursor: pointer;
-  color: inherit;
-}
-
-.entity-card.management-card.has-accent,
 .task-card.has-accent,
 .modal.has-accent,
 .sidebar.has-accent {
@@ -49,54 +31,17 @@
       var(--entity-accent, var(--accent-secondary)) var(--entity-corner-glow-mix),
       transparent
     );
-  --entity-rail-glow: -3px 0 8px -1px
-      color-mix(
-        in srgb,
-        var(--entity-accent, var(--accent-secondary)) var(--entity-rail-glow-out-mix),
-        transparent
-      ),
-    inset 4px 0 8px -3px
-      color-mix(
-        in srgb,
-        var(--entity-accent, var(--accent-secondary)) var(--entity-rail-glow-in-mix),
-        transparent
-      );
 }
 
-.entity-card.management-card.has-accent,
-.task-card.has-accent,
-.modal.has-accent {
+/* Task cards keep the project rail; New / Dialog has none, so modals only take the glow. */
+.task-card.has-accent {
   border-left: var(--entity-rail-card-width) solid var(--entity-rail-card-color);
 }
 
-.entity-card.management-card.has-accent {
-  overflow: visible;
-  box-shadow: var(--shadow-soft), var(--entity-corner-glow), var(--entity-rail-glow);
-}
-
-.entity-card.management-card.has-accent:hover,
 .task-card.has-accent:hover,
 .task-card.has-accent.has-menu-open,
 .task-card.has-accent:focus-within {
   border-left-color: var(--entity-rail-card-color);
-}
-
-.entity-card.management-card.has-accent:hover {
-  box-shadow: var(--shadow-card), var(--entity-corner-glow), var(--entity-rail-glow);
-}
-
-.entity-card.management-card.has-accent::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  pointer-events: none;
-  background: radial-gradient(
-    ellipse 13rem 11rem at 100% 0%,
-    var(--entity-accent, var(--accent-secondary)),
-    transparent 70%
-  );
-  opacity: var(--entity-corner-opacity);
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -105,24 +50,14 @@
   }
 }
 
-.project-color-edit {
-  display: flex;
-  align-items: center;
-  padding: 0 1rem 0 0;
-  margin: 0;
-}
-
 .entity-card :is(h2, h3) {
-  position: relative;
   font-size: var(--type-card);
   font-weight: 650;
   line-height: 1.4;
   letter-spacing: 0;
 }
 
-.entity-meta,
-.entity-description {
-  position: relative;
+.entity-meta {
   margin-top: 0.375rem;
   color: var(--text-muted);
   font-size: var(--type-label);
@@ -130,11 +65,44 @@
 }
 
 .entity-card-action {
-  position: relative;
   margin-top: 0.75rem;
   color: var(--link-strong);
   font-size: var(--type-label);
   font-weight: 600;
+}
+
+/* Card-wide open action: a link-coloured label. On a link, its ::after covers the card;
+   on a decorative span the card's title link does that instead. */
+.hub-card-open {
+  margin: 0 auto 0 0;
+  color: var(--link-strong);
+  font-size: var(--type-label);
+  font-weight: 600;
+  line-height: 1.5;
+  text-decoration: none;
+}
+
+a.hub-card-open {
+  outline: none;
+}
+
+a.hub-card-open::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+
+a.hub-card-open:focus-visible::after {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .entity-card:hover .hub-card-open {
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
 }
 
 .entity-card.management-card {
@@ -169,41 +137,11 @@
   text-transform: uppercase;
 }
 
-.entity-scope-badge-project,
-.entity-scope-badge-org {
-  border-color: color-mix(in srgb, var(--entity-accent, var(--border)) 55%, var(--border));
-  color: var(--text-primary);
-  background: color-mix(
-    in srgb,
-    var(--entity-accent, var(--accent-secondary)) var(--entity-mix-badge),
-    var(--bg-surface)
-  );
-}
-
 .entity-card-header {
   display: flex;
   justify-content: space-between;
   align-items: start;
   gap: 0.75rem;
-}
-
-.entity-color-swatch {
-  flex-shrink: 0;
-  width: 1.75rem;
-  height: 1.75rem;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--border-strong);
-  box-shadow: var(--shadow-soft);
-}
-
-.entity-color-swatch-lg {
-  width: 2.75rem;
-  height: 2.75rem;
-  border-radius: var(--radius-md);
-}
-
-.entity-meta-muted {
-  font-style: italic;
 }
 
 .entity-actions {
@@ -237,18 +175,6 @@
   margin-top: 0.5rem;
 }
 
-.entity-edit-actions .btn-primary {
-  margin-top: 0;
-}
-
-.organizations-page.page-shell {
-  gap: 1.5rem;
-}
-
-.org-projects-page .entity-card {
-  border-radius: var(--radius-blob-alt);
-}
-
 .entity-list-section {
   display: flex;
   flex-direction: column;
@@ -256,26 +182,58 @@
   min-width: 0;
 }
 
-.entity-list-header {
+/* Group label primitive (New / Group label): label left, tabular count or caption right. */
+.group-label {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 0.5rem 1rem;
+  align-items: center;
+  gap: 0.25rem 0.5rem;
+  min-height: 1.25rem;
+  padding: 0 0.25rem;
 }
 
-.entity-list-header h2 {
-  font-size: var(--type-section);
-  font-weight: 700;
-  line-height: 1.2;
-  letter-spacing: -0.01em;
-}
-
-.entity-list-count {
+.group-label > :first-child {
   margin: 0;
+  color: var(--text-soft);
+  font-family: var(--font-body);
+  font-size: var(--type-label);
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.group-label-count {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0 0.5rem;
+  margin: 0 0 0 auto;
   color: var(--text-muted);
   font-size: var(--type-meta);
   font-weight: 500;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.group-label-count > * + *::before {
+  content: '· ';
+}
+
+/* Chart panel primitive (New / Chart panel): a title over one responsive chart. */
+.chart-panel {
+  min-width: 0;
+  padding: 0.875rem 1.125rem;
+  border-radius: var(--radius-blob-alt);
+  background: var(--bg-panel);
+}
+
+.chart-panel > h2 {
+  margin: 0 0 0.5rem;
+  color: var(--text-primary);
+  font-family: var(--font-body);
+  font-size: var(--type-body);
+  font-weight: 600;
+  line-height: 1.5;
 }
 
 .organization-form-header h2,
@@ -304,10 +262,6 @@
   margin-top: 0.25rem;
 }
 
-.organization-form-actions .btn-primary {
-  margin-top: 0;
-}
-
 .user-form-header h2 {
   font-size: var(--type-section);
   font-weight: 700;
@@ -329,68 +283,7 @@
   margin-top: 0.25rem;
 }
 
-.user-form-actions .btn-primary {
-  margin-top: 0;
-}
-
-.organizations-page .entity-list {
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
-}
-
-.organization-card-header {
-  align-items: center;
-}
-
-.organization-card-identity {
-  display: flex;
-  flex-direction: column;
-  gap: 0.35rem;
-  flex: 1;
-  min-width: 0;
-}
-
-.organization-card-identity h3 {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.organization-slug {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.35rem 0.5rem;
-  margin: 0;
-  font-size: 0.8rem;
-  line-height: 1.4;
-}
-
-.organization-slug-label {
-  font-size: 0.68rem;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--text-muted);
-}
-
-.organization-slug code {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 0.8125rem;
-  font-weight: 500;
-  color: var(--text-primary);
-  background: color-mix(
-    in srgb,
-    var(--entity-accent, var(--accent-secondary)) var(--entity-mix-badge),
-    var(--bg-elevated)
-  );
-  border: 1px solid color-mix(in srgb, var(--entity-accent, var(--border)) 45%, var(--border));
-  border-radius: var(--radius-sm);
-  padding: 0.15rem 0.45rem;
-}
-
-
 @media (max-width: 1023px) {
-  .entity-list-header,
   .organization-form-actions,
   .user-form-actions,
   .entity-edit-actions {
@@ -398,12 +291,7 @@
     align-items: stretch;
   }
 
-  .entity-list-header {
-    gap: 0.75rem;
-  }
-
-  .entity-list,
-  .organizations-page .entity-list {
+  .entity-list {
     grid-template-columns: minmax(0, 1fr);
   }
 }
@@ -585,6 +473,12 @@
   .data-table tbody tr.is-interactive:hover td {
     background: var(--bg-panel);
   }
+}
+
+/* Selected row (New / Table row "Selected"). */
+.data-table tbody tr.is-selected :is(th, td) {
+  background: var(--bg-selected);
+  color: var(--text-primary);
 }
 
 /* Narrow screens: the table scrolls inside its wrap with a sticky first column. */

@@ -33,7 +33,7 @@ export function MetricsCpuBreakdown({
 
   return (
     <section className="metrics-cpu-breakdown" aria-label="CPU breakdown">
-      <div className="analytics-group-label">
+      <div className="group-label">
         <h2>CPU breakdown</h2>
       </div>
       <ul className="analytics-list">

@@ -51,6 +51,9 @@ function projectHub(segment: string, pathname: string): boolean {
   return new RegExp(`/projects/[^/]+/${segment}(?:/|$)`).test(pathname);
 }
 
+const PROJECT_MAKE_HUB =
+  /\/projects\/[^/]+\/(?:diagrams|wireframes|design|videos|names|seo|product)(?:\/|$)/;
+
 function link(
   entry: Omit<NavLinkEntry, 'kind'>,
 ): NavLinkEntry {
@@ -68,7 +71,11 @@ export const primaryNav: PrimaryNavEntry[] = [
     to: '/organizations',
     label: 'Organizations',
     icon: OrganizationsIcon,
-    end: true,
+    // Every /organizations/* page (projects, activity, a project board) except the
+    // project Make hubs, which mark their own Make item.
+    active: (pathname) =>
+      pathname === '/organizations' ||
+      (pathname.startsWith('/organizations/') && !PROJECT_MAKE_HUB.test(pathname)),
   }),
   {
     kind: 'group',

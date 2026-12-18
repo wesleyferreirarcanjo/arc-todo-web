@@ -310,7 +310,7 @@ export function ProjectWireframesPage() {
           : undefined
       }
     >
-      <header className={`page-header${currentProject ? ' has-accent' : ''}`}>
+      <header className="page-header">
         <WorkspaceEyebrow />
         <h1>{currentProject?.name ?? 'Project'} wireframes</h1>
         <div className="page-links">

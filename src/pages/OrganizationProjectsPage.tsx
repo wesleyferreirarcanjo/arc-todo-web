@@ -109,9 +109,9 @@ export function OrganizationProjectsPage() {
           className="entity-list-section"
           aria-labelledby="org-projects-list-heading"
         >
-          <div className="hub-group-label">
+          <div className="group-label">
             <h2 id="org-projects-list-heading">Projects</h2>
-            <p className="hub-group-count">
+            <p className="group-label-count">
               {projects.length}
               <span className="sr-only">{projects.length === 1 ? ' project' : ' projects'}</span>
             </p>

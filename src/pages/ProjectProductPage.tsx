@@ -299,7 +299,7 @@ export function ProjectProductPage() {
       className="page-shell product-page"
       style={accent ? ({ '--entity-accent': accent } as CSSProperties) : undefined}
     >
-      <header className={`page-header${currentProject ? ' has-accent' : ''}`}>
+      <header className="page-header">
         <WorkspaceEyebrow />
         <h1>{mapName ?? mapId}</h1>
         <div className="page-links">

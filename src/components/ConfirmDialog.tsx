@@ -33,7 +33,17 @@ export function ConfirmDialog({
       className="confirm-dialog"
     >
       <p className="confirm-dialog-description">{description}</p>
-      <div className="hub-actions">
+      {/* Cancel first, the action at the end (New · Delete task); a destructive
+          confirm starts focus on Cancel. */}
+      <div className="confirm-dialog-actions">
+        <Button
+          variant="secondary"
+          disabled={loading}
+          autoFocus={variant === 'danger'}
+          onClick={onCancel}
+        >
+          {cancelLabel}
+        </Button>
         <Button
           variant={variant === 'danger' ? 'danger' : 'primary'}
           disabled={loading}
@@ -42,14 +52,6 @@ export function ConfirmDialog({
           onClick={onConfirm}
         >
           {loading ? 'Working…' : confirmLabel}
-        </Button>
-        <Button
-          variant="secondary"
-          disabled={loading}
-          autoFocus={variant === 'danger'}
-          onClick={onCancel}
-        >
-          {cancelLabel}
         </Button>
       </div>
     </Modal>

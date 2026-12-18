@@ -7,7 +7,7 @@ import {
   MetricsIcon,
   TasksIcon,
 } from '../../components/icons';
-import { primaryNav } from './primaryNav';
+import { isLinkActive, primaryNav } from './primaryNav';
 
 function geometry(node: ReactElement): string {
   const { container } = render(node);
@@ -54,5 +54,22 @@ describe('primaryNav destination glyphs', () => {
     expect(analyticsGeom).toContain('M4.4 14.2');
     expect(analyticsGeom).not.toEqual(metricsGeom);
     expect(metricsGeom).not.toContain('M4.4 14.2');
+  });
+});
+
+describe('Organizations current page', () => {
+  it('marks Organizations on org and project pages but not on project Make hubs', () => {
+    const organizations = linkByTo('/organizations')!;
+    for (const path of [
+      '/organizations',
+      '/organizations/org-1',
+      '/organizations/org-1/activity',
+      '/organizations/org-1/projects/proj-1',
+      '/organizations/org-1/projects/proj-1/qa-info',
+    ]) {
+      expect(isLinkActive(organizations, path)).toBe(true);
+    }
+    expect(isLinkActive(organizations, '/organizations/org-1/projects/proj-1/diagrams')).toBe(false);
+    expect(isLinkActive(organizations, '/board')).toBe(false);
   });
 });

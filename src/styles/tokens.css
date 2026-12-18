@@ -60,8 +60,6 @@
   --entity-rail-card-width: 3px;
   --entity-rail-card-mix: 80%;
   --entity-corner-glow-mix: 40%;
-  --entity-rail-glow-out-mix: 34%;
-  --entity-rail-glow-in-mix: 14%;
   --shadow: rgba(6, 10, 18, 0.48);
   --shadow-soft: 0 4px 18px rgba(6, 10, 18, 0.36);
   --shadow-card: 0 8px 28px rgba(6, 10, 18, 0.4), 0 0 0 1px rgba(142, 160, 188, 0.1);
@@ -91,7 +89,7 @@
   --icon-btn-size: 2.25rem;
   --touch-target: 2.75rem;
   --icon-glyph: 1rem;
-  --board-column-min-width: 280px;
+  --board-column-min-width: 12.5rem;
   --transition-fast: 0.15s ease;
   --transition-base: 0.22s ease;
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
@@ -128,6 +126,12 @@
   --link-strong: #a9c7ff;
   --divider: #222a37;
   --danger-strong: #ff959f;
+  /* Chart series (New / Chart panel): blue, green, amber, red; grid uses the divider. */
+  --chart-1: var(--link-strong);
+  --chart-2: var(--success-text);
+  --chart-3: #f0be6a;
+  --chart-4: var(--danger-strong);
+  --chart-grid: var(--divider);
   --destructive-bg: #522737;
   --destructive-text: #ffbdc6;
   --scrim: rgba(5, 7, 12, 0.62);
@@ -171,6 +175,7 @@
   --success-text: #2f7a58;
   --warning-bg: rgba(138, 106, 40, 0.12);
   --warning-text: #8a6a28;
+  --chart-3: var(--warning-text);
   --smart-copy: #c47d0a;
   --bug-badge: #e11d32;
   --bug-resolved-badge: #0d8a4b;

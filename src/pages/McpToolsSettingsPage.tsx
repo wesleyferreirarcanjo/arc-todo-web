@@ -257,11 +257,11 @@ export function McpToolsSettingsPage() {
             const groupMixed = isGroupMixed(group);
             return (
               <section key={group.group} className="settings-tool-group">
-                <div className="settings-group-label">
+                <div className="group-label">
                   <h2 id={`mcp-group-name-${group.group}`}>
                     {MCP_TOOL_GROUP_LABELS[group.group]}
                   </h2>
-                  <p>
+                  <p className="group-label-count">
                     {group.tools.filter((tool) => tool.enabled).length} of{' '}
                     {group.tools.length} enabled · startup{' '}
                     {formatTokenCount(group.enabledStartupTokens)} /{' '}

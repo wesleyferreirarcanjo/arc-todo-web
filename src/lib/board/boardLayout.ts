@@ -1,4 +1,4 @@
-// Keep in step with .task-board --board-column-min-width / gap in board.css.
+// Keep in step with --board-column-min-width (tokens.css) and the .task-board gap in board.css.
 export const BOARD_COLUMN_MIN_WIDTH = 200;
 export const BOARD_COLUMN_GAP_PX = 14;
 

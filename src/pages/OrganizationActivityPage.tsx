@@ -87,7 +87,7 @@ export function OrganizationActivityPage() {
 
   return (
     <div className="page-shell" style={entityAccentStyle(color)}>
-      <header className={`page-header${color ? ' has-accent' : ''}`}>
+      <header className="page-header">
         <h1>{currentOrganization?.name ?? 'Organization'} activity</h1>
         <div className="page-links">
           <Link to={`/organizations/${orgId}`} className="text-link">

@@ -126,10 +126,10 @@ function PanelHead({
   caption: ReactNode;
 }) {
   return (
-    <header className="analytics-panel-head">
+    <header className="group-label">
       <h2>{title}</h2>
       <AnalyticsMetricInfo label={title}>{info}</AnalyticsMetricInfo>
-      <div className="analytics-group-caption">{caption}</div>
+      <div className="group-label-count">{caption}</div>
     </header>
   );
 }
@@ -382,10 +382,10 @@ export function AnalyticsPage() {
       {summary && (
         <>
           <section className="analytics-row" aria-label="What changed">
-            <div className="analytics-group-label">
+            <div className="group-label">
               <AnalyticsClockChip clock="window" />
               {windowCaption ? (
-                <p className="analytics-group-caption">{windowCaption}</p>
+                <p className="group-label-count">{windowCaption}</p>
               ) : null}
             </div>
             <div className="analytics-kpis analytics-growth">
@@ -451,7 +451,7 @@ export function AnalyticsPage() {
                 </p>
               }
             />
-            <article className="analytics-chart-panel">
+            <article className="chart-panel">
               <div className="analytics-chart">
                 <ResponsiveContainer width="100%" height={HERO_HEIGHT}>
                   <LineChart data={trendRows} margin={{ top: 8, left: 0, right: 8, bottom: 4 }}>
@@ -494,7 +494,7 @@ export function AnalyticsPage() {
                       type="monotone"
                       dataKey="created"
                       name="New tasks"
-                      stroke={colors.accent}
+                      stroke={colors.series1}
                       strokeWidth={2}
                       dot={false}
                     />
@@ -502,7 +502,7 @@ export function AnalyticsPage() {
                       type="monotone"
                       dataKey="completed"
                       name="Tasks completed"
-                      stroke={colors.muted}
+                      stroke={colors.series2}
                       strokeWidth={2}
                       dot={false}
                     />
@@ -510,7 +510,7 @@ export function AnalyticsPage() {
                       type="monotone"
                       dataKey="moves"
                       name="Column moves"
-                      stroke={colors.secondary}
+                      stroke={colors.series3}
                       strokeWidth={2}
                       dot={false}
                     />
@@ -518,7 +518,7 @@ export function AnalyticsPage() {
                       type="monotone"
                       dataKey="bugs"
                       name="Bugs flagged"
-                      stroke={colors.tertiary}
+                      stroke={colors.series4}
                       strokeWidth={2}
                       dot={false}
                     />
@@ -581,7 +581,7 @@ export function AnalyticsPage() {
           </section>
 
           <section className="analytics-timing" aria-label="How long work took">
-            <div className="analytics-group-label">
+            <div className="group-label">
               <AnalyticsClockChip clock="window" />
             </div>
             <div className="analytics-kpis analytics-timing-kpis">

@@ -97,7 +97,7 @@ export function MetricsSeriesChart({
   const enoughHistory = hasEnoughHistory(points, historyKeys(kind, cpuAsPct));
 
   return (
-    <section className="analytics-chart-panel" aria-label={title}>
+    <section className="chart-panel" aria-label={title}>
       <h2>{title}</h2>
       {enoughHistory ? (
         <div className="analytics-chart">
@@ -123,8 +123,8 @@ export function MetricsSeriesChart({
                   type="monotone"
                   dataKey={cpuAsPct ? 'cpuPct' : 'cpuMcores'}
                   name="CPU"
-                  stroke={colors.accent}
-                  fill={colors.accent}
+                  stroke={colors.series1}
+                  fill={colors.series1}
                   fillOpacity={0.2}
                   dot={false}
                 />
@@ -132,8 +132,8 @@ export function MetricsSeriesChart({
                   <Area isAnimationActive={!reducedMotion}
                     dataKey={cpuAsPct ? 'cpuStealPct' : 'cpuStealMcores'}
                     name="Stolen by VPS"
-                    stroke={colors.secondary}
-                    fill={colors.secondary}
+                    stroke={colors.series2}
+                    fill={colors.series2}
                     fillOpacity={0.15}
                     dot={false}
                     type="monotone"
@@ -155,7 +155,7 @@ export function MetricsSeriesChart({
                   type="monotone"
                   dataKey="memBytes"
                   name="Memory"
-                  stroke={colors.accent}
+                  stroke={colors.series1}
                   dot={false}
                 />
                 {hasLimit ? (
@@ -186,14 +186,14 @@ export function MetricsSeriesChart({
                   type="monotone"
                   dataKey="netRxBps"
                   name="Network in"
-                  stroke={colors.accent}
+                  stroke={colors.series1}
                   dot={false}
                 />
                 <Line isAnimationActive={!reducedMotion}
                   type="monotone"
                   dataKey="netTxBps"
                   name="Network out"
-                  stroke={colors.secondary}
+                  stroke={colors.series2}
                   dot={false}
                 />
               </LineChart>
@@ -211,7 +211,7 @@ export function MetricsSeriesChart({
                   type="monotone"
                   dataKey="diskUsedBytes"
                   name="Disk used"
-                  stroke={colors.accent}
+                  stroke={colors.series1}
                   dot={false}
                 />
                 {hasCapacity ? (
@@ -242,14 +242,14 @@ export function MetricsSeriesChart({
                   type="monotone"
                   dataKey="diskReadBps"
                   name="Disk read"
-                  stroke={colors.accent}
+                  stroke={colors.series1}
                   dot={false}
                 />
                 <Line isAnimationActive={!reducedMotion}
                   type="monotone"
                   dataKey="diskWriteBps"
                   name="Disk write"
-                  stroke={colors.secondary}
+                  stroke={colors.series2}
                   dot={false}
                 />
               </LineChart>

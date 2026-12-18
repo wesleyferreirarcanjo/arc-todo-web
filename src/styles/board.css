@@ -46,8 +46,6 @@
 }
 
 .task-board {
-  /* New · Board fits five columns at 1440 (lib/board/boardLayout.ts mirrors these). */
-  --board-column-min-width: 12.5rem;
   display: flex;
   flex-wrap: nowrap;
   align-items: stretch;
@@ -1754,13 +1752,6 @@
   width: min(100%, 45rem);
 }
 
-/* New / Dialog has no project rail on task dialogs. */
-.task-details-modal.has-accent,
-.task-create-modal.has-accent,
-.task-edit-modal.has-accent {
-  border-left: 0;
-}
-
 .task-details-layout {
   display: flex;
   flex-direction: column;
@@ -1807,11 +1798,6 @@
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
-}
-
-.task-details-modal .modal-header {
-  border-bottom: 0;
-  padding-bottom: 0;
 }
 
 .task-details-actions {

@@ -45,9 +45,9 @@ export function MetricsHostSummary({ server }: { server: MetricsServer }) {
   const live = server.status === 'online' ? server.current : null;
   return (
     <section className="metrics-host" aria-label={server.name}>
-      <div className="analytics-group-label">
+      <div className="group-label">
         <h2>{server.name}</h2>
-        <p className="analytics-group-caption">{server.hostname?.trim() || '—'}</p>
+        <p className="group-label-count">{server.hostname?.trim() || '—'}</p>
       </div>
       <div className="analytics-kpis">
         <HostKpi

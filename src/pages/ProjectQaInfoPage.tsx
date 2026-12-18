@@ -26,7 +26,7 @@ export function ProjectQaInfoPage() {
           : undefined
       }
     >
-      <header className={`page-header${currentProject ? ' has-accent' : ''}`}>
+      <header className="page-header">
         <WorkspaceEyebrow />
         <h1>{currentProject?.name ?? 'Project'} QA info</h1>
         <p className="page-subtitle">

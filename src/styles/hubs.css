@@ -2,40 +2,7 @@
    One layout for every hub list: heading row, card grid, hub card. Cards compose the
    .entity-card primitive (cards.css); the title link stretches over the whole card. */
 
-/* Heading row: title + count left, Filters and New right; below 1024 the toolbar wraps under. */
-.hub-page {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: start;
-  gap: 1rem;
-}
-
-.hub-page > * {
-  grid-column: 1 / -1;
-  min-width: 0;
-}
-
-.hub-page .board-chrome-actions > .btn-primary,
-.hub-page .page-header-with-actions > .btn-primary {
-  margin-top: 0;
-}
-
-@media (min-width: 1024px) {
-  .hub-page {
-    row-gap: 1.5rem;
-  }
-
-  .hub-page > .page-header {
-    grid-column: 1;
-  }
-
-  .hub-page > .board-chrome-toolbar {
-    grid-column: 2;
-    grid-row: 1;
-    width: auto;
-    padding-top: 0.5rem;
-  }
-}
+/* The .hub-page heading row (title left, Filters and New right) lives in shell.css. */
 
 /* Card grid: three columns at 1440, one on phones. */
 .diagrams-grid,
@@ -91,7 +58,6 @@
 
 .entity-card .diagram-card-title,
 .entity-card .names-session-row-title {
-  position: static;
   display: flex;
   align-items: center;
   gap: 0.625rem;
@@ -170,7 +136,6 @@ a.names-session-row-main:focus-visible,
   gap: 0.5rem;
 }
 
-.hub-card-open,
 .names-session-row-next {
   margin: 0 auto 0 0;
   color: var(--link-strong);
@@ -184,7 +149,6 @@ a.names-session-row-main:focus-visible,
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .diagram-card:hover .hub-card-open,
   .names-session-row:hover .names-session-row-next {
     text-decoration: underline;
     text-underline-offset: 0.2em;
