@@ -63,7 +63,7 @@ describe('SEO hub UI floor (#arc-769)', () => {
 describe('SEO hub board standard (#arc-695)', () => {
   it('puts New SEO site in Filters, not the page header', () => {
     expect(hub).toContain('PageFiltersToolbar');
-    expect(hub).not.toContain('page-subtitle');
+    expect(hub).toContain('hubCountLabel(');
     const headerStart = hub.indexOf('<header');
     const headerEnd = hub.indexOf('</header>', headerStart);
     expect(headerStart).toBeGreaterThan(-1);
@@ -85,12 +85,9 @@ describe('SEO hub board standard (#arc-695)', () => {
     expect(layout).toContain('isTightPagePath(location.pathname)');
   });
 
-  it('uses the 3px card rail token on hub rows', () => {
-    const css = readFileSync(resolve(here, '../styles/names-hub.css'), 'utf8');
-    const start = css.indexOf('.names-session-row.has-accent');
-    expect(start).toBeGreaterThan(-1);
-    const rule = css.slice(start, start + 240);
-    expect(rule).toContain('--entity-rail-card-width');
-    expect(rule).not.toContain('--entity-rail-width');
+  it('marks hub rows with the project dot, not a rail (New · SEO)', () => {
+    const css = readFileSync(resolve(here, '../styles/hubs.css'), 'utf8');
+    expect(css).toContain('.names-session-row-title::before');
+    expect(css).not.toContain('--entity-rail-card-width');
   });
 });

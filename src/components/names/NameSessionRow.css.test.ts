@@ -18,16 +18,8 @@ describe('Names hub session row CSS (#arc-474)', () => {
     expect(rule).toContain('overflow-x: hidden');
   });
 
-  it('collapses each row to one line at the 640px phone breakpoint', () => {
-    const phoneStart = css.indexOf(
-      '@media (max-width: 640px) {\n  .names-session-list {',
-    );
-    expect(phoneStart).toBeGreaterThan(-1);
-    const phone = css.slice(phoneStart, phoneStart + 2500);
-    expect(phone).toContain('.names-session-row');
-    expect(phone).toContain('flex-wrap: nowrap');
-    expect(phone).toContain('.names-session-row-next');
-    expect(phone).toContain('white-space: nowrap');
+  it('keeps session cards as cards on phones (New · Names 375)', () => {
+    expect(css).not.toContain('@media (max-width: 640px) {\n  .names-session-list {');
   });
 
   it('gives the kebab a 2.75rem tap target', () => {
@@ -40,8 +32,7 @@ describe('Names hub session row CSS (#arc-474)', () => {
     const wrap = ruleBlock('.names-session-list-wrap');
     expect(wrap).toContain('width: 100%');
     expect(wrap).not.toContain('48rem');
-    const row = ruleBlock('.names-session-row');
-    expect(row).toContain('border-radius: var(--radius-blob-alt)');
+    expect(css).toMatch(/\.names-session-row \{[^}]*min-width: 0/);
   });
 
   it('places session cards in a multi-column grid on wide viewports', () => {
@@ -56,10 +47,10 @@ describe('Names hub session row CSS (#arc-474)', () => {
     );
   });
 
-  it('uses the 3px card rail token on accented hub rows', () => {
-    const rule = ruleBlock('.names-session-row.has-accent');
-    expect(rule).toContain('border-left: var(--entity-rail-card-width)');
-    expect(rule).not.toContain('var(--entity-rail-width)');
+  it('shows the project as a dot before the title, not a rail', () => {
+    expect(ruleBlock('.diagram-card-title::before,\n.names-session-row-title::before')).toContain(
+      'background: var(--entity-accent',
+    );
   });
 
   it('gives kebab menu items a 2.75rem tap target only on coarse pointers', () => {

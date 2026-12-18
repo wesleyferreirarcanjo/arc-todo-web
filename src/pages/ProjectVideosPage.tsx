@@ -312,7 +312,7 @@ export function ProjectVideosPage() {
 
   return (
     <div
-      className="page-shell diagrams-page"
+      className="page-shell diagrams-page hub-page"
       style={
         currentProject
           ? ({ '--entity-accent': getProjectColor(currentProject) } as CSSProperties)
@@ -410,7 +410,7 @@ export function ProjectVideosPage() {
       )}
 
       {!loading && !error && visibleVideos.length > 0 && (
-        <ul className="diagrams-grid diagrams-grid--video">
+        <ul className="diagrams-grid">
           {visibleVideos.map((video) => {
             const editorPath = `/organizations/${orgId}/projects/${projectId}/videos/${video.id}`;
             return (

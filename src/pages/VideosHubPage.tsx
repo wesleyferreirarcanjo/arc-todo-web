@@ -12,6 +12,7 @@ import { VideoCard } from '../components/videos/VideoCard';
 import { useBoardMobileShell } from '../context/BoardMobileShellContext';
 import { ApiError, triggerBrowserDownload } from '../lib/api/client';
 import { getProjectColor } from '../lib/color/entityColor';
+import { distinctProjectCount, hubCountLabel } from '../lib/ui/hubCount';
 import {
   createProjectVideo,
   deleteProjectVideo,
@@ -407,22 +408,18 @@ export function VideosHubPage() {
           options={SORT_OPTIONS}
         />
       </label>
-      {!loading && !error && canCreate && (
-        <button
-          type="button"
-          className="btn btn-primary"
-          onClick={openCreate}
-        >
-          New video
-        </button>
-      )}
     </>
   );
 
   return (
-    <div className="page-shell diagrams-hub-page">
+    <div className="page-shell diagrams-hub-page hub-page">
       <header className="page-header">
         <h1>Videos</h1>
+        {!loading && !error && items.length > 0 && (
+          <p className="page-subtitle">
+            {hubCountLabel(items.length, 'video', distinctProjectCount(items))}
+          </p>
+        )}
       </header>
 
       {loading && <p className="status-message">Loading videos…</p>}
@@ -467,7 +464,14 @@ export function VideosHubPage() {
             panel={filterPanel}
             mobileOverlayOpen={mobileFiltersOpen}
             onMobileOverlayOpenChange={setMobileFiltersOpen}
-          />
+            showToggleOnMobile
+          >
+            {canCreate && (
+              <button type="button" className="btn btn-primary" onClick={openCreate}>
+                New video
+              </button>
+            )}
+          </PageFiltersToolbar>
 
           {filtersActive ? (
             <p className="status-message board-search-status" role="status">
@@ -496,7 +500,7 @@ export function VideosHubPage() {
               </button>
             </div>
           ) : (
-            <ul className="diagrams-grid diagrams-grid--video">
+            <ul className="diagrams-grid">
               {visibleItems.map((item) => {
                 const { video, org, project } = item;
                 const editorPath = `/organizations/${org.id}/projects/${project.id}/videos/${video.id}`;

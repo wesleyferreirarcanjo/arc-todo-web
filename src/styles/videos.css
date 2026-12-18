@@ -1,37 +1,6 @@
 /* videos.css — imported from src/index.css; keep cascade order. */
 
 /* Project videos (screen recordings) */
-.diagrams-grid--video {
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 480px), 1fr));
-}
-
-.video-card-preview {
-  display: grid;
-  place-items: center;
-}
-
-.video-card-preview-icon {
-  display: flex;
-  color: var(--text-muted);
-}
-
-.video-card-duration {
-  position: absolute;
-  right: 0.65rem;
-  bottom: 0.65rem;
-  padding: 0.25rem 0.55rem;
-  border-radius: 8px;
-  background: color-mix(in srgb, var(--bg-page) 78%, transparent);
-  color: var(--text-primary);
-  font-size: var(--type-meta);
-  font-variant-numeric: tabular-nums;
-  pointer-events: none;
-}
-
-.video-badge-exported {
-  color: var(--accent);
-}
-
 .video-editor-body {
   flex: 1;
   min-height: 0;

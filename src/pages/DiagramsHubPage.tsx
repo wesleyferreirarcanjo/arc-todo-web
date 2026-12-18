@@ -10,6 +10,7 @@ import { UndoToast } from '../components/UndoToast';
 import { DiagramsIcon } from '../components/icons';
 import { useBoardMobileShell } from '../context/BoardMobileShellContext';
 import { getProjectColor } from '../lib/color/entityColor';
+import { distinctProjectCount, hubCountLabel } from '../lib/ui/hubCount';
 import {
   createProjectDiagram,
   deleteProjectDiagram,
@@ -66,10 +67,6 @@ function formatUpdatedAt(value: string): string {
   } catch {
     return value;
   }
-}
-
-function formatBadgeLabel(label: string): string {
-  return label.length > 18 ? `${label.slice(0, 18)}...` : label;
 }
 
 export function DiagramsHubPage() {
@@ -391,22 +388,22 @@ export function DiagramsHubPage() {
           options={SORT_OPTIONS}
         />
       </label>
-      {!loading && !error && canCreate && (
-        <button
-          type="button"
-          className="btn btn-primary"
-          onClick={openCreate}
-        >
-          New diagram
-        </button>
-      )}
     </>
   );
 
   return (
-    <div className="page-shell diagrams-hub-page">
+    <div className="page-shell diagrams-hub-page hub-page">
       <header className="page-header">
         <h1>Diagrams</h1>
+        {!loading && !error && canvasCount > 0 && (
+          <p className="page-subtitle">
+            {hubCountLabel(
+              canvasCount,
+              'diagram',
+              distinctProjectCount(items.filter(({ diagram }) => !diagram.wireframeId)),
+            )}
+          </p>
+        )}
       </header>
 
       {loading && <p className="status-message">Loading diagrams...</p>}
@@ -451,7 +448,14 @@ export function DiagramsHubPage() {
             panel={filterPanel}
             mobileOverlayOpen={mobileFiltersOpen}
             onMobileOverlayOpenChange={setMobileFiltersOpen}
-          />
+            showToggleOnMobile
+          >
+            {canCreate && (
+              <button type="button" className="btn btn-primary" onClick={openCreate}>
+                New diagram
+              </button>
+            )}
+          </PageFiltersToolbar>
 
           {visibleItems.length === 0 ? (
             <div className="diagrams-empty" role="status">
@@ -475,43 +479,24 @@ export function DiagramsHubPage() {
                 return (
                   <li
                     key={diagram.id}
-                    className="diagram-card entity-card has-accent"
+                    className="diagram-card entity-card"
                     style={{ '--entity-accent': accentColor } as CSSProperties}
                   >
-                    <Link to={editorPath} className="diagram-card-preview-link">
-                      {diagram.thumbnail ? (
-                        <img
-                          src={diagram.thumbnail}
-                          alt=""
-                          className="diagram-card-thumbnail"
-                        />
-                      ) : (
-                        <div className="diagram-card-placeholder">Empty canvas</div>
-                      )}
-                    </Link>
                     <div className="diagram-card-body">
-                      <div className="diagram-card-badges">
-                        <span className="task-badge task-badge-org" title={org.name}>
-                          {formatBadgeLabel(org.name)}
-                        </span>
-                        <span
-                          className="task-badge task-badge-project"
-                          title={project.name}
-                          style={{ '--entity-accent': accentColor } as CSSProperties}
-                        >
-                          {formatBadgeLabel(project.name)}
-                        </span>
-                      </div>
                       <h2 className="diagram-card-title">
                         <Link to={editorPath}>{diagram.title}</Link>
                       </h2>
                       <p className="diagram-card-meta">
-                        Updated {formatUpdatedAt(diagram.updatedAt)}
+                        {org.name} · {project.name} · Updated{' '}
+                        {formatUpdatedAt(diagram.updatedAt)}
                       </p>
                       <div className="diagram-card-actions">
+                        <span className="hub-card-open" aria-hidden="true">
+                          Open diagram
+                        </span>
                         <button
                           type="button"
-                          className="btn btn-secondary btn-sm"
+                          className="btn btn-quiet btn-sm"
                           onClick={() => {
                             setRenameTarget(row);
                             setRenameTitle(diagram.title);
@@ -523,7 +508,7 @@ export function DiagramsHubPage() {
                         </button>
                         <button
                           type="button"
-                          className="btn btn-danger btn-sm"
+                          className="btn btn-quiet btn-sm"
                           onClick={() => requestHubDelete(row)}
                         >
                           Delete

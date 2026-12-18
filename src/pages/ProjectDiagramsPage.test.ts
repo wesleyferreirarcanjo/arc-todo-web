@@ -17,8 +17,8 @@ describe('project diagrams UI floor (#arc-765)', () => {
 });
 
 describe('project diagrams list (#arc-665)', () => {
-  it('puts has-accent on list cards', () => {
-    expect(page).toContain('className="diagram-card entity-card has-accent"');
+  it('uses the hub card on list cards', () => {
+    expect(page).toContain('className="diagram-card entity-card"');
   });
 
   it('keeps New diagram out of the header', () => {

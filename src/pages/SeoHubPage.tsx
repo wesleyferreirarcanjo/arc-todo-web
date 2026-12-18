@@ -13,6 +13,7 @@ import { fetchOrganizations } from '../lib/api/organizations';
 import { fetchProjects } from '../lib/api/projects';
 import { createSeoSite, deleteSeoSite, fetchProjectSeoSites } from '../lib/api/seo';
 import { getProjectColor } from '../lib/color/entityColor';
+import { hubCountLabel } from '../lib/ui/hubCount';
 import { useDeferredDelete } from '../hooks/useDeferredDelete';
 import type { Organization } from '../types/organization';
 import type { Project } from '../types/project';
@@ -203,18 +204,16 @@ export function SeoHubPage() {
           aria-label="Filter SEO sites by title"
         />
       </label>
-      {!loading && !error && canCreate && (
-        <button type="button" className="btn btn-primary" onClick={openCreate}>
-          New SEO site
-        </button>
-      )}
     </>
   );
 
   return (
-    <div className="page-shell seo-hub-page">
+    <div className="page-shell seo-hub-page hub-page">
       <header className="page-header">
         <h1>SEO</h1>
+        {!loading && !error && items.length > 0 && (
+          <p className="page-subtitle">{hubCountLabel(items.length, 'site')}</p>
+        )}
       </header>
 
       {loading && <p className="status-message">Loading SEO sites...</p>}
@@ -255,7 +254,14 @@ export function SeoHubPage() {
             panel={filterPanel}
             mobileOverlayOpen={mobileFiltersOpen}
             onMobileOverlayOpenChange={setMobileFiltersOpen}
-          />
+            showToggleOnMobile
+          >
+            {canCreate && (
+              <button type="button" className="btn btn-primary" onClick={openCreate}>
+                New SEO site
+              </button>
+            )}
+          </PageFiltersToolbar>
 
           {visibleItems.length === 0 ? (
             <div className="diagrams-empty" role="status">
@@ -276,7 +282,7 @@ export function SeoHubPage() {
                 {visibleItems.map((item) => (
                   <li
                     key={item.site.id}
-                    className="names-session-row entity-card has-accent"
+                    className="names-session-row entity-card"
                     style={{ '--entity-accent': getProjectColor(item.project) } as CSSProperties}
                   >
                     <div className="names-session-row-main">
@@ -287,16 +293,18 @@ export function SeoHubPage() {
                           {item.site.title || item.site.hostname}
                         </Link>
                       </h2>
-                      <p className="names-session-row-subtitle">{item.site.hostname}</p>
                       <p className="names-session-row-meta">
-                        {item.org.name} · {item.project.name}
+                        {item.site.hostname} · {item.org.name} · {item.project.name}
                         {item.site.gscConnected ? ' · Search Console connected' : ''}
                       </p>
+                      <span className="hub-card-open" aria-hidden="true">
+                        Open site audit
+                      </span>
                     </div>
                     <div className="names-session-row-actions">
                       <button
                         type="button"
-                        className="btn btn-secondary btn-sm"
+                        className="btn btn-quiet btn-sm"
                         onClick={() => requestHubDelete(item)}
                       >
                         Delete

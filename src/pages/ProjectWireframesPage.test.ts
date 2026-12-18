@@ -8,9 +8,9 @@ const page = readFileSync(resolve(here, 'ProjectWireframesPage.tsx'), 'utf8');
 const app = readFileSync(resolve(here, '../App.tsx'), 'utf8');
 
 describe('project wireframes list (#arc-677)', () => {
-  it('puts has-accent on list cards', () => {
+  it('uses the hub card on list cards', () => {
     expect(page).toContain(
-      'className="diagram-card diagram-card--wireframe entity-card has-accent"',
+      'className="diagram-card diagram-card--wireframe entity-card"',
     );
   });
 

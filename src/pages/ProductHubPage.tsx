@@ -7,6 +7,7 @@ import { fetchOrganizations } from '../lib/api/organizations';
 import { fetchProductMaps } from '../lib/api/product';
 import { fetchProjects } from '../lib/api/projects';
 import { getProjectColor } from '../lib/color/entityColor';
+import { distinctProjectCount, hubCountLabel } from '../lib/ui/hubCount';
 import { userMessage, WEB_ERROR } from '../lib/errors/messages';
 import type { Organization } from '../types/organization';
 import type { ProductMapSummary } from '../types/product';
@@ -76,9 +77,14 @@ export function ProductHubPage() {
   }, [onlyProjectId]);
 
   return (
-    <div className="page-shell diagrams-hub-page">
+    <div className="page-shell diagrams-hub-page hub-page">
       <header className="page-header">
         <h1>Product</h1>
+        {!loading && !error && items.length > 0 && (
+          <p className="page-subtitle">
+            {hubCountLabel(items.length, 'map', distinctProjectCount(items))}
+          </p>
+        )}
       </header>
 
       {loading && <p className="status-message">Loading Product maps...</p>}
@@ -102,24 +108,21 @@ export function ProductHubPage() {
             return (
               <li
                 key={`${project.id}/${map.id}`}
-                className="diagram-card entity-card has-accent"
+                className="diagram-card entity-card"
                 style={{ '--entity-accent': accent } as CSSProperties}
               >
                 <div className="diagram-card-body">
-                  <div className="diagram-card-badges">
-                    <span className="task-badge task-badge-org" title={org.name}>
-                      {org.name}
-                    </span>
-                    <span className="task-badge" title={project.name}>
-                      {project.name}
-                    </span>
-                  </div>
-                  <h3 className="diagram-card-title">
+                  <h2 className="diagram-card-title">
                     <Link to={`/organizations/${org.id}/projects/${project.id}/product/${map.id}`}>
                       {map.name}
                     </Link>
-                  </h3>
-                  <p className="diagram-card-meta">Revision {map.revision}</p>
+                  </h2>
+                  <p className="diagram-card-meta">
+                    {org.name} · {project.name} · Revision {map.revision}
+                  </p>
+                  <span className="hub-card-open" aria-hidden="true">
+                    Open map
+                  </span>
                 </div>
               </li>
             );

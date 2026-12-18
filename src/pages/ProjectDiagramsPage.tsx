@@ -297,7 +297,7 @@ export function ProjectDiagramsPage() {
 
   return (
     <div
-      className="page-shell diagrams-page"
+      className="page-shell diagrams-page hub-page"
       style={
         currentProject
           ? ({ '--entity-accent': getProjectColor(currentProject) } as CSSProperties)
@@ -377,27 +377,13 @@ export function ProjectDiagramsPage() {
           {visibleDiagrams.map((diagram) => (
             <li
               key={diagram.id}
-              className="diagram-card entity-card has-accent"
+              className="diagram-card entity-card"
               style={
                 currentProject
                   ? ({ '--entity-accent': getProjectColor(currentProject) } as CSSProperties)
                   : undefined
               }
             >
-              <Link
-                to={`/organizations/${orgId}/projects/${projectId}/diagrams/${diagram.id}`}
-                className="diagram-card-preview-link"
-              >
-                {diagram.thumbnail ? (
-                  <img
-                    src={diagram.thumbnail}
-                    alt=""
-                    className="diagram-card-thumbnail"
-                  />
-                ) : (
-                  <div className="diagram-card-placeholder">Empty canvas</div>
-                )}
-              </Link>
               <div className="diagram-card-body">
                 <h2 className="diagram-card-title">
                   <Link
@@ -410,9 +396,12 @@ export function ProjectDiagramsPage() {
                   Updated {formatUpdatedAt(diagram.updatedAt)}
                 </p>
                 <div className="diagram-card-actions">
+                  <span className="hub-card-open" aria-hidden="true">
+                    Open diagram
+                  </span>
                   <button
                     type="button"
-                    className="btn btn-secondary btn-sm"
+                    className="btn btn-quiet btn-sm"
                     onClick={() => {
                       setRenameTarget(diagram);
                       setRenameTitle(diagram.title);
@@ -423,7 +412,7 @@ export function ProjectDiagramsPage() {
                   </button>
                   <button
                     type="button"
-                    className="btn btn-danger btn-sm"
+                    className="btn btn-quiet btn-sm"
                     onClick={() => requestDelete(diagram)}
                   >
                     Delete

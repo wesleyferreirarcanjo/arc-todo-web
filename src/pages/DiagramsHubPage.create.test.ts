@@ -19,7 +19,7 @@ describe('diagrams hub New diagram (#arc-270)', () => {
 
   it('puts New diagram in Filters, not the page header', () => {
     expect(page).toContain('PageFiltersToolbar');
-    expect(page).not.toContain('page-subtitle');
+    expect(page).toContain('hubCountLabel(');
     const headerStart = page.indexOf('<header');
     const headerEnd = page.indexOf('</header>', headerStart);
     expect(headerStart).toBeGreaterThan(-1);
@@ -48,10 +48,9 @@ describe('diagrams hub board standard (#arc-663)', () => {
     expect(page).toContain('code={');
   });
 
-  it('uses board-standard hub density tokens', () => {
-    expect(css).toContain('minmax(min(100%, 480px), 1fr)');
-    const start = css.indexOf('.diagram-card.has-accent');
-    expect(start).toBeGreaterThan(-1);
-    expect(css.slice(start, start + 240)).toContain('--entity-rail-card-width');
+  it('lays hub cards in the New hub grid with a project dot', () => {
+    expect(css).toContain('minmax(min(100%, 20rem), 1fr)');
+    expect(css).toContain('.diagram-card-title::before');
+    expect(css).not.toContain('.diagram-card.has-accent');
   });
 });
