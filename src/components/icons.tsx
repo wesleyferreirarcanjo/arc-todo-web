@@ -15,6 +15,7 @@ import {
   Circle,
   Cursor,
   Eye,
+  Files,
   EyeSlash,
   Exclude,
   Intersect,
@@ -416,6 +417,7 @@ export const PencilIcon = phosphor(PencilSimple);
 export const TrashIcon = phosphor(Trash);
 export const CopyIcon = phosphor(Copy);
 export const EyeIcon = phosphor(Eye);
+export const PagesIcon = phosphor(Files);
 export const QaBoardIcon = phosphor(ClipboardText);
 export const MenuIcon = phosphor(List);
 export const CloseIcon = phosphor(X);

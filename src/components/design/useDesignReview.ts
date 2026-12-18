@@ -5,6 +5,7 @@ import {
   fetchDesignReview,
   inviteDesignReviewAgent,
   saveDesignReview,
+  sendDesignReviewOutcome,
   sendDesignReviewRequest,
   type DesignReviewInboxItem,
   type DesignReviewPairing,
@@ -19,6 +20,7 @@ import {
   reviveReview,
   withIds,
   type DesignOp,
+  type ReviewAction,
   type ReviewChange,
   type ReviewState,
 } from '../../lib/design/review';
@@ -27,7 +29,15 @@ import type { DesignDoc } from '../../types/design';
 const SAVE_DELAY_MS = 600;
 const POLL_MS = 4000;
 const CONTINUOUS_DELAY_MS = 1200;
-const NO_PAIRING: DesignReviewPairing = { status: 'none', agent_name: null, expires_at: null, pending: 0 };
+const NO_PAIRING: DesignReviewPairing = {
+  status: 'none',
+  agent_name: null,
+  expires_at: null,
+  pending: 0,
+  agent_state: null,
+  agent_message: null,
+  agent_message_at: null,
+};
 
 interface Options {
   orgId: string;
@@ -38,7 +48,11 @@ interface Options {
   base: DesignDoc;
 }
 
-/** Agent replies become separate alternatives so several answers can be compared side by side. */
+/**
+ * Agent replies become separate alternatives so several answers can be compared side by side.
+ * The newest one is shown on the canvas once, when it arrives; after that the person's
+ * Original/Draft choice stands (each proposal is imported only once, tracked by `lastSeq`).
+ */
 function importProposals(state: ReviewState, items: DesignReviewInboxItem[]): ReviewState {
   let next = state;
   for (const item of items.filter((i) => i.seq > state.lastSeq).sort((a, b) => a.seq - b.seq)) {
@@ -55,7 +69,7 @@ function importProposals(state: ReviewState, items: DesignReviewInboxItem[]): Re
       requestId: item.request_id ?? undefined,
     };
     const branch = newBranch(`${item.agent ?? 'Agent'}: ${item.label}`.slice(0, 60), null, [change]);
-    next = { ...next, branches: [...next.branches, branch], lastSeq: Math.max(next.lastSeq, item.seq) };
+    next = { ...next, branches: [...next.branches, branch], activeId: branch.id, view: 'draft', lastSeq: Math.max(next.lastSeq, item.seq) };
   }
   return next;
 }
@@ -65,11 +79,16 @@ function importProposals(state: ReviewState, items: DesignReviewInboxItem[]): Re
  * owner on the API (never into the page doc); the editor only changes when the designer accepts.
  */
 export function useDesignReview({ orgId, projectId, pageId, enabled, base }: Options) {
-  const [state, dispatch] = useReducer(reviewReducer, undefined, initialReview);
+  const [state, rawDispatch] = useReducer(reviewReducer, undefined, initialReview);
   const [pairing, setPairing] = useState<DesignReviewPairing>(NO_PAIRING);
   const [invite, setInvite] = useState<{ code: string; expires_at: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loaded, setLoaded] = useState(false);
+  /** Polite announcement for the tray, e.g. "Proposal ready". */
+  const [announce, setAnnounce] = useState('');
+  /** The connection ended while a request was waiting for the agent. */
+  const [dropped, setDropped] = useState(false);
+  const pairingRef = useRef(pairing);
   const revision = useRef(0);
   const offline = useRef(false);
   const lastSaved = useRef<string>('');
@@ -77,14 +96,44 @@ export function useDesignReview({ orgId, projectId, pageId, enabled, base }: Opt
   const stateRef = useRef(state);
   stateRef.current = state;
 
+  /** Accept and Reject of an agent proposal are reported back to the agent (#arc-1061). */
+  const dispatch = useCallback(
+    (action: ReviewAction) => {
+      const ids =
+        action.type === 'accepted' ? action.changeIds : action.type === 'reject' ? [action.changeId] : [];
+      const kind = action.type === 'accepted' ? 'accepted' : 'rejected';
+      const agentIds = new Set(
+        stateRef.current.branches.flatMap((b) => b.changes).filter((c) => c.source === 'agent').map((c) => c.id),
+      );
+      rawDispatch(action);
+      if (!pageId) return;
+      for (const id of ids.filter((i) => agentIds.has(i))) {
+        sendDesignReviewOutcome(orgId, projectId, pageId, id, kind).catch((err: unknown) =>
+          console.warn('Design review: outcome not sent', err),
+        );
+      }
+    },
+    [orgId, projectId, pageId],
+  );
+
   const branch = state.branches.find((b) => b.id === state.activeId) ?? state.branches[0];
   const projection = useMemo(() => projectReview(base, branch), [base, branch]);
 
   const applyServer = useCallback((proposals: DesignReviewInboxItem[], nextPairing: DesignReviewPairing) => {
+    const prev = pairingRef.current;
+    if (prev.status === 'paired' && nextPairing.status === 'none') {
+      setDropped(prev.pending > 0 || prev.agent_state === 'working');
+    } else if (nextPairing.status !== 'none') {
+      setDropped(false);
+    }
+    pairingRef.current = nextPairing;
     setPairing(nextPairing);
     if (nextPairing.status !== 'invited') setInvite(null);
     if (proposals.some((p) => p.seq > stateRef.current.lastSeq)) {
-      dispatch({ type: 'replace', state: importProposals(stateRef.current, proposals) });
+      const next = importProposals(stateRef.current, proposals);
+      if (next.branches.length > stateRef.current.branches.length) setAnnounce('Proposal ready');
+      stateRef.current = next;
+      rawDispatch({ type: 'replace', state: next });
     }
   }, []);
 
@@ -101,7 +150,7 @@ export function useDesignReview({ orgId, projectId, pageId, enabled, base }: Opt
         revision.current = review.revision;
         const restored = reviveReview(review.state);
         lastSaved.current = JSON.stringify(restored);
-        dispatch({ type: 'replace', state: restored });
+        rawDispatch({ type: 'replace', state: restored });
         stateRef.current = restored;
         applyServer(review.proposals, review.pairing);
         setLoaded(true);
@@ -110,7 +159,7 @@ export function useDesignReview({ orgId, projectId, pageId, enabled, base }: Opt
         if (cancelled) return;
         console.warn('Design review: session not loaded', err);
         offline.current = true;
-        dispatch({ type: 'replace', state: initialReview() });
+        rawDispatch({ type: 'replace', state: initialReview() });
         setError("Review can't be saved right now. Proposals stay in this tab until you reload.");
         setLoaded(true);
       });
@@ -137,7 +186,7 @@ export function useDesignReview({ orgId, projectId, pageId, enabled, base }: Opt
             revision.current = fresh.revision;
             const restored = reviveReview(fresh.state);
             lastSaved.current = JSON.stringify(restored);
-            dispatch({ type: 'replace', state: restored });
+            rawDispatch({ type: 'replace', state: restored });
             setError('This review changed in another tab, so it was reloaded.');
             return;
           }
@@ -160,28 +209,31 @@ export function useDesignReview({ orgId, projectId, pageId, enabled, base }: Opt
   }, [enabled, pageId, loaded, pairing.status, orgId, projectId, applyServer]);
 
   const connect = useCallback(async () => {
-    if (!pageId) return;
     try {
-      const created = await inviteDesignReviewAgent(orgId, projectId, pageId);
+      const created = await inviteDesignReviewAgent(orgId, projectId);
       setInvite(created);
-      setPairing({ ...NO_PAIRING, status: 'invited', expires_at: created.expires_at });
+      const next: DesignReviewPairing = { ...NO_PAIRING, status: 'invited', expires_at: created.expires_at };
+      pairingRef.current = next;
+      setPairing(next);
+      setDropped(false);
       setError(null);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'The agent invitation could not be created.');
     }
-  }, [orgId, projectId, pageId]);
+  }, [orgId, projectId]);
 
   const disconnect = useCallback(async () => {
-    if (!pageId) return;
     try {
-      await disconnectDesignReviewAgent(orgId, projectId, pageId);
+      await disconnectDesignReviewAgent(orgId, projectId);
+      pairingRef.current = NO_PAIRING;
       setPairing(NO_PAIRING);
+      setDropped(false);
       setInvite(null);
       lastSent.current = '';
     } catch (err) {
       setError(err instanceof Error ? err.message : 'The agent could not be disconnected.');
     }
-  }, [orgId, projectId, pageId]);
+  }, [orgId, projectId]);
 
   /** Sends the focused context to the paired agent; identical context is not resent. */
   const send = useCallback(
@@ -203,6 +255,10 @@ export function useDesignReview({ orgId, projectId, pageId, enabled, base }: Opt
   );
 
   return {
+    orgId,
+    projectId,
+    announce,
+    dropped,
     state,
     dispatch,
     branch,

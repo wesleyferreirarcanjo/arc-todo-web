@@ -1,0 +1,442 @@
+/* Design View: pages rail, read-only canvas, tray slot. Tokens only (tokens.css). */
+
+.design-viewer {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 15rem minmax(0, 1fr) 20rem;
+  grid-template-rows: auto minmax(0, 1fr);
+}
+
+.design-viewer.is-tray-closed {
+  grid-template-columns: 15rem minmax(0, 1fr) 0;
+  /* No column animation: the column closes in one step once the tray has slid out. */
+  transition: grid-template-columns 0s linear var(--duration-overlay-exit);
+}
+
+.design-viewer-top {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding-right: 0.5rem;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg-shell);
+}
+
+.design-viewer-top > .design-editor-header {
+  flex: 1;
+  min-width: 0;
+  border-bottom: 0;
+}
+
+.design-viewer-rail,
+.design-viewer-tray {
+  min-height: 0;
+  overflow: auto;
+  background: var(--bg-shell);
+}
+
+.design-viewer-rail {
+  border-right: 1px solid var(--border);
+}
+
+.design-viewer-tray {
+  border-left: 1px solid var(--border);
+}
+
+/* Motion (#arc-1059). Only transform and opacity move; tokens from tokens.css. */
+
+/* View and Edit side panels slide 8px in from their edge on the switch; the canvas stays put. */
+.design-viewer-rail,
+.design-left {
+  animation: design-side-in-start var(--duration-overlay) var(--ease-out);
+}
+
+.design-viewer-tray[data-state='open'],
+.design-editor-body > :last-child:not(.design-center) {
+  animation: design-side-in-end var(--duration-overlay) var(--ease-out);
+}
+
+/* Tray collapse: slides out and fades, then the grid column closes (see .is-tray-closed). */
+.design-viewer-tray[data-state='closed'] {
+  visibility: hidden;
+  opacity: 0;
+  transform: translateX(0.5rem);
+  transition: opacity var(--duration-overlay-exit) var(--ease-in),
+    transform var(--duration-overlay-exit) var(--ease-in),
+    visibility 0s linear var(--duration-overlay-exit);
+}
+
+@keyframes design-side-in-start {
+  from {
+    opacity: 0;
+    transform: translateX(-0.5rem);
+  }
+}
+
+@keyframes design-side-in-end {
+  from {
+    opacity: 0;
+    transform: translateX(0.5rem);
+  }
+}
+
+@keyframes design-rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.25rem);
+  }
+}
+
+@keyframes design-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+/* Original and Draft cross-fade the canvas content; a new animation name restarts it on each switch. */
+[data-review-view='original'] .design-world > [data-node-id] {
+  animation: design-content-fade-a var(--duration-micro) var(--ease-out);
+}
+
+[data-review-view='draft'] .design-world > [data-node-id] {
+  animation: design-content-fade-b var(--duration-micro) var(--ease-out);
+}
+
+@keyframes design-content-fade-a {
+  from {
+    opacity: 0.4;
+  }
+}
+
+@keyframes design-content-fade-b {
+  from {
+    opacity: 0.4;
+  }
+}
+
+.design-viewer .design-pages {
+  max-height: none;
+  border-bottom: 0;
+}
+
+/* Boards of the open page, under the page browser in View and Edit. */
+.design-boards {
+  flex-shrink: 0;
+  border-top: 1px solid var(--border);
+}
+
+.design-left .design-boards {
+  max-height: 30%;
+  overflow: auto;
+}
+
+.design-board-size {
+  flex: none;
+  margin-left: auto;
+  color: var(--text-muted);
+  font-size: var(--type-meta);
+  font-variant-numeric: tabular-nums;
+}
+
+.design-viewer-canvas {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.design-viewer-tray-open {
+  position: absolute;
+  right: 1rem;
+  bottom: 1rem;
+  z-index: var(--z-banner);
+}
+
+/* Ask AI tray (#arc-1057): pins, request, agent status and actions. Shared by View and Edit's Review panel. */
+.design-agent-status {
+  font-size: var(--type-meta);
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.review-tray {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+}
+
+.review-tray-head,
+.review-tray-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.review-tray-head {
+  padding: 0.5rem 0.5rem 0.5rem 0.75rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.review-tray-head h2,
+.review-tray h3 {
+  margin: 0;
+  font-size: var(--type-body);
+  font-weight: 600;
+}
+
+.review-tray-meta {
+  margin-right: auto;
+  color: var(--text-muted);
+  font-size: var(--type-meta);
+}
+
+.review-tray-count {
+  flex: 1;
+  min-height: 2.75rem;
+  padding: 0 0.25rem;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: var(--type-body);
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.review-tray-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 0.75rem;
+}
+
+.review-tray-body:not([hidden]) {
+  animation: review-tray-in var(--duration-overlay) var(--ease-out);
+}
+
+.review-tray-empty p {
+  margin: 0.25rem 0 0;
+  color: var(--text-muted);
+  font-size: var(--type-body);
+}
+
+.review-tray-live {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.review-tray-live .review-tray-row {
+  justify-content: space-between;
+}
+
+.review-tray-live > :not(.review-tray-row),
+.review-tray-more[open] > :not(summary) {
+  animation: design-rise-in var(--duration-micro) var(--ease-out);
+}
+
+/* A new pin's row fades in with its canvas badge; a removed row fades out, then the list closes the gap. */
+.design-review-pins > li {
+  animation: design-rise-in var(--duration-micro) var(--ease-out);
+}
+
+.design-review-pins > li[data-state='removing'] {
+  animation: design-fade-out var(--duration-overlay-exit) var(--ease-in) forwards;
+}
+
+.design-agent-status,
+.review-tray-live .badge {
+  transition: background-color var(--duration-micro) var(--ease-out), color var(--duration-micro) var(--ease-out);
+}
+
+.review-tray-agent p {
+  margin: 0;
+  font-size: var(--type-body);
+  overflow-wrap: anywhere;
+}
+
+.review-tray-agent time {
+  color: var(--text-muted);
+  font-size: var(--type-meta);
+}
+
+.review-tray-foot {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  border-top: 1px solid var(--border);
+  background: var(--bg-shell);
+}
+
+.review-tray-foot .design-panel-error {
+  padding: 0;
+}
+
+.review-tray-accept {
+  width: 100%;
+}
+
+.design-review .review-tray {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+
+@keyframes review-tray-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.5rem);
+  }
+}
+
+/* Pages drawer (below 1024px): native <dialog> sliding in from the start edge. */
+.design-viewer-drawer {
+  width: min(20rem, 85vw);
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-right: 1px solid var(--border);
+  background: var(--bg-shell);
+  color: var(--text-primary);
+  opacity: 0;
+  transform: translateX(-1.5rem);
+  transition: opacity var(--duration-overlay-exit) var(--ease-in),
+    transform var(--duration-overlay-exit) var(--ease-in),
+    overlay var(--duration-overlay-exit) allow-discrete,
+    display var(--duration-overlay-exit) allow-discrete;
+}
+
+.design-viewer-drawer[open] {
+  opacity: 1;
+  transform: none;
+  transition: opacity var(--duration-overlay) var(--ease-out),
+    transform var(--duration-overlay) var(--ease-out),
+    overlay var(--duration-overlay) allow-discrete,
+    display var(--duration-overlay) allow-discrete;
+}
+
+@starting-style {
+  .design-viewer-drawer[open] {
+    opacity: 0;
+    transform: translateX(-1.5rem);
+  }
+}
+
+.design-viewer-drawer::backdrop {
+  background: color-mix(in srgb, var(--bg-page) 60%, transparent);
+}
+
+.design-viewer-drawer-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.5rem 0.5rem 0.5rem 1rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.design-viewer-drawer-head h2 {
+  margin: 0;
+  font-size: var(--type-body);
+  font-weight: 600;
+}
+
+@media (max-width: 1023px) {
+  .design-viewer,
+  .design-viewer.is-tray-closed {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto;
+  }
+
+  /* Phone header keeps Back, title, Pages and Preview only. */
+  .design-viewer-top [aria-label='Zoom'],
+  .design-viewer-top .design-editor-actions > .btn-quiet {
+    display: none;
+  }
+
+  .design-viewer-tray {
+    max-height: 50dvh;
+    border-left: 0;
+    border-top: 1px solid var(--border);
+    border-radius: var(--radius-md) var(--radius-md) 0 0;
+  }
+
+  /* Bottom sheet: rises from the bottom edge; closed it leaves the layout. */
+  .design-viewer-tray[data-state='open'] {
+    animation: design-sheet-in var(--duration-overlay) var(--ease-out);
+  }
+
+  .design-viewer-tray[data-state='closed'] {
+    display: none;
+  }
+}
+
+@keyframes design-sheet-in {
+  from {
+    opacity: 0;
+    transform: translateY(1rem);
+  }
+}
+
+/* Reduced motion: no travel, scale or pan; only opacity fades of at most --duration-micro. */
+@media (prefers-reduced-motion: reduce) {
+  .review-tray-body:not([hidden]),
+  .design-viewer-rail,
+  .design-left,
+  .design-viewer-tray[data-state='open'],
+  .design-editor-body > :last-child:not(.design-center),
+  .review-tray-live > :not(.review-tray-row),
+  .review-tray-more[open] > :not(summary),
+  .design-review-pins > li {
+    animation-name: review-tray-fade;
+    animation-duration: var(--duration-micro);
+  }
+
+  .design-review-pins > li[data-state='removing'] {
+    animation-duration: var(--duration-micro);
+  }
+
+  .design-viewer-tray[data-state='closed'] {
+    transform: none;
+    transition-duration: var(--duration-micro), 0s, 0s;
+    transition-delay: 0s, 0s, var(--duration-micro);
+  }
+
+  .design-viewer.is-tray-closed {
+    transition-delay: var(--duration-micro);
+  }
+
+  .design-viewer-drawer,
+  .design-viewer-drawer[open] {
+    transform: none;
+    transition-duration: var(--duration-micro);
+  }
+
+  .design-viewer-drawer,
+  .design-viewer-drawer[open] {
+    transform: none;
+  }
+
+  @starting-style {
+    .design-viewer-drawer[open] {
+      transform: none;
+    }
+  }
+}
+
+@keyframes review-tray-fade {
+  from {
+    opacity: 0;
+  }
+}

@@ -43,6 +43,9 @@ export type DesignTool = 'select' | 'board' | 'rect' | 'ellipse' | 'text' | 'pen
 
 export interface CanvasHandle {
   fit: () => void;
+  /** Fits a page-space box in the viewport with the same padding as `fit`. */
+  /** Animates by default; `animate: false`, reduced motion or a zoom change over 4x jump in one step. */
+  fitBox: (box: { x: number; y: number; w: number; h: number }, opts?: { animate?: boolean }) => void;
   zoomTo100: () => void;
   zoomBy: (factor: number) => void;
   /** Stops an in-flight drag or draw. Returns true when one was active. */
@@ -77,6 +80,8 @@ interface CanvasProps {
   /** Comments mode: a click drops a pin instead of selecting or drawing. */
   commentsMode?: boolean;
   onCommentPoint?: (point: { boardId: string | null; x: number; y: number }) => void;
+  /** Read-only canvas: a click without a drag picks this layer (null for empty canvas). */
+  onPick?: (id: string | null) => void;
   /** Drawn inside the page space, e.g. comment pins. */
   overlay?: ReactNode;
 }
@@ -84,7 +89,7 @@ interface CanvasProps {
 export const COMPONENT_DRAG_TYPE = 'application/x-arc-design-component';
 
 type Gesture =
-  | { kind: 'pan'; sx: number; sy: number; vx: number; vy: number }
+  | { kind: 'pan'; sx: number; sy: number; vx: number; vy: number; pick?: string | null }
   | {
       kind: 'move';
       start: { x: number; y: number };
@@ -137,6 +142,8 @@ const MAX_ZOOM = 64;
 const SNAP_PX = 4;
 const DRAG_SLOP_PX = 3;
 const FIT_PADDING = 64;
+/** A fly to a board skips the animation past this zoom ratio; the travel would blur past. */
+const FLY_MAX_SCALE = 4;
 
 const clampZoom = (z: number) => Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, z));
 
@@ -184,6 +191,7 @@ export const Canvas = forwardRef<CanvasHandle, CanvasProps>(function Canvas(
     onDropComponent,
     commentsMode = false,
     onCommentPoint,
+    onPick,
     overlay,
   },
   ref,
@@ -214,13 +222,26 @@ export const Canvas = forwardRef<CanvasHandle, CanvasProps>(function Canvas(
   );
   const displayIndex = useMemo(() => indexDoc(displayDoc), [displayDoc]);
 
-  const applyView = useCallback(
+  const fly = useRef(0);
+  const stopFly = useCallback(() => {
+    cancelAnimationFrame(fly.current);
+    fly.current = 0;
+  }, []);
+  const setViewNow = useCallback(
     (next: View) => {
       viewRef.current = next;
       setView(next);
       onZoomChange(next.zoom);
     },
     [onZoomChange],
+  );
+  // Any direct view change (wheel, zoom keys, pan) wins over a running fly.
+  const applyView = useCallback(
+    (next: View) => {
+      stopFly();
+      setViewNow(next);
+    },
+    [stopFly, setViewNow],
   );
 
   const toWorld = useCallback((clientX: number, clientY: number) => {
@@ -239,13 +260,14 @@ export const Canvas = forwardRef<CanvasHandle, CanvasProps>(function Canvas(
     [applyView],
   );
 
-  const fit = useCallback(() => {
+  /**
+   * Pans and zooms so the box fits the viewport with FIT_PADDING around it; no box resets to 100%.
+   * Animates over --duration-overlay with an ease-out cubic, retargeting from the current view.
+   */
+  const fitBox = useCallback((box: { x: number; y: number; w: number; h: number } | null, opts?: { animate?: boolean }) => {
     const el = wrapRef.current;
     if (!el) return;
     const { width, height } = el.getBoundingClientRect();
-    const box = unionRect(
-      editor.doc.nodes.filter((n) => n.visible).map((n) => ({ x: n.x, y: n.y, w: n.w, h: n.h })),
-    );
     if (!box || width === 0) {
       applyView({ x: width / 2, y: height / 2, zoom: 1 });
       return;
@@ -253,12 +275,41 @@ export const Canvas = forwardRef<CanvasHandle, CanvasProps>(function Canvas(
     const zoom = clampZoom(
       Math.min(2, (width - FIT_PADDING * 2) / Math.max(1, box.w), (height - FIT_PADDING * 2) / Math.max(1, box.h)),
     );
-    applyView({
-      zoom,
-      x: width / 2 - (box.x + box.w / 2) * zoom,
-      y: height / 2 - (box.y + box.h / 2) * zoom,
-    });
-  }, [applyView, editor.doc.nodes]);
+    const to = { zoom, x: width / 2 - (box.x + box.w / 2) * zoom, y: height / 2 - (box.y + box.h / 2) * zoom };
+    const from = viewRef.current;
+    const ms = parseFloat(getComputedStyle(el).getPropertyValue('--duration-overlay')) * 1000;
+    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (opts?.animate === false || reduce || !(ms > 0) || Math.max(zoom / from.zoom, from.zoom / zoom) > FLY_MAX_SCALE) {
+      applyView(to);
+      return;
+    }
+    stopFly();
+    const start = performance.now();
+    const tick = (now: number) => {
+      const t = Math.min(1, (now - start) / ms);
+      const e = 1 - (1 - t) ** 3;
+      const mix = (a: number, b: number) => a + (b - a) * e;
+      setViewNow({ zoom: mix(from.zoom, to.zoom), x: mix(from.x, to.x), y: mix(from.y, to.y) });
+      fly.current = t < 1 ? requestAnimationFrame(tick) : 0;
+    };
+    fly.current = requestAnimationFrame(tick);
+  }, [applyView, stopFly, setViewNow]);
+
+  const fit = useCallback((opts?: { animate?: boolean }) => {
+    fitBox(unionRect(editor.doc.nodes.filter((n) => n.visible).map((n) => ({ x: n.x, y: n.y, w: n.w, h: n.h }))), opts);
+  }, [fitBox, editor.doc.nodes]);
+
+  // Pointer or key input stops a running fly at once (capture runs before handlers that start a new one).
+  useEffect(() => {
+    const el = wrapRef.current;
+    el?.addEventListener('pointerdown', stopFly, true);
+    window.addEventListener('keydown', stopFly, true);
+    return () => {
+      el?.removeEventListener('pointerdown', stopFly, true);
+      window.removeEventListener('keydown', stopFly, true);
+      stopFly();
+    };
+  }, [stopFly]);
 
   const cancelGesture = useCallback(() => {
     const active = gesture.current !== null;
@@ -313,7 +364,8 @@ export const Canvas = forwardRef<CanvasHandle, CanvasProps>(function Canvas(
     ref,
     () => ({
       editSelectedPath,
-      fit,
+      fit: () => fit(),
+      fitBox,
       zoomTo100: () => {
         const r = wrapRef.current!.getBoundingClientRect();
         zoomAt(1 / viewRef.current.zoom, r.width / 2, r.height / 2);
@@ -341,12 +393,12 @@ export const Canvas = forwardRef<CanvasHandle, CanvasProps>(function Canvas(
         };
       },
     }),
-    [fit, zoomAt, cancelGesture, toWorld, applyView, baseIndex, editSelectedPath],
+    [fit, fitBox, zoomAt, cancelGesture, toWorld, applyView, baseIndex, editSelectedPath],
   );
 
   // Fit when the page changes (and once the viewport has a size).
   useLayoutEffect(() => {
-    fit();
+    fit({ animate: false });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fitKey]);
 
@@ -521,6 +573,10 @@ export const Canvas = forwardRef<CanvasHandle, CanvasProps>(function Canvas(
     };
     if (e.button === 1 || spaceDown || readOnly) {
       if (e.button === 0 || e.button === 1) startPan();
+      if (readOnly && onPick && e.button === 0 && !spaceDown && gesture.current?.kind === 'pan') {
+        const hit = target.closest<HTMLElement>('[data-node-id]')?.dataset.nodeId;
+        gesture.current.pick = hit && baseIndex.has(hit) ? resolveSelectable(baseIndex, hit, entered) : null;
+      }
       return;
     }
     if (e.button !== 0) return;
@@ -695,6 +751,9 @@ export const Canvas = forwardRef<CanvasHandle, CanvasProps>(function Canvas(
     if (e.currentTarget.hasPointerCapture(e.pointerId)) e.currentTarget.releasePointerCapture(e.pointerId);
     setPanning(false);
     if (!g) return;
+    if (g.kind === 'pan' && g.pick !== undefined && Math.hypot(e.clientX - g.sx, e.clientY - g.sy) < DRAG_SLOP_PX) {
+      onPick?.(g.pick);
+    }
     const w = toWorld(e.clientX, e.clientY);
     if (g.kind === 'move' || g.kind === 'resize' || g.kind === 'rotate') {
       if (g.kind === 'move' && g.flowParent) {

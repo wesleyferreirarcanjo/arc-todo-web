@@ -655,6 +655,10 @@ export interface RequestContext {
 export const REPLY_FORMAT =
   'Reply with JSON {"arcDesignProposal":1,"baseVersion":<page.version>,"label":"<short name>","ops":[...]} using add/update/move/delete ops by layer id (same shape as apply_design_ops). Nothing is saved until the designer accepts it.';
 
+/** Prompt the designer pastes into an agent; #arc-1060 (arc-todo-design skill) parses this exact line. */
+export const CONNECT_PROMPT = (code: string, orgId: string, projectId: string): string =>
+  `Use the arc-todo-design skill to answer my Arc Todo design review. Code: ${code}. Organization: ${orgId}. Project: ${projectId}.`;
+
 /** Only the pinned layers, their parent layout and nearby siblings: never the whole page. */
 export function buildSelectionContext(
   page: { id: string; name: string; version: number },

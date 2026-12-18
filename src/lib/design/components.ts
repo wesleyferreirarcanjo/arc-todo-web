@@ -394,3 +394,11 @@ export function swapInstance(instance: DesignNode, newComponentId: string, compo
   }
   return { ...instance, componentId: newComponentId, variant: undefined, overrides };
 }
+
+/** Renames one node anywhere in a tree. */
+export function renameInTree(nodes: DesignNode[], id: string, name: string): DesignNode[] {
+  return nodes.map((n) => {
+    if (n.id === id) return { ...n, name };
+    return n.children ? { ...n, children: renameInTree(n.children, id, name) } : n;
+  });
+}

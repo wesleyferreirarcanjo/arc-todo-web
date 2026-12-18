@@ -4,13 +4,13 @@ import { Canvas, type CanvasHandle, type DesignTool } from '../components/design
 import { CommentsLayer, pinPosition, type PinPoint } from '../components/design/CommentsLayer';
 import { CommentsPanel } from '../components/design/CommentsPanel';
 import { ConflictBanner } from '../components/design/ConflictBanner';
-import { HistoryPanel } from '../components/design/HistoryPanel';
+import { HistoryPanel, HistoryPreviewBar } from '../components/design/HistoryPanel';
 import { LayersPanel } from '../components/design/LayersPanel';
 import { AssetsPanel } from '../components/design/AssetsPanel';
 import { fetchProjectTasks } from '../lib/api/todos';
 import { PagesPanel, CopyId } from '../components/design/PagesPanel';
 import { PropertiesPanel } from '../components/design/PropertiesPanel';
-import { ReviewPanel } from '../components/design/ReviewPanel';
+import { AgentStatus, ReviewPins, ReviewTray, type ReviewTrayHandle } from '../components/design/ReviewTray';
 import { DesignPreview } from '../components/design/DesignPreview';
 import { MotionTimeline } from '../components/design/MotionTimeline';
 import { SaveIndicator } from '../components/design/SaveIndicator';
@@ -20,6 +20,9 @@ import { useDesignComments } from '../components/design/useDesignComments';
 import { useDesignHistory } from '../components/design/useDesignHistory';
 import { useDesignReview } from '../components/design/useDesignReview';
 import { useDesignShortcuts } from '../components/design/useDesignShortcuts';
+import { useDesignLocation } from '../components/design/useDesignLocation';
+import { BoardList, useBoardNav } from '../components/design/BoardList';
+import { DesignViewer, ModeSwitch, useTrayOpen, ZoomControls } from '../components/design/DesignViewer';
 import { Button } from '../components/Button';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { ErrorAlert } from '../components/ErrorAlert';
@@ -53,6 +56,7 @@ import {
   fullName,
   mergeComponents,
   overridePatch,
+  renameInTree,
   resolveDoc,
   splitName,
   wouldCreateCycle,
@@ -84,20 +88,18 @@ const IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/webp', 'image/gif'];
 const IMAGE_ERROR = 'Only PNG, JPEG, WebP or GIF images can be added.';
 const GUARDED = new Set<EditorAction['type']>(['add', 'paste', 'duplicate', 'reorder', 'swap', 'duplicateBoardAtSize', 'replaceDoc']);
 
-function renameInTree(nodes: DesignNode[], id: string, name: string): DesignNode[] {
-  return nodes.map((n) => {
-    if (n.id === id) return { ...n, name };
-    return n.children ? { ...n, children: renameInTree(n.children, id, name) } : n;
-  });
-}
-
 export function ProjectDesignEditorPage() {
   const { orgId, projectId } = useParams();
   const readOnly = useMediaQuery(SHELL_MOBILE_QUERY);
+  const { page: wanted, board: urlBoard, mode: urlMode, set: setLocation } = useDesignLocation();
+  // Below 1024px the page is always View; Edit is reachable only on larger screens (BR-DESIGN-05).
+  const edit = !readOnly && urlMode === 'edit';
+  const [trayOpen, setTrayOpen] = useTrayOpen();
   const [design, setDesign] = useState<Design | null>(null);
   const [pages, setPages] = useState<DesignPageSummary[]>([]);
   const [organization, setOrganization] = useState<DesignOrganization>({ folders: [], tags: [] });
   const [tasks, setTasks] = useState<Awaited<ReturnType<typeof fetchProjectTasks>>>([]);
+  /** Page whose doc is loaded in the editor; the URL `page` is the requested one. */
   const [pageId, setPageId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -121,6 +123,7 @@ export function ProjectDesignEditorPage() {
   const [restoring, setRestoring] = useState(false);
   const { user } = useAuth();
   const canvasRef = useRef<CanvasHandle>(null);
+  const trayRef = useRef<ReviewTrayHandle>(null);
   const pickerRef = useRef<(() => void) | null>(null);
   const clipboard = useRef<{ nodes: DesignNode[]; parentId: string | null; x: number; y: number } | null>(null);
   const newTextId = useRef<string | null>(null);
@@ -149,7 +152,7 @@ export function ProjectDesignEditorPage() {
     },
     [orgId, projectId, refreshComponents],
   );
-  const autosave = useAutosave({ pageId, doc: editor.doc, save, enabled: !readOnly });
+  const autosave = useAutosave({ pageId, doc: editor.doc, save, enabled: edit });
 
   const index = useMemo(() => indexDoc(editor.doc), [editor.doc]);
   const liveMains = useMemo(() => collectMains(editor.doc.nodes), [editor.doc]);
@@ -203,11 +206,13 @@ export function ProjectDesignEditorPage() {
     }
     return counts;
   }, [comments.threads]);
-  const browserPages = !readOnly && comments.threads.length
+  const browserPages = comments.threads.length
     ? pages.map((p) => ({ ...p, open_comment_count: commentCounts[p.id] ?? 0 })) : pages;
-  const review = useDesignReview({ orgId: orgId ?? '', projectId: projectId ?? '', pageId, enabled: panel === 'review' && !readOnly, base: editor.doc });
+  const review = useDesignReview({ orgId: orgId ?? '', projectId: projectId ?? '', pageId, enabled: !edit || panel === 'review', base: editor.doc });
   // Review drafts are projected for display only; editor.doc and autosave never see them until Accept.
-  const reviewDraft = panel === 'review' && review.state.view === 'draft' && review.projection.doc !== editor.doc;
+  // Set only while a draft exists, so the canvas cross-fade runs on Original/Draft switches alone.
+  const hasAgentChanges = review.branch.changes.some((c) => c.enabled);
+  const reviewDraft = (!edit || panel === 'review') && review.state.view === 'draft' && review.projection.doc !== editor.doc;
   const shownEditor = useMemo(
     () =>
       history.preview
@@ -223,8 +228,8 @@ export function ProjectDesignEditorPage() {
   );
   const { refresh: refreshComments } = comments;
   useEffect(() => {
-    if (design && !readOnly) void refreshComments();
-  }, [design, readOnly, refreshComments]);
+    if (design) void refreshComments();
+  }, [design, refreshComments]);
   useEffect(() => {
     setThreadId(null);
     setDraftPin(null);
@@ -239,9 +244,13 @@ export function ProjectDesignEditorPage() {
     setErrorCode(code);
   }, []);
 
+  const opening = useRef<string | null>(null);
+  /** Loads a page into the editor; `fromUrl` means the URL already names it (reload, Back). */
   const openPage = useCallback(
-    async (id: string) => {
+    async (id: string, fromUrl = false) => {
       if (!orgId || !projectId) return;
+      opening.current = id;
+      if (!fromUrl) setLocation({ page: id });
       try {
         await autosave.flush();
         const page = await fetchDesignPage(orgId, projectId, id);
@@ -253,11 +262,32 @@ export function ProjectDesignEditorPage() {
         void refreshComponents();
       } catch (err) {
         fail(err, WEB_ERROR.LOAD, 'this page');
+      } finally {
+        if (opening.current === id) opening.current = null;
       }
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [orgId, projectId, autosave.flush, autosave.reset, fail, refreshComponents],
+    [orgId, projectId, autosave.flush, autosave.reset, fail, refreshComponents, setLocation],
   );
+
+  // The URL names the page: open it, or fall back to the first screen when it is missing or gone.
+  useEffect(() => {
+    if (loading || !pages.length || wanted === pageId || opening.current === wanted) return;
+    if (wanted && pages.some((p) => p.id === wanted)) void openPage(wanted, true);
+    else setLocation({ page: (pages.find((p) => p.kind === 'screen') ?? pages[0]).id }, { replace: true });
+  }, [loading, pages, wanted, pageId, openPage, setLocation]);
+
+  // Leaving Edit saves pending changes and closes edit-only modes (history preview, comment pins).
+  useEffect(() => {
+    if (edit) return;
+    void autosave.flush();
+    history.clearPreview();
+    setPanel('edit');
+    setDraftPin(null);
+    setThreadId(null);
+    setTool('select');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [edit]);
 
   const load = useCallback(async () => {
     if (!orgId || !projectId) return;
@@ -277,8 +307,6 @@ export function ProjectDesignEditorPage() {
           setNotice(userMessage(err, WEB_ERROR.LOAD, { thing: 'project tasks' })),
         );
         setPages(list);
-        const first = list.find((p) => p.kind === 'screen') ?? list[0];
-        if (first) await openPage(first.id);
       }
     } catch (err) {
       fail(err, WEB_ERROR.LOAD, 'this design');
@@ -320,7 +348,7 @@ export function ProjectDesignEditorPage() {
   }
 
   async function organize(input: DesignOrganizationAction) {
-    if (!orgId || !projectId || readOnly) return;
+    if (!orgId || !projectId || !edit) return;
     const { pages: list, folders, tags } = await organizeDesign(orgId, projectId, input);
     setPages(list);
     setOrganization({ folders, tags });
@@ -334,10 +362,6 @@ export function ProjectDesignEditorPage() {
       const rest = pages.filter((p) => p.id !== deleting.id);
       setPages(rest);
       setDeleting(null);
-      if (deleting.id === pageId) {
-        const fallback = rest.find((p) => p.kind === 'screen') ?? rest[0];
-        if (fallback) await openPage(fallback.id);
-      }
       requestAnimationFrame(() =>
         document.querySelector<HTMLElement>('.design-page-main[aria-current]')?.focus(),
       );
@@ -453,7 +477,7 @@ export function ProjectDesignEditorPage() {
   }, [focusCanvas, update]);
 
   async function addImage(file: File) {
-    if (!orgId || !projectId || readOnly) return;
+    if (!orgId || !projectId || !edit) return;
     if (!IMAGE_TYPES.includes(file.type)) {
       setImageMessage(IMAGE_ERROR);
       return;
@@ -484,10 +508,9 @@ export function ProjectDesignEditorPage() {
     }
   }
 
-
   const createComponent = () => {
     const ids = editor.selection.filter((id) => !id.includes('/'));
-    if (ids.length > 0 && !readOnly) dispatch({ type: 'createComponent', ids, componentId: newId() });
+    if (ids.length > 0 && edit) dispatch({ type: 'createComponent', ids, componentId: newId() });
   };
 
   const detach = (id: string) => {
@@ -497,7 +520,7 @@ export function ProjectDesignEditorPage() {
 
   const place = (componentId: string, at?: { x: number; y: number }, parentId?: string | null) => {
     const comp = componentMap.get(componentId);
-    if (!comp || comp.deleted_at || readOnly) return;
+    if (!comp || comp.deleted_at || !edit) return;
     const spot = at
       ? { parentId: parentId ?? null, x: at.x, y: at.y }
       : (() => {
@@ -619,8 +642,11 @@ export function ProjectDesignEditorPage() {
     }
   };
 
+  const boardNav = useBoardNav({ nodes: editor.doc.nodes, pageId, mode: edit ? 'edit' : 'view', canvas: canvasRef,
+    board: urlBoard, setBoard: (board, opts) => setLocation({ board }, opts) });
+
   useDesignShortcuts({
-    enabled: !playing && !readOnly && Boolean(pageId) && !editingId,
+    enabled: !playing && edit && Boolean(pageId) && !editingId,
     locked: panel !== 'edit',
     toggleComments: () => togglePanel('comments'),
     hasSelection: editor.selection.length > 0,
@@ -658,6 +684,8 @@ export function ProjectDesignEditorPage() {
     zoom100: () => canvasRef.current?.zoomTo100(),
     zoomFit: () => canvasRef.current?.fit(),
     addFlexLayout,
+    boardsEnabled: !playing && Boolean(pageId) && !editingId && (!edit || panel === 'edit'),
+    stepBoard: boardNav.step,
   });
 
   if (!orgId || !projectId) return <Navigate to="/organizations" replace />;
@@ -679,58 +707,102 @@ export function ProjectDesignEditorPage() {
   }
 
   const ready = Boolean(design && pageId && !loading);
-  const canGroup = selected.length > 0 && !readOnly;
 
-  return (
-    <div className={`design-editor-page${readOnly ? ' is-readonly' : ''}`}>
-      <header className="design-editor-header">
-        <div className="design-editor-title">
-          <Link to="/designs" className="text-link">
-            Back to designs
-          </Link>
-          <h1>{design?.title ?? 'Design'}</h1>
-        </div>
-        {ready && (
-          <div className="design-editor-actions">
-            {design && <CopyId id={design.id} label="Copy design ID" />}
-            <Button size="sm" variant="secondary" disabled={previewing || !editor.doc.nodes.some((n) => n.visible && (n.type === 'board' || n.type === 'instance'))}
-              onClick={() => setPlaying(true)}>Preview</Button>
-            {!readOnly && (
-              <div className="design-header-group" role="group" aria-label="History">
-                <Button size="sm" variant="secondary" disabled={editor.past.length === 0} onClick={() => dispatch({ type: 'undo' })} title="Undo (Ctrl+Z)">
-                  <UndoIcon className="arc-icon" />
-                  <span className="sr-only">Undo</span>
-                </Button>
-                <Button size="sm" variant="secondary" disabled={editor.future.length === 0} onClick={() => dispatch({ type: 'redo' })} title="Redo (Ctrl+Shift+Z)">
-                  <RedoIcon className="arc-icon" />
-                  <span className="sr-only">Redo</span>
-                </Button>
-              </div>
-            )}
-            <div className="design-header-group" role="group" aria-label="Zoom">
-              <Button size="sm" variant="secondary" onClick={() => canvasRef.current?.zoomBy(1 / 1.25)}>
-                −<span className="sr-only">Zoom out</span>
+  const header = (
+    <header className="design-editor-header">
+      <div className="design-editor-title">
+        <Link to="/designs" className="text-link">Back to designs</Link>
+        <h1>{design?.title ?? 'Design'}</h1>
+      </div>
+      {ready && (
+        <div className="design-editor-actions">
+          {!readOnly && <ModeSwitch value={edit ? 'edit' : 'view'} onChange={(mode) => setLocation({ mode })} />}
+          {!edit && <AgentStatus review={review} />}
+          {design && <CopyId id={design.id} label="Copy design ID" />}
+          <Button size="sm" variant="secondary" disabled={previewing || !editor.doc.nodes.some((n) => n.visible && (n.type === 'board' || n.type === 'instance'))}
+            onClick={() => setPlaying(true)}>Preview</Button>
+          {edit && (
+            <div className="design-header-group" role="group" aria-label="History">
+              <Button size="sm" variant="secondary" disabled={editor.past.length === 0} onClick={() => dispatch({ type: 'undo' })} title="Undo (Ctrl+Z)">
+                <UndoIcon className="arc-icon" />
+                <span className="sr-only">Undo</span>
               </Button>
-              <button type="button" className="design-zoom-value" onClick={() => canvasRef.current?.zoomTo100()} title="Zoom to 100% (Shift+0)">
-                {Math.round(zoom * 100)}%
-              </button>
-              <Button size="sm" variant="secondary" onClick={() => canvasRef.current?.zoomBy(1.25)}>
-                +<span className="sr-only">Zoom in</span>
-              </Button>
-              <Button size="sm" variant="secondary" onClick={() => canvasRef.current?.fit()} title="Zoom to fit (Shift+1)">
-                Fit
+              <Button size="sm" variant="secondary" disabled={editor.future.length === 0} onClick={() => dispatch({ type: 'redo' })} title="Redo (Ctrl+Shift+Z)">
+                <RedoIcon className="arc-icon" />
+                <span className="sr-only">Redo</span>
               </Button>
             </div>
-            {!readOnly && <SaveIndicator status={autosave.status} />}
-          </div>
-        )}
-      </header>
-
-      {readOnly && ready && (
-        <p className="design-readonly-note" role="note">
-          Editing needs a larger screen
-        </p>
+          )}
+          <ZoomControls canvas={canvasRef} zoom={zoom} />
+          {edit && <SaveIndicator status={autosave.status} />}
+        </div>
       )}
+    </header>
+  );
+  const pagesPanel = <PagesPanel pages={browserPages} {...organization} tasks={tasks} currentId={pageId} readOnly={!edit}
+    onSelect={(id) => void openPage(id)} onAdd={addPage} onRename={renamePage} onDelete={setDeleting} onOrganize={organize} />;
+  const boardList = <BoardList boards={boardNav.boards} currentId={boardNav.currentId} onPick={boardNav.pick} />;
+  const canvas = (
+    <>
+      {previewing && history.preview && <HistoryPreviewBar name={history.preview.name} restoring={restoring}
+        onRestore={() => void restoreVersion()} onBack={history.clearPreview} />}
+      <Canvas
+        ref={canvasRef}
+        editor={shownEditor}
+        dispatch={dispatch}
+        tool={tool}
+        onToolChange={setTool}
+        readOnly={!edit || previewing || reviewDraft}
+        commentsMode={commentsMode}
+        onCommentPoint={(pin) => {
+          setThreadId(null);
+          setDraftPin(pin);
+        }}
+        overlay={
+          commentsMode ? (
+            <CommentsLayer
+              threads={pageThreads.filter((t) => t.status === 'open' || t.id === threadId)}
+              index={index}
+              selectedId={threadId}
+              draft={draftPin}
+              onSelect={(id) => {
+                setDraftPin(null);
+                setThreadId(id);
+              }}
+            />
+          ) : panel === 'review' || !edit ? <ReviewPins review={review} index={reviewIndex} /> : null
+        }
+        onPick={edit ? undefined : (id) => {
+          // View: clicking a layer pins it and focuses its note; an empty click only clears the selection.
+          dispatch({ type: 'select', ids: id ? [id] : [] });
+          if (!id) return;
+          setTrayOpen(true);
+          requestAnimationFrame(() => trayRef.current?.pin(id));
+        }}
+        orgId={orgId}
+        projectId={projectId}
+        editingId={editingId}
+        onEditText={startEdit}
+        onTextCommit={commitText}
+        fitKey={pageId ?? ''}
+        onZoomChange={setZoom}
+        components={componentMap}
+        liveMains={liveMains}
+        onDropComponent={(id, at, parentId) => place(id, at, parentId)}
+      />
+    </>
+  );
+
+  const tray = pageId && (
+    <ReviewTray ref={trayRef} review={review} page={{ id: pageId, name: currentPage?.name ?? 'Page' }} version={autosave.version()}
+      base={editor.doc} resolved={resolvedDoc} selection={editor.selection} onSelect={(ids) => dispatch({ type: 'select', ids })}
+      onCenter={(x, y) => canvasRef.current?.centerOn(x, y)} onAccept={(doc) => dispatch({ type: 'replaceDoc', doc })}
+      onCollapse={edit ? () => togglePanel('review') : () => setTrayOpen(false)} compact={readOnly} />
+  );
+
+  return (
+    <div className="design-editor-page" data-review-view={hasAgentChanges ? (reviewDraft ? 'draft' : 'original') : undefined}>
+      {ready && !edit ? <DesignViewer header={header} rail={<>{pagesPanel}{boardList}</>} canvas={canvas} tray={tray} trayOpen={trayOpen} onTrayOpen={setTrayOpen} /> : header}
       {autosave.conflict && (
         <ConflictBanner conflict={autosave.conflict} onReload={() => void reloadFromServer()} onKeepMine={autosave.keepMine} />
       )}
@@ -752,52 +824,44 @@ export function ProjectDesignEditorPage() {
       )}
 
       {ready && (
+        <DesignPreview pageId={pageId!} pages={browserPages} {...organization} tasks={tasks}
+          open={playing} onClose={() => setPlaying(false)} orgId={orgId ?? ''} projectId={projectId ?? ''}
+          doc={editor.doc} selectedId={editor.selection[0]} components={componentMap} liveMains={liveMains}
+          motionPresets={editor.doc.motionPresets} />
+      )}
+      {ready && edit && (
         <div className="design-editor-body">
-          <DesignPreview pageId={pageId!} pages={browserPages} {...organization} tasks={tasks}
-            open={playing} onClose={() => setPlaying(false)} orgId={orgId ?? ''} projectId={projectId ?? ''}
-            doc={editor.doc} selectedId={editor.selection[0]} components={componentMap} liveMains={liveMains}
-            motionPresets={editor.doc.motionPresets} />
           <div className="design-left">
-            <PagesPanel
-              pages={browserPages} {...organization} tasks={tasks}
-              currentId={pageId}
-              readOnly={readOnly}
-              onSelect={(id) => void openPage(id)}
-              onAdd={addPage}
-              onRename={renamePage}
-              onDelete={setDeleting}
-              onOrganize={organize}
-            />
-            {!readOnly && (
-              <div className="design-left-tabs" role="tablist" aria-label="Left panel">
-                {(['layers', 'assets'] as const).map((tab) => (
-                  <button
-                    key={tab}
-                    type="button"
-                    role="tab"
-                    className="design-left-tab"
-                    aria-selected={leftTab === tab}
-                    onClick={() => setLeftTab(tab)}
-                  >
-                    {tab === 'layers' ? 'Layers' : 'Assets'}
-                  </button>
-                ))}
-              </div>
-            )}
-            {!readOnly && leftTab === 'assets' && (
+            {pagesPanel}
+            {boardList}
+            <div className="design-left-tabs" role="tablist" aria-label="Left panel">
+              {(['layers', 'assets'] as const).map((tab) => (
+                <button
+                  key={tab}
+                  type="button"
+                  role="tab"
+                  className="design-left-tab"
+                  aria-selected={leftTab === tab}
+                  onClick={() => setLeftTab(tab)}
+                >
+                  {tab === 'layers' ? 'Layers' : 'Assets'}
+                </button>
+              ))}
+            </div>
+            {leftTab === 'assets' && (
               <AssetsPanel
                 components={[...componentMap.values()].sort((a, b) => fullName(a).localeCompare(fullName(b)))}
-                readOnly={readOnly}
+                readOnly={false}
                 onPlace={(id) => place(id)}
                 onRename={(id, name) => void renameComponent(id, name)}
                 onShowMain={(id) => void showMain(id)}
               />
             )}
-            {!readOnly && leftTab === 'layers' && (
+            {leftTab === 'layers' && (
               <LayersPanel
                 doc={resolvedDoc}
                 selection={editor.selection}
-                readOnly={readOnly}
+                readOnly={false}
                 onSelect={(ids) => dispatch({ type: 'select', ids })}
                 onRename={(id, name) => dispatch({ type: 'update', id, patch: { name } })}
                 onToggle={(id, key) => update([id], (n) => ({ [key]: !n[key] }))}
@@ -806,83 +870,25 @@ export function ProjectDesignEditorPage() {
             )}
           </div>
           <main className="design-center">
-            {!readOnly && (
-              <Toolbar
-                tool={tool}
-                onToolChange={setTool}
-                onImageFile={(file) => void addImage(file)}
-                onGroup={() => dispatch({ type: 'group', ids: editor.selection })}
-                canGroup={canGroup}
-                onBoolean={booleanize}
-                canBoolean={editor.selection.length >= 2}
-                commentsMode={commentsMode}
-                historyOpen={panel === 'history'}
-                onToggleComments={() => togglePanel('comments')}
-                onToggleHistory={() => togglePanel('history')}
-                reviewOpen={panel === 'review'}
-                onToggleReview={() => togglePanel('review')}
-                message={editor.error ?? notice ?? imageMessage}
-                pickerRef={pickerRef}
-              />
-            )}
-            {previewing && history.preview && (
-              <div className="design-preview-bar" role="status">
-                <span>Viewing {history.preview.name ?? 'Autosaved version'}</span>
-                <Button size="sm" disabled={restoring} onClick={() => void restoreVersion()}>
-                  {restoring ? 'Restoring...' : 'Restore this version'}
-                </Button>
-                <Button size="sm" variant="secondary" onClick={history.clearPreview}>
-                  Back to current
-                </Button>
-              </div>
-            )}
-            <Canvas
-              ref={canvasRef}
-              editor={shownEditor}
-              dispatch={dispatch}
+            <Toolbar
               tool={tool}
               onToolChange={setTool}
-              readOnly={readOnly || previewing || reviewDraft}
+              onImageFile={(file) => void addImage(file)}
+              onGroup={() => dispatch({ type: 'group', ids: editor.selection })}
+              canGroup={selected.length > 0}
+              onBoolean={booleanize}
+              canBoolean={editor.selection.length >= 2}
               commentsMode={commentsMode}
-              onCommentPoint={(pin) => {
-                setThreadId(null);
-                setDraftPin(pin);
-              }}
-              overlay={
-                commentsMode ? (
-                  <CommentsLayer
-                    threads={pageThreads.filter((t) => t.status === 'open' || t.id === threadId)}
-                    index={index}
-                    selectedId={threadId}
-                    draft={draftPin}
-                    onSelect={(id) => {
-                      setDraftPin(null);
-                      setThreadId(id);
-                    }}
-                  />
-                ) : panel === 'review' ? (
-                  review.state.pins.map((pin) => {
-                    const at = reviewIndex.get(pin.nodeId)?.abs;
-                    return at ? (
-                      <span key={pin.n} className="design-pin is-review" style={{ left: at.x, top: at.y }} aria-hidden="true">
-                        {pin.n}
-                      </span>
-                    ) : null;
-                  })
-                ) : null
-              }
-              orgId={orgId}
-              projectId={projectId}
-              editingId={editingId}
-              onEditText={startEdit}
-              onTextCommit={commitText}
-              fitKey={pageId ?? ''}
-              onZoomChange={setZoom}
-              components={componentMap}
-              liveMains={liveMains}
-              onDropComponent={(id, at, parentId) => place(id, at, parentId)}
+              historyOpen={panel === 'history'}
+              onToggleComments={() => togglePanel('comments')}
+              onToggleHistory={() => togglePanel('history')}
+              reviewOpen={panel === 'review'}
+              onToggleReview={() => togglePanel('review')}
+              message={editor.error ?? notice ?? imageMessage}
+              pickerRef={pickerRef}
             />
-            {!readOnly && !previewing && motionBoard && (
+            {canvas}
+            {!previewing && motionBoard && (
               <MotionTimeline
                 key={motionBoard.id}
                 board={motionBoard}
@@ -893,7 +899,7 @@ export function ProjectDesignEditorPage() {
               />
             )}
           </main>
-          {!readOnly && panel === 'edit' && (
+          {panel === 'edit' && (
             <PropertiesPanel
               nodes={selected}
               pageName={currentPage?.name ?? 'Page'}
@@ -927,7 +933,7 @@ export function ProjectDesignEditorPage() {
               }}
             />
           )}
-          {!readOnly && commentsMode && (
+          {commentsMode && (
             <CommentsPanel
               threads={pageThreads}
               selectedId={threadId}
@@ -956,23 +962,10 @@ export function ProjectDesignEditorPage() {
               onEdit={comments.edit}
             />
           )}
-          {!readOnly && panel === 'review' && pageId && (
-            <ReviewPanel
-              review={review}
-              page={{ id: pageId, name: currentPage?.name ?? 'Page' }}
-              version={autosave.version()}
-              base={editor.doc}
-              resolved={resolvedDoc}
-              selection={editor.selection}
-              onSelect={(ids) => dispatch({ type: 'select', ids })}
-              onCenter={(id) => {
-                const at = resolvedIndex.get(id)?.abs;
-                if (at) canvasRef.current?.centerOn(at.x + at.w / 2, at.y + at.h / 2);
-              }}
-              onAccept={(doc) => dispatch({ type: 'replaceDoc', doc })}
-            />
+          {panel === 'review' && (
+            <aside className="design-panel design-props design-panel-swap design-review" aria-label="Review">{tray}</aside>
           )}
-          {!readOnly && panel === 'history' && (
+          {panel === 'history' && (
             <HistoryPanel
               versions={history.versions}
               loading={history.loading}
