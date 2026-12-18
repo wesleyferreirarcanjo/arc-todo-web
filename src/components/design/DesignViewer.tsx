@@ -94,9 +94,11 @@ export function DesignViewer({ header, rail, canvas, tray, trayOpen, onTrayOpen 
         <nav className="design-viewer-rail" aria-label="Pages">{rail}</nav>
       )}
       <main className="design-viewer-canvas">{canvas}</main>
-      {tray && (trayOpen
-        ? <aside className="design-viewer-tray">{tray}</aside>
-        : <Button size="sm" variant="secondary" className="design-viewer-tray-open" onClick={() => onTrayOpen(true)}>Ask AI</Button>)}
+      {/* The tray stays mounted so it can slide out; closed it is inert and hidden by CSS. */}
+      {tray && <aside className="design-viewer-tray" data-state={trayOpen ? 'open' : 'closed'} inert={!trayOpen}>{tray}</aside>}
+      {tray && !trayOpen && (
+        <Button size="sm" variant="secondary" className="design-viewer-tray-open" onClick={() => onTrayOpen(true)}>Ask AI</Button>
+      )}
     </div>
   );
 }

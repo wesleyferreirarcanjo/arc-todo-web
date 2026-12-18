@@ -210,6 +210,8 @@ export function ProjectDesignEditorPage() {
     ? pages.map((p) => ({ ...p, open_comment_count: commentCounts[p.id] ?? 0 })) : pages;
   const review = useDesignReview({ orgId: orgId ?? '', projectId: projectId ?? '', pageId, enabled: !edit || panel === 'review', base: editor.doc });
   // Review drafts are projected for display only; editor.doc and autosave never see them until Accept.
+  // Set only while a draft exists, so the canvas cross-fade runs on Original/Draft switches alone.
+  const hasAgentChanges = review.branch.changes.some((c) => c.enabled);
   const reviewDraft = (!edit || panel === 'review') && review.state.view === 'draft' && review.projection.doc !== editor.doc;
   const shownEditor = useMemo(
     () =>
@@ -799,7 +801,7 @@ export function ProjectDesignEditorPage() {
   );
 
   return (
-    <div className="design-editor-page">
+    <div className="design-editor-page" data-review-view={hasAgentChanges ? (reviewDraft ? 'draft' : 'original') : undefined}>
       {ready && !edit ? <DesignViewer header={header} rail={<>{pagesPanel}{boardList}</>} canvas={canvas} tray={tray} trayOpen={trayOpen} onTrayOpen={setTrayOpen} /> : header}
       {autosave.conflict && (
         <ConflictBanner conflict={autosave.conflict} onReload={() => void reloadFromServer()} onKeepMine={autosave.keepMine} />

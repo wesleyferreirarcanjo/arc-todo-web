@@ -168,3 +168,28 @@ it('keeps the pinned note when the clipboard refuses, and shows the notes to cop
   expect(manual.value).toContain('"node_id": "t1"');
   expect((screen.getByLabelText('Note for pin 1') as HTMLInputElement).value).toBe('Make it bolder');
 });
+
+it('reads Copied for 1.5s after Copy notes succeeds', async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  Object.assign(navigator, { clipboard: { writeText: vi.fn().mockResolvedValue(undefined) } });
+  const tray = await mount(pairing());
+  pin(tray, 't1');
+  await act(async () => fireEvent.click(button('Copy notes')));
+  expect(button('Copied')).toBeTruthy();
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(1500);
+  });
+  expect(button('Copy notes')).toBeTruthy();
+});
+
+it('fades a removed pin row out before it leaves the list', async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  const tray = await mount(pairing());
+  pin(tray, 't1');
+  fireEvent.click(button('Remove pin 1'));
+  expect(screen.getByLabelText('Note for pin 1').closest('li')!.dataset.state).toBe('removing');
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(200);
+  });
+  expect(screen.queryByLabelText('Note for pin 1')).toBeNull();
+});

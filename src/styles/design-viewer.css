@@ -10,7 +10,9 @@
 }
 
 .design-viewer.is-tray-closed {
-  grid-template-columns: 15rem minmax(0, 1fr);
+  grid-template-columns: 15rem minmax(0, 1fr) 0;
+  /* No column animation: the column closes in one step once the tray has slid out. */
+  transition: grid-template-columns 0s linear var(--duration-overlay-exit);
 }
 
 .design-viewer-top {
@@ -42,6 +44,77 @@
 
 .design-viewer-tray {
   border-left: 1px solid var(--border);
+}
+
+/* Motion (#arc-1059). Only transform and opacity move; tokens from tokens.css. */
+
+/* View and Edit side panels slide 8px in from their edge on the switch; the canvas stays put. */
+.design-viewer-rail,
+.design-left {
+  animation: design-side-in-start var(--duration-overlay) var(--ease-out);
+}
+
+.design-viewer-tray[data-state='open'],
+.design-editor-body > :last-child:not(.design-center) {
+  animation: design-side-in-end var(--duration-overlay) var(--ease-out);
+}
+
+/* Tray collapse: slides out and fades, then the grid column closes (see .is-tray-closed). */
+.design-viewer-tray[data-state='closed'] {
+  visibility: hidden;
+  opacity: 0;
+  transform: translateX(0.5rem);
+  transition: opacity var(--duration-overlay-exit) var(--ease-in),
+    transform var(--duration-overlay-exit) var(--ease-in),
+    visibility 0s linear var(--duration-overlay-exit);
+}
+
+@keyframes design-side-in-start {
+  from {
+    opacity: 0;
+    transform: translateX(-0.5rem);
+  }
+}
+
+@keyframes design-side-in-end {
+  from {
+    opacity: 0;
+    transform: translateX(0.5rem);
+  }
+}
+
+@keyframes design-rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.25rem);
+  }
+}
+
+@keyframes design-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+/* Original and Draft cross-fade the canvas content; a new animation name restarts it on each switch. */
+[data-review-view='original'] .design-world > [data-node-id] {
+  animation: design-content-fade-a var(--duration-micro) var(--ease-out);
+}
+
+[data-review-view='draft'] .design-world > [data-node-id] {
+  animation: design-content-fade-b var(--duration-micro) var(--ease-out);
+}
+
+@keyframes design-content-fade-a {
+  from {
+    opacity: 0.4;
+  }
+}
+
+@keyframes design-content-fade-b {
+  from {
+    opacity: 0.4;
+  }
 }
 
 .design-viewer .design-pages {
@@ -163,6 +236,25 @@
   justify-content: space-between;
 }
 
+.review-tray-live > :not(.review-tray-row),
+.review-tray-more[open] > :not(summary) {
+  animation: design-rise-in var(--duration-micro) var(--ease-out);
+}
+
+/* A new pin's row fades in with its canvas badge; a removed row fades out, then the list closes the gap. */
+.design-review-pins > li {
+  animation: design-rise-in var(--duration-micro) var(--ease-out);
+}
+
+.design-review-pins > li[data-state='removing'] {
+  animation: design-fade-out var(--duration-overlay-exit) var(--ease-in) forwards;
+}
+
+.design-agent-status,
+.review-tray-live .badge {
+  transition: background-color var(--duration-micro) var(--ease-out), color var(--duration-micro) var(--ease-out);
+}
+
 .review-tray-agent p {
   margin: 0;
   font-size: var(--type-body);
@@ -279,11 +371,56 @@
     border-top: 1px solid var(--border);
     border-radius: var(--radius-md) var(--radius-md) 0 0;
   }
+
+  /* Bottom sheet: rises from the bottom edge; closed it leaves the layout. */
+  .design-viewer-tray[data-state='open'] {
+    animation: design-sheet-in var(--duration-overlay) var(--ease-out);
+  }
+
+  .design-viewer-tray[data-state='closed'] {
+    display: none;
+  }
 }
 
+@keyframes design-sheet-in {
+  from {
+    opacity: 0;
+    transform: translateY(1rem);
+  }
+}
+
+/* Reduced motion: no travel, scale or pan; only opacity fades of at most --duration-micro. */
 @media (prefers-reduced-motion: reduce) {
-  .review-tray-body:not([hidden]) {
+  .review-tray-body:not([hidden]),
+  .design-viewer-rail,
+  .design-left,
+  .design-viewer-tray[data-state='open'],
+  .design-editor-body > :last-child:not(.design-center),
+  .review-tray-live > :not(.review-tray-row),
+  .review-tray-more[open] > :not(summary),
+  .design-review-pins > li {
     animation-name: review-tray-fade;
+    animation-duration: var(--duration-micro);
+  }
+
+  .design-review-pins > li[data-state='removing'] {
+    animation-duration: var(--duration-micro);
+  }
+
+  .design-viewer-tray[data-state='closed'] {
+    transform: none;
+    transition-duration: var(--duration-micro), 0s, 0s;
+    transition-delay: 0s, 0s, var(--duration-micro);
+  }
+
+  .design-viewer.is-tray-closed {
+    transition-delay: var(--duration-micro);
+  }
+
+  .design-viewer-drawer,
+  .design-viewer-drawer[open] {
+    transform: none;
+    transition-duration: var(--duration-micro);
   }
 
   .design-viewer-drawer,

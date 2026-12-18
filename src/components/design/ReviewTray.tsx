@@ -32,6 +32,11 @@ export interface ReviewTrayHandle {
   pin: (nodeId: string) => void;
 }
 
+/** How long Copy notes reads "Copied" after a successful copy. */
+const COPIED_MS = 1500;
+/** Matches --duration-overlay-exit: a removed pin row fades out before it leaves the list. */
+const PIN_EXIT_MS = 160;
+
 const hasAgentDraft = (review: DesignReviewApi) =>
   review.branch.changes.some((c) => c.enabled && c.source === 'agent');
 
@@ -81,6 +86,22 @@ export const ReviewTray = forwardRef<ReviewTrayHandle, ReviewTrayProps>(function
   const [status, setStatus] = useState<string | null>(null);
   const [manualCopy, setManualCopy] = useState<string | null>(null);
   const [acceptError, setAcceptError] = useState<{ text: string; stale: boolean } | null>(null);
+  const [copied, setCopied] = useState(false);
+  const [removing, setRemoving] = useState<Set<number>>(() => new Set());
+  const timers = useRef(new Set<number>());
+  useEffect(() => {
+    const pending = timers.current;
+    return () => pending.forEach((t) => window.clearTimeout(t));
+  }, []);
+  const later = (fn: () => void, ms: number) => {
+    const t = window.setTimeout(() => {
+      timers.current.delete(t);
+      fn();
+    }, ms);
+    timers.current.add(t);
+    return t;
+  };
+  const copiedTimer = useRef(0);
 
   const index = useMemo(() => indexDoc(resolved), [resolved]);
   const missing = useMemo(() => missingPins(state.pins, resolved), [state.pins, resolved]);
@@ -132,11 +153,34 @@ export const ReviewTray = forwardRef<ReviewTrayHandle, ReviewTrayProps>(function
       await navigator.clipboard.writeText(text);
       setManualCopy(null);
       setStatus('Copied');
+      return true;
     } catch {
       // Clipboard permission can be refused; the text stays available to copy by hand.
       setManualCopy(text);
       setStatus(null);
+      return false;
     }
+  }
+
+  async function copyNotes() {
+    if (!(await copy(formatRequest(context())))) return;
+    setCopied(true);
+    window.clearTimeout(copiedTimer.current);
+    timers.current.delete(copiedTimer.current);
+    copiedTimer.current = later(() => setCopied(false), COPIED_MS);
+  }
+
+  // The row fades out first, then the pin leaves the list.
+  function removePin(n: number) {
+    setRemoving((prev) => new Set(prev).add(n));
+    later(() => {
+      dispatch({ type: 'removePin', n });
+      setRemoving((prev) => {
+        const next = new Set(prev);
+        next.delete(n);
+        return next;
+      });
+    }, PIN_EXIT_MS);
   }
 
   async function sendRequest() {
@@ -239,7 +283,7 @@ export const ReviewTray = forwardRef<ReviewTrayHandle, ReviewTrayProps>(function
               const node = index.get(pin.nodeId);
               const lost = missing.has(pin.n);
               return (
-                <li key={pin.n} className={lost ? 'is-missing' : undefined}>
+                <li key={pin.n} className={lost ? 'is-missing' : undefined} data-state={removing.has(pin.n) ? 'removing' : undefined}>
                   <div className="design-review-pin-head">
                     <button
                       type="button"
@@ -260,7 +304,7 @@ export const ReviewTray = forwardRef<ReviewTrayHandle, ReviewTrayProps>(function
                       </Button>
                     )}
                     <button type="button" className="icon-btn icon-btn-quiet" aria-label={`Remove pin ${pin.n}`}
-                      onClick={() => dispatch({ type: 'removePin', n: pin.n })}>
+                      disabled={removing.has(pin.n)} onClick={() => removePin(pin.n)}>
                       <CloseIcon className="icon-btn-glyph" />
                     </button>
                   </div>
@@ -377,8 +421,8 @@ export const ReviewTray = forwardRef<ReviewTrayHandle, ReviewTrayProps>(function
         <div className="review-tray-row">
           {primary}
           <Button size="sm" variant="secondary" disabled={!hasNotes} aria-describedby={noNotes}
-            onClick={() => void copy(formatRequest(context()))}>
-            Copy notes
+            onClick={() => void copyNotes()}>
+            {copied ? 'Copied' : 'Copy notes'}
           </Button>
         </div>
         {hasDraft && (

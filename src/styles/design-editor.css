@@ -881,7 +881,7 @@ button.design-layer-caret {
   cursor: pointer;
   transform: translate(0, -100%) scale(calc(1 / var(--design-zoom)));
   transform-origin: 0 100%;
-  animation: design-pin-in var(--transition-fast);
+  animation: design-pin-in var(--duration-micro) var(--ease-out);
 }
 
 .design-pin.is-selected {
@@ -897,9 +897,11 @@ button.design-layer-caret {
   border-style: dashed;
 }
 
+/* Independent `scale` composes with the zoom-compensating transform above. */
 @keyframes design-pin-in {
   from {
     opacity: 0;
+    scale: 0.95;
   }
 }
 
@@ -1067,6 +1069,11 @@ button.design-layer-caret {
   .design-layer-row,
   .design-save-dot {
     transition: none;
+  }
+
+  /* New pins keep their fade, without the scale. */
+  .design-pin {
+    animation-name: design-panel-in;
   }
 }
 

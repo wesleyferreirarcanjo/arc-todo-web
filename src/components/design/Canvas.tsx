@@ -44,7 +44,8 @@ export type DesignTool = 'select' | 'board' | 'rect' | 'ellipse' | 'text' | 'pen
 export interface CanvasHandle {
   fit: () => void;
   /** Fits a page-space box in the viewport with the same padding as `fit`. */
-  fitBox: (box: { x: number; y: number; w: number; h: number }) => void;
+  /** Animates by default; `animate: false`, reduced motion or a zoom change over 4x jump in one step. */
+  fitBox: (box: { x: number; y: number; w: number; h: number }, opts?: { animate?: boolean }) => void;
   zoomTo100: () => void;
   zoomBy: (factor: number) => void;
   /** Stops an in-flight drag or draw. Returns true when one was active. */
@@ -141,6 +142,8 @@ const MAX_ZOOM = 64;
 const SNAP_PX = 4;
 const DRAG_SLOP_PX = 3;
 const FIT_PADDING = 64;
+/** A fly to a board skips the animation past this zoom ratio; the travel would blur past. */
+const FLY_MAX_SCALE = 4;
 
 const clampZoom = (z: number) => Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, z));
 
@@ -219,13 +222,26 @@ export const Canvas = forwardRef<CanvasHandle, CanvasProps>(function Canvas(
   );
   const displayIndex = useMemo(() => indexDoc(displayDoc), [displayDoc]);
 
-  const applyView = useCallback(
+  const fly = useRef(0);
+  const stopFly = useCallback(() => {
+    cancelAnimationFrame(fly.current);
+    fly.current = 0;
+  }, []);
+  const setViewNow = useCallback(
     (next: View) => {
       viewRef.current = next;
       setView(next);
       onZoomChange(next.zoom);
     },
     [onZoomChange],
+  );
+  // Any direct view change (wheel, zoom keys, pan) wins over a running fly.
+  const applyView = useCallback(
+    (next: View) => {
+      stopFly();
+      setViewNow(next);
+    },
+    [stopFly, setViewNow],
   );
 
   const toWorld = useCallback((clientX: number, clientY: number) => {
@@ -244,8 +260,11 @@ export const Canvas = forwardRef<CanvasHandle, CanvasProps>(function Canvas(
     [applyView],
   );
 
-  /** Pans and zooms so the box fits the viewport with FIT_PADDING around it; no box resets to 100%. */
-  const fitBox = useCallback((box: { x: number; y: number; w: number; h: number } | null) => {
+  /**
+   * Pans and zooms so the box fits the viewport with FIT_PADDING around it; no box resets to 100%.
+   * Animates over --duration-overlay with an ease-out cubic, retargeting from the current view.
+   */
+  const fitBox = useCallback((box: { x: number; y: number; w: number; h: number } | null, opts?: { animate?: boolean }) => {
     const el = wrapRef.current;
     if (!el) return;
     const { width, height } = el.getBoundingClientRect();
@@ -256,16 +275,41 @@ export const Canvas = forwardRef<CanvasHandle, CanvasProps>(function Canvas(
     const zoom = clampZoom(
       Math.min(2, (width - FIT_PADDING * 2) / Math.max(1, box.w), (height - FIT_PADDING * 2) / Math.max(1, box.h)),
     );
-    applyView({
-      zoom,
-      x: width / 2 - (box.x + box.w / 2) * zoom,
-      y: height / 2 - (box.y + box.h / 2) * zoom,
-    });
-  }, [applyView]);
+    const to = { zoom, x: width / 2 - (box.x + box.w / 2) * zoom, y: height / 2 - (box.y + box.h / 2) * zoom };
+    const from = viewRef.current;
+    const ms = parseFloat(getComputedStyle(el).getPropertyValue('--duration-overlay')) * 1000;
+    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (opts?.animate === false || reduce || !(ms > 0) || Math.max(zoom / from.zoom, from.zoom / zoom) > FLY_MAX_SCALE) {
+      applyView(to);
+      return;
+    }
+    stopFly();
+    const start = performance.now();
+    const tick = (now: number) => {
+      const t = Math.min(1, (now - start) / ms);
+      const e = 1 - (1 - t) ** 3;
+      const mix = (a: number, b: number) => a + (b - a) * e;
+      setViewNow({ zoom: mix(from.zoom, to.zoom), x: mix(from.x, to.x), y: mix(from.y, to.y) });
+      fly.current = t < 1 ? requestAnimationFrame(tick) : 0;
+    };
+    fly.current = requestAnimationFrame(tick);
+  }, [applyView, stopFly, setViewNow]);
 
-  const fit = useCallback(() => {
-    fitBox(unionRect(editor.doc.nodes.filter((n) => n.visible).map((n) => ({ x: n.x, y: n.y, w: n.w, h: n.h }))));
+  const fit = useCallback((opts?: { animate?: boolean }) => {
+    fitBox(unionRect(editor.doc.nodes.filter((n) => n.visible).map((n) => ({ x: n.x, y: n.y, w: n.w, h: n.h }))), opts);
   }, [fitBox, editor.doc.nodes]);
+
+  // Pointer or key input stops a running fly at once (capture runs before handlers that start a new one).
+  useEffect(() => {
+    const el = wrapRef.current;
+    el?.addEventListener('pointerdown', stopFly, true);
+    window.addEventListener('keydown', stopFly, true);
+    return () => {
+      el?.removeEventListener('pointerdown', stopFly, true);
+      window.removeEventListener('keydown', stopFly, true);
+      stopFly();
+    };
+  }, [stopFly]);
 
   const cancelGesture = useCallback(() => {
     const active = gesture.current !== null;
@@ -320,7 +364,7 @@ export const Canvas = forwardRef<CanvasHandle, CanvasProps>(function Canvas(
     ref,
     () => ({
       editSelectedPath,
-      fit,
+      fit: () => fit(),
       fitBox,
       zoomTo100: () => {
         const r = wrapRef.current!.getBoundingClientRect();
@@ -354,7 +398,7 @@ export const Canvas = forwardRef<CanvasHandle, CanvasProps>(function Canvas(
 
   // Fit when the page changes (and once the viewport has a size).
   useLayoutEffect(() => {
-    fit();
+    fit({ animate: false });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fitKey]);
 
