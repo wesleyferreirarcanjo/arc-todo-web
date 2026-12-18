@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import { ErrorAlert } from '../components/ErrorAlert';
-import { BrandMarkIcon } from '../components/icons';
 import { ApiError } from '../lib/api/client';
 import { catalogMessage, userMessage, WEB_ERROR } from '../lib/errors/messages';
 import { useAuth } from '../context/AuthContext';
@@ -80,14 +79,14 @@ export function LoginPage() {
         cancel_on_tap_outside: true,
       });
       buttonRef.current.innerHTML = '';
-      // GIS takes a fixed pixel width; clamp to the card so the button fits 320px viewports.
+      // GIS takes a fixed pixel width (max 400); clamp to the card so it fits 320px viewports.
       const hostWidth = buttonRef.current.clientWidth;
       window.google.accounts.id.renderButton(buttonRef.current, {
         theme: 'outline',
         size: 'large',
         text: 'signin_with',
         shape: 'rectangular',
-        width: Math.min(320, hostWidth > 0 ? hostWidth : 320),
+        width: Math.min(400, hostWidth > 0 ? hostWidth : 320),
       });
     }
 
@@ -148,27 +147,28 @@ export function LoginPage() {
 
   return (
     <main className="login-page">
-      <div className="login-card notranslate" translate="no">
-        <BrandMarkIcon className="arc-icon login-mark" />
-        <h1>Arc Todo</h1>
-        <p className="subtitle">Sign in with your Google account</p>
+      <div className="login-stage">
+        <div className="login-card notranslate" translate="no">
+          <h1>Arc Todo</h1>
+          <p className="subtitle">Sign in with your Google account</p>
 
-        {error && <ErrorAlert code={errorCode}>{error}</ErrorAlert>}
+          {error && <ErrorAlert code={errorCode}>{error}</ErrorAlert>}
 
-        {loading ? (
-          <p className="status-message" aria-live="polite">
-            Signing in...
-          </p>
-        ) : null}
+          {loading ? (
+            <p className="status-message" aria-live="polite">
+              Signing in...
+            </p>
+          ) : null}
 
-        {/* Keep GIS mounted after SSO 401. Swapping this node for "Signing in..."
-            unmounts the iframe; the effect does not re-run, so the button never returns. */}
-        <div
-          ref={buttonRef}
-          className="google-signin-button"
-          aria-busy={loading}
-          style={loading ? { pointerEvents: 'none' } : undefined}
-        />
+          {/* Keep GIS mounted after SSO 401. Swapping this node for "Signing in..."
+              unmounts the iframe; the effect does not re-run, so the button never returns. */}
+          <div
+            ref={buttonRef}
+            className="google-signin-button"
+            aria-busy={loading}
+            style={loading ? { pointerEvents: 'none' } : undefined}
+          />
+        </div>
       </div>
     </main>
   );

@@ -7,6 +7,10 @@ const authState = vi.hoisted(() => ({
   isAdmin: false,
 }));
 
+const media = vi.hoisted(() => ({
+  mobile: false,
+}));
+
 const workspace = vi.hoisted(() => ({
   organizations: [] as { id: string; name: string; color: string }[],
   projects: [] as { id: string; name: string; color: string }[],
@@ -24,7 +28,7 @@ vi.mock('../hooks/useDocumentChrome', async (importOriginal) => {
 
 vi.mock('../hooks/useMediaQuery', () => ({
   SHELL_MOBILE_QUERY: '(max-width: 1023px)',
-  useMediaQuery: () => false,
+  useMediaQuery: () => media.mobile,
 }));
 
 vi.mock('../context/AuthContext', () => ({
@@ -59,15 +63,20 @@ function OutletProbe() {
   return <div data-testid="outlet-path">{location.pathname}</div>;
 }
 
-function navLabels() {
-  const nav = screen.getByRole('navigation', { name: 'Main navigation' });
-  return [...nav.querySelectorAll('.sidebar-nav-label')].map((node) => node.textContent);
+function mainNav() {
+  return screen.getByRole('navigation', { name: 'Main navigation' });
+}
+
+function navLinkLabels() {
+  return within(mainNav())
+    .getAllByRole('link')
+    .map((node) => node.textContent);
 }
 
 afterEach(() => {
   cleanup();
-  localStorage.removeItem('arc_todo_sidebar_collapsed');
   authState.isAdmin = false;
+  media.mobile = false;
   workspace.organizations = [];
   workspace.projects = [];
   workspace.currentOrgId = null;
@@ -76,8 +85,7 @@ afterEach(() => {
   workspace.currentProject = null;
 });
 
-function renderLayout(path = '/board', expanded = false) {
-  localStorage.setItem('arc_todo_sidebar_collapsed', expanded ? 'false' : 'true');
+function renderLayout(path = '/board') {
   return render(
     <MemoryRouter initialEntries={[path]}>
       <Routes>
@@ -89,11 +97,12 @@ function renderLayout(path = '/board', expanded = false) {
   );
 }
 
+const ADMIN_ONLY = ['Analytics', 'Metrics', 'Cloud', 'Logs', 'Users'];
+
 describe('Layout sidebar identity', () => {
-  it('stays graphite on All tasks without a focused project', () => {
+  it('stays on the plain frame on All tasks without a focused project', () => {
     renderLayout();
-    const sidebar = screen.getByRole('navigation', { name: 'Main navigation' })
-      .closest('aside');
+    const sidebar = mainNav().closest('aside');
     expect(sidebar).toHaveClass('sidebar');
     expect(sidebar).not.toHaveClass('has-accent');
   });
@@ -107,8 +116,7 @@ describe('Layout sidebar identity', () => {
     ];
 
     renderLayout('/board?organizationId=org-1&projectId=proj-1');
-    const sidebar = screen.getByRole('navigation', { name: 'Main navigation' })
-      .closest('aside');
+    const sidebar = mainNav().closest('aside');
     expect(sidebar).toHaveClass('has-accent');
     expect(sidebar).toHaveStyle({ '--entity-accent': '#4a7c59' });
   });
@@ -128,142 +136,122 @@ describe('Layout sidebar identity', () => {
     };
 
     renderLayout();
-    const sidebar = screen.getByRole('navigation', { name: 'Main navigation' })
-      .closest('aside');
+    const sidebar = mainNav().closest('aside');
     expect(sidebar).toHaveClass('has-accent');
     expect(sidebar).toHaveStyle({ '--entity-accent': '#4a7c59' });
   });
+});
 
-  it('shows Analytics before Users for an administrator', () => {
+describe('Layout flat sidebar', () => {
+  it('lists every admin destination flat under Make, Devices and Operate', () => {
     authState.isAdmin = true;
-    renderLayout('/analytics', true);
-    const labels = navLabels();
-    expect(labels).toContain('Analytics');
-    expect(labels).toContain('Users');
-    expect(labels.indexOf('Analytics')).toBeLessThan(labels.indexOf('Users'));
-    expect(screen.getByRole('button', { name: 'Operate' })).toHaveAttribute(
-      'aria-expanded',
-      'true',
+    renderLayout('/board');
+    const nav = mainNav();
+    for (const label of ['Make', 'Devices', 'Operate']) {
+      expect(within(nav).getByRole('group', { name: label })).toBeInTheDocument();
+      expect(within(nav).queryByRole('button', { name: label })).not.toBeInTheDocument();
+    }
+    expect(within(nav).queryAllByRole('button')).toHaveLength(0);
+    expect(navLinkLabels()).toEqual([
+      'All tasks',
+      'Organizations',
+      'Diagrams',
+      'Wireframes',
+      'Design',
+      'Videos',
+      'Names',
+      'SEO',
+      'Product',
+      'Devices',
+      'Download',
+      ...ADMIN_ONLY,
+    ]);
+    const make = within(nav).getByRole('group', { name: 'Make' });
+    expect(within(make).getByRole('link', { name: 'Diagrams' })).toHaveAttribute(
+      'href',
+      '/diagrams',
     );
-    expect(document.querySelector('.content-area')).toHaveClass('is-tight-page');
-    expect(document.querySelector('.content-area')).not.toHaveClass('is-board-page');
+    const operate = within(nav).getByRole('group', { name: 'Operate' });
+    expect(within(operate).getByRole('link', { name: 'Users' })).toHaveAttribute(
+      'href',
+      '/admin/users',
+    );
   });
 
-  it('hides Analytics from a project member', () => {
-    renderLayout();
-    expect(screen.queryByRole('link', { name: 'Analytics' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: 'Users' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Operate' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: 'Machines' })).not.toBeInTheDocument();
-  });
-
-  it('shows SEO after Names for a project member', () => {
-    renderLayout('/diagrams', true);
-    const labels = navLabels();
-    expect(labels).toContain('SEO');
-    expect(labels.indexOf('Names')).toBeLessThan(labels.indexOf('SEO'));
-    expect(labels.indexOf('SEO')).toBeLessThan(labels.indexOf('Organizations'));
+  it('hides Operate, Users and Settings from a project member', () => {
+    renderLayout('/board');
+    const nav = mainNav();
+    expect(within(nav).getByRole('group', { name: 'Make' })).toBeInTheDocument();
+    expect(within(nav).getByRole('group', { name: 'Devices' })).toBeInTheDocument();
+    expect(within(nav).queryByRole('group', { name: 'Operate' })).not.toBeInTheDocument();
+    for (const label of ADMIN_ONLY) {
+      expect(screen.queryByRole('link', { name: label })).not.toBeInTheDocument();
+    }
     expect(screen.queryByRole('button', { name: 'Settings' })).not.toBeInTheDocument();
   });
 
-  it('shows Download after Organizations for a project member', () => {
-    renderLayout('/download', true);
-    const labels = navLabels();
-    expect(labels).toContain('Download');
-    expect(labels.indexOf('Organizations')).toBeLessThan(labels.indexOf('Download'));
-    expect(screen.getByRole('link', { name: 'Download' })).toHaveAttribute(
-      'href',
-      '/download',
+  it('marks only the current destination with aria-current', () => {
+    renderLayout('/diagrams');
+    const current = within(mainNav())
+      .getAllByRole('link')
+      .filter((link) => link.getAttribute('aria-current') === 'page');
+    expect(current.map((link) => link.textContent)).toEqual(['Diagrams']);
+  });
+
+  it('keeps All tasks current on the board', () => {
+    renderLayout('/board');
+    expect(screen.getByRole('link', { name: 'All tasks' })).toHaveAttribute(
+      'aria-current',
+      'page',
     );
   });
 
-  it('shows Devices then Download for a project member', () => {
-    renderLayout('/devices', true);
-    const labels = navLabels();
-    expect(labels).toContain('Devices');
-    expect(labels).toContain('Download');
-    expect(screen.getByRole('link', { name: 'Devices' })).toHaveAttribute(
-      'href',
-      '/devices',
+  it('keeps Diagrams current on a project hub', () => {
+    renderLayout('/organizations/org-1/projects/proj-1/diagrams');
+    expect(screen.getByRole('link', { name: 'Diagrams' })).toHaveAttribute(
+      'aria-current',
+      'page',
     );
-    expect(screen.getByRole('link', { name: 'Download' })).toHaveAttribute(
-      'href',
-      '/download',
+    expect(screen.getByRole('link', { name: 'Organizations' })).not.toHaveAttribute(
+      'aria-current',
     );
-    expect(screen.queryByRole('link', { name: 'Browsers' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: 'Connected PCs' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: 'Machines' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: 'Analytics' })).not.toBeInTheDocument();
   });
 
   it('keeps Download current on the evidence lab', () => {
-    localStorage.setItem('arc_todo_sidebar_collapsed', 'false');
-    render(
-      <MemoryRouter initialEntries={['/download/extension-lab']}>
-        <Routes>
-          <Route element={<Layout />}>
-            <Route path="/download" element={<div>Download</div>} />
-            <Route
-              path="/download/extension-lab"
-              element={<div>Evidence lab</div>}
-            />
-          </Route>
-        </Routes>
-      </MemoryRouter>,
-    );
-    expect(screen.getByRole('link', { name: 'Download' })).toHaveClass(
-      'sidebar-nav-link',
-      'active',
+    renderLayout('/download/extension-lab');
+    expect(screen.getByRole('link', { name: 'Download' })).toHaveAttribute(
+      'aria-current',
+      'page',
     );
   });
 
-  it('opens Make on diagrams and hides Operate for a member', async () => {
+  it('keeps Cloud current for an administrator', () => {
+    authState.isAdmin = true;
+    renderLayout('/cloud');
+    expect(screen.getByRole('link', { name: 'Cloud' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+  });
+
+  it('opens the admin Settings menu from the sidebar footer', async () => {
     const user = userEvent.setup();
-    renderLayout('/diagrams', true);
-    const nav = screen.getByRole('navigation', { name: 'Main navigation' });
-    const allTasks = within(nav).getByRole('link', { name: 'All tasks' });
-    const separator = within(nav).getByRole('separator');
-    expect(
-      allTasks.compareDocumentPosition(separator) & Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
-    const make = screen.getByRole('button', { name: 'Make' });
-    expect(make).toHaveAttribute('aria-expanded', 'true');
-    expect(make).toHaveClass('active');
-    expect(screen.getByRole('link', { name: 'Diagrams' })).toHaveClass('active');
-    expect(screen.getByRole('link', { name: 'Wireframes' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Videos' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Names' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'SEO' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Organizations' })).toHaveAttribute(
+    authState.isAdmin = true;
+    renderLayout('/board');
+    const trigger = screen.getByRole('button', { name: 'Settings' });
+    await user.click(trigger);
+    expect(trigger).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByRole('link', { name: 'MCP Tools' })).toHaveAttribute(
       'href',
-      '/organizations',
+      '/settings/mcp-tools',
     );
-    expect(screen.queryByRole('button', { name: 'Operate' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: 'Connected PCs' })).not.toBeInTheDocument();
-
-    await user.click(make);
-    expect(screen.getByRole('button', { name: 'Make' })).toHaveAttribute(
-      'aria-expanded',
-      'false',
-    );
-    expect(screen.getByRole('button', { name: 'Make' })).toHaveClass('active');
-    expect(screen.queryByRole('link', { name: 'Diagrams' })).not.toBeInTheDocument();
+    await user.keyboard('{Escape}');
+    expect(trigger).toHaveAttribute('aria-expanded', 'false');
+    expect(trigger).toHaveFocus();
   });
+});
 
-  it('keeps groups closed on All tasks', () => {
-    renderLayout('/board', true);
-    expect(screen.getByRole('link', { name: 'All tasks' })).toHaveClass('active');
-    expect(screen.getByRole('button', { name: 'Make' })).toHaveAttribute(
-      'aria-expanded',
-      'false',
-    );
-    expect(screen.getByRole('button', { name: 'Devices' })).toHaveAttribute(
-      'aria-expanded',
-      'false',
-    );
-    expect(screen.queryByRole('link', { name: 'Diagrams' })).not.toBeInTheDocument();
-  });
-
+describe('Layout page density', () => {
   it('uses board density on All tasks', () => {
     renderLayout('/board');
     const content = document.querySelector('.content-area');
@@ -274,55 +262,71 @@ describe('Layout sidebar identity', () => {
   it('applies tight page density on list hubs', () => {
     for (const path of ['/diagrams', '/videos', '/names', '/seo', '/organizations']) {
       cleanup();
-      renderLayout(path, true);
+      renderLayout(path);
       const content = document.querySelector('.content-area');
       expect(content).toHaveClass('is-tight-page');
       expect(content).not.toHaveClass('is-board-page');
     }
   });
 
-  it('applies tight page density on Metrics', () => {
+  it('applies tight page density on Analytics, Metrics and Users', () => {
     authState.isAdmin = true;
-    renderLayout('/metrics');
-    const metricsContent = document.querySelector('.content-area');
-    expect(metricsContent).toHaveClass('is-tight-page');
-    expect(metricsContent).not.toHaveClass('is-board-page');
-  });
-
-  it('applies tight page density on Users', () => {
-    authState.isAdmin = true;
-    renderLayout('/admin/users');
-    const content = document.querySelector('.content-area');
-    expect(content).toHaveClass('is-tight-page');
-    expect(content).not.toHaveClass('is-board-page');
-  });
-
-  it('opens Operate on Cloud for an administrator', () => {
-    authState.isAdmin = true;
-    renderLayout('/cloud', true);
-    const operate = screen.getByRole('button', { name: 'Operate' });
-    expect(operate).toHaveAttribute('aria-expanded', 'true');
-    expect(operate).toHaveClass('active');
-    expect(screen.getByRole('link', { name: 'Cloud' })).toHaveClass('active');
-    expect(screen.getByRole('button', { name: 'Make' })).toHaveAttribute(
-      'aria-expanded',
-      'false',
-    );
-  });
-
-  it('opens a labeled Make list from the collapsed rail without navigating', async () => {
-    const user = userEvent.setup();
-    renderLayout('/board');
-    await user.click(screen.getByRole('button', { name: 'Make' }));
-    expect(screen.getByTestId('outlet-path')).toHaveTextContent('/board');
-    for (const label of ['Diagrams', 'Wireframes', 'Design', 'Videos', 'Names', 'SEO']) {
-      expect(screen.getByText(label)).toBeVisible();
+    for (const path of ['/analytics', '/metrics', '/admin/users']) {
+      cleanup();
+      renderLayout(path);
+      const content = document.querySelector('.content-area');
+      expect(content).toHaveClass('is-tight-page');
+      expect(content).not.toHaveClass('is-board-page');
     }
   });
+});
 
-  it('keeps Diagrams current on a project hub', () => {
-    renderLayout('/organizations/org-1/projects/proj-1/diagrams', true);
-    expect(screen.getByRole('button', { name: 'Make' })).toHaveClass('active');
-    expect(screen.getByRole('link', { name: 'Diagrams' })).toHaveClass('active');
+describe('Layout phone Navigate', () => {
+  it('opens Navigate from Menu, navigates and closes it', async () => {
+    const user = userEvent.setup();
+    media.mobile = true;
+    renderLayout('/board');
+    expect(screen.queryByRole('navigation', { name: 'Main navigation' })).toBeNull();
+
+    const menu = screen.getByRole('button', { name: 'Open menu' });
+    await user.click(menu);
+    const dialog = screen.getByRole('dialog', { name: 'Navigate' });
+    expect(dialog).toHaveAttribute('open');
+    expect(within(dialog).getByRole('group', { name: 'Make' })).toBeInTheDocument();
+
+    await user.click(within(dialog).getByRole('link', { name: 'Videos' }));
+    expect(screen.getByTestId('outlet-path')).toHaveTextContent('/videos');
+    expect(dialog).not.toHaveAttribute('open');
+    expect(document.getElementById('app-main')).toHaveFocus();
+  });
+
+  it('returns focus to Menu on Escape and on Close menu', async () => {
+    const user = userEvent.setup();
+    media.mobile = true;
+    renderLayout('/board');
+    const menu = screen.getByRole('button', { name: 'Open menu' });
+
+    await user.click(menu);
+    const dialog = screen.getByRole('dialog', { name: 'Navigate' });
+    expect(within(dialog).getByRole('button', { name: 'Close menu' })).toHaveFocus();
+    await user.keyboard('{Escape}');
+    expect(dialog).not.toHaveAttribute('open');
+    expect(menu).toHaveFocus();
+
+    await user.click(menu);
+    await user.click(within(dialog).getByRole('button', { name: 'Close menu' }));
+    expect(dialog).not.toHaveAttribute('open');
+    expect(menu).toHaveFocus();
+  });
+
+  it('hides admin destinations from a member in Navigate', async () => {
+    const user = userEvent.setup();
+    media.mobile = true;
+    renderLayout('/board');
+    await user.click(screen.getByRole('button', { name: 'Open menu' }));
+    const dialog = screen.getByRole('dialog', { name: 'Navigate' });
+    for (const label of ADMIN_ONLY) {
+      expect(within(dialog).queryByRole('link', { name: label })).not.toBeInTheDocument();
+    }
   });
 });

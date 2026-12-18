@@ -1,5 +1,12 @@
-import { useEffect, useRef, useState, type CSSProperties, type FocusEvent } from 'react';
-import { NavLink, Outlet, useLocation } from 'react-router-dom';
+import {
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type FocusEvent,
+  type KeyboardEvent,
+} from 'react';
+import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { BoardMobileShellProvider } from '../context/BoardMobileShellContext';
 import { ThemeToggle } from './ThemeToggle';
@@ -10,10 +17,6 @@ import { SmartCopyBasketProvider } from '../context/SmartCopyBasketContext';
 import { ChatWidget } from './ChatWidget';
 import { MobileBoardFab } from './MobileBoardFab';
 import { SmartCopyBasketTray } from './SmartCopyBasketTray';
-import {
-  getSidebarCollapsed,
-  setSidebarCollapsed,
-} from '../lib/storage/appStorage';
 import { entityAccentStyle, useWorkspaceAccent } from './WorkspaceChrome';
 import {
   PageTitleSetterContext,
@@ -21,23 +24,20 @@ import {
 } from '../hooks/useDocumentChrome';
 import { SHELL_MOBILE_QUERY, useMediaQuery } from '../hooks/useMediaQuery';
 import { isBoardShellPath, isTightPagePath } from '../lib/board/boardShellPath';
-import { contrastInk } from '../lib/brand/brandMark';
 import {
-  groupForPath,
-  isEntryActive,
   isLinkActive,
   visibleNav,
-  type NavGroupId,
+  type NavGroupEntry,
   type NavLinkEntry,
-  type PrimaryNavEntry,
 } from '../lib/nav/primaryNav';
 import {
-  BrandMarkIcon,
+  CaretRightIcon,
   ChatbotIcon,
-  ChevronIcon,
+  CloseIcon,
   ConfigIcon,
   LogoutIcon,
   McpIcon,
+  MenuIcon,
   SeoIcon,
   StorageIcon,
 } from './icons';
@@ -45,29 +45,209 @@ import {
 function SidebarNavLink({
   entry,
   pathname,
-  tooltip,
   onNavigate,
 }: {
   entry: NavLinkEntry;
   pathname: string;
-  tooltip: boolean;
   onNavigate?: () => void;
 }) {
   const Icon = entry.icon;
   const active = isLinkActive(entry, pathname);
+  // Link, not NavLink: project hubs (e.g. /organizations/:o/projects/:p/diagrams)
+  // mark Diagrams current through `entry.active`, which NavLink cannot express.
   return (
-    <NavLink
+    <Link
       to={entry.to}
-      end={entry.end}
-      aria-label={entry.label}
       aria-current={active ? 'page' : undefined}
-      data-tooltip={tooltip ? entry.label : undefined}
-      className={() => (active ? 'sidebar-nav-link active' : 'sidebar-nav-link')}
+      className={active ? 'sidebar-nav-link active' : 'sidebar-nav-link'}
       onClick={onNavigate}
     >
       <Icon className="sidebar-nav-icon" />
       <span className="sidebar-nav-label">{entry.label}</span>
-    </NavLink>
+    </Link>
+  );
+}
+
+const SETTINGS_LINKS = [
+  { category: 'AI', to: '/settings/chatbot', label: 'Chatbot', icon: ChatbotIcon, end: true },
+  { category: 'AI', to: '/settings/chatbot/testing', label: 'Testing', sub: true },
+  { category: 'AI', to: '/settings/mcp-tools', label: 'MCP Tools', icon: McpIcon },
+  { category: 'System', to: '/settings/storage', label: 'Storage', icon: StorageIcon },
+  { category: 'System', to: '/settings/seo', label: 'SEO', icon: SeoIcon },
+] as const;
+
+function SettingsFlyout({
+  active,
+  onNavigate,
+}: {
+  active: boolean;
+  onNavigate?: () => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const menuId = useId();
+
+  useEffect(() => {
+    if (!open) return;
+    function handlePointerDown(event: MouseEvent) {
+      if (!rootRef.current?.contains(event.target as Node)) setOpen(false);
+    }
+    document.addEventListener('mousedown', handlePointerDown);
+    return () => document.removeEventListener('mousedown', handlePointerDown);
+  }, [open]);
+
+  function handleBlur(event: FocusEvent<HTMLDivElement>) {
+    const next = event.relatedTarget;
+    if (open && !(next instanceof Node && event.currentTarget.contains(next))) {
+      setOpen(false);
+    }
+  }
+
+  function handleKeyDown(event: KeyboardEvent<HTMLDivElement>) {
+    if (event.key !== 'Escape' || !open) return;
+    // Keep the Escape here so an enclosing Navigate dialog stays open.
+    event.preventDefault();
+    event.stopPropagation();
+    setOpen(false);
+    triggerRef.current?.focus();
+  }
+
+  function choose() {
+    setOpen(false);
+    onNavigate?.();
+  }
+
+  let lastCategory = '';
+  return (
+    <div
+      className="sidebar-settings-flyout"
+      ref={rootRef}
+      onBlur={handleBlur}
+      onKeyDown={handleKeyDown}
+    >
+      <button
+        type="button"
+        ref={triggerRef}
+        className={`sidebar-nav-link${active ? ' active' : ''}`}
+        aria-expanded={open}
+        aria-controls={menuId}
+        onClick={() => setOpen((value) => !value)}
+      >
+        <ConfigIcon className="sidebar-nav-icon" />
+        <span className="sidebar-nav-label">Settings</span>
+        <CaretRightIcon className="sidebar-nav-icon sidebar-settings-chevron" />
+      </button>
+
+      {open ? (
+        <div className="sidebar-settings-menu" id={menuId}>
+          {SETTINGS_LINKS.map((item) => {
+            const heading =
+              item.category !== lastCategory ? (
+                <p className="sidebar-settings-category">{item.category}</p>
+              ) : null;
+            lastCategory = item.category;
+            const Icon = 'icon' in item ? item.icon : null;
+            return (
+              <div key={item.to} className="sidebar-settings-entry">
+                {heading}
+                <NavLink
+                  to={item.to}
+                  end={'end' in item ? item.end : undefined}
+                  className={({ isActive }) =>
+                    [
+                      'sidebar-settings-menu-item',
+                      'sub' in item ? 'sidebar-settings-submenu-item' : '',
+                      isActive ? 'active' : '',
+                    ]
+                      .filter(Boolean)
+                      .join(' ')
+                  }
+                  onClick={choose}
+                >
+                  {Icon ? <Icon className="sidebar-menu-item-icon" /> : null}
+                  {item.label}
+                </NavLink>
+              </div>
+            );
+          })}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+/** Flat destination list + account footer. Desktop sidebar and phone Navigate share it. */
+function SidebarBody({
+  pathname,
+  isAdmin,
+  logout,
+  onNavigate,
+}: {
+  pathname: string;
+  isAdmin: boolean;
+  logout: () => void;
+  onNavigate?: () => void;
+}) {
+  const sectionId = useId();
+  const entries = visibleNav(isAdmin);
+  const links = entries.filter((entry): entry is NavLinkEntry => entry.kind === 'link');
+  const groups = entries.filter((entry): entry is NavGroupEntry => entry.kind === 'group');
+
+  return (
+    <>
+      <nav className="sidebar-primary-nav" aria-label="Main navigation">
+        <div className="sidebar-nav-section">
+          {links.map((entry) => (
+            <SidebarNavLink
+              key={entry.to}
+              entry={entry}
+              pathname={pathname}
+              onNavigate={onNavigate}
+            />
+          ))}
+        </div>
+        {groups.map((group) => (
+          <div
+            key={group.id}
+            className="sidebar-nav-section"
+            role="group"
+            aria-labelledby={`${sectionId}-${group.id}`}
+          >
+            <p className="sidebar-nav-section-label" id={`${sectionId}-${group.id}`}>
+              {group.label}
+            </p>
+            {group.children.map((child) => (
+              <SidebarNavLink
+                key={child.to}
+                entry={child}
+                pathname={pathname}
+                onNavigate={onNavigate}
+              />
+            ))}
+          </div>
+        ))}
+      </nav>
+
+      <div className="sidebar-footer">
+        {isAdmin ? (
+          <SettingsFlyout
+            active={pathname.startsWith('/settings')}
+            onNavigate={onNavigate}
+          />
+        ) : null}
+        <ThemeToggle variant="sidebar" />
+        <PwaControls />
+        <button
+          type="button"
+          className="sidebar-nav-link sidebar-logout-btn"
+          onClick={logout}
+        >
+          <LogoutIcon className="sidebar-nav-icon" />
+          <span className="sidebar-nav-label">Logout</span>
+        </button>
+      </div>
+    </>
   );
 }
 
@@ -77,19 +257,12 @@ export function Layout({ tightPage = false }: { tightPage?: boolean }) {
   const { logout, isAdmin } = useAuth();
   const { color: workspaceColor } = useWorkspaceAccent();
   const location = useLocation();
-  const settingsRef = useRef<HTMLDivElement>(null);
-  const settingsTriggerRef = useRef<HTMLButtonElement>(null);
-  const sidebarRef = useRef<HTMLElement>(null);
-  const navRef = useRef<HTMLElement>(null);
   const isMobileShell = useMediaQuery(SHELL_MOBILE_QUERY);
-  const [collapsed, setCollapsed] = useState(getSidebarCollapsed);
-  const [settingsOpen, setSettingsOpen] = useState(false);
-  const [navPath, setNavPath] = useState(location.pathname);
-  const [groupOverride, setGroupOverride] = useState<NavGroupId | null | undefined>(
-    undefined,
-  );
-  const [collapsedFlyout, setCollapsedFlyout] = useState<NavGroupId | null>(null);
-  const isSettingsPage = location.pathname.startsWith('/settings');
+  const navigateRef = useRef<HTMLDialogElement>(null);
+  const menuRef = useRef<HTMLButtonElement>(null);
+  const closeRef = useRef<HTMLButtonElement>(null);
+  const focusMainOnRoute = useRef(false);
+  const [navigateOpen, setNavigateOpen] = useState(false);
   const isBoardShell = isBoardShellPath(location.pathname);
   const isTightPage =
     tightPage ||
@@ -97,330 +270,100 @@ export function Layout({ tightPage = false }: { tightPage?: boolean }) {
     location.pathname === '/analytics' ||
     location.pathname === '/metrics' ||
     location.pathname === '/admin/users';
-  const entries = visibleNav(isAdmin);
-
-  if (navPath !== location.pathname) {
-    // A route change drops the manual open/closed choice so the current page's group starts open.
-    setNavPath(location.pathname);
-    setGroupOverride(undefined);
-    setCollapsedFlyout(null);
-  }
-
-  const openGroupId =
-    groupOverride === undefined
-      ? groupForPath(location.pathname, isAdmin)
-      : groupOverride;
 
   useEffect(() => {
-    const sidebar = sidebarRef.current;
-    if (!sidebar || !isMobileShell) {
-      document.documentElement.style.removeProperty('--mobile-top-nav-height');
-      return;
-    }
-
-    function syncTopNavHeight() {
-      if (!sidebarRef.current) return;
-      document.documentElement.style.setProperty(
-        '--mobile-top-nav-height',
-        `${sidebarRef.current.offsetHeight}px`,
-      );
-    }
-
-    syncTopNavHeight();
-    const observer = new ResizeObserver(syncTopNavHeight);
-    observer.observe(sidebar);
-    return () => {
-      observer.disconnect();
-      document.documentElement.style.removeProperty('--mobile-top-nav-height');
-    };
-  }, [isMobileShell]);
-
-  function closeSettingsMenu() {
-    setSettingsOpen(false);
-  }
-
-  function handleSettingsFlyoutBlur(event: FocusEvent<HTMLDivElement>) {
-    if (!settingsOpen) {
-      return;
-    }
-    const next = event.relatedTarget;
-    if (next instanceof Node && event.currentTarget.contains(next)) {
-      return;
-    }
-    closeSettingsMenu();
-  }
+    if (navigateOpen) closeRef.current?.focus();
+  }, [navigateOpen]);
 
   useEffect(() => {
-    document.documentElement.style.setProperty(
-      '--sidebar-width',
-      collapsed ? 'var(--sidebar-collapsed-width)' : 'var(--sidebar-expanded-width)',
-    );
-  }, [collapsed]);
+    // The board and page shells remount <main>; focus the new one after Navigate.
+    if (!focusMainOnRoute.current) return;
+    focusMainOnRoute.current = false;
+    document.getElementById('app-main')?.focus();
+  }, [location.pathname]);
 
-  useEffect(() => {
-    if (!settingsOpen && !collapsedFlyout) {
-      return;
-    }
-
-    function handlePointerDown(event: MouseEvent) {
-      const target = event.target as Node;
-      if (settingsOpen && !settingsRef.current?.contains(target)) {
-        closeSettingsMenu();
-      }
-      if (collapsedFlyout && !navRef.current?.contains(target)) {
-        setCollapsedFlyout(null);
-      }
-    }
-
-    function handleEscape(event: KeyboardEvent) {
-      if (event.key === 'Escape') {
-        if (settingsOpen) {
-          closeSettingsMenu();
-          settingsTriggerRef.current?.focus();
-        }
-        setCollapsedFlyout(null);
-      }
-    }
-
-    document.addEventListener('mousedown', handlePointerDown);
-    document.addEventListener('keydown', handleEscape);
-    return () => {
-      document.removeEventListener('mousedown', handlePointerDown);
-      document.removeEventListener('keydown', handleEscape);
-    };
-  }, [settingsOpen, collapsedFlyout]);
-
-  function toggleSidebar() {
-    setCollapsed((prev) => {
-      const next = !prev;
-      setSidebarCollapsed(next);
-      if (next) {
-        closeSettingsMenu();
-        setCollapsedFlyout(null);
-      }
-      return next;
-    });
+  function openNavigate() {
+    navigateRef.current?.showModal();
+    setNavigateOpen(true);
   }
 
-  function toggleGroup(id: NavGroupId) {
-    if (collapsed) {
-      closeSettingsMenu();
-      setCollapsedFlyout((current) => (current === id ? null : id));
-      return;
-    }
-    setGroupOverride(openGroupId === id ? null : id);
+  function closeNavigate(returnFocusTo: HTMLElement | null) {
+    navigateRef.current?.close();
+    setNavigateOpen(false);
+    returnFocusTo?.focus();
   }
 
-  function renderNavEntry(entry: PrimaryNavEntry) {
-    if (entry.kind === 'link') {
-      return (
-        <SidebarNavLink
-          key={entry.to}
-          entry={entry}
-          pathname={location.pathname}
-          tooltip={collapsed}
-        />
-      );
-    }
-
-    const open = collapsed ? collapsedFlyout === entry.id : openGroupId === entry.id;
-    const active = isEntryActive(entry, location.pathname);
-    const Icon = entry.icon;
-    return (
-      <div key={entry.id} className="sidebar-nav-group">
-        <button
-          type="button"
-          className={`sidebar-nav-link${active ? ' active' : ''}`}
-          aria-expanded={open}
-          aria-label={entry.label}
-          data-tooltip={collapsed && !open ? entry.label : undefined}
-          onClick={() => toggleGroup(entry.id)}
-        >
-          <Icon className="sidebar-nav-icon" />
-          <span className="sidebar-nav-label">{entry.label}</span>
-        </button>
-        {open ? (
-          <div
-            className={collapsed ? 'sidebar-nav-flyout' : 'sidebar-nav-group-children'}
-            role={collapsed ? 'group' : undefined}
-            aria-label={collapsed ? entry.label : undefined}
-          >
-            {entry.children.map((child) => (
-              <SidebarNavLink
-                key={child.to}
-                entry={child}
-                pathname={location.pathname}
-                tooltip={false}
-                onNavigate={collapsed ? () => setCollapsedFlyout(null) : undefined}
-              />
-            ))}
-          </div>
-        ) : null}
-      </div>
-    );
+  function navigateFromMenu() {
+    focusMainOnRoute.current = true;
+    closeNavigate(document.getElementById('app-main'));
   }
 
   return (
-    <div className={`app-shell${collapsed ? ' is-sidebar-collapsed' : ''}`}>
+    <div className="app-shell">
       <a className="skip-link" href="#app-main">
         Skip to main content
       </a>
       <div className="app-body">
-        <aside
-          ref={sidebarRef}
-          className={`sidebar${collapsed ? ' is-collapsed' : ''}${
-            workspaceColor ? ' has-accent' : ''
-          }`}
-          style={entityAccentStyle(workspaceColor)}
-        >
-          <div className="sidebar-header">
-            <button
-              type="button"
-              className={`sidebar-toggle${collapsed ? ' is-collapsed' : ' is-expanded'}${
-                collapsed && workspaceColor ? ' is-entity-mark' : ''
-              }`}
-              aria-expanded={!collapsed}
-              aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-              data-tooltip={collapsed ? 'Expand sidebar' : undefined}
-              onClick={toggleSidebar}
-              style={
-                collapsed && workspaceColor
-                  ? ({
-                      ...entityAccentStyle(workspaceColor),
-                      '--mark-ink': contrastInk(workspaceColor),
-                    } as CSSProperties)
-                  : undefined
-              }
-            >
-              {collapsed ? (
-                <BrandMarkIcon className="sidebar-toggle-icon sidebar-toggle-mark" />
-              ) : (
-                <ChevronIcon className="sidebar-toggle-icon" expanded={!collapsed} />
-              )}
-            </button>
-          </div>
-
-          <nav
-            ref={navRef}
-            className="sidebar-primary-nav"
-            aria-label="Main navigation"
+        {isMobileShell ? null : (
+          <aside
+            className={`sidebar${workspaceColor ? ' has-accent' : ''}`}
+            style={entityAccentStyle(workspaceColor)}
           >
-            {entries
-              .filter((entry) => entry.kind === 'link' && entry.isolated)
-              .map((entry) => renderNavEntry(entry))}
-            <hr className="sidebar-nav-divider" />
-            {entries
-              .filter((entry) => !(entry.kind === 'link' && entry.isolated))
-              .map((entry) => renderNavEntry(entry))}
-          </nav>
-
-          <div className="sidebar-footer">
-            {isAdmin && (
-            <div
-              className="sidebar-settings-flyout"
-              ref={settingsRef}
-              onBlur={handleSettingsFlyoutBlur}
-            >
-              <button
-                type="button"
-                ref={settingsTriggerRef}
-                className={`sidebar-settings-trigger${isSettingsPage ? ' active' : ''}`}
-                aria-expanded={settingsOpen}
-                aria-controls="sidebar-settings-menu"
-                aria-label="Settings"
-                data-tooltip={collapsed ? 'Settings' : undefined}
-                onClick={() => {
-                  setCollapsedFlyout(null);
-                  setSettingsOpen((open) => !open);
-                }}
-              >
-                <ConfigIcon className="sidebar-settings-icon" />
-                {!collapsed && <span className="sidebar-nav-label">Settings</span>}
-              </button>
-
-              {settingsOpen ? (
-                <div className="sidebar-settings-menu" id="sidebar-settings-menu">
-                  <p className="sidebar-settings-category">AI</p>
-                  <NavLink
-                    to="/settings/chatbot"
-                    end
-                    className={({ isActive }) =>
-                      isActive
-                        ? 'sidebar-settings-menu-item active'
-                        : 'sidebar-settings-menu-item'
-                    }
-                    onClick={closeSettingsMenu}
-                  >
-                    <ChatbotIcon className="sidebar-menu-item-icon" />
-                    Chatbot
-                  </NavLink>
-                  <NavLink
-                    to="/settings/chatbot/testing"
-                    className={({ isActive }) =>
-                      isActive
-                        ? 'sidebar-settings-menu-item sidebar-settings-submenu-item active'
-                        : 'sidebar-settings-menu-item sidebar-settings-submenu-item'
-                    }
-                    onClick={closeSettingsMenu}
-                  >
-                    Testing
-                  </NavLink>
-                  <NavLink
-                    to="/settings/mcp-tools"
-                    className={({ isActive }) =>
-                      isActive
-                        ? 'sidebar-settings-menu-item active'
-                        : 'sidebar-settings-menu-item'
-                    }
-                    onClick={closeSettingsMenu}
-                  >
-                    <McpIcon className="sidebar-menu-item-icon" />
-                    MCP Tools
-                  </NavLink>
-                  <p className="sidebar-settings-category">System</p>
-                  <NavLink
-                    to="/settings/storage"
-                    className={({ isActive }) =>
-                      isActive
-                        ? 'sidebar-settings-menu-item active'
-                        : 'sidebar-settings-menu-item'
-                    }
-                    onClick={closeSettingsMenu}
-                  >
-                    <StorageIcon className="sidebar-menu-item-icon" />
-                    Storage
-                  </NavLink>
-                  <NavLink
-                    to="/settings/seo"
-                    className={({ isActive }) =>
-                      isActive
-                        ? 'sidebar-settings-menu-item active'
-                        : 'sidebar-settings-menu-item'
-                    }
-                    onClick={closeSettingsMenu}
-                  >
-                    <SeoIcon className="sidebar-menu-item-icon" />
-                    SEO
-                  </NavLink>
-                </div>
-              ) : null}
+            <div className="sidebar-header">
+              <p className="sidebar-brand notranslate" translate="no">
+                Arc Todo
+              </p>
             </div>
-            )}
+            <SidebarBody
+              pathname={location.pathname}
+              isAdmin={isAdmin}
+              logout={logout}
+            />
+          </aside>
+        )}
 
-            <ThemeToggle variant="sidebar" collapsed={collapsed} />
-            <PwaControls collapsed={collapsed} />
-            <button
-              type="button"
-              className="sidebar-footer-btn sidebar-logout-btn"
-              aria-label="Logout"
-              data-tooltip={collapsed ? 'Logout' : undefined}
-              onClick={logout}
-            >
-              <LogoutIcon className="sidebar-logout-icon" />
-              {!collapsed && <span className="sidebar-nav-label">Logout</span>}
-            </button>
-          </div>
-        </aside>
+        {isMobileShell ? (
+          <dialog
+            ref={navigateRef}
+            className="app-navigate"
+            aria-label="Navigate"
+            onClose={() => setNavigateOpen(false)}
+            onCancel={(event) => {
+              event.preventDefault();
+              closeNavigate(menuRef.current);
+            }}
+            onKeyDown={(event) => {
+              if (event.key !== 'Escape' || event.defaultPrevented) return;
+              event.preventDefault();
+              closeNavigate(menuRef.current);
+            }}
+          >
+            {navigateOpen ? (
+              <div className="sidebar app-navigate-panel">
+                <div className="sidebar-header">
+                  <p className="sidebar-brand notranslate" translate="no">
+                    Arc Todo
+                  </p>
+                  <button
+                    type="button"
+                    ref={closeRef}
+                    className="icon-btn icon-btn-quiet"
+                    aria-label="Close menu"
+                    onClick={() => closeNavigate(menuRef.current)}
+                  >
+                    <CloseIcon className="icon-btn-glyph" />
+                  </button>
+                </div>
+                <SidebarBody
+                  pathname={location.pathname}
+                  isAdmin={isAdmin}
+                  logout={logout}
+                  onNavigate={navigateFromMenu}
+                />
+              </div>
+            ) : null}
+          </dialog>
+        ) : null}
 
         <ChatProvider>
           <BoardMobileShellProvider>
@@ -429,6 +372,19 @@ export function Layout({ tightPage = false }: { tightPage?: boolean }) {
                 className={`content-area${isBoardShell ? ' is-board-page' : isTightPage ? ' is-tight-page' : ''}`}
                 key={isBoardShell ? 'board-shell' : 'page-shell'}
               >
+                {isMobileShell ? (
+                  <button
+                    type="button"
+                    ref={menuRef}
+                    className="icon-btn shell-menu-btn"
+                    aria-label="Open menu"
+                    aria-haspopup="dialog"
+                    aria-expanded={navigateOpen}
+                    onClick={openNavigate}
+                  >
+                    <MenuIcon className="icon-btn-glyph" />
+                  </button>
+                ) : null}
                 <OfflineBanner />
                 <main
                   id="app-main"

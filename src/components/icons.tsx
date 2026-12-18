@@ -39,6 +39,7 @@ import {
   Funnel,
   GearSix,
   Info,
+  List,
   Moon,
   PencilSimple,
   Plus,
@@ -46,6 +47,7 @@ import {
   SignOut,
   Sun,
   Trash,
+  X,
 } from '@phosphor-icons/react';
 
 /**
@@ -393,29 +395,6 @@ export function StorageIcon({ className = 'arc-icon' }: ArcIconProps) {
   );
 }
 
-export function ChevronIcon({
-  expanded,
-  className = 'arc-icon',
-}: ArcIconProps & { expanded: boolean }) {
-  return (
-    <DuotoneIcon className={className}>
-      {expanded ? (
-        <>
-          <path {...mass} d="M4.2 5.2h2.2v13.6H4.2Z" />
-          <path d="M5.2 5.2v13.6" />
-          <path d="M16.4 6.6 10.6 12l5.8 5.4" />
-        </>
-      ) : (
-        <>
-          <path {...mass} d="M17.6 5.2h2.2v13.6h-2.2Z" />
-          <path d="M18.8 5.2v13.6" />
-          <path d="M7.6 6.6 13.4 12l-5.8 5.4" />
-        </>
-      )}
-    </DuotoneIcon>
-  );
-}
-
 export const SettingsIcon = phosphor(GearSix);
 export const ConfigIcon = SettingsIcon;
 export const ChatIcon = phosphor(ChatCircle);
@@ -438,6 +417,8 @@ export const TrashIcon = phosphor(Trash);
 export const CopyIcon = phosphor(Copy);
 export const EyeIcon = phosphor(Eye);
 export const QaBoardIcon = phosphor(ClipboardText);
+export const MenuIcon = phosphor(List);
+export const CloseIcon = phosphor(X);
 
 /** Destination glyph for the Done corner hold — thick stroke, no duotone square. */
 export function CheckIcon({ className = 'arc-icon' }: ArcIconProps) {

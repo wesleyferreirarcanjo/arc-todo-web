@@ -103,63 +103,65 @@ export function MobileEvidenceUploadPage() {
 
   return (
     <main className="login-page">
-      <div className="login-card">
-        <BrandMarkIcon className="arc-icon login-mark" />
-        {phase === 'loading' && (
-          <p className="status-message" aria-live="polite">
-            Checking your link…
-          </p>
-        )}
-        {phase === 'invalid' && (
-          <>
-            <h1>Link not valid</h1>
-            <ErrorAlert>{INVALID_COPY}</ErrorAlert>
-          </>
-        )}
-        {phase === 'done' && (
-          <>
-            <h1>Evidence sent</h1>
+      <div className="login-stage">
+        <div className="login-card">
+          <BrandMarkIcon className="arc-icon login-mark" />
+          {phase === 'loading' && (
             <p className="status-message" aria-live="polite">
-              {sent} {sent === 1 ? 'file' : 'files'} attached to {context?.displayId}. Check the step on your
-              computer.
+              Checking your link…
             </p>
-            <button className="btn btn-primary" type="button" onClick={() => setPhase('ready')}>
-              Send more
-            </button>
-          </>
-        )}
-        {(phase === 'ready' || phase === 'uploading') && context && (
-          <form onSubmit={submit}>
-            <h1>{context.displayId}</h1>
-            <p className="subtitle">{context.stepLabel}</p>
-            {error && <ErrorAlert>{error}</ErrorAlert>}
-            <label className="field-label" htmlFor="mobile-evidence-files">
-              Photos or videos
-            </label>
-            <input
-              id="mobile-evidence-files"
-              type="file"
-              accept="image/*,video/*"
-              multiple
-              disabled={phase === 'uploading'}
-              onChange={(e) => setFiles(Array.from(e.target.files ?? []))}
-            />
-            <label className="field-label" htmlFor="mobile-evidence-motivo">
-              Motivo (optional)
-            </label>
-            <textarea
-              id="mobile-evidence-motivo"
-              maxLength={500}
-              rows={3}
-              value={motivo}
-              disabled={phase === 'uploading'}
-              onChange={(e) => setMotivo(e.target.value)}
-            />
-            <button className="btn btn-primary" type="submit" disabled={phase === 'uploading'}>
-              {phase === 'uploading' ? `Sending ${sent + 1} of ${files.length}…` : 'Send evidence'}
-            </button>
-          </form>
-        )}
+          )}
+          {phase === 'invalid' && (
+            <>
+              <h1>Link not valid</h1>
+              <ErrorAlert>{INVALID_COPY}</ErrorAlert>
+            </>
+          )}
+          {phase === 'done' && (
+            <>
+              <h1>Evidence sent</h1>
+              <p className="status-message" aria-live="polite">
+                {sent} {sent === 1 ? 'file' : 'files'} attached to {context?.displayId}. Check the step on your
+                computer.
+              </p>
+              <button className="btn btn-primary" type="button" onClick={() => setPhase('ready')}>
+                Send more
+              </button>
+            </>
+          )}
+          {(phase === 'ready' || phase === 'uploading') && context && (
+            <form onSubmit={submit}>
+              <h1>{context.displayId}</h1>
+              <p className="subtitle">{context.stepLabel}</p>
+              {error && <ErrorAlert>{error}</ErrorAlert>}
+              <label className="field-label" htmlFor="mobile-evidence-files">
+                Photos or videos
+              </label>
+              <input
+                id="mobile-evidence-files"
+                type="file"
+                accept="image/*,video/*"
+                multiple
+                disabled={phase === 'uploading'}
+                onChange={(e) => setFiles(Array.from(e.target.files ?? []))}
+              />
+              <label className="field-label" htmlFor="mobile-evidence-motivo">
+                Motivo (optional)
+              </label>
+              <textarea
+                id="mobile-evidence-motivo"
+                maxLength={500}
+                rows={3}
+                value={motivo}
+                disabled={phase === 'uploading'}
+                onChange={(e) => setMotivo(e.target.value)}
+              />
+              <button className="btn btn-primary" type="submit" disabled={phase === 'uploading'}>
+                {phase === 'uploading' ? `Sending ${sent + 1} of ${files.length}…` : 'Send evidence'}
+              </button>
+            </form>
+          )}
+        </div>
       </div>
     </main>
   );

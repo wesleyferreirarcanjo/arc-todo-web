@@ -83,9 +83,9 @@ describe('LoginPage SSO 401', () => {
     );
 
     expect(screen.getByRole('heading', { name: 'Arc Todo' })).toBeInTheDocument();
-    const mark = document.querySelector('.login-mark');
-    expect(mark).toBeInTheDocument();
-    expect(mark).toHaveAttribute('aria-hidden', 'true');
+    // New · Login: the Newsreader title stands alone inside the inset work area.
+    expect(document.querySelector('.login-mark')).not.toBeInTheDocument();
+    expect(document.querySelector('.login-page > .login-stage > .login-card')).toBeInTheDocument();
 
     const googleButton = await screen.findByRole('button', {
       name: 'Sign in with Google',

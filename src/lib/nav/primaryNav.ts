@@ -64,6 +64,12 @@ export const primaryNav: PrimaryNavEntry[] = [
     icon: TasksIcon,
     isolated: true,
   }),
+  link({
+    to: '/organizations',
+    label: 'Organizations',
+    icon: OrganizationsIcon,
+    end: true,
+  }),
   {
     kind: 'group',
     id: 'make',
@@ -121,12 +127,6 @@ export const primaryNav: PrimaryNavEntry[] = [
       }),
     ],
   },
-  link({
-    to: '/organizations',
-    label: 'Organizations',
-    icon: OrganizationsIcon,
-    end: true,
-  }),
   {
     kind: 'group',
     id: 'devices',
@@ -159,11 +159,6 @@ export function isLinkActive(entry: NavLinkEntry, pathname: string): boolean {
   return pathname === entry.to || pathname.startsWith(`${entry.to}/`);
 }
 
-export function isEntryActive(entry: PrimaryNavEntry, pathname: string): boolean {
-  if (entry.kind === 'link') return isLinkActive(entry, pathname);
-  return entry.children.some((child) => isLinkActive(child, pathname));
-}
-
 export function visibleNav(isAdmin: boolean): PrimaryNavEntry[] {
   return primaryNav.flatMap((entry): PrimaryNavEntry[] => {
     if (entry.adminOnly && !isAdmin) return [];
@@ -175,11 +170,4 @@ export function visibleNav(isAdmin: boolean): PrimaryNavEntry[] {
       },
     ];
   });
-}
-
-export function groupForPath(pathname: string, isAdmin: boolean): NavGroupId | null {
-  for (const entry of visibleNav(isAdmin)) {
-    if (entry.kind === 'group' && isEntryActive(entry, pathname)) return entry.id;
-  }
-  return null;
 }

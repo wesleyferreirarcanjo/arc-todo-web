@@ -4,10 +4,9 @@ import { MoonIcon, SunIcon } from './icons';
 
 interface ThemeToggleProps {
   variant?: 'header' | 'sidebar';
-  collapsed?: boolean;
 }
 
-export function ThemeToggle({ variant = 'header', collapsed = false }: ThemeToggleProps) {
+export function ThemeToggle({ variant = 'header' }: ThemeToggleProps) {
   const { theme, toggleTheme } = useTheme();
   const isDark = theme === 'dark';
   const label = isDark ? 'Switch to light mode' : 'Switch to dark mode';
@@ -20,14 +19,13 @@ export function ThemeToggle({ variant = 'header', collapsed = false }: ThemeTogg
         className="sidebar-footer-btn ios-haptic-host"
         onClick={toggleTheme}
         aria-label={label}
-        data-tooltip={collapsed ? sidebarLabel : undefined}
       >
         {isDark ? (
           <SunIcon className="sidebar-nav-icon" />
         ) : (
           <MoonIcon className="sidebar-nav-icon" />
         )}
-        {!collapsed && <span className="sidebar-nav-label">{sidebarLabel}</span>}
+        <span className="sidebar-nav-label">{sidebarLabel}</span>
         <IosHapticHit />
       </button>
     );

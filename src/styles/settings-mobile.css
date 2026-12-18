@@ -19,42 +19,50 @@
   .app-shell {
     /* Grow with cards so the page is the only vertical scroller (UXP-ARC-14 / #arc-375). */
     align-items: start;
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     grid-template-rows: minmax(100dvh, auto);
     width: 100%;
     overflow-x: visible;
   }
 
-  /* Primary nav moved into FAB Navigate dial — hide mobile top bar. */
+  /* Primary nav lives in Navigate (Menu icon button) on phones. */
   .sidebar {
     display: none;
   }
 
   .content-area {
+    --shell-menu-clearance: calc(var(--icon-btn-size) + 0.5rem);
     grid-column: 1;
     grid-row: 1;
-    min-height: 0;
+    min-height: calc(100dvh - 2 * var(--frame-inset));
     min-width: 0;
     overflow-x: clip;
-    padding: 1rem;
+    margin: var(--frame-inset);
+    margin-top: max(var(--frame-inset), env(safe-area-inset-top, 0px));
+    margin-bottom: calc(var(--frame-inset) + env(safe-area-inset-bottom, 0px));
+    padding: 1.25rem 1rem 1.5rem;
     padding-left: max(1rem, env(safe-area-inset-left, 0px));
     padding-right: max(1rem, env(safe-area-inset-right, 0px));
-    /* Top bar is hidden on mobile — only keep notch inset, no extra black band. */
-    padding-top: env(safe-area-inset-top, 0px);
-    /* Page bg only — surface fill made bottom padding look like a stretched app bar. */
-    background: var(--bg-page);
+  }
+
+  /* The bottom bar is frame, not work area: the work area ends above it. */
+  .app-shell:has(.mobile-bottom-app-bar:is(.has-status-tabs, .has-mode-tabs)) .content-area {
+    min-height: calc(
+      100dvh - var(--frame-inset) - var(--mobile-bottom-bar-tabs-h) -
+        env(safe-area-inset-bottom, 0px)
+    );
+    margin-bottom: calc(var(--mobile-bottom-bar-tabs-h) + env(safe-area-inset-bottom, 0px));
   }
 
   .content-area.is-board-page {
-    padding: 0.5rem 0.75rem 0.75rem;
-    padding-top: env(safe-area-inset-top, 0px);
-    padding-left: max(0.75rem, env(safe-area-inset-left, 0px));
-    padding-right: max(0.75rem, env(safe-area-inset-right, 0px));
-    /* Bar + floating FAB — page scroll owns clearance now (#arc-375). */
-    padding-bottom: calc(
-      3.25rem + 3.5rem + 0.75rem + env(safe-area-inset-bottom, 0px)
-    );
-    background: var(--bg-page);
+    /* The FAB floats over the work area's bottom-right corner. */
+    padding-bottom: calc(3.5rem + 1.25rem);
+  }
+
+  /* Keep page titles and the offline banner clear of the Menu icon button. */
+  .app-main .page-header,
+  .content-area > .offline-banner {
+    margin-inline-end: var(--shell-menu-clearance);
   }
 
   .app-main,
@@ -110,7 +118,10 @@
     right: 0;
     left: auto;
   }
+}
 
+/* Tablet dialogs keep a centered panel; at 640 and below overlays.css makes them full-screen sheets. */
+@media (min-width: 641px) and (max-width: 1023px) {
   .modal {
     max-height: min(90dvh, 860px);
   }
@@ -123,7 +134,7 @@
 }
 
 .mobile-bottom-app-bar {
-  --mobile-bottom-bar-h: 2.75rem;
+  --mobile-bottom-bar-h: var(--frame-inset);
   --mobile-fab-size: 3.5rem;
   --mobile-fab-gap: 0.65rem;
   position: fixed;
@@ -132,28 +143,25 @@
   bottom: 0;
   z-index: var(--z-banner);
   pointer-events: none;
-  /* Slim strip for status icons only — FAB sits fully above this box. */
+  /* New / Bottom bar: navy frame strip; a frame inset when it has no tabs. */
   height: calc(var(--mobile-bottom-bar-h) + env(safe-area-inset-bottom, 0px));
   overflow: hidden;
 }
 
 .mobile-bottom-app-bar.has-status-tabs,
 .mobile-bottom-app-bar.has-mode-tabs {
-  --mobile-bottom-bar-h: 2.85rem;
+  --mobile-bottom-bar-h: var(--mobile-bottom-bar-tabs-h);
 }
 
 .mobile-bottom-app-bar-surface {
   position: absolute;
   inset: 0;
-  border-top: 1px solid var(--border-subtle);
-  background:
-    linear-gradient(var(--bg-shell), var(--bg-shell)),
-    var(--bg-page);
+  background: var(--frame-bg);
   pointer-events: none;
   display: flex;
   align-items: center;
-  padding-left: max(0.45rem, env(safe-area-inset-left, 0px));
-  padding-right: max(0.45rem, env(safe-area-inset-right, 0px));
+  padding-left: max(0.5rem, env(safe-area-inset-left, 0px));
+  padding-right: max(0.5rem, env(safe-area-inset-right, 0px));
   padding-bottom: env(safe-area-inset-bottom, 0px);
 }
 
@@ -169,17 +177,36 @@
   position: static;
   top: auto;
   z-index: auto;
-  gap: 0.25rem;
-  justify-content: space-evenly;
+  gap: 0.125rem;
+  justify-content: space-between;
 }
 
 .mobile-bottom-app-bar-surface .board-status-tab {
   flex: 1 1 0;
   min-width: 0;
-  min-height: 2.35rem;
+  min-height: var(--touch-target);
   padding: 0.25rem 0.35rem;
   justify-content: center;
   gap: 0.25rem;
+  border: 0;
+  border-radius: var(--radius-control-alt);
+  background: transparent;
+  box-shadow: none;
+  color: var(--frame-label);
+  font-size: var(--type-meta);
+  transition: background-color var(--duration-micro) var(--ease-out),
+    color var(--duration-micro) var(--ease-out);
+}
+
+.mobile-bottom-app-bar-surface .board-status-tab.is-active {
+  background: var(--frame-selected);
+  color: var(--frame-text-strong);
+  box-shadow: none;
+}
+
+.mobile-bottom-app-bar-surface .board-status-tab:focus-visible {
+  outline: 2px solid var(--frame-focus);
+  outline-offset: -2px;
 }
 
 .mobile-bottom-app-bar-surface .board-status-tab-label {
@@ -188,7 +215,7 @@
 
 /* FAB floats above the bar over board content — wrapper has no chrome background. */
 .mobile-board-fab {
-  --mobile-bottom-bar-h: 2.75rem;
+  --mobile-bottom-bar-h: var(--frame-inset);
   --mobile-fab-size: 3.5rem;
   --mobile-fab-gap: 0.75rem;
   position: fixed;
@@ -216,7 +243,7 @@
 
 .mobile-board-fab.has-status-tabs,
 .mobile-board-fab.has-mode-tabs {
-  --mobile-bottom-bar-h: 2.85rem;
+  --mobile-bottom-bar-h: var(--mobile-bottom-bar-tabs-h);
 }
 
 .undo-toast {
@@ -713,8 +740,9 @@
   }
 
   .content-area.is-board-page {
-    /* UXP-ARC-14 / #arc-375: page Y pan — do not lock the tabbed board. */
-    min-height: auto;
+    /* UXP-ARC-14 / #arc-375: page Y pan — do not lock the tabbed board.
+       A minimum (not a height) keeps the inset work area full-screen. */
+    min-height: calc(100dvh - 2 * var(--frame-inset));
     height: auto;
     max-height: none;
     overflow-x: clip;
@@ -978,7 +1006,6 @@
     --board-column-min-width: min(280px, 85vw);
   }
 
-  .login-card,
   .entity-form,
   .task-form {
     padding: 1.25rem;

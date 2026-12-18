@@ -10,7 +10,13 @@
   --type-card: 1rem;
   --type-body: 0.875rem;
   --type-meta: 0.75rem;
+  --type-heading: 2.25rem;
+  --type-heading-compact: 1.75rem;
+  --type-brand: 1.375rem;
+  --type-label: 0.8125rem;
+  --type-stat: 2rem;
 
+  color-scheme: dark;
   font-family: var(--font-body);
   line-height: 1.5;
   font-weight: 400;
@@ -64,8 +70,6 @@
   --ring: rgba(140, 180, 255, 0.42);
   --ring-strong: rgba(104, 70, 184, 0.38);
   --drop-glow: 0 0 0 2px rgba(140, 180, 255, 0.24);
-  --gradient-page: radial-gradient(ellipse 70% 42% at 12% -8%, rgba(72, 98, 206, 0.08), transparent 55%),
-    radial-gradient(ellipse 50% 36% at 92% 8%, rgba(104, 70, 184, 0.07), transparent 52%);
   --gradient-accent: linear-gradient(135deg, #4862ce 0%, #6846b8 100%);
   --gradient-header: linear-gradient(90deg, rgba(72, 98, 206, 0.24), rgba(104, 70, 184, 0.14));
   --radius-sm: 10px;
@@ -79,12 +83,22 @@
   --radius-pill: 999px;
   --button-height: 2.65rem;
   --button-height-sm: 2.15rem;
-  --sidebar-expanded-width: 260px;
-  --sidebar-collapsed-width: 72px;
-  --sidebar-width: var(--sidebar-collapsed-width);
+  --sidebar-width: 16.75rem;
+  --frame-inset: 0.5rem;
+  --mobile-bottom-bar-tabs-h: 4rem;
+  --control-height: 2.25rem;
+  --field-height: 2.5rem;
+  --icon-btn-size: 2.25rem;
+  --touch-target: 2.75rem;
+  --icon-glyph: 1rem;
   --board-column-min-width: 280px;
   --transition-fast: 0.15s ease;
   --transition-base: 0.22s ease;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in: cubic-bezier(0.4, 0, 1, 1);
+  --duration-micro: 0.15s;
+  --duration-overlay: 0.22s;
+  --duration-overlay-exit: 0.16s;
   --icon-nav: 1.25rem;
   --icon-duotone-fill: 0.22;
   --z-banner: 40;
@@ -92,6 +106,33 @@
   --z-toast: 80;
   --z-modal: 900;
   --z-chat: 950;
+  /* New design (#arc-1040): navy frame that holds the sidebar. The frame is
+     navy in both schemes, so its tokens live only here. */
+  --frame-bg: #17204a;
+  --frame-text-strong: #e8ecf4;
+  --frame-text: #c5cddb;
+  --frame-icon: #9aa6bc;
+  --frame-label: #b4bfe6;
+  --frame-selected: #2b3974;
+  --frame-hover: color-mix(in srgb, var(--frame-selected) 55%, transparent);
+  --frame-divider: #2f3d7c;
+  --frame-danger: #ff959f;
+  --frame-focus: #a9c7ff;
+  /* New design surfaces inside the work area. */
+  --bg-work: var(--bg-page);
+  --bg-panel: #141a2b;
+  --bg-control: #232c45;
+  --bg-field: #1c2540;
+  --bg-selected: #2b3974;
+  --text-soft: #c5cddb;
+  --link-strong: #a9c7ff;
+  --divider: #222a37;
+  --danger-strong: #ff959f;
+  --destructive-bg: #522737;
+  --destructive-text: #ffbdc6;
+  --scrim: rgba(5, 7, 12, 0.62);
+  --shadow-dialog: 0 24px 64px rgba(0, 0, 0, 0.45);
+  --glow-dialog: radial-gradient(ellipse 70% 50% at 100% 0%, rgba(183, 156, 255, 0.18), transparent 70%);
   --criticity-low-bg: rgba(154, 166, 188, 0.16);
   --criticity-low-text: #9aa6bc;
   --criticity-medium-bg: rgba(213, 170, 99, 0.16);
@@ -106,6 +147,7 @@
 }
 
 [data-theme='light'] {
+  color-scheme: light;
   --bg-page: #e6eaf2;
   --bg-shell: #f3f5f9;
   --bg-surface: #fbfcfe;
@@ -144,10 +186,21 @@
   --ring: rgba(61, 82, 184, 0.38);
   --ring-strong: rgba(90, 62, 168, 0.32);
   --drop-glow: 0 0 0 2px rgba(61, 82, 184, 0.2);
-  --gradient-page: radial-gradient(ellipse 70% 42% at 12% -8%, rgba(61, 82, 184, 0.06), transparent 55%),
-    radial-gradient(ellipse 50% 36% at 92% 8%, rgba(90, 62, 168, 0.05), transparent 52%);
   --gradient-accent: linear-gradient(135deg, #3d52b8 0%, #5a3ea8 100%);
   --gradient-header: linear-gradient(90deg, rgba(61, 82, 184, 0.16), rgba(90, 62, 168, 0.1));
+  --bg-panel: #fbfcfe;
+  --bg-control: #dde3ee;
+  --bg-field: #eef1f6;
+  --bg-selected: #d9def3;
+  --text-soft: #3a4558;
+  --link-strong: #3d52b8;
+  --divider: rgba(46, 53, 69, 0.12);
+  --danger-strong: #b4535a;
+  --destructive-bg: rgba(180, 83, 90, 0.14);
+  --destructive-text: #9c3d45;
+  --scrim: rgba(27, 34, 48, 0.45);
+  --shadow-dialog: 0 24px 64px rgba(27, 34, 48, 0.18);
+  --glow-dialog: radial-gradient(ellipse 70% 50% at 100% 0%, rgba(90, 62, 168, 0.08), transparent 70%);
   --criticity-low-bg: rgba(90, 101, 120, 0.14);
   --criticity-low-text: #5a6578;
   --criticity-medium-bg: rgba(138, 106, 40, 0.14);
@@ -182,6 +235,12 @@ input,
 select,
 textarea {
   font: inherit;
+}
+
+@media (pointer: coarse) {
+  :root {
+    --icon-btn-size: var(--touch-target);
+  }
 }
 
 button:focus-visible,

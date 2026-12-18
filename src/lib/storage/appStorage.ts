@@ -14,7 +14,6 @@ import {
 const ORG_KEY = 'arc_todo_last_org';
 const PROJECT_KEY = 'arc_todo_last_project';
 const THEME_KEY = 'arc_todo_theme';
-const SIDEBAR_COLLAPSED_KEY = 'arc_todo_sidebar_collapsed';
 const BOARD_HIDDEN_COLUMNS_KEY = 'arc_todo_board_hidden_columns';
 const BOARD_VIEW_MODE_KEY = 'arc_todo_board_view_mode';
 const BOARD_TASK_SORT_KEY = 'arc_todo_board_task_sort';
@@ -83,15 +82,6 @@ export function getTheme(): Theme {
 
 export function setTheme(theme: Theme): void {
   localStorage.setItem(THEME_KEY, theme);
-}
-
-export function getSidebarCollapsed(): boolean {
-  const stored = localStorage.getItem(SIDEBAR_COLLAPSED_KEY);
-  return stored !== 'false';
-}
-
-export function setSidebarCollapsed(collapsed: boolean): void {
-  localStorage.setItem(SIDEBAR_COLLAPSED_KEY, String(collapsed));
 }
 
 export function getHiddenBoardColumns(): TaskStatus[] {

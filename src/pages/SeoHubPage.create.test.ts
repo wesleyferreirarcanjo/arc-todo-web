@@ -43,10 +43,9 @@ describe('SEO hub, workspace, and settings (#arc-392)', () => {
   it('keeps Settings SEO admin-only and max-pages only', () => {
     expect(app).toContain('path="/settings/seo"');
     expect(app).toContain('<AdminRoute />');
-    expect(layout).toContain('to="/settings/seo"');
-    expect(layout.indexOf('{isAdmin && (')).toBeLessThan(
-      layout.indexOf('to="/settings/seo"'),
-    );
+    expect(layout).toContain("to: '/settings/seo'");
+    // Settings links render only through the admin-gated flyout.
+    expect(layout).toMatch(/isAdmin \? \(\s*<SettingsFlyout/);
     expect(settings).toContain('Max pages per audit');
     expect(settings).not.toContain('password');
     expect(settings).not.toContain('DataForSEO');

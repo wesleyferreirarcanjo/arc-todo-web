@@ -12,16 +12,29 @@ function ruleBlock(selector: string): string {
   return css.slice(start, close + 1);
 }
 
-describe('opt-in tight page density', () => {
-  it('shares board padding on is-tight-page and leaves the default 1.5rem', () => {
-    expect(ruleBlock('.content-area.is-board-page')).toContain('padding: 0.5rem 1rem 1rem');
-    expect(ruleBlock('.content-area.is-tight-page')).toContain('padding: 0.5rem 1rem 1rem');
-    expect(ruleBlock('.content-area')).toContain('padding: 1.5rem');
-    expect(ruleBlock('.content-area')).not.toContain('padding: 0.5rem 1rem 1rem');
+describe('New shell work area', () => {
+  it('insets one work area padding for every page (New · Board reference)', () => {
+    const content = ruleBlock('.content-area');
+    expect(content).toContain('padding: 1.75rem 1.5rem 1.5rem');
+    expect(content).toContain('border-radius: var(--radius-blob)');
+    expect(content).toContain('background: var(--bg-work)');
+    expect(ruleBlock('.content-area.is-board-page')).not.toContain('padding');
+    expect(css).not.toContain('\n.content-area.is-tight-page {');
+  });
+
+  it('puts the sidebar on the navy frame', () => {
+    expect(ruleBlock('.app-shell')).toContain('background: var(--frame-bg)');
+    expect(ruleBlock('.sidebar')).toContain('background: var(--frame-bg)');
   });
 
   it('tightens page-shell gap without replacing the board tasks-page override', () => {
     expect(ruleBlock('.content-area.is-tight-page .page-shell')).toContain('gap: 1rem');
     expect(ruleBlock('.content-area.is-board-page .tasks-page')).toContain('gap: 1rem');
+  });
+
+  it('keeps feature sheets on semantic tokens for the new primitives', () => {
+    for (const selector of ['.icon-btn', '.badge', '.stat-tile', '.list-row', '.data-table']) {
+      expect(ruleBlock(selector)).not.toMatch(/#[0-9a-f]{3,8}\b/i);
+    }
   });
 });

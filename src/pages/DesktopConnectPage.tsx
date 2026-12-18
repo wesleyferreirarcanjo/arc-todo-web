@@ -71,31 +71,33 @@ export function DesktopConnectPage() {
 
   return (
     <main className="login-page">
-      <div className="login-card">
-        <BrandMarkIcon className="arc-icon login-mark" />
-        <h1>Connect Arc IDE</h1>
-        <p className="subtitle">
-          Continue only if you just started this from Arc IDE on this computer.
-        </p>
-        {error && (
-          <ErrorAlert code={ready ? WEB_ERROR.LOAD : undefined}>{error}</ErrorAlert>
-        )}
-        {busy ? (
-          <p className="status-message" aria-live="polite">
-            Opening Arc IDE…
+      <div className="login-stage">
+        <div className="login-card">
+          <BrandMarkIcon className="arc-icon login-mark" />
+          <h1>Connect Arc IDE</h1>
+          <p className="subtitle">
+            Continue only if you just started this from Arc IDE on this computer.
           </p>
-        ) : null}
-        <button
-          ref={continueRef}
-          className="btn btn-primary"
-          type="button"
-          autoFocus={ready}
-          aria-busy={busy}
-          disabled={!ready || busy}
-          onClick={() => void continueToIde()}
-        >
-          Continue to Arc IDE
-        </button>
+          {error && (
+            <ErrorAlert code={ready ? WEB_ERROR.LOAD : undefined}>{error}</ErrorAlert>
+          )}
+          {busy ? (
+            <p className="status-message" aria-live="polite">
+              Opening Arc IDE…
+            </p>
+          ) : null}
+          <button
+            ref={continueRef}
+            className="btn btn-primary"
+            type="button"
+            autoFocus={ready}
+            aria-busy={busy}
+            disabled={!ready || busy}
+            onClick={() => void continueToIde()}
+          >
+            Continue to Arc IDE
+          </button>
+        </div>
       </div>
     </main>
   );

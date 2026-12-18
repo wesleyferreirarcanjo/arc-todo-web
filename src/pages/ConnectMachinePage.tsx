@@ -166,78 +166,80 @@ export function ConnectMachinePage() {
 
   return (
     <main className="login-page">
-      <div className="login-card">
-        <BrandMarkIcon className="arc-icon login-mark" />
-        <h1>Connect this machine</h1>
+      <div className="login-stage">
+        <div className="login-card">
+          <BrandMarkIcon className="arc-icon login-mark" />
+          <h1>Connect this machine</h1>
 
-        {phase === 'waiting' ? (
-          <div
-            key="waiting"
-            className="connect-machine-state connect-machine-waiting"
-            aria-live="polite"
-            aria-busy="true"
-          >
-            <span className="connect-machine-spinner" aria-hidden="true" />
-            <p className="status-message">
-              Waiting for {displayName} to finish connecting…
-            </p>
-          </div>
-        ) : phase === 'connected' && connected ? (
-          <div
-            key="connected"
-            className="connect-machine-state connect-machine-done"
-            aria-live="polite"
-          >
-            <p className="connect-machine-success">
-              <CheckIcon className="arc-icon connect-machine-check" />
-              <span>{connected.name} is connected</span>
-            </p>
-            <p className="subtitle">{remoteLine}</p>
-            <Link className="btn btn-secondary" to="/devices">
-              Open Devices
-            </Link>
-          </div>
-        ) : (
-          <div key="before" className="connect-machine-state">
-            {name ? (
-              <p className="connect-machine-name">
-                <strong>{name}</strong>
-              </p>
-            ) : null}
-            <p className="subtitle">
-              Reconnects this PC if it was connected before.
-            </p>
-            {phase === 'timeout' ? (
-              <ErrorAlert>
-                {displayName} did not finish connecting. Open the Arc Windows
-                tray and choose Connect this machine… again.
-              </ErrorAlert>
-            ) : null}
-            {error && <ErrorAlert code={errorCode}>{error}</ErrorAlert>}
-            {phase === 'authorizing' ? (
-              <p
-                className="status-message"
-                aria-live="polite"
-                aria-busy="true"
-              >
-                Connecting…
-              </p>
-            ) : null}
-            <button
-              ref={continueRef}
-              className="btn btn-primary"
-              type="button"
-              autoFocus={ready}
-              aria-busy={phase === 'authorizing'}
-              disabled={!ready || phase === 'authorizing'}
-              onClick={() => void continueToMachine()}
+          {phase === 'waiting' ? (
+            <div
+              key="waiting"
+              className="connect-machine-state connect-machine-waiting"
+              aria-live="polite"
+              aria-busy="true"
             >
-              {phase === 'authorizing'
-                ? 'Connecting…'
-                : 'Connect this machine'}
-            </button>
-          </div>
-        )}
+              <span className="connect-machine-spinner" aria-hidden="true" />
+              <p className="status-message">
+                Waiting for {displayName} to finish connecting…
+              </p>
+            </div>
+          ) : phase === 'connected' && connected ? (
+            <div
+              key="connected"
+              className="connect-machine-state connect-machine-done"
+              aria-live="polite"
+            >
+              <p className="connect-machine-success">
+                <CheckIcon className="arc-icon connect-machine-check" />
+                <span>{connected.name} is connected</span>
+              </p>
+              <p className="subtitle">{remoteLine}</p>
+              <Link className="btn btn-secondary" to="/devices">
+                Open Devices
+              </Link>
+            </div>
+          ) : (
+            <div key="before" className="connect-machine-state">
+              {name ? (
+                <p className="connect-machine-name">
+                  <strong>{name}</strong>
+                </p>
+              ) : null}
+              <p className="subtitle">
+                Reconnects this PC if it was connected before.
+              </p>
+              {phase === 'timeout' ? (
+                <ErrorAlert>
+                  {displayName} did not finish connecting. Open the Arc Windows
+                  tray and choose Connect this machine… again.
+                </ErrorAlert>
+              ) : null}
+              {error && <ErrorAlert code={errorCode}>{error}</ErrorAlert>}
+              {phase === 'authorizing' ? (
+                <p
+                  className="status-message"
+                  aria-live="polite"
+                  aria-busy="true"
+                >
+                  Connecting…
+                </p>
+              ) : null}
+              <button
+                ref={continueRef}
+                className="btn btn-primary"
+                type="button"
+                autoFocus={ready}
+                aria-busy={phase === 'authorizing'}
+                disabled={!ready || phase === 'authorizing'}
+                onClick={() => void continueToMachine()}
+              >
+                {phase === 'authorizing'
+                  ? 'Connecting…'
+                  : 'Connect this machine'}
+              </button>
+            </div>
+          )}
+        </div>
       </div>
     </main>
   );

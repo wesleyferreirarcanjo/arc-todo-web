@@ -7,20 +7,66 @@
   display: grid;
   place-items: center;
   padding: 1.5rem;
-  background: rgba(8, 8, 12, 0.72);
-  backdrop-filter: blur(6px);
+  background: var(--scrim);
 }
 
+/* Dialog primitive (New / Dialog + New / Scrim). Works on the Modal.tsx
+   panel and on a native <dialog class="modal"> opened with showModal(). */
 .modal {
-  width: min(100%, 640px);
+  width: min(100%, 45rem);
   max-height: min(90dvh, 860px);
   display: flex;
   flex-direction: column;
-  background: var(--bg-surface);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-lift);
+  background: var(--glow-dialog), var(--bg-panel);
+  color: var(--text-primary);
+  border: 0;
+  border-radius: var(--radius-blob);
+  box-shadow: var(--shadow-dialog);
   overflow: hidden;
+}
+
+dialog.modal {
+  padding: 0;
+  margin: auto;
+  opacity: 0;
+  transform: translateY(0.75rem) scale(0.97);
+  transition: opacity var(--duration-overlay-exit) var(--ease-in),
+    transform var(--duration-overlay-exit) var(--ease-in),
+    overlay var(--duration-overlay-exit) allow-discrete,
+    display var(--duration-overlay-exit) allow-discrete;
+}
+
+dialog.modal[open] {
+  opacity: 1;
+  transform: none;
+  transition: opacity var(--duration-overlay) var(--ease-out),
+    transform var(--duration-overlay) var(--ease-out),
+    overlay var(--duration-overlay) allow-discrete,
+    display var(--duration-overlay) allow-discrete;
+}
+
+@starting-style {
+  dialog.modal[open] {
+    opacity: 0;
+    transform: translateY(0.75rem) scale(0.97);
+  }
+}
+
+dialog.modal::backdrop {
+  background: var(--scrim);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  dialog.modal,
+  dialog.modal[open] {
+    transform: none;
+  }
+
+  @starting-style {
+    dialog.modal[open] {
+      transform: none;
+    }
+  }
 }
 
 .modal-header {
@@ -28,9 +74,9 @@
   justify-content: space-between;
   align-items: flex-start;
   gap: 1rem;
-  padding: 1.25rem 1.5rem;
-  border-bottom: 1px solid var(--border);
-  background: var(--bg-elevated);
+  padding: 1.5rem 1.5rem 1rem;
+  border-bottom: 1px solid var(--divider);
+  background: transparent;
   position: relative;
   z-index: 1;
 }
@@ -68,23 +114,23 @@
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  width: 2.25rem;
-  height: 2.25rem;
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-pill);
-  background: var(--bg-surface);
-  color: var(--text-muted);
+  width: var(--icon-btn-size);
+  height: var(--icon-btn-size);
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--text-soft);
   font-size: 1.35rem;
   line-height: 1;
   cursor: pointer;
-  transition: border-color var(--transition-fast), color var(--transition-fast),
-    background var(--transition-fast), transform var(--transition-fast);
+  transition: color var(--duration-micro) var(--ease-out),
+    background-color var(--duration-micro) var(--ease-out),
+    transform var(--duration-micro) var(--ease-out);
 }
 
 @media (hover: hover) and (pointer: fine) {
   .modal-close:hover {
-    border-color: var(--accent);
-    background: color-mix(in srgb, var(--accent) 10%, var(--bg-surface));
+    background: var(--bg-control);
     color: var(--text-primary);
   }
 }
@@ -103,21 +149,31 @@
   z-index: 1;
 }
 
-/* Small screens: dialogs become bottom sheets. */
+/* Small screens: dialogs become full-screen sheets. */
 @media (max-width: 640px) {
   .modal-overlay {
     padding: 0;
-    place-items: end stretch;
+    place-items: stretch;
   }
 
   .modal,
-  .modal.has-accent {
+  .modal.has-accent,
+  dialog.modal {
     width: 100%;
-    max-height: 92dvh;
-    border-right: none;
-    border-bottom: none;
-    border-left: none;
-    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+    max-width: none;
+    height: 100dvh;
+    max-height: 100dvh;
+    margin: 0;
+    border: none;
+    border-radius: 0;
+  }
+
+  .modal-header {
+    padding-top: max(1rem, env(safe-area-inset-top, 0px));
+  }
+
+  .modal-body {
+    padding-bottom: max(1.25rem, env(safe-area-inset-bottom, 0px));
   }
 
   .modal-header {
@@ -137,8 +193,8 @@
     var(--entity-accent, var(--border)) 55%,
     var(--border)
   );
-  background: var(--bg-surface);
-  box-shadow: var(--shadow-lift), var(--entity-corner-glow), var(--entity-rail-glow);
+  background: var(--bg-panel);
+  box-shadow: var(--shadow-dialog), var(--entity-corner-glow), var(--entity-rail-glow);
   --scatter-mx: 50%;
   --scatter-my: 50%;
   --scatter-flee: 0;
@@ -210,23 +266,15 @@
   background-clip: padding-box;
 }
 
-/* Dialogs become full-width bottom sheets at the 640 phone break. */
+/* has-accent sets its own radius above; keep the full-screen sheet at 640. */
 @media (max-width: 640px) {
-  .modal-overlay {
-    padding: 0;
-    place-items: end stretch;
-  }
-
-  .modal,
   .modal.has-accent {
-    width: 100%;
-    max-height: 92dvh;
-    border-right: none;
-    border-bottom: none;
     border-left: none;
     border-radius: 0;
   }
 }
+
+
 
 .quick-create-context {
   display: flex;

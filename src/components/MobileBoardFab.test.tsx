@@ -128,8 +128,8 @@ describe('MobileBoardFab Navigate labels', () => {
     await user.click(screen.getByRole('menuitem', { name: 'Navigate' }));
     expect(screen.getAllByRole('menuitem').map((item) => item.textContent?.trim())).toEqual([
       'Back',
-      'Make',
       'Organizations',
+      'Make',
       'Devices',
     ]);
     expect(screen.queryByRole('menuitem', { name: 'Operate' })).not.toBeInTheDocument();
@@ -168,8 +168,8 @@ describe('MobileBoardFab Navigate labels', () => {
     await user.click(screen.getByRole('menuitem', { name: 'Navigate' }));
     expect(screen.getAllByRole('menuitem').map((item) => item.textContent?.trim())).toEqual([
       'Back',
-      'Make',
       'Organizations',
+      'Make',
       'Devices',
       'Operate',
     ]);
