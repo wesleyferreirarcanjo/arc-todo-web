@@ -32,10 +32,11 @@ describe('logs observer density and phone rows', () => {
     expect(css).not.toMatch(/\.logs-actions \{[\s\S]*margin-left: auto;/);
   });
 
-  it('stacks labeled rows at 1023 without min-width 20rem or table X-scroll', () => {
+  it('stacks lines as list rows at 1023 without min-width 20rem or table X-scroll', () => {
     const phone = mediaBlock('(max-width: 1023px)');
     expect(phone).toContain('.logs-table thead');
-    expect(phone).toContain('content: attr(data-label)');
+    expect(phone).toContain('.logs-table .logs-cell-message');
+    expect(phone).toContain('.logs-cell-meta + .logs-cell-meta::before');
     expect(phone).toContain('min-width: 0');
     expect(phone).not.toContain('min-width: 20rem');
     expect(phone).not.toContain('overflow-x: auto');

@@ -376,15 +376,126 @@ export function LogsPage() {
 
   return (
     <div className="page-shell analytics-page metrics-page logs-page is-tight-page">
-      <header className="analytics-toolbar">
+      <header className="page-header analytics-toolbar">
         <div className="analytics-toolbar-title">
           <h1>Logs</h1>
         </div>
-        <div className="analytics-toolbar-controls">
-          <div className="board-view-toggle" role="group" aria-label="Logs sections">
+        {tab === 'logs' && (servers.length > 0 || sdkApps.length > 0) ? (
+          <PageFiltersToolbar
+            open={filtersOpen}
+            onOpenChange={setFiltersOpen}
+            activeFilterCount={activeFilterCount}
+            panel={
+              <>
+                <label className="board-filter-field">
+                  Server
+                  <Select
+                    value={selectedServerId ?? ''}
+                    onChange={(value) =>
+                      patchParams({ server: value || null, app: null })
+                    }
+                    options={[
+                      { value: '', label: 'All servers' },
+                      ...servers.map((s) => ({ value: s.id, label: s.name })),
+                    ]}
+                  />
+                </label>
+                <label className="board-filter-field">
+                  App
+                  <Select
+                    value={appParam ?? ''}
+                    onChange={(value) => {
+                      // SDK apps have no agent server — clear the server
+                      // filter so the search isn't scoped to a host.
+                      const sdkOnly =
+                        value !== '' &&
+                        !apps.includes(value) &&
+                        sdkApps.includes(value);
+                      patchParams(
+                        sdkOnly
+                          ? { app: value, server: null }
+                          : { app: value || null },
+                      );
+                    }}
+                    disabled={!selectedServerId && sdkApps.length === 0}
+                    options={[
+                      { value: '', label: 'All apps' },
+                      ...[...new Set([...apps, ...sdkApps])]
+                        .sort()
+                        .map((a) => ({ value: a, label: a })),
+                    ]}
+                  />
+                </label>
+                <label className="board-filter-field">
+                  Level
+                  <Select
+                    value={level ?? ''}
+                    onChange={(value) =>
+                      patchParams({ level: value || null })
+                    }
+                    options={[
+                      { value: '', label: 'All levels' },
+                      ...OBSERVER_LOG_LEVELS.map((l) => ({
+                        value: l,
+                        label: l,
+                      })),
+                    ]}
+                  />
+                </label>
+                <form
+                  className="board-filter-field board-filter-search logs-search-form"
+                  onSubmit={(event) => {
+                    event.preventDefault();
+                    patchParams({ q: draftQ || null });
+                  }}
+                >
+                  <label>
+                    Search messages
+                    <input
+                      type="search"
+                      value={draftQ}
+                      onChange={(event) => setDraftQ(event.target.value)}
+                      placeholder="Filter text"
+                      autoComplete="off"
+                    />
+                  </label>
+                  <button
+                    type="submit"
+                    className="btn btn-secondary"
+                    disabled={searching}
+                  >
+                    {searching ? 'Searching…' : 'Search'}
+                  </button>
+                </form>
+              </>
+            }
+            mobileOverlayOpen={mobileFiltersOpen}
+            onMobileOverlayOpenChange={setMobileFiltersOpen}
+            mobileOverlayTitle="Log filters"
+          >
             <button
               type="button"
-              className={`board-view-toggle-btn${tab === 'logs' ? ' is-active' : ''}`}
+              className={`btn ${liveTail ? 'btn-primary' : 'btn-secondary'}`}
+              aria-pressed={liveTail}
+              onClick={() => patchParams({ live: liveTail ? null : '1' })}
+            >
+              {liveTail ? 'Stop tail' : 'Live tail'}
+            </button>
+            <button
+              type="button"
+              className="btn btn-secondary"
+              disabled={explaining}
+              onClick={() => void handleExplain()}
+            >
+              {explaining ? 'Explaining…' : 'Explain errors'}
+            </button>
+          </PageFiltersToolbar>
+        ) : null}
+        <div className="analytics-tabs">
+          <div className="analytics-tab-group" role="group" aria-label="Logs sections">
+            <button
+              type="button"
+              className="btn btn-quiet"
               aria-pressed={tab === 'logs'}
               onClick={() => patchParams({ tab: 'logs' })}
             >
@@ -392,7 +503,7 @@ export function LogsPage() {
             </button>
             <button
               type="button"
-              className={`board-view-toggle-btn${tab === 'tokens' ? ' is-active' : ''}`}
+              className="btn btn-quiet"
               aria-pressed={tab === 'tokens'}
               onClick={() => patchParams({ tab: 'tokens' })}
             >
@@ -400,16 +511,12 @@ export function LogsPage() {
             </button>
           </div>
           {tab === 'logs' ? (
-            <div
-              className="board-view-toggle analytics-period-toggle"
-              role="group"
-              aria-label="Time window"
-            >
+            <div className="analytics-period-toggle" role="group" aria-label="Time window">
               {OBSERVER_WINDOW_OPTIONS.map((option) => (
                 <button
                   key={option.value}
                   type="button"
-                  className={`board-view-toggle-btn${windowKey === option.value ? ' is-active' : ''}`}
+                  className="btn btn-quiet"
                   aria-pressed={windowKey === option.value}
                   onClick={() => patchParams({ window: option.value })}
                 >
@@ -438,116 +545,6 @@ export function LogsPage() {
           ) : null}
           {servers.length > 0 || sdkApps.length > 0 ? (
             <>
-              <PageFiltersToolbar
-                open={filtersOpen}
-                onOpenChange={setFiltersOpen}
-                activeFilterCount={activeFilterCount}
-                panel={
-                  <>
-                    <label className="board-filter-field">
-                      Server
-                      <Select
-                        value={selectedServerId ?? ''}
-                        onChange={(value) =>
-                          patchParams({ server: value || null, app: null })
-                        }
-                        options={[
-                          { value: '', label: 'All servers' },
-                          ...servers.map((s) => ({ value: s.id, label: s.name })),
-                        ]}
-                      />
-                    </label>
-                    <label className="board-filter-field">
-                      App
-                      <Select
-                        value={appParam ?? ''}
-                        onChange={(value) => {
-                          // SDK apps have no agent server — clear the server
-                          // filter so the search isn't scoped to a host.
-                          const sdkOnly =
-                            value !== '' &&
-                            !apps.includes(value) &&
-                            sdkApps.includes(value);
-                          patchParams(
-                            sdkOnly
-                              ? { app: value, server: null }
-                              : { app: value || null },
-                          );
-                        }}
-                        disabled={!selectedServerId && sdkApps.length === 0}
-                        options={[
-                          { value: '', label: 'All apps' },
-                          ...[...new Set([...apps, ...sdkApps])]
-                            .sort()
-                            .map((a) => ({ value: a, label: a })),
-                        ]}
-                      />
-                    </label>
-                    <label className="board-filter-field">
-                      Level
-                      <Select
-                        value={level ?? ''}
-                        onChange={(value) =>
-                          patchParams({ level: value || null })
-                        }
-                        options={[
-                          { value: '', label: 'All levels' },
-                          ...OBSERVER_LOG_LEVELS.map((l) => ({
-                            value: l,
-                            label: l,
-                          })),
-                        ]}
-                      />
-                    </label>
-                    <form
-                      className="board-filter-field board-filter-search logs-search-form"
-                      onSubmit={(event) => {
-                        event.preventDefault();
-                        patchParams({ q: draftQ || null });
-                      }}
-                    >
-                      <label>
-                        Search messages
-                        <input
-                          type="search"
-                          value={draftQ}
-                          onChange={(event) => setDraftQ(event.target.value)}
-                          placeholder="Filter text"
-                          autoComplete="off"
-                        />
-                      </label>
-                      <button
-                        type="submit"
-                        className="btn btn-secondary"
-                        disabled={searching}
-                      >
-                        {searching ? 'Searching…' : 'Search'}
-                      </button>
-                    </form>
-                  </>
-                }
-                mobileOverlayOpen={mobileFiltersOpen}
-                onMobileOverlayOpenChange={setMobileFiltersOpen}
-                mobileOverlayTitle="Log filters"
-              >
-                <button
-                  type="button"
-                  className={`btn ${liveTail ? 'btn-primary' : 'btn-secondary'}`}
-                  aria-pressed={liveTail}
-                  onClick={() => patchParams({ live: liveTail ? null : '1' })}
-                >
-                  {liveTail ? 'Stop tail' : 'Live tail'}
-                </button>
-                <button
-                  type="button"
-                  className="btn btn-secondary"
-                  disabled={explaining}
-                  onClick={() => void handleExplain()}
-                >
-                  {explaining ? 'Explaining…' : 'Explain errors'}
-                </button>
-              </PageFiltersToolbar>
-
               {explain ? (
                 <section className="logs-explain" aria-label="AI explanation">
                   <h2>AI explanation</h2>
@@ -564,34 +561,36 @@ export function LogsPage() {
                 <table className="analytics-table logs-table">
                   <thead>
                     <tr>
-                      <th scope="col">Time</th>
                       <th scope="col">Level</th>
+                      <th scope="col">Message</th>
+                      <th scope="col">Time</th>
                       <th scope="col">Server</th>
                       <th scope="col">App</th>
                       <th scope="col">Stream</th>
-                      <th scope="col">Message</th>
                     </tr>
                   </thead>
                   <tbody>
                     {visibleLines.map((line, index) => (
                       <tr key={`${line.ts}-${index}`} className={`log-level-${line.level}`}>
-                        <td className="logs-cell-nowrap" data-label="Time">
-                          {formatTs(line.ts)}
-                        </td>
-                        <td data-label="Level">
+                        <td className="logs-cell-level" data-label="Level">
                           <span className={`logs-level logs-level-${line.level}`}>
                             {line.level}
                           </span>
                         </td>
-                        <td className="logs-cell-nowrap" data-label="Server">
-                          {line.server ?? 'sdk'}
-                        </td>
-                        <td className="logs-cell-nowrap" data-label="App">
-                          {line.app ?? line.name}
-                        </td>
-                        <td data-label="Stream">{line.stream}</td>
                         <td className="logs-cell-message" data-label="Message">
                           {line.message}
+                        </td>
+                        <td className="logs-cell-nowrap logs-cell-meta" data-label="Time">
+                          {formatTs(line.ts)}
+                        </td>
+                        <td className="logs-cell-nowrap logs-cell-meta" data-label="Server">
+                          {line.server ?? 'sdk'}
+                        </td>
+                        <td className="logs-cell-nowrap logs-cell-meta" data-label="App">
+                          {line.app ?? line.name}
+                        </td>
+                        <td className="logs-cell-meta" data-label="Stream">
+                          {line.stream}
                         </td>
                       </tr>
                     ))}

@@ -353,15 +353,36 @@ export function MetricsPage() {
 
   return (
     <div className="page-shell analytics-page metrics-page">
-      <header className="analytics-toolbar">
+      <header className="page-header analytics-toolbar">
         <div className="analytics-toolbar-title">
           <h1>Metrics</h1>
         </div>
-        <div className="analytics-toolbar-controls">
-          <div className="board-view-toggle" role="group" aria-label="Metrics sections">
+        {tab === 'servers' ? (
+          <PageFiltersToolbar
+            open={filtersOpen}
+            onOpenChange={setFiltersOpen}
+            activeFilterCount={appFilter.trim() ? 1 : 0}
+            panel={
+              <label className="board-filter-field board-filter-search">
+                Filter apps
+                <input
+                  type="search"
+                  aria-label="Filter apps"
+                  placeholder="Filter apps"
+                  value={appFilter}
+                  onChange={(event) => patchParams({ q: event.target.value })}
+                />
+              </label>
+            }
+            mobileOverlayOpen={filtersOpen}
+            onMobileOverlayOpenChange={setFiltersOpen}
+          />
+        ) : null}
+        <div className="analytics-tabs">
+          <div className="analytics-tab-group" role="group" aria-label="Metrics sections">
             <button
               type="button"
-              className={`board-view-toggle-btn${tab === 'servers' ? ' is-active' : ''}`}
+              className="btn btn-quiet"
               aria-pressed={tab === 'servers'}
               onClick={() => patchParams({ tab: 'servers' })}
             >
@@ -369,7 +390,7 @@ export function MetricsPage() {
             </button>
             <button
               type="button"
-              className={`board-view-toggle-btn${tab === 'apps' ? ' is-active' : ''}`}
+              className="btn btn-quiet"
               aria-pressed={tab === 'apps'}
               onClick={() => patchParams({ tab: 'apps' })}
             >
@@ -377,7 +398,7 @@ export function MetricsPage() {
             </button>
             <button
               type="button"
-              className={`board-view-toggle-btn${tab === 'tokens' ? ' is-active' : ''}`}
+              className="btn btn-quiet"
               aria-pressed={tab === 'tokens'}
               onClick={() => patchParams({ tab: 'tokens' })}
             >
@@ -385,12 +406,12 @@ export function MetricsPage() {
             </button>
           </div>
           {tab === 'servers' || tab === 'apps' ? (
-            <div className="board-view-toggle analytics-period-toggle" role="group" aria-label="Time window">
+            <div className="analytics-period-toggle" role="group" aria-label="Time window">
               {METRICS_WINDOW_OPTIONS.map((option) => (
                 <button
                   key={option.value}
                   type="button"
-                  className={`board-view-toggle-btn${windowKey === option.value ? ' is-active' : ''}`}
+                  className="btn btn-quiet"
                   aria-pressed={windowKey === option.value}
                   onClick={() => patchParams({ window: option.value })}
                 >
@@ -401,28 +422,6 @@ export function MetricsPage() {
           ) : null}
         </div>
       </header>
-
-      {tab === 'servers' ? (
-        <PageFiltersToolbar
-          open={filtersOpen}
-          onOpenChange={setFiltersOpen}
-          activeFilterCount={appFilter.trim() ? 1 : 0}
-          panel={
-            <label className="board-filter-field board-filter-search">
-              Filter apps
-              <input
-                type="search"
-                aria-label="Filter apps"
-                placeholder="Filter apps"
-                value={appFilter}
-                onChange={(event) => patchParams({ q: event.target.value })}
-              />
-            </label>
-          }
-          mobileOverlayOpen={filtersOpen}
-          onMobileOverlayOpenChange={setFiltersOpen}
-        />
-      ) : null}
 
       {error ? <ErrorAlert>{error}</ErrorAlert> : null}
 
@@ -440,59 +439,71 @@ export function MetricsPage() {
             </div>
           ) : null}
           {servers.length > 0 ? (
-            <div className="metrics-layout">
-              <MetricsServerList
-                servers={servers}
-                selectedId={selectedServerId}
-                onSelect={(id) => patchParams({ server: id, resource: null })}
+            <>
+              <div className="metrics-layout">
+                <MetricsServerList
+                  servers={servers}
+                  selectedId={selectedServerId}
+                  onSelect={(id) => patchParams({ server: id, resource: null })}
+                />
+                <div className="metrics-detail">
+                  {selectedServer ? <MetricsHostSummary server={selectedServer} /> : null}
+                  <MetricsCpuBreakdown
+                    series={serverSeries}
+                    resources={resources}
+                    cpuCount={selectedServer?.cpuCount ?? null}
+                    otherTasks={selectedServer?.current?.otherTasks}
+                  />
+                </div>
+              </div>
+              <MetricsResourceTable
+                resources={resources}
+                selectedId={resourceId}
+                allColumns={allColumns}
+                filter={appFilter}
+                emptyLabel={emptyLabel}
+                onClearFilter={() => patchParams({ q: null })}
+                onToggleColumns={() =>
+                  patchParams({ columns: allColumns ? null : 'all' })
+                }
+                onSelect={(id) =>
+                  patchParams({ resource: id === resourceId ? null : String(id) })
+                }
               />
-              <div className="metrics-detail">
-                {selectedServer ? <MetricsHostSummary server={selectedServer} /> : null}
-                <MetricsCpuBreakdown
-                  series={serverSeries}
-                  resources={resources}
-                  cpuCount={selectedServer?.cpuCount ?? null}
-                  otherTasks={selectedServer?.current?.otherTasks}
-                />
-                <MetricsResourceTable
-                  resources={resources}
-                  selectedId={resourceId}
-                  allColumns={allColumns}
-                  filter={appFilter}
-                  emptyLabel={emptyLabel}
-                  onClearFilter={() => patchParams({ q: null })}
-                  onToggleColumns={() =>
-                    patchParams({ columns: allColumns ? null : 'all' })
-                  }
-                  onSelect={(id) =>
-                    patchParams({ resource: id === resourceId ? null : String(id) })
-                  }
-                />
-                <h2>Server totals</h2>
-                <MetricsSeriesChart
-                  title="CPU"
-                  series={serverSeries}
-                  kind="cpu"
-                  cpuCount={selectedServer?.cpuCount ?? null}
-                  emptyLabel={emptyLabel}
-                />
-                <MetricsSeriesChart
-                  title="Memory"
-                  series={serverSeries}
-                  kind="memory"
-                  memoryLimitName="Memory total"
-                  emptyLabel={emptyLabel}
-                />
-                <MetricsSeriesChart
-                  title="Disk"
-                  series={serverSeries}
-                  kind="hostDisk"
-                  capacityBytes={selectedServer?.current?.diskTotalBytes ?? null}
-                  emptyLabel={emptyLabel}
-                />
-                {resourceId != null ? (
-                  <>
+              <div className="metrics-charts">
+                <div className="analytics-group-label">
+                  <h2>Server totals</h2>
+                </div>
+                <div className="metrics-chart-grid">
+                  <MetricsSeriesChart
+                    title="CPU"
+                    series={serverSeries}
+                    kind="cpu"
+                    cpuCount={selectedServer?.cpuCount ?? null}
+                    emptyLabel={emptyLabel}
+                  />
+                  <MetricsSeriesChart
+                    title="Memory"
+                    series={serverSeries}
+                    kind="memory"
+                    memoryLimitName="Memory total"
+                    emptyLabel={emptyLabel}
+                  />
+                  <MetricsSeriesChart
+                    title="Disk"
+                    series={serverSeries}
+                    kind="hostDisk"
+                    capacityBytes={selectedServer?.current?.diskTotalBytes ?? null}
+                    emptyLabel={emptyLabel}
+                  />
+                </div>
+              </div>
+              {resourceId != null ? (
+                <div className="metrics-charts">
+                  <div className="analytics-group-label">
                     <h2>App</h2>
+                  </div>
+                  <div className="metrics-chart-grid">
                     <MetricsSeriesChart
                       title="CPU"
                       series={resourceSeries}
@@ -518,10 +529,10 @@ export function MetricsPage() {
                       kind="disk"
                       emptyLabel={emptyLabel}
                     />
-                  </>
-                ) : null}
-              </div>
-            </div>
+                  </div>
+                </div>
+              ) : null}
+            </>
           ) : null}
         </>
       ) : tab === 'apps' ? (

@@ -5,7 +5,7 @@ export function AnalyticsDeltaPill({ metric }: { metric: AnalyticsGrowthMetric }
   const pill = formatGrowthPill(metric);
   const arrow = pill.direction === 'up' ? '↑' : pill.direction === 'down' ? '↓' : '→';
   return (
-    <p className={`analytics-delta is-${pill.direction}`}>
+    <p className={`analytics-delta stat-tile-detail is-${pill.direction}`}>
       {pill.direction !== 'none' ? <span aria-hidden="true">{arrow}</span> : null}
       {pill.text}
     </p>

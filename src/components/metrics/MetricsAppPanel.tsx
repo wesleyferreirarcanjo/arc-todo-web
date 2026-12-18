@@ -201,12 +201,10 @@ export function MetricsAppPanel({
 
       {selected ? (
         <section
-          className="analytics-panel-wide metrics-chart-panel"
+          className="analytics-chart-panel"
           aria-label={`${selected.app} ${selected.metric}`}
         >
-          <header className="analytics-panel-head">
-            <h2>{selected.app} — {selected.metric}</h2>
-          </header>
+          <h2>{selected.app} — {selected.metric}</h2>
           {chart.enough ? (
             <div className="analytics-chart">
               <ResponsiveContainer width="100%" height={CHART_HEIGHT}>

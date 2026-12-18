@@ -28,11 +28,11 @@ function HostKpi({
   extra?: ReactNode;
 }) {
   return (
-    <article className="analytics-kpi">
+    <article className="analytics-kpi stat-tile">
       <header className="analytics-kpi-head">
-        <h3>{title}</h3>
+        <h3 className="stat-tile-label">{title}</h3>
       </header>
-      <p className="analytics-kpi-value">
+      <p className="analytics-kpi-value stat-tile-value">
         {value}
         {unit ? <span className="analytics-kpi-unit">{unit}</span> : null}
       </p>
@@ -45,15 +45,17 @@ export function MetricsHostSummary({ server }: { server: MetricsServer }) {
   const live = server.status === 'online' ? server.current : null;
   return (
     <section className="metrics-host" aria-label={server.name}>
-      <h2>{server.name}</h2>
-      <p className="metrics-host-hostname">{server.hostname?.trim() || '—'}</p>
+      <div className="analytics-group-label">
+        <h2>{server.name}</h2>
+        <p className="analytics-group-caption">{server.hostname?.trim() || '—'}</p>
+      </div>
       <div className="analytics-kpis">
         <HostKpi
           title="CPU"
           value={formatPercent(live?.cpuPct ?? null)}
           unit={coresUnit(server.cpuCount)}
           extra={
-            <p className="metrics-host-steal">
+            <p className="stat-tile-detail">
               Stolen by VPS {formatPercent(live?.cpuStealPct ?? null)}
             </p>
           }
@@ -62,7 +64,7 @@ export function MetricsHostSummary({ server }: { server: MetricsServer }) {
           title="Memory"
           value={formatBinary(live?.memUsedBytes ?? null)}
           unit={totalUnit(server.memTotalBytes)}
-          extra={<p className="metrics-host-steal">Excludes cache</p>}
+          extra={<p className="stat-tile-detail">Excludes cache</p>}
         />
         <HostKpi
           title="Disk"

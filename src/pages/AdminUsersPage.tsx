@@ -107,33 +107,35 @@ export function AdminUsersPage() {
   }
 
   return (
-    <div className="page-shell">
-      <header className="page-header">
-        <h1>Users</h1>
-        <p className="page-subtitle">
-          Manage system login accounts and assign project access.
-        </p>
-      </header>
+    <div className="page-shell users-page">
+      <header className="page-header analytics-toolbar">
+        <div className="analytics-toolbar-title">
+          <h1>Users</h1>
+          <p className="page-subtitle">
+            Manage system login accounts and assign project access.
+          </p>
+        </div>
 
-      <PageFiltersToolbar
-        open={filtersOpen}
-        onOpenChange={setFiltersOpen}
-        activeFilterCount={query.trim() ? 1 : 0}
-        panel={
-          <label className="board-filter-field board-filter-search">
-            Search
-            <input
-              type="search"
-              aria-label="Search users by name or email"
-              placeholder="Name or email"
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-            />
-          </label>
-        }
-        mobileOverlayOpen={filtersOpen}
-        onMobileOverlayOpenChange={setFiltersOpen}
-      />
+        <PageFiltersToolbar
+          open={filtersOpen}
+          onOpenChange={setFiltersOpen}
+          activeFilterCount={query.trim() ? 1 : 0}
+          panel={
+            <label className="board-filter-field board-filter-search">
+              Search
+              <input
+                type="search"
+                aria-label="Search users by name or email"
+                placeholder="Name or email"
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+              />
+            </label>
+          }
+          mobileOverlayOpen={filtersOpen}
+          onMobileOverlayOpenChange={setFiltersOpen}
+        />
+      </header>
 
       {error && <ErrorAlert>{error}</ErrorAlert>}
 

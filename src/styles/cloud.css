@@ -1,39 +1,28 @@
 .cloud-page .cloud-server-table tr.is-selected td,
 .cloud-page .cloud-server-table tr.is-selected th {
-  background: color-mix(in srgb, var(--accent) 8%, transparent);
+  background: var(--bg-panel);
 }
 
-
+/* Status reads as coloured text in the table (New · Cloud), never colour alone: the label is the state. */
 .cloud-page .cloud-status {
   display: inline-block;
-  padding: 0.1rem 0.5rem;
-  border-radius: 999px;
-  font-size: 0.8rem;
+  font-size: var(--type-label);
+  font-weight: 500;
+  color: var(--text-soft);
 }
 
-.cloud-page .cloud-status-online {
-  background: var(--success-bg);
-  color: var(--success-text);
-}
-
-.cloud-page .cloud-status-offline {
-  background: color-mix(in srgb, var(--text-muted) 18%, transparent);
-  color: var(--text-muted);
-}
-
+.cloud-page .cloud-status-online,
 .cloud-page .cloud-proxy-running {
-  background: var(--success-bg);
   color: var(--success-text);
+}
+
+.cloud-page .cloud-status-offline,
+.cloud-page .cloud-proxy-not_installed {
+  color: var(--text-muted);
 }
 
 .cloud-page .cloud-proxy-error {
-  background: var(--danger-bg);
   color: var(--danger-text);
-}
-
-.cloud-page .cloud-proxy-not_installed {
-  background: color-mix(in srgb, var(--text-muted) 18%, transparent);
-  color: var(--text-muted);
 }
 
 .cloud-page .cloud-server-error {
@@ -54,12 +43,7 @@
 }
 
 .cloud-page .cloud-panel-badge {
-  display: inline-block;
-  padding: 0.1rem 0.5rem;
-  border-radius: 999px;
-  font-size: 0.8rem;
-  background: color-mix(in srgb, var(--accent) 16%, transparent);
-  color: var(--accent);
+  color: var(--text-soft);
 }
 
 .cloud-page .cloud-server-actions {
@@ -109,26 +93,27 @@
 .cloud-page .cloud-apps-toolbar {
   justify-content: flex-end;
   display: flex;
+  gap: 0.5rem;
   margin-bottom: 0.75rem;
 }
 
+.cloud-page .cloud-apps-toolbar .btn-primary {
+  margin-top: 0;
+}
+
 .cloud-page .cloud-app-status-running {
-  background: var(--success-bg);
   color: var(--success-text);
 }
 
 .cloud-page .cloud-app-status-deploying {
-  background: var(--warning-bg);
   color: var(--warning-text);
 }
 
 .cloud-page .cloud-app-status-failed {
-  background: var(--danger-bg);
   color: var(--danger-text);
 }
 
 .cloud-page .cloud-app-status-stopped {
-  background: color-mix(in srgb, var(--text-muted) 18%, transparent);
   color: var(--text-muted);
 }
 
@@ -183,12 +168,44 @@
     position: sticky;
     left: 0;
     z-index: 1;
-    background: var(--bg-page);
+    background: var(--bg-work);
   }
 }
 
 @media (max-width: 1023px) {
   .cloud-page .cloud-server-actions {
     white-space: normal;
+  }
+
+  /* Stacked rows: actions wrap under the card, the fingerprint shows in full. */
+  .cloud-page .analytics-table td.cloud-server-actions {
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    gap: 0.5rem;
+    padding-top: 0.75rem;
+  }
+
+  .cloud-page .analytics-table td.cloud-server-actions::before {
+    display: none;
+  }
+
+  .cloud-page .analytics-table td.cloud-server-actions .btn + .btn {
+    margin-inline-start: 0;
+  }
+
+  .cloud-page .analytics-table td.cloud-fingerprint {
+    max-width: none;
+    overflow: visible;
+    white-space: normal;
+    word-break: break-all;
+  }
+
+  .cloud-page .analytics-table td.cloud-fingerprint::before {
+    font-family: var(--font-body);
+  }
+
+  .cloud-page .cloud-apps-toolbar {
+    justify-content: flex-start;
+    flex-wrap: wrap;
   }
 }

@@ -140,7 +140,7 @@ export function MetricsResourceTable({
       <div className="metrics-table-toolbar">
         <button
           type="button"
-          className="board-view-toggle-btn"
+          className="btn btn-secondary"
           aria-pressed={allColumns}
           onClick={onToggleColumns}
         >
@@ -149,7 +149,7 @@ export function MetricsResourceTable({
         {filtered.length > TOP_N ? (
           <button
             type="button"
-            className="board-view-toggle-btn"
+            className="btn btn-secondary"
             onClick={() => setShowAll((current) => !current)}
           >
             {showAll ? 'Show top 15' : `Show all ${filtered.length} apps`}

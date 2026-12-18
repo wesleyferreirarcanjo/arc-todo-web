@@ -113,11 +113,11 @@ export function CloudPage() {
 
   return (
     <div className="page-shell analytics-page cloud-page">
-      <header className="analytics-toolbar">
+      <header className="page-header analytics-toolbar">
         <div className="analytics-toolbar-title">
           <h1>Cloud</h1>
         </div>
-        <div className="analytics-toolbar-controls">
+        <div className="analytics-toolbar-actions">
           <button
             type="button"
             className="btn btn-secondary"
@@ -138,26 +138,27 @@ export function CloudPage() {
             </button>
           ) : null}
         </div>
+        <div className="analytics-tabs">
+          <div className="analytics-tab-group" role="group" aria-label="Cloud sections">
+            <button
+              type="button"
+              className="btn btn-quiet"
+              aria-pressed={pageTab === 'servers'}
+              onClick={() => patchParams({ tab: 'servers' })}
+            >
+              Servers
+            </button>
+            <button
+              type="button"
+              className="btn btn-quiet"
+              aria-pressed={pageTab === 'apps'}
+              onClick={() => patchParams({ tab: 'apps' })}
+            >
+              Apps
+            </button>
+          </div>
+        </div>
       </header>
-
-      <div className="board-view-toggle" role="group" aria-label="Cloud sections">
-        <button
-          type="button"
-          className={`board-view-toggle-btn${pageTab === 'servers' ? ' is-active' : ''}`}
-          aria-pressed={pageTab === 'servers'}
-          onClick={() => patchParams({ tab: 'servers' })}
-        >
-          Servers
-        </button>
-        <button
-          type="button"
-          className={`board-view-toggle-btn${pageTab === 'apps' ? ' is-active' : ''}`}
-          aria-pressed={pageTab === 'apps'}
-          onClick={() => patchParams({ tab: 'apps' })}
-        >
-          Apps
-        </button>
-      </div>
 
       {error ? <ErrorAlert>{error}</ErrorAlert> : null}
 

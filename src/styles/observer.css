@@ -52,30 +52,23 @@
 }
 
 .logs-cell-message {
-  font-family: var(--font-mono, ui-monospace, monospace);
-  font-size: var(--type-meta);
+  color: var(--text-primary);
   word-break: break-word;
   white-space: pre-wrap;
 }
 
+/* Level is coloured text (New · Logs); the word itself carries the meaning. */
 .logs-level {
-  display: inline-block;
-  padding: 0.05rem 0.4rem;
-  border-radius: var(--radius-control);
-  font-size: var(--type-meta);
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.02em;
+  font-size: var(--type-label);
+  font-weight: 500;
 }
 
 .logs-level-error {
   color: var(--danger);
-  background: color-mix(in srgb, var(--danger) 14%, transparent);
 }
 
 .logs-level-warn {
   color: var(--warning-text);
-  background: color-mix(in srgb, var(--warning-text) 16%, transparent);
 }
 
 .logs-level-info {
@@ -89,15 +82,15 @@
 }
 
 .logs-explain {
-  border: 1px solid var(--border);
-  border-radius: var(--radius-control);
-  background: var(--bg-elevated);
-  padding: 0.85rem 1rem;
-  margin-bottom: 1rem;
+  border-radius: var(--radius-blob-alt);
+  background: var(--bg-panel);
+  padding: 0.875rem 1.125rem;
 }
 
 .logs-explain h2 {
   margin: 0 0 0.35rem;
+  font-size: var(--type-label);
+  font-weight: 600;
 }
 
 .logs-explain-meta {
@@ -124,63 +117,81 @@
     overflow-x: auto;
   }
 
-  /* Keep the timestamp column visible while the message scrolls. */
-  .logs-table th:first-child,
-  .logs-table td:first-child {
-    position: sticky;
-    left: 0;
-    z-index: 1;
-    background: var(--bg-page);
-  }
-
   .logs-cell-message {
     min-width: 20rem;
   }
 }
 
+/* Phone: each line is a list row (New · Logs 375): message and level on top,
+   time · server · app · stream underneath. Scoped above the analytics-page card stacking. */
 @media (max-width: 1023px) {
-  .logs-table thead {
+  .logs-page .analytics-table.logs-table thead {
     display: none;
   }
 
-  .logs-table,
-  .logs-table tbody,
-  .logs-table tr,
-  .logs-table td {
+  .logs-page .analytics-table.logs-table,
+  .logs-page .analytics-table.logs-table tbody {
     display: block;
     width: 100%;
   }
 
-  .logs-table tr {
-    padding: 0.75rem 0;
-    border-bottom: 1px solid var(--border);
-  }
-
-  .logs-table td {
+  .logs-page .analytics-table.logs-table tbody tr {
     display: flex;
-    align-items: start;
-    gap: 0.65rem;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.125rem 0.375rem;
     min-width: 0;
-    padding: 0.2rem 0;
-    border: 0;
+    margin: 0;
+    padding: 0.625rem 0;
+    border-radius: 0;
+    border-bottom: 1px solid var(--divider);
+    background: transparent;
   }
 
-  .logs-table td::before {
-    content: attr(data-label);
-    flex: 0 0 4.75rem;
-    font-size: 0.68rem;
-    font-weight: 700;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
+  .logs-page .analytics-table.logs-table tbody tr::before {
+    content: '';
+    order: 2;
+    flex-basis: 100%;
+  }
+
+  .logs-page .analytics-table.logs-table td {
+    display: block;
+    width: auto;
+    height: auto;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    text-align: left;
+  }
+
+  .logs-page .analytics-table.logs-table td::before {
+    content: none;
+  }
+
+  .logs-page .analytics-table.logs-table .logs-cell-message {
+    order: 0;
+    flex: 1 1 0;
+    min-width: 0;
+    font-size: var(--type-body);
+    font-weight: 600;
+  }
+
+  .logs-page .analytics-table.logs-table .logs-cell-level {
+    order: 1;
+  }
+
+  .logs-page .analytics-table.logs-table .logs-cell-meta {
+    order: 3;
     color: var(--text-muted);
+    font-size: var(--type-meta);
+  }
+
+  .logs-page .analytics-table.logs-table .logs-cell-meta + .logs-cell-meta::before {
+    content: '· ';
   }
 
   .logs-cell-nowrap {
     white-space: normal;
-  }
-
-  .logs-cell-message {
-    min-width: 0;
   }
 
   .logs-search-form {

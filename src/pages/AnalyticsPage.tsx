@@ -2,10 +2,7 @@ import { type ReactNode, useCallback, useEffect, useMemo, useState } from 'react
 import { useSearchParams } from 'react-router-dom';
 import { useReducedMotion } from 'framer-motion';
 import {
-  Bar,
-  BarChart,
   CartesianGrid,
-  LabelList,
   Legend,
   Line,
   LineChart,
@@ -47,9 +44,7 @@ import type { AnalyticsBugFlagDossier, AnalyticsSummary } from '../types/analyti
 import type { Organization } from '../types/organization';
 import type { Project } from '../types/project';
 
-const CHART_HEIGHT = 248;
 const HERO_HEIGHT = 280;
-const VERTICAL_Y_WIDTH = 108;
 
 function durationOrEmpty(ms: number | null, empty: string): string {
   return formatAnalyticsDuration(ms) || empty;
@@ -122,19 +117,19 @@ function ChartTooltip({
 }
 
 function PanelHead({
-  clock,
   title,
   info,
+  caption,
 }: {
-  clock: 'window' | 'now';
   title: string;
   info: ReactNode;
+  caption: ReactNode;
 }) {
   return (
     <header className="analytics-panel-head">
-      <AnalyticsClockChip clock={clock} />
       <h2>{title}</h2>
       <AnalyticsMetricInfo label={title}>{info}</AnalyticsMetricInfo>
+      <div className="analytics-group-caption">{caption}</div>
     </header>
   );
 }
@@ -345,6 +340,10 @@ export function AnalyticsPage() {
   const bugEmpty = !summary || summary.averageMsToSolveBug === null;
   const devTestEmpty = !summary || summary.averageMsInDevTest === null;
   const qaTestEmpty = !summary || summary.averageMsInQaTest === null;
+  const windowCaption =
+    !pendingDates && periodLabel
+      ? `${periodLabel}${filters.period !== 'all' && compareCaption ? ` vs ${compareCaption}` : ''}`
+      : null;
   const caption = formatPeriodCaption({
     pending: pendingDates,
     periodKey: filters.period,
@@ -358,8 +357,6 @@ export function AnalyticsPage() {
         filters={filters}
         organizations={organizations}
         projectOptions={projectOptions}
-        periodLabel={pendingDates ? undefined : periodLabel}
-        compareCaption={filters.period === 'all' ? null : compareCaption}
         caption={caption}
         onChange={setFilters}
       />
@@ -385,8 +382,11 @@ export function AnalyticsPage() {
       {summary && (
         <>
           <section className="analytics-row" aria-label="What changed">
-            <div className="analytics-row-label">
+            <div className="analytics-group-label">
               <AnalyticsClockChip clock="window" />
+              {windowCaption ? (
+                <p className="analytics-group-caption">{windowCaption}</p>
+              ) : null}
             </div>
             <div className="analytics-kpis analytics-growth">
               <AnalyticsKpiCard
@@ -442,25 +442,35 @@ export function AnalyticsPage() {
           </section>
 
           <section className="analytics-hero" aria-label="Trend">
-            <header className="analytics-panel-head">
-              <AnalyticsClockChip clock="window" />
-              <h2>Trend</h2>
-              <AnalyticsMetricInfo label="Trend">
-                New tasks, tasks completed, column moves, and bugs flagged across {windowName}.
-              </AnalyticsMetricInfo>
-            </header>
-            <article className="analytics-panel analytics-panel-wide">
-              <p className="analytics-chart-caption">Counts per {summary.trend.granularity} in this window.</p>
+            <PanelHead
+              title="Trend"
+              info={`New tasks, tasks completed, column moves, and bugs flagged across ${windowName}.`}
+              caption={
+                <p className="analytics-scope">
+                  Counts per {summary.trend.granularity} in this window.
+                </p>
+              }
+            />
+            <article className="analytics-chart-panel">
               <div className="analytics-chart">
                 <ResponsiveContainer width="100%" height={HERO_HEIGHT}>
-                  <LineChart data={trendRows} margin={{ top: 8, left: 8, right: 8, bottom: 4 }}>
+                  <LineChart data={trendRows} margin={{ top: 8, left: 0, right: 8, bottom: 4 }}>
                     <CartesianGrid stroke={colors.grid} vertical={false} />
                     <XAxis
                       dataKey="label"
                       stroke={colors.muted}
                       tick={{ fill: colors.muted, fontSize: 12 }}
+                      tickLine={false}
+                      minTickGap={16}
                     />
-                    <YAxis allowDecimals={false} stroke={colors.muted} />
+                    <YAxis
+                      allowDecimals={false}
+                      stroke={colors.muted}
+                      tick={{ fill: colors.muted, fontSize: 12 }}
+                      tickLine={false}
+                      axisLine={false}
+                      width={36}
+                    />
                     <Tooltip
                       cursor={{ stroke: colors.grid }}
                       content={
@@ -472,9 +482,12 @@ export function AnalyticsPage() {
                       }
                     />
                     <Legend
-                      wrapperStyle={{ color: colors.muted, fontSize: 12 }}
+                      verticalAlign="top"
+                      align="left"
+                      iconType="plainline"
+                      wrapperStyle={{ fontSize: 13, paddingBottom: 8 }}
                       formatter={(value) => (
-                        <span style={{ color: colors.muted }}>{value}</span>
+                        <span style={{ color: colors.text }}>{value}</span>
                       )}
                     />
                     <Line isAnimationActive={!reducedMotion}
@@ -516,112 +529,59 @@ export function AnalyticsPage() {
           </section>
 
           <section className="analytics-flow" aria-label="Flow">
-            <article className="analytics-panel">
+            <article className="analytics-flow-list">
               <PanelHead
-                clock="window"
                 title="Where work stayed longest"
                 info={
                   summary.longestStay
                     ? `Tasks spent the most time in ${summary.longestStay.label} before moving on — ${formatAnalyticsDuration(summary.longestStay.averageMs)} on average. ${formatSampleCopy(summary.longestStay.sampleSize, 'finished stay')} Sprint close counts time in Done.`
                     : 'No finished stays in this window yet. A stay counts when the task leaves that column, or when Done work is archived at sprint close.'
                 }
+                caption={<AnalyticsClockChip clock="window" />}
               />
-              <p className="analytics-chart-caption">
-                Bar length is average time in that column before the task moved on.
-              </p>
-              <div className="analytics-chart">
-                <ResponsiveContainer width="100%" height={CHART_HEIGHT}>
-                  <BarChart
-                    data={dwellRows}
-                    layout="vertical"
-                    margin={{ top: 4, left: 4, right: 72, bottom: 4 }}
-                  >
-                    <CartesianGrid stroke={colors.grid} horizontal={false} />
-                    <XAxis type="number" hide />
-                    <YAxis
-                      type="category"
-                      dataKey="name"
-                      width={VERTICAL_Y_WIDTH}
-                      stroke={colors.muted}
-                      tick={{ fill: colors.muted, fontSize: 12 }}
-                    />
-                    <Tooltip
-                      cursor={{ fill: colors.grid }}
-                      content={
-                        <ChartTooltip
-                          formatValue={(value, _name, row) => {
-                            const sample = Number(row.sample ?? 0);
-                            if (!value || sample === 0) {
-                              return 'No finished stays yet';
-                            }
-                            return `${formatAnalyticsDuration(value) || '—'} average · ${sample} finished ${sample === 1 ? 'stay' : 'stays'}`;
-                          }}
-                        />
-                      }
-                    />
-                    <Bar isAnimationActive={!reducedMotion} dataKey="ms" name="Average stay" fill={colors.secondary} radius={[0, 6, 6, 0]}>
-                      <LabelList
-                        dataKey="ms"
-                        position="right"
-                        fill={colors.text}
-                        fontSize={12}
-                        formatter={(value) =>
-                          Number(value) > 0 ? formatAnalyticsDuration(Number(value)) || '—' : '—'
-                        }
-                      />
-                    </Bar>
-                  </BarChart>
-                </ResponsiveContainer>
-              </div>
+              <ul className="analytics-list" aria-label="Average time in each column">
+                {dwellRows.map((row) => (
+                  <li key={row.name} className="list-row">
+                    <span className="list-row-text">
+                      <span className="list-row-title">{row.name}</span>
+                    </span>
+                    <span className="list-row-meta analytics-list-value">
+                      {row.ms > 0 ? formatAnalyticsDuration(row.ms) || '—' : '—'}
+                    </span>
+                  </li>
+                ))}
+              </ul>
             </article>
 
-            <article className="analytics-panel">
+            <article className="analytics-flow-list">
               <PanelHead
-                clock="now"
                 title="Tasks by column"
-                info="How many tasks sit in each status right now. Sprint-archived Done work is not in this chart — it still counts in Tasks completed for the window."
+                info="How many tasks sit in each status right now. Sprint-archived Done work is not in this list — it still counts in Tasks completed for the window."
+                caption={
+                  <>
+                    <AnalyticsClockChip clock="now" />
+                    <p className="analytics-kpi-meta">
+                      {summary.activeCount} active · {summary.archivedCount} archived ·{' '}
+                      {summary.openBugs} open bugs
+                    </p>
+                  </>
+                }
               />
-              <p className="analytics-kpi-meta">
-                {summary.activeCount} active · {summary.archivedCount} archived · {summary.openBugs}{' '}
-                open bugs
-              </p>
-              <div className="analytics-chart">
-                <ResponsiveContainer width="100%" height={CHART_HEIGHT}>
-                  <BarChart
-                    data={statusRows}
-                    layout="vertical"
-                    margin={{ top: 4, left: 4, right: 40, bottom: 4 }}
-                  >
-                    <CartesianGrid stroke={colors.grid} horizontal={false} />
-                    <XAxis type="number" allowDecimals={false} hide />
-                    <YAxis
-                      type="category"
-                      dataKey="name"
-                      width={VERTICAL_Y_WIDTH}
-                      stroke={colors.muted}
-                      tick={{ fill: colors.muted, fontSize: 12 }}
-                    />
-                    <Tooltip
-                      cursor={{ fill: colors.grid }}
-                      content={
-                        <ChartTooltip
-                          formatValue={(value) =>
-                            `${value} ${value === 1 ? 'task' : 'tasks'} in this column now`
-                          }
-                        />
-                      }
-                    />
-                    <Bar isAnimationActive={!reducedMotion} dataKey="count" name="Tasks now" fill={colors.accent} radius={[0, 6, 6, 0]}>
-                      <LabelList dataKey="count" position="right" fill={colors.text} fontSize={12} />
-                    </Bar>
-                  </BarChart>
-                </ResponsiveContainer>
-              </div>
+              <ul className="analytics-list" aria-label="Tasks in each column now">
+                {statusRows.map((row) => (
+                  <li key={row.name} className="list-row">
+                    <span className="list-row-text">
+                      <span className="list-row-title">{row.name}</span>
+                    </span>
+                    <span className="list-row-meta analytics-list-value">{row.count}</span>
+                  </li>
+                ))}
+              </ul>
             </article>
           </section>
 
           <section className="analytics-timing" aria-label="How long work took">
-            <div className="analytics-row-label">
+            <div className="analytics-group-label">
               <AnalyticsClockChip clock="window" />
             </div>
             <div className="analytics-kpis analytics-timing-kpis">
@@ -688,20 +648,19 @@ export function AnalyticsPage() {
                   </>
                 }
               />
-              <article className="analytics-kpi">
+              <article className="analytics-kpi stat-tile">
                 <header className="analytics-kpi-head">
-                  <h2>QA checklist</h2>
+                  <h2 className="stat-tile-label">QA checklist</h2>
                   <AnalyticsMetricInfo label="QA checklist">
                     Checklist items on tasks that are on the board now. These are not limited to{' '}
                     {windowName}.
                   </AnalyticsMetricInfo>
                 </header>
-                <AnalyticsClockChip clock="now" />
                 {checklistTotal === 0 ? (
                   <p className="analytics-kpi-empty">No checklist items on the board yet.</p>
                 ) : (
                   <>
-                    <p className="analytics-kpi-value">
+                    <p className="analytics-kpi-value stat-tile-value">
                       {checklistChecked}
                       <span className="analytics-kpi-unit">of {checklistTotal} checked</span>
                     </p>
@@ -718,92 +677,79 @@ export function AnalyticsPage() {
                     </p>
                   </>
                 )}
+                <AnalyticsClockChip clock="now" />
               </article>
             </div>
           </section>
 
           <section className="analytics-people" aria-label="By person">
-            <header className="analytics-panel-head">
-              <p className="analytics-scope">Both clocks</p>
-              <h2>By person</h2>
-              <AnalyticsMetricInfo label="By person">
-                New tasks, tasks completed, and column moves are for {windowName}. Open bugs are
-                the board right now.
-              </AnalyticsMetricInfo>
-            </header>
-            <article className="analytics-panel analytics-panel-wide">
-              {summary.byPerson.length === 0 ? (
-                <AnalyticsEmpty
-                  filtersActive={filtersActive}
-                  filterMiss="0 people match these filters."
-                  nextStep="No person activity in this view yet. Assign or move tasks in this window, then people show up here."
-                  onClear={clearFilters}
-                />
-              ) : (
-                <div className="analytics-table-wrap">
-                  <table className="analytics-table">
-                    <caption className="sr-only">
-                      By person: window counts and board-now open bugs
-                    </caption>
-                    <thead>
-                      <tr>
-                        <th scope="col" rowSpan={2}>
-                          Person
-                        </th>
-                        <th scope="colgroup" colSpan={3}>
-                          In this window
-                        </th>
-                        <th scope="col">Right now</th>
-                        <th scope="colgroup" colSpan={2}>
-                          In this window
-                        </th>
+            <PanelHead
+              title="By person"
+              info={`New tasks, tasks completed, and column moves are for ${windowName}. Open bugs are the board right now.`}
+              caption={<p className="analytics-scope">Both clocks</p>}
+            />
+            {summary.byPerson.length === 0 ? (
+              <AnalyticsEmpty
+                filtersActive={filtersActive}
+                filterMiss="0 people match these filters."
+                nextStep="No person activity in this view yet. Assign or move tasks in this window, then people show up here."
+                onClear={clearFilters}
+              />
+            ) : (
+              <div className="analytics-table-wrap">
+                <table className="analytics-table">
+                  <caption className="sr-only">
+                    By person: window counts and board-now open bugs
+                  </caption>
+                  <thead>
+                    <tr>
+                      <th scope="col" rowSpan={2}>
+                        Person
+                      </th>
+                      <th scope="colgroup" colSpan={3}>
+                        In this window
+                      </th>
+                      <th scope="col">Right now</th>
+                      <th scope="colgroup" colSpan={2}>
+                        In this window
+                      </th>
+                    </tr>
+                    <tr>
+                      <th scope="col">New tasks</th>
+                      <th scope="col">Completed</th>
+                      <th scope="col">Column moves</th>
+                      <th scope="col">Open bugs</th>
+                      <th scope="col">Avg to Done</th>
+                      <th scope="col">Avg in test</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {summary.byPerson.map((row) => (
+                      <tr key={row.userId ?? 'unassigned'}>
+                        <th scope="row">{row.username}</th>
+                        <td data-label="New tasks">{row.tasksCreated}</td>
+                        <td data-label="Completed">{row.tasksCompleted ?? row.sampleSizeToDone}</td>
+                        <td data-label="Column moves">{row.moves}</td>
+                        <td data-label="Open bugs">{row.openBugs}</td>
+                        <td data-label="Avg to Done">
+                          {durationOrEmpty(row.averageMsToDone, '—')}
+                        </td>
+                        <td data-label="Avg in test">
+                          {durationOrEmpty(row.averageMsInTest, '—')}
+                        </td>
                       </tr>
-                      <tr>
-                        <th scope="col">New tasks</th>
-                        <th scope="col">Completed</th>
-                        <th scope="col">Column moves</th>
-                        <th scope="col">Open bugs</th>
-                        <th scope="col">Avg to Done</th>
-                        <th scope="col">Avg in test</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {summary.byPerson.map((row) => (
-                        <tr key={row.userId ?? 'unassigned'}>
-                          <th scope="row">{row.username}</th>
-                          <td data-label="New tasks">{row.tasksCreated}</td>
-                          <td data-label="Completed">{row.tasksCompleted ?? row.sampleSizeToDone}</td>
-                          <td data-label="Column moves">{row.moves}</td>
-                          <td data-label="Open bugs">{row.openBugs}</td>
-                          <td data-label="Avg to Done">
-                            {durationOrEmpty(row.averageMsToDone, '—')}
-                          </td>
-                          <td data-label="Avg in test">
-                            {durationOrEmpty(row.averageMsInTest, '—')}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              )}
-            </article>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
           </section>
-
           <section className="analytics-activity" aria-label="Last interaction">
-            <header className="analytics-panel-head">
-              <p className="analytics-scope">Both clocks</p>
-              <h2>Last interaction</h2>
-              <AnalyticsMetricInfo label="Last interaction">
-                Last seen is right now. Tasks, checklist, and bug flags are rolling Last 24 hours
-                and Last 7 days — not the toolbar dates. Tasks are distinct cards the person
-                created, moved, edited, deleted, or checked. Checklist is checked Ver items on
-                tasks they last saved (Updated or Checked) — column moves do not take that
-                credit. Bug flags are times they marked a task as Bug. Org and project still
-                apply.
-              </AnalyticsMetricInfo>
-            </header>
-            <article className="analytics-panel analytics-panel-wide">
+            <PanelHead
+              title="Last interaction"
+              info="Last seen is right now. Tasks, checklist, and bug flags are rolling Last 24 hours and Last 7 days — not the toolbar dates. Tasks are distinct cards the person created, moved, edited, deleted, or checked. Checklist is checked Ver items on tasks they last saved (Updated or Checked) — column moves do not take that credit. Bug flags are times they marked a task as Bug. Org and project still apply."
+              caption={<p className="analytics-scope">Both clocks</p>}
+            />
               {(summary.lastInteractions ?? []).length === 0 ? (
                 <AnalyticsEmpty
                   filtersActive={filtersActive}
@@ -889,20 +835,14 @@ export function AnalyticsPage() {
                   </table>
                 </div>
               )}
-            </article>
           </section>
 
           <section className="analytics-flags" aria-label="Grok bug flags">
-            <header className="analytics-panel-head">
-              <AnalyticsClockChip clock="window" />
-              <h2>Grok bug flags</h2>
-              <AnalyticsMetricInfo label="Grok bug flags">
-                Latest Grok dossier per task in {windowName}, with when it was filed. Task is
-                a 1–10 rating of the ticket; Flag is a 1–10 rating of the bug report.
-                Admin-only — never on the board or in task details.
-              </AnalyticsMetricInfo>
-            </header>
-            <article className="analytics-panel analytics-panel-wide">
+            <PanelHead
+              title="Grok bug flags"
+              info={`Latest Grok dossier per task in ${windowName}, with when it was filed. Task is a 1–10 rating of the ticket; Flag is a 1–10 rating of the bug report. Admin-only — never on the board or in task details.`}
+              caption={<AnalyticsClockChip clock="window" />}
+            />
               {bugFlags.length === 0 ? (
                 <AnalyticsEmpty
                   filtersActive={filtersActive}
@@ -973,7 +913,6 @@ export function AnalyticsPage() {
                   </table>
                 </div>
               )}
-            </article>
           </section>
         </>
       )}
