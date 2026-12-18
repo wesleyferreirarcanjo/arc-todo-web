@@ -420,3 +420,54 @@ export interface DesignVersionSummary {
 export interface DesignVersion extends DesignVersionSummary {
   doc: DesignDoc;
 }
+
+/** Design presentation (#arc-1067): an ordered deck of boards, frozen on build. */
+export interface DesignPresentationSummary {
+  id: string;
+  title: string;
+  slide_count: number;
+  built_at: string | null;
+  stale: boolean;
+}
+
+export interface DesignPresentationSlide {
+  page_id: string;
+  board_id: string;
+  caption: string;
+}
+
+export interface DesignPresentation {
+  id: string;
+  title: string;
+  slides: DesignPresentationSlide[];
+  built_at: string | null;
+  built_slide_count: number;
+  stale: boolean;
+  warnings: string[];
+}
+
+export interface DesignPresentationBuild {
+  built_at: string;
+  slide_count: number;
+  warnings: string[];
+}
+
+export type DesignPresentationLinkState = 'active' | 'expired' | 'revoked' | 'locked';
+
+export interface DesignPresentationLink {
+  id: string;
+  state: DesignPresentationLinkState;
+  expires_at: string;
+  allow_pdf: boolean;
+  view_count: number;
+  last_viewed_at: string | null;
+  created_at: string;
+}
+
+/** Create response: `token` and `password` are never returned again. */
+export interface DesignPresentationLinkSecret {
+  id: string;
+  token: string;
+  password: string;
+  expires_at: string;
+}
