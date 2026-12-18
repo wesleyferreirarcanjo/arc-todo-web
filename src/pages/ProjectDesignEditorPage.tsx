@@ -23,6 +23,8 @@ import { useDesignShortcuts } from '../components/design/useDesignShortcuts';
 import { useDesignLocation } from '../components/design/useDesignLocation';
 import { BoardList, useBoardNav } from '../components/design/BoardList';
 import { DesignViewer, ModeSwitch, useTrayOpen, ZoomControls } from '../components/design/DesignViewer';
+import { useDesignChanges } from '../components/design/useDesignChanges';
+import { ChangeBanner } from '../components/design/ChangeBanner';
 import { Button } from '../components/Button';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { ErrorAlert } from '../components/ErrorAlert';
@@ -142,7 +144,9 @@ export function ProjectDesignEditorPage() {
   const save = useCallback(
     async (id: string, doc: Parameters<typeof saveDesignDoc>[3], version: number) => {
       const result = await saveDesignDoc(orgId ?? '', projectId ?? '', id, doc, version);
-      setPages((prev) => prev.map((p) => p.id === id ? { ...p, updated_at: result.updated_at, version: result.version } : p));
+      // The person's own saves never mark the page as changed for them.
+      setPages((prev) => prev.map((p) => p.id === id ? { ...p, updated_at: result.updated_at, version: result.version,
+        seen_version: p.seen_version != null && p.seen_version >= p.version ? result.version : p.seen_version } : p));
       // The server keeps at most one automatic version per 10 minutes; failures never block editing.
       createDesignVersion(orgId ?? '', projectId ?? '', id, { auto: true }).catch((err: unknown) =>
         console.warn('Design: automatic version not saved', err),
@@ -213,14 +217,12 @@ export function ProjectDesignEditorPage() {
   // Set only while a draft exists, so the canvas cross-fade runs on Original/Draft switches alone.
   const hasAgentChanges = review.branch.changes.some((c) => c.enabled);
   const reviewDraft = (!edit || panel === 'review') && review.state.view === 'draft' && review.projection.doc !== editor.doc;
+  const changes = useDesignChanges({ orgId: orgId ?? '', projectId: projectId ?? '', page: currentPage, version: autosave.version(),
+    doc: editor.doc, mode: edit ? 'edit' : 'view', onSeen: (id, seen_version) => setPages((prev) => prev.map((p) => p.id === id ? { ...p, seen_version } : p)) });
+  const olderDoc = history.preview?.doc ?? (changes.side === 'before' ? changes.before : null);
   const shownEditor = useMemo(
-    () =>
-      history.preview
-        ? { ...editor, doc: history.preview.doc, selection: [] }
-        : reviewDraft
-          ? { ...editor, doc: review.projection.doc }
-          : editor,
-    [editor, history.preview, reviewDraft, review.projection.doc],
+    () => (olderDoc ? { ...editor, doc: olderDoc, selection: [] } : reviewDraft ? { ...editor, doc: review.projection.doc } : editor),
+    [editor, olderDoc, reviewDraft, review.projection.doc],
   );
   const reviewIndex = useMemo(
     () => (reviewDraft ? indexDoc(review.projection.doc) : resolvedIndex),
@@ -741,9 +743,10 @@ export function ProjectDesignEditorPage() {
   );
   const pagesPanel = <PagesPanel pages={browserPages} {...organization} tasks={tasks} currentId={pageId} readOnly={!edit}
     onSelect={(id) => void openPage(id)} onAdd={addPage} onRename={renamePage} onDelete={setDeleting} onOrganize={organize} />;
-  const boardList = <BoardList boards={boardNav.boards} currentId={boardNav.currentId} onPick={boardNav.pick} />;
+  const boardList = <BoardList boards={boardNav.boards} currentId={boardNav.currentId} onPick={boardNav.pick} changedIds={changes.changedBoardIds} />;
   const canvas = (
     <>
+      {changes.by && <ChangeBanner by={changes.by} canCompare={changes.before !== null} side={changes.side} onSide={changes.setSide} />}
       {previewing && history.preview && <HistoryPreviewBar name={history.preview.name} restoring={restoring}
         onRestore={() => void restoreVersion()} onBack={history.clearPreview} />}
       <Canvas
