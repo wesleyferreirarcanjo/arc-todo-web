@@ -115,12 +115,25 @@ describe('OrganizationsPage', () => {
     const user = userEvent.setup();
     renderPage();
 
-    await user.click(screen.getByRole('button', { name: 'Delete' }));
+    await user.click(screen.getByRole('button', { name: 'Delete Acme' }));
 
     expect(confirm).not.toHaveBeenCalled();
     expect(
       screen.getByRole('heading', { name: 'Delete "Acme"?' }),
     ).toBeInTheDocument();
     confirm.mockRestore();
+  });
+
+  it('opens the organization from its card link and edits in a dialog', async () => {
+    const user = userEvent.setup();
+    renderPage();
+
+    expect(
+      screen.getByRole('link', { name: 'Open projects: Acme' }),
+    ).toHaveAttribute('href', '/organizations/org-1');
+
+    await user.click(screen.getByRole('button', { name: 'Edit Acme' }));
+    const dialog = screen.getByRole('dialog', { name: 'Edit organization' });
+    expect(dialog).toContainElement(screen.getByDisplayValue('Acme'));
   });
 });
