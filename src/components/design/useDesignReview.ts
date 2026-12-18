@@ -5,6 +5,7 @@ import {
   fetchDesignReview,
   inviteDesignReviewAgent,
   saveDesignReview,
+  sendDesignReviewOutcome,
   sendDesignReviewRequest,
   type DesignReviewInboxItem,
   type DesignReviewPairing,
@@ -19,6 +20,7 @@ import {
   reviveReview,
   withIds,
   type DesignOp,
+  type ReviewAction,
   type ReviewChange,
   type ReviewState,
 } from '../../lib/design/review';
@@ -27,7 +29,15 @@ import type { DesignDoc } from '../../types/design';
 const SAVE_DELAY_MS = 600;
 const POLL_MS = 4000;
 const CONTINUOUS_DELAY_MS = 1200;
-const NO_PAIRING: DesignReviewPairing = { status: 'none', agent_name: null, expires_at: null, pending: 0 };
+const NO_PAIRING: DesignReviewPairing = {
+  status: 'none',
+  agent_name: null,
+  expires_at: null,
+  pending: 0,
+  agent_state: null,
+  agent_message: null,
+  agent_message_at: null,
+};
 
 interface Options {
   orgId: string;
@@ -65,7 +75,7 @@ function importProposals(state: ReviewState, items: DesignReviewInboxItem[]): Re
  * owner on the API (never into the page doc); the editor only changes when the designer accepts.
  */
 export function useDesignReview({ orgId, projectId, pageId, enabled, base }: Options) {
-  const [state, dispatch] = useReducer(reviewReducer, undefined, initialReview);
+  const [state, rawDispatch] = useReducer(reviewReducer, undefined, initialReview);
   const [pairing, setPairing] = useState<DesignReviewPairing>(NO_PAIRING);
   const [invite, setInvite] = useState<{ code: string; expires_at: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -77,6 +87,26 @@ export function useDesignReview({ orgId, projectId, pageId, enabled, base }: Opt
   const stateRef = useRef(state);
   stateRef.current = state;
 
+  /** Accept and Reject of an agent proposal are reported back to the agent (#arc-1061). */
+  const dispatch = useCallback(
+    (action: ReviewAction) => {
+      const ids =
+        action.type === 'accepted' ? action.changeIds : action.type === 'reject' ? [action.changeId] : [];
+      const kind = action.type === 'accepted' ? 'accepted' : 'rejected';
+      const agentIds = new Set(
+        stateRef.current.branches.flatMap((b) => b.changes).filter((c) => c.source === 'agent').map((c) => c.id),
+      );
+      rawDispatch(action);
+      if (!pageId) return;
+      for (const id of ids.filter((i) => agentIds.has(i))) {
+        sendDesignReviewOutcome(orgId, projectId, pageId, id, kind).catch((err: unknown) =>
+          console.warn('Design review: outcome not sent', err),
+        );
+      }
+    },
+    [orgId, projectId, pageId],
+  );
+
   const branch = state.branches.find((b) => b.id === state.activeId) ?? state.branches[0];
   const projection = useMemo(() => projectReview(base, branch), [base, branch]);
 
@@ -84,7 +114,7 @@ export function useDesignReview({ orgId, projectId, pageId, enabled, base }: Opt
     setPairing(nextPairing);
     if (nextPairing.status !== 'invited') setInvite(null);
     if (proposals.some((p) => p.seq > stateRef.current.lastSeq)) {
-      dispatch({ type: 'replace', state: importProposals(stateRef.current, proposals) });
+      rawDispatch({ type: 'replace', state: importProposals(stateRef.current, proposals) });
     }
   }, []);
 
@@ -101,7 +131,7 @@ export function useDesignReview({ orgId, projectId, pageId, enabled, base }: Opt
         revision.current = review.revision;
         const restored = reviveReview(review.state);
         lastSaved.current = JSON.stringify(restored);
-        dispatch({ type: 'replace', state: restored });
+        rawDispatch({ type: 'replace', state: restored });
         stateRef.current = restored;
         applyServer(review.proposals, review.pairing);
         setLoaded(true);
@@ -110,7 +140,7 @@ export function useDesignReview({ orgId, projectId, pageId, enabled, base }: Opt
         if (cancelled) return;
         console.warn('Design review: session not loaded', err);
         offline.current = true;
-        dispatch({ type: 'replace', state: initialReview() });
+        rawDispatch({ type: 'replace', state: initialReview() });
         setError("Review can't be saved right now. Proposals stay in this tab until you reload.");
         setLoaded(true);
       });
@@ -137,7 +167,7 @@ export function useDesignReview({ orgId, projectId, pageId, enabled, base }: Opt
             revision.current = fresh.revision;
             const restored = reviveReview(fresh.state);
             lastSaved.current = JSON.stringify(restored);
-            dispatch({ type: 'replace', state: restored });
+            rawDispatch({ type: 'replace', state: restored });
             setError('This review changed in another tab, so it was reloaded.');
             return;
           }
@@ -160,28 +190,26 @@ export function useDesignReview({ orgId, projectId, pageId, enabled, base }: Opt
   }, [enabled, pageId, loaded, pairing.status, orgId, projectId, applyServer]);
 
   const connect = useCallback(async () => {
-    if (!pageId) return;
     try {
-      const created = await inviteDesignReviewAgent(orgId, projectId, pageId);
+      const created = await inviteDesignReviewAgent(orgId, projectId);
       setInvite(created);
       setPairing({ ...NO_PAIRING, status: 'invited', expires_at: created.expires_at });
       setError(null);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'The agent invitation could not be created.');
     }
-  }, [orgId, projectId, pageId]);
+  }, [orgId, projectId]);
 
   const disconnect = useCallback(async () => {
-    if (!pageId) return;
     try {
-      await disconnectDesignReviewAgent(orgId, projectId, pageId);
+      await disconnectDesignReviewAgent(orgId, projectId);
       setPairing(NO_PAIRING);
       setInvite(null);
       lastSent.current = '';
     } catch (err) {
       setError(err instanceof Error ? err.message : 'The agent could not be disconnected.');
     }
-  }, [orgId, projectId, pageId]);
+  }, [orgId, projectId]);
 
   /** Sends the focused context to the paired agent; identical context is not resent. */
   const send = useCallback(

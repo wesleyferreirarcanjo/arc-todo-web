@@ -282,7 +282,10 @@ export function updateDesignComponent(
   );
 }
 
-/** Private review session for one page (#arc-1025): only its owner reads or writes it. */
+/**
+ * Private review session for one page (#arc-1025): only its owner reads or writes it. The agent
+ * connection is design-wide (#arc-1061): one pairing serves every page.
+ */
 export interface DesignReviewInboxItem {
   seq: number;
   proposal_id: string;
@@ -298,8 +301,12 @@ export interface DesignReviewPairing {
   status: 'none' | 'invited' | 'paired';
   agent_name: string | null;
   expires_at: string | null;
-  /** Requests the agent has not pulled yet. */
+  /** Requests the agent has not pulled yet, on any page of the design. */
   pending: number;
+  /** The agent's own status line (#arc-1061); null until it reports one. */
+  agent_state: 'working' | 'idle' | null;
+  agent_message: string | null;
+  agent_message_at: string | null;
 }
 
 export interface DesignReview {
@@ -330,12 +337,8 @@ export function saveDesignReview(
   });
 }
 
-export function inviteDesignReviewAgent(
-  orgId: string,
-  projectId: string,
-  pageId: string,
-): Promise<{ code: string; expires_at: string }> {
-  return apiRequest(`${reviewPath(orgId, projectId, pageId)}/invite`, { method: 'POST' });
+export function inviteDesignReviewAgent(orgId: string, projectId: string): Promise<{ code: string; expires_at: string }> {
+  return apiRequest(`${basePath(orgId, projectId)}/review/invite`, { method: 'POST' });
 }
 
 export function sendDesignReviewRequest(
@@ -351,6 +354,20 @@ export function sendDesignReviewRequest(
   });
 }
 
-export function disconnectDesignReviewAgent(orgId: string, projectId: string, pageId: string): Promise<void> {
-  return apiRequest<void>(`${reviewPath(orgId, projectId, pageId)}/pair`, { method: 'DELETE' });
+export function disconnectDesignReviewAgent(orgId: string, projectId: string): Promise<void> {
+  return apiRequest<void>(`${basePath(orgId, projectId)}/review/pair`, { method: 'DELETE' });
+}
+
+/** Tells the agent its proposal was accepted or rejected; a repeat is stored once. */
+export function sendDesignReviewOutcome(
+  orgId: string,
+  projectId: string,
+  pageId: string,
+  proposalId: string,
+  kind: 'accepted' | 'rejected',
+): Promise<{ seq: number; duplicate: boolean }> {
+  return apiRequest(`${reviewPath(orgId, projectId, pageId)}/outcomes`, {
+    method: 'POST',
+    body: { proposal_id: proposalId, kind },
+  });
 }
