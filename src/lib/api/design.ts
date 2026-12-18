@@ -1,4 +1,4 @@
-import { apiDownload, apiRequest, apiUpload, ApiError } from './client';
+import { apiDownload, apiRequest, apiUpload, ApiError, triggerBrowserDownload } from './client';
 import type {
   Design,
   DesignComponent,
@@ -12,6 +12,12 @@ import type {
   DesignOrganization,
   DesignOrganizationAction,
   DesignPageSummary,
+  DesignPresentation,
+  DesignPresentationBuild,
+  DesignPresentationLink,
+  DesignPresentationLinkSecret,
+  DesignPresentationSlide,
+  DesignPresentationSummary,
   DesignSaveResult,
   DesignVersion,
   DesignVersionSummary,
@@ -353,4 +359,65 @@ export function sendDesignReviewRequest(
 
 export function disconnectDesignReviewAgent(orgId: string, projectId: string, pageId: string): Promise<void> {
   return apiRequest<void>(`${reviewPath(orgId, projectId, pageId)}/pair`, { method: 'DELETE' });
+}
+
+const presentationsPath = (orgId: string, projectId: string) => `${basePath(orgId, projectId)}/presentations`;
+
+export function fetchPresentations(orgId: string, projectId: string): Promise<DesignPresentationSummary[]> {
+  return apiRequest(presentationsPath(orgId, projectId));
+}
+
+export function createPresentation(orgId: string, projectId: string, title: string): Promise<DesignPresentation> {
+  return apiRequest(presentationsPath(orgId, projectId), { method: 'POST', body: { title } });
+}
+
+export function fetchPresentation(orgId: string, projectId: string, id: string): Promise<DesignPresentation> {
+  return apiRequest(`${presentationsPath(orgId, projectId)}/${id}`);
+}
+
+export function updatePresentation(
+  orgId: string,
+  projectId: string,
+  id: string,
+  patch: { title?: string; slides?: DesignPresentationSlide[] },
+): Promise<DesignPresentation> {
+  return apiRequest(`${presentationsPath(orgId, projectId)}/${id}`, { method: 'PATCH', body: patch });
+}
+
+/** Also revokes the presentation's links and deletes its files. */
+export function deletePresentation(orgId: string, projectId: string, id: string): Promise<void> {
+  return apiRequest(`${presentationsPath(orgId, projectId)}/${id}`, { method: 'DELETE' });
+}
+
+/** 503 when the slide renderer is not available. */
+export function buildPresentation(orgId: string, projectId: string, id: string): Promise<DesignPresentationBuild> {
+  return apiRequest(`${presentationsPath(orgId, projectId)}/${id}/build`, { method: 'POST' });
+}
+
+/** Object URL of built slide `n` (1-based). The caller revokes it. */
+export async function fetchPresentationSlideUrl(orgId: string, projectId: string, id: string, n: number): Promise<string> {
+  const { blob } = await apiDownload(`${presentationsPath(orgId, projectId)}/${id}/slides/${n}`);
+  return URL.createObjectURL(blob);
+}
+
+export async function downloadPresentationPdf(orgId: string, projectId: string, id: string, title: string): Promise<void> {
+  const { blob, filename } = await apiDownload(`${presentationsPath(orgId, projectId)}/${id}/pdf`);
+  triggerBrowserDownload(blob, filename === 'download' ? `${title || 'Presentation'}.pdf` : filename);
+}
+
+export function fetchPresentationLinks(orgId: string, projectId: string, id: string): Promise<DesignPresentationLink[]> {
+  return apiRequest(`${presentationsPath(orgId, projectId)}/${id}/links`);
+}
+
+export function createPresentationLink(
+  orgId: string,
+  projectId: string,
+  id: string,
+  input: { expires_in_days: number; allow_pdf: boolean },
+): Promise<DesignPresentationLinkSecret> {
+  return apiRequest(`${presentationsPath(orgId, projectId)}/${id}/links`, { method: 'POST', body: input });
+}
+
+export function revokePresentationLink(orgId: string, projectId: string, id: string, linkId: string): Promise<void> {
+  return apiRequest(`${presentationsPath(orgId, projectId)}/${id}/links/${linkId}`, { method: 'DELETE' });
 }

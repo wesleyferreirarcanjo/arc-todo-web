@@ -12,6 +12,7 @@ import { PagesPanel, CopyId } from '../components/design/PagesPanel';
 import { PropertiesPanel } from '../components/design/PropertiesPanel';
 import { ReviewPanel } from '../components/design/ReviewPanel';
 import { DesignPreview } from '../components/design/DesignPreview';
+import { PresentDialog } from '../components/design/PresentDialog';
 import { MotionTimeline } from '../components/design/MotionTimeline';
 import { SaveIndicator } from '../components/design/SaveIndicator';
 import { Toolbar } from '../components/design/Toolbar';
@@ -111,6 +112,7 @@ export function ProjectDesignEditorPage() {
   const [tool, setTool] = useState<DesignTool>('select');
   const [zoom, setZoom] = useState(1);
   const [playing, setPlaying] = useState(false);
+  const [presenting, setPresenting] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [imageMessage, setImageMessage] = useState<string | null>(null);
   const [deleting, setDeleting] = useState<DesignPageSummary | null>(null);
@@ -695,6 +697,7 @@ export function ProjectDesignEditorPage() {
             {design && <CopyId id={design.id} label="Copy design ID" />}
             <Button size="sm" variant="secondary" disabled={previewing || !editor.doc.nodes.some((n) => n.visible && (n.type === 'board' || n.type === 'instance'))}
               onClick={() => setPlaying(true)}>Preview</Button>
+            <Button size="sm" variant="secondary" onClick={() => setPresenting(true)}>Present</Button>
             {!readOnly && (
               <div className="design-header-group" role="group" aria-label="History">
                 <Button size="sm" variant="secondary" disabled={editor.past.length === 0} onClick={() => dispatch({ type: 'undo' })} title="Undo (Ctrl+Z)">
@@ -757,6 +760,7 @@ export function ProjectDesignEditorPage() {
             open={playing} onClose={() => setPlaying(false)} orgId={orgId ?? ''} projectId={projectId ?? ''}
             doc={editor.doc} selectedId={editor.selection[0]} components={componentMap} liveMains={liveMains}
             motionPresets={editor.doc.motionPresets} />
+          <PresentDialog open={presenting} onClose={() => setPresenting(false)} orgId={orgId} projectId={projectId} pages={pages} />
           <div className="design-left">
             <PagesPanel
               pages={browserPages} {...organization} tasks={tasks}
