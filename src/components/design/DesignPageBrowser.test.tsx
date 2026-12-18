@@ -113,3 +113,19 @@ it('combines inclusive local days with folder, tag and linked task facets', () =
   fireEvent.change(screen.getByLabelText('Through'), { target: { value: '2026-01-09' } });
   expect(screen.getByText('No matching pages')).toBeTruthy();
 });
+
+it('filters rows by review state and badges reviewed pages', () => {
+  const reviewed = [
+    { ...pages[0], folder_id: null, version: 3, review_status: 'approved' as const, reviewed_version: 2 },
+    { ...pages[1], folder_id: null, review_status: 'changes_requested' as const },
+  ];
+  render(<DesignPageBrowser {...props} pages={reviewed} />);
+  expect(screen.getByText('Changed since approval')).toBeTruthy();
+  fireEvent.click(screen.getByText('Filters'));
+  fireEvent.click(screen.getByLabelText('Needs changes'));
+  expect(screen.queryByLabelText('Cart')).toBeNull();
+  expect(screen.getByLabelText('Receipt')).toBeTruthy();
+  fireEvent.click(screen.getByLabelText('Changed since approval'));
+  expect(screen.getByLabelText('Cart')).toBeTruthy();
+  expect(screen.queryByLabelText('Receipt')).toBeNull();
+});

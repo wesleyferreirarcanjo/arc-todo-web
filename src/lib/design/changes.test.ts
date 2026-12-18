@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { DesignDoc, DesignNode } from '../../types/design';
-import { changedBoardIds, isPageChanged, pickBeforeVersion } from './changes';
+import { changedBoardIds, isPageChanged, pickBeforeVersion, reviewStateOf } from './changes';
 
 const board = (id: string, extra: Partial<DesignNode> = {}) =>
   ({ id, type: 'board', name: id, x: 0, y: 0, w: 100, h: 100, visible: true, children: [], ...extra }) as unknown as DesignNode;
@@ -34,4 +34,11 @@ describe('pickBeforeVersion', () => {
     expect(pickBeforeVersion(versions, 6)).toBe('b');
     expect(pickBeforeVersion(versions, 2)).toBeNull();
   });
+});
+
+it('derives the four review states', () => {
+  expect(reviewStateOf({ version: 3 })).toBe('none');
+  expect(reviewStateOf({ version: 3, review_status: 'approved', reviewed_version: 3 })).toBe('approved');
+  expect(reviewStateOf({ version: 4, review_status: 'approved', reviewed_version: 3 })).toBe('changed_since_approval');
+  expect(reviewStateOf({ version: 4, review_status: 'changes_requested', reviewed_version: 3 })).toBe('changes_requested');
 });

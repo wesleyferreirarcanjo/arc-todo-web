@@ -12,6 +12,9 @@ import { PagesPanel, CopyId } from '../components/design/PagesPanel';
 import { PropertiesPanel } from '../components/design/PropertiesPanel';
 import { AgentStatus, ReviewPins, ReviewTray, type ReviewTrayHandle } from '../components/design/ReviewTray';
 import { DesignPreview } from '../components/design/DesignPreview';
+import { NeedsChanges, ReviewStatus, usePageSignOff } from '../components/design/ReviewStatus';
+import { ChecksList } from '../components/design/ChecksList';
+import { useDesignChecks } from '../components/design/useDesignChecks';
 import { MotionTimeline } from '../components/design/MotionTimeline';
 import { SaveIndicator } from '../components/design/SaveIndicator';
 import { Toolbar } from '../components/design/Toolbar';
@@ -212,6 +215,8 @@ export function ProjectDesignEditorPage() {
   }, [comments.threads]);
   const browserPages = comments.threads.length
     ? pages.map((p) => ({ ...p, open_comment_count: commentCounts[p.id] ?? 0 })) : pages;
+  const signOff = usePageSignOff(orgId, projectId, pageId, setPages);
+  const checks = useDesignChecks(orgId, projectId, pageId, editor.doc.nodes, autosave.version());
   const review = useDesignReview({ orgId: orgId ?? '', projectId: projectId ?? '', pageId, enabled: !edit || panel === 'review', base: editor.doc });
   // Review drafts are projected for display only; editor.doc and autosave never see them until Accept.
   // Set only while a draft exists, so the canvas cross-fade runs on Original/Draft switches alone.
@@ -719,6 +724,7 @@ export function ProjectDesignEditorPage() {
       {ready && (
         <div className="design-editor-actions">
           {!readOnly && <ModeSwitch value={edit ? 'edit' : 'view'} onChange={(mode) => setLocation({ mode })} />}
+          {!edit && currentPage && <ReviewStatus page={currentPage} onChange={signOff} compact={readOnly} />}
           {!edit && <AgentStatus review={review} />}
           {design && <CopyId id={design.id} label="Copy design ID" />}
           <Button size="sm" variant="secondary" disabled={previewing || !editor.doc.nodes.some((n) => n.visible && (n.type === 'board' || n.type === 'instance'))}
@@ -800,7 +806,10 @@ export function ProjectDesignEditorPage() {
     <ReviewTray ref={trayRef} review={review} page={{ id: pageId, name: currentPage?.name ?? 'Page' }} version={autosave.version()}
       base={editor.doc} resolved={resolvedDoc} selection={editor.selection} onSelect={(ids) => dispatch({ type: 'select', ids })}
       onCenter={(x, y) => canvasRef.current?.centerOn(x, y)} onAccept={(doc) => dispatch({ type: 'replaceDoc', doc })}
-      onCollapse={edit ? () => togglePanel('review') : () => setTrayOpen(false)} compact={readOnly} />
+      onCollapse={edit ? () => togglePanel('review') : () => setTrayOpen(false)} compact={readOnly}>
+      {readOnly && currentPage && <NeedsChanges page={currentPage} onChange={signOff} />}
+      <ChecksList checks={checks} onPick={(board, r) => { setLocation({ board }); canvasRef.current?.centerOn(r.x + r.w / 2, r.y + r.h / 2); }} />
+    </ReviewTray>
   );
 
   return (

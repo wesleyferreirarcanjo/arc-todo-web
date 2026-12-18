@@ -1,4 +1,4 @@
-import { forwardRef, useEffect, useId, useImperativeHandle, useMemo, useRef, useState } from 'react';
+import { forwardRef, useEffect, useId, useImperativeHandle, useMemo, useRef, useState, type ReactNode } from 'react';
 import { formatAnalyticsRelativeTime } from '../../lib/analytics/formatRelative';
 import { indexDoc, type NodeInfo } from '../../lib/design/editorReducer';
 import { acceptChanges, buildSelectionContext, CONNECT_PROMPT, formatRequest, missingPins } from '../../lib/design/review';
@@ -25,6 +25,8 @@ interface ReviewTrayProps {
   onCollapse?: () => void;
   /** Below 1024px: a bottom sheet that starts collapsed to one row. */
   compact: boolean;
+  /** Extra sections below Ask AI (Checks, and Needs changes in the compact sheet). */
+  children?: ReactNode;
 }
 
 export interface ReviewTrayHandle {
@@ -75,7 +77,7 @@ export function ReviewPins({ review, index }: { review: DesignReviewApi; index: 
  * draft and Accept). One implementation for View's tray and Edit's Review panel.
  */
 export const ReviewTray = forwardRef<ReviewTrayHandle, ReviewTrayProps>(function ReviewTray(
-  { review, page, version, base, resolved, selection, onSelect, onCenter, onAccept, onCollapse, compact },
+  { review, page, version, base, resolved, selection, onSelect, onCenter, onAccept, onCollapse, compact, children },
   ref,
 ) {
   const { state, dispatch, branch, pairing, invite } = review;
@@ -391,6 +393,8 @@ export const ReviewTray = forwardRef<ReviewTrayHandle, ReviewTrayProps>(function
             </Button>
           )}
         </details>
+
+        {children}
 
         {manualCopy !== null && (
           <div className="design-comment-form">

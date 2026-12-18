@@ -1,6 +1,7 @@
 import '../../styles/design-pages.css';
-import { useRef, useState, type DragEvent } from 'react';
+import { useId, useRef, useState, type DragEvent } from 'react';
 import { FolderPlus, Folder, File, Tag, SquaresFour } from '@phosphor-icons/react';
+import { REVIEW_STATE_LABEL, REVIEW_STATE_TONE, reviewStateOf, type ReviewState } from '../../lib/design/changes';
 import type { DesignFolder, DesignOrganization, DesignOrganizationAction, DesignPageSummary } from '../../types/design';
 import { userMessage, WEB_ERROR } from '../../lib/errors/messages';
 import { isPageChanged } from '../../lib/design/changes';
@@ -20,7 +21,7 @@ export interface BrowserProps extends DesignOrganization {
 
 type Item = DesignPageSummary | DesignFolder;
 type Draft = { item?: Item; parent?: string; label: string; name: string };
-const empty = { query: '', from: '', to: '', comments: false, tags: [] as string[], tasks: [] as string[], folders: [] as string[] };
+const empty = { query: '', from: '', to: '', comments: false, tags: [] as string[], tasks: [] as string[], folders: [] as string[], review: '' as ReviewState | '' };
 const toggle = (ids: string[], id: string) => ids.includes(id) ? ids.filter((v) => v !== id) : [...ids, id];
 const matches = (filter: string[], ids: string[]) => !filter.length || filter.some((id) => ids.includes(id));
 const parent = (item: Item) => 'kind' in item ? item.folder_id : item.parent_id;
@@ -53,9 +54,10 @@ export function DesignPageBrowser({ pages, folders, tags, currentId, onSelect, t
   const [drop, setDrop] = useState('');
   const retry = useRef<() => void>(undefined);
   const search = useRef<HTMLInputElement>(null);
+  const radio = useId();
   const query = filters.query.trim().toLowerCase();
   const filtered = !!(query || filters.from || filters.to || filters.comments || filters.tags.length ||
-    filters.tasks.length || filters.folders.length);
+    filters.tasks.length || filters.folders.length || filters.review);
   const foldersByName = folders.map((f) => ({ id: f.id, name: pathName(ancestors(f.id)) }));
   const taskNames = new Map(tasks.map((t) => [t.id, [t.displayId, t.title].filter(Boolean).join(' ')]));
   const linked = new Set(pages.flatMap((p) => p.task_ids));
@@ -68,7 +70,7 @@ export function DesignPageBrowser({ pages, folders, tags, currentId, onSelect, t
       const day = filters.from || filters.to ? dateFormat.format(new Date(p.updated_at)) : '';
       if (!(p.name.toLowerCase().includes(query) || chain.some((id) => lookup.get(id)!.name.toLowerCase().includes(query)))
         || !matches(filters.folders, chain) || !matches(filters.tags, p.tag_ids) || !matches(filters.tasks, p.task_ids)
-        || (filters.comments && !p.open_comment_count) || (filters.from && day < filters.from) || (filters.to && day > filters.to)) return false;
+        || (filters.comments && !p.open_comment_count) || (filters.review && reviewStateOf(p) !== filters.review) || (filters.from && day < filters.from) || (filters.to && day > filters.to)) return false;
     }
     for (const id of chain) counts.set(id, (counts.get(id) ?? 0) + 1);
     return true;
@@ -218,6 +220,13 @@ export function DesignPageBrowser({ pages, folders, tags, currentId, onSelect, t
         onChange={(e) => setFilters({ ...filters, from: e.target.value })} /></label>
       <label>Through<input type="date" className="design-inline-input" value={filters.to}
         onChange={(e) => setFilters({ ...filters, to: e.target.value })} /></label>
+      <fieldset className="design-review-filter">
+        <legend>Review state</legend>
+        {(['', ...Object.keys(REVIEW_STATE_LABEL)] as (ReviewState | '')[]).map((value) => <label key={value}>
+          <input type="radio" name={radio} checked={filters.review === value}
+            onChange={() => setFilters({ ...filters, review: value })} />{value ? REVIEW_STATE_LABEL[value] : 'Any'}
+        </label>)}
+      </fieldset>
       <Choices label="Folders" items={foldersByName} selected={filters.folders} change={(folders) => setFilters({ ...filters, folders })} />
       <Choices label="Tags" items={tags} selected={filters.tags} change={(tags) => setFilters({ ...filters, tags })} />
       <Choices label="Tasks" items={taskOptions.filter((t) => linked.has(t.id))} selected={filters.tasks}
@@ -245,6 +254,7 @@ export function DesignPageBrowser({ pages, folders, tags, currentId, onSelect, t
         const title = [...path.map((key) => lookup.get(key)!.name), name].join(' / ');
         const Icon = folder ? Folder : page?.kind === 'components' ? SquaresFour : File;
         const Chevron = open(id) ? CaretDownIcon : CaretRightIcon;
+        const review = page && reviewStateOf(page);
         const badges = tags.filter((tag) => page?.tag_ids.includes(tag.id));
         return <li key={id} className={`design-page-row${id === currentId ? ' is-current' : ''}${dragging.has(id) ? ' is-dragging' : ''}`}
           style={{ paddingInlineStart: `${Math.min(5, path.length) * 0.5}rem` }}
@@ -280,6 +290,8 @@ export function DesignPageBrowser({ pages, folders, tags, currentId, onSelect, t
               {folder && <span className="design-folder-count">{counts.get(id) ?? 0}</span>}
               {badges.slice(0, 2).map((tag) => <span key={tag.id} title={tag.name} aria-label={tag.name}
                 className="design-tag-dot" style={{ background: tag.color }} />)}
+              {review && review !== 'none' && <span className={`badge ${REVIEW_STATE_TONE[review]} design-page-review`}>
+                {REVIEW_STATE_LABEL[review]}</span>}
               {!!page?.open_comment_count && <span className="design-page-badge" title="Open comments">{page.open_comment_count}</span>}
               {page && isPageChanged(page) && <span className="badge badge-warning design-change-badge" aria-hidden>Changed</span>}
             </button>
