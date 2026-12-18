@@ -9,6 +9,7 @@ const fetchUsers = vi.hoisted(() => vi.fn());
 const authState = vi.hoisted(() => ({ isAdmin: false }));
 const workspaceState = vi.hoisted(() => ({
   projectsError: null as string | null,
+  projects: [] as Array<Record<string, unknown>>,
 }));
 
 vi.mock('../context/AuthContext', () => ({
@@ -32,7 +33,7 @@ vi.mock('../context/WorkspaceContext', () => ({
         updatedAt: '2026-08-01T00:00:00.000Z',
       },
     ],
-    projects: [],
+    projects: workspaceState.projects,
     currentOrgId: 'org-1',
     currentProjectId: null,
     currentOrganization: {
@@ -77,6 +78,7 @@ describe('OrganizationProjectsPage', () => {
     cleanup();
     authState.isAdmin = false;
     workspaceState.projectsError = null;
+    workspaceState.projects = [];
     refreshProjects.mockReset();
     fetchUsers.mockReset();
   });
@@ -116,5 +118,35 @@ describe('OrganizationProjectsPage', () => {
       screen.getByRole('heading', { level: 1, name: 'Acme' }),
     ).toBeInTheDocument();
     expect(screen.queryByText('Organizations hub')).not.toBeInTheDocument();
+  });
+
+  it('opens the board from a project card and hides admin actions from members', async () => {
+    const user = userEvent.setup();
+    workspaceState.projects = [
+      {
+        id: 'proj-1',
+        organizationId: 'org-1',
+        name: 'Web',
+        description: null,
+        color: '#5ccfbb',
+        createdAt: '2026-08-01T00:00:00.000Z',
+        updatedAt: '2026-08-01T00:00:00.000Z',
+      },
+    ];
+    renderPage();
+
+    expect(
+      screen.getByRole('link', { name: 'Open board: Web' }),
+    ).toHaveAttribute('href', '/board?organizationId=org-1&projectId=proj-1');
+    const more = screen.getByRole('button', { name: 'More pages: Web' });
+    await user.click(more);
+    expect(more).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByRole('link', { name: 'QA info' })).toHaveAttribute(
+      'href',
+      '/organizations/org-1/projects/proj-1/qa-info',
+    );
+    expect(screen.queryByRole('button', { name: 'Edit Web' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Delete Web' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Filters' })).not.toBeInTheDocument();
   });
 });

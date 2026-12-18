@@ -84,9 +84,15 @@ export function OrganizationsPage() {
   );
 
   return (
-    <div className="page-shell organizations-page is-tight-page">
+    <div className="page-shell hub-page organizations-page is-tight-page">
       <header className="page-header">
         <h1>Organizations</h1>
+        {!loadingOrganizations && organizationCount > 0 && (
+          <p className="page-subtitle">
+            {organizationCount}{' '}
+            {organizationCount === 1 ? 'organization' : 'organizations'}
+          </p>
+        )}
       </header>
 
       {organizationsError && (
@@ -109,11 +115,11 @@ export function OrganizationsPage() {
         aria-labelledby="organizations-list-heading"
       >
         {!loadingOrganizations && organizationCount > 0 && (
-          <div className="entity-list-header">
+          <div className="hub-group-label">
             <h2 id="organizations-list-heading">Your workspaces</h2>
-            <p className="entity-list-count">
-              {visibleCount}{' '}
-              {visibleCount === 1 ? 'organization' : 'organizations'}
+            <p className="hub-group-count">
+              {visibleCount}
+              <span className="sr-only">{visibleCount === 1 ? ' organization shown' : ' organizations shown'}</span>
             </p>
           </div>
         )}

@@ -50,17 +50,23 @@ export function OrganizationProjectsPage() {
   }
 
   return (
-    <div className="page-shell org-projects-page" style={entityAccentStyle(color)}>
-      <header className={`page-header${color ? ' has-accent' : ''}`}>
+    <div className="page-shell hub-page org-projects-page" style={entityAccentStyle(color)}>
+      <header className="page-header">
+        <Link to="/organizations" className="btn btn-link hub-back-link">
+          Organizations
+        </Link>
         <h1>{currentOrganization?.name ?? 'Projects'}</h1>
-        <div className="page-links">
-          <Link to="/organizations" className="text-link">
-            Back to organizations
-          </Link>
+        <p className="page-subtitle">
+          {!loadingProjects && (
+            <>
+              {projects.length} {projects.length === 1 ? 'project' : 'projects'}
+              <span aria-hidden="true"> · </span>
+            </>
+          )}
           <Link to={`/organizations/${orgId}/activity`} className="text-link">
             Activity log
           </Link>
-        </div>
+        </p>
       </header>
 
       {projectsError && (
@@ -103,11 +109,11 @@ export function OrganizationProjectsPage() {
           className="entity-list-section"
           aria-labelledby="org-projects-list-heading"
         >
-          <div className="entity-list-header">
+          <div className="hub-group-label">
             <h2 id="org-projects-list-heading">Projects</h2>
-            <p className="entity-list-count">
-              {projects.length}{' '}
-              {projects.length === 1 ? 'project' : 'projects'}
+            <p className="hub-group-count">
+              {projects.length}
+              <span className="sr-only">{projects.length === 1 ? ' project' : ' projects'}</span>
             </p>
           </div>
           <ProjectList

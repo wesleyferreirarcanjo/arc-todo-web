@@ -1,12 +1,13 @@
 import { ErrorAlert } from './ErrorAlert';
 import { userMessage, WEB_ERROR } from '../lib/errors/messages';
 import { useCallback, useRef, useState, type CSSProperties } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { deleteOrganization, updateOrganization } from '../lib/api/organizations';
 import { getOrganizationColor } from '../lib/color/entityColor';
 import { useDeferredDelete } from '../hooks/useDeferredDelete';
 import type { Organization, UpdateOrganizationInput } from '../types/organization';
 import { ConfirmDialog } from './ConfirmDialog';
+import { Modal } from './Modal';
 import { UndoToast } from './UndoToast';
 
 interface OrganizationListProps {
@@ -20,7 +21,6 @@ export function OrganizationList({
   canManage = false,
   onUpdated,
 }: OrganizationListProps) {
-  const navigate = useNavigate();
   const [editingId, setEditingId] = useState<string | null>(null);
   const [name, setName] = useState('');
   const [slug, setSlug] = useState('');
@@ -97,6 +97,8 @@ export function OrganizationList({
     deferredDelete.requestDelete();
   }
 
+  const editing = organizations.find((organization) => organization.id === editingId) ?? null;
+
   return (
     <div className="entity-list organizations-list">
       {deleteError && <ErrorAlert>{deleteError}</ErrorAlert>}
@@ -126,132 +128,122 @@ export function OrganizationList({
           void deferredDelete.dismiss();
         }}
       />
+      <Modal
+        open={editing !== null}
+        onClose={() => (saving ? undefined : handleCancelEdit())}
+        title="Edit organization"
+        titleId="edit-organization-title"
+      >
+        {editing && (
+          <form
+            className="entity-edit"
+            onSubmit={(event) => {
+              event.preventDefault();
+              void handleSave(editing);
+            }}
+          >
+            <label>
+              Name
+              <input
+                type="text"
+                value={name}
+                onChange={(event) => setName(event.target.value)}
+                required
+                autoFocus
+              />
+            </label>
+
+            <label>
+              Slug
+              <input
+                type="text"
+                value={slug}
+                onChange={(event) => setSlug(event.target.value)}
+                placeholder="acme-corp"
+              />
+            </label>
+
+            <label className="color-field">
+              Accent color
+              <div className="color-input-row">
+                <input
+                  type="color"
+                  className="color-picker"
+                  value={color}
+                  onChange={(event) => setColor(event.target.value)}
+                  aria-label="Organization accent color"
+                />
+                <span className="color-value">{color}</span>
+              </div>
+            </label>
+
+            <div className="entity-edit-actions">
+              <button
+                type="submit"
+                className="btn btn-primary"
+                disabled={saving || !name.trim()}
+              >
+                {saving ? 'Saving...' : 'Save'}
+              </button>
+              <button
+                type="button"
+                className="btn btn-secondary"
+                disabled={saving}
+                onClick={handleCancelEdit}
+              >
+                Cancel
+              </button>
+            </div>
+          </form>
+        )}
+      </Modal>
       {organizations.map((organization) => {
         const accent = getOrganizationColor(organization);
-        const isEditing = editingId === organization.id;
         const isDeleting = deletingId === organization.id;
         const cardStyle = { '--entity-accent': accent } as CSSProperties;
 
         return (
           <article
             key={organization.id}
-            className={`entity-card management-card organization-card has-accent${isEditing ? ' is-editing' : ''}`}
+            className="entity-card hub-card"
             style={cardStyle}
           >
-            {isEditing ? (
-              <div className="entity-edit">
-                <span className="entity-scope-badge entity-scope-badge-org">
-                  Organization
-                </span>
-
-                <label>
-                  Name
-                  <input
-                    type="text"
-                    value={name}
-                    onChange={(event) => setName(event.target.value)}
-                    required
-                  />
-                </label>
-
-                <label>
-                  Slug
-                  <input
-                    type="text"
-                    value={slug}
-                    onChange={(event) => setSlug(event.target.value)}
-                    placeholder="acme-corp"
-                  />
-                </label>
-
-                <label className="color-field">
-                  Accent color
-                  <div className="color-input-row">
-                    <input
-                      type="color"
-                      className="color-picker"
-                      value={color}
-                      onChange={(event) => setColor(event.target.value)}
-                      aria-label="Organization accent color"
-                    />
-                    <span className="color-value">{color}</span>
-                  </div>
-                </label>
-
-                <div className="entity-edit-actions">
+            <h3 className="hub-card-title">
+              <span className="hub-card-dot" aria-hidden="true" />
+              {organization.name}
+            </h3>
+            <p className="entity-meta">{organization.slug}</p>
+            <div className="hub-card-actions">
+              <Link
+                to={`/organizations/${organization.id}`}
+                className="entity-card-action hub-card-open"
+                aria-label={`Open projects: ${organization.name}`}
+              >
+                Open projects
+              </Link>
+              {canManage && (
+                <>
                   <button
                     type="button"
-                    className="btn btn-primary"
-                    disabled={saving || !name.trim()}
-                    onClick={() => void handleSave(organization)}
+                    className="btn btn-quiet"
+                    disabled={isDeleting}
+                    onClick={() => handleStartEdit(organization)}
+                    aria-label={`Edit ${organization.name}`}
                   >
-                    {saving ? 'Saving...' : 'Save'}
+                    Edit
                   </button>
                   <button
                     type="button"
-                    className="btn btn-secondary"
-                    disabled={saving}
-                    onClick={handleCancelEdit}
+                    className="btn btn-quiet hub-card-delete"
+                    disabled={isDeleting}
+                    aria-label={`Delete ${organization.name}`}
+                    onClick={() => void handleDelete(organization)}
                   >
-                    Cancel
+                    {isDeleting ? 'Deleting...' : 'Delete'}
                   </button>
-                </div>
-              </div>
-            ) : (
-              <>
-                <span className="entity-scope-badge entity-scope-badge-org">
-                  Organization
-                </span>
-
-                <div className="entity-card-header organization-card-header">
-                  <div className="organization-card-identity">
-                    <h3>{organization.name}</h3>
-                    <p className="organization-slug">
-                      <span className="organization-slug-label">Slug</span>
-                      <code>{organization.slug}</code>
-                    </p>
-                  </div>
-                  <span
-                    className="entity-color-swatch entity-color-swatch-lg"
-                    style={{ backgroundColor: accent }}
-                    title={`Accent color: ${accent}`}
-                    aria-label={`Accent color ${accent}`}
-                  />
-                </div>
-
-                <div className="entity-actions">
-                  <button
-                    type="button"
-                    className="btn btn-primary"
-                    onClick={() =>
-                      navigate(`/organizations/${organization.id}`)
-                    }
-                  >
-                    Manage projects
-                  </button>
-                  {canManage && (
-                    <button
-                      type="button"
-                      className="btn btn-secondary"
-                      disabled={isDeleting}
-                      onClick={() => handleStartEdit(organization)}
-                    >
-                      Edit
-                    </button>
-                  )}
-                  {canManage && (
-                    <button
-                      type="button"
-                      className="btn btn-danger"
-                      disabled={isDeleting}
-                      onClick={() => void handleDelete(organization)}
-                    >
-                      {isDeleting ? 'Deleting...' : 'Delete'}
-                    </button>
-                  )}
-                </div>
-              </>
-            )}
+                </>
+              )}
+            </div>
           </article>
         );
       })}

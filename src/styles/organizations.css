@@ -1,0 +1,203 @@
+/* organizations.css — Organizations and Projects hubs (New · Organizations, New · Projects). */
+
+/* Heading left, Filters right on one row; every other block spans the work area. */
+.content-area .hub-page.page-shell {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  column-gap: 1rem;
+  row-gap: 1.75rem;
+}
+
+.hub-page > * {
+  grid-column: 1 / -1;
+}
+
+.hub-page > .page-header {
+  grid-column: 1;
+  grid-row: 1;
+  min-width: 0;
+}
+
+.hub-page > .board-chrome-toolbar {
+  grid-column: 2;
+  grid-row: 1;
+  width: auto;
+  padding-top: 0.5rem;
+}
+
+.hub-page > .board-chrome-toolbar + .board-filters {
+  margin-top: 0;
+}
+
+.hub-back-link {
+  margin: 0 0 0.25rem -0.25rem;
+}
+
+.hub-page .entity-list-section {
+  gap: 0.5rem;
+}
+
+/* New / Group label: label left, tabular count right. */
+.hub-group-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0 0.25rem;
+}
+
+.hub-group-label h2 {
+  color: var(--text-soft);
+  font-size: var(--type-label);
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.hub-group-count {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--type-meta);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.hub-page .entity-list,
+.hub-page .organizations-list {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
+  align-items: start;
+  gap: 0.875rem;
+}
+
+/* New / Hub card: dot + name, detail, action; the action link covers the whole card. */
+.hub-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 0.375rem;
+  min-height: 8.25rem;
+  min-width: 0;
+}
+
+.hub-card-title {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.hub-card-dot {
+  flex-shrink: 0;
+  width: 0.625rem;
+  height: 0.625rem;
+  border-radius: 50%;
+  background: var(--entity-accent, var(--accent));
+}
+
+.hub-card .entity-meta {
+  margin-top: 0;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+.hub-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem;
+  margin-top: 0.75rem;
+}
+
+.hub-card-open {
+  margin-top: 0;
+  margin-right: auto;
+  text-decoration: none;
+  outline: none;
+}
+
+.hub-card-open::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+
+.hub-card-open:focus-visible::after {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+}
+
+/* Secondary controls sit above the card-wide link. */
+.hub-card-actions > :not(.hub-card-open) {
+  position: relative;
+  z-index: 1;
+}
+
+.hub-card-actions .btn[aria-expanded='true'] {
+  background: var(--bg-selected);
+  color: var(--text-primary);
+}
+
+.hub-card-actions .btn {
+  margin-top: 0;
+  min-height: 2rem;
+  padding: 0.25rem 0.5rem;
+}
+
+.hub-card-delete {
+  color: var(--danger-strong);
+}
+
+.hub-card-more-links {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  width: 100%;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--divider);
+  animation: hub-card-more-in var(--duration-overlay) var(--ease-out);
+}
+
+@keyframes hub-card-more-in {
+  from {
+    opacity: 0;
+    transform: translateY(-0.25rem);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hub-card-more-links {
+    animation-name: hub-card-more-fade;
+  }
+
+  @keyframes hub-card-more-fade {
+    from {
+      opacity: 0;
+    }
+  }
+}
+
+@media (hover: none) {
+  .hub-card-actions .btn {
+    min-height: var(--touch-target);
+  }
+}
+
+@media (max-width: 1023px) {
+  .content-area .hub-page.page-shell {
+    row-gap: 1.5rem;
+  }
+
+  /* The shell Menu button owns the top-right corner on phones. */
+  .hub-page > .board-chrome-toolbar {
+    grid-column: 1 / -1;
+    grid-row: auto;
+    padding-top: 0;
+  }
+}

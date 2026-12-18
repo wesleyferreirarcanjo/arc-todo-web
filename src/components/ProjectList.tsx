@@ -1,7 +1,7 @@
 import { ErrorAlert } from './ErrorAlert';
 import { userMessage, WEB_ERROR } from '../lib/errors/messages';
 import { useState, type CSSProperties } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
 import { BOARD_MOBILE_QUERY, useMediaQuery } from '../hooks/useMediaQuery';
 import { deleteProject, updateProject } from '../lib/api/projects';
 import { projectTasksHref } from '../lib/board/boardShellPath';
@@ -10,6 +10,7 @@ import { UNASSIGNED_VALUE } from '../lib/users/assigneeDisplay';
 import type { Project, UpdateProjectInput } from '../types/project';
 import { AssigneeSelect } from './AssigneeSelect';
 import { ConfirmDialog } from './ConfirmDialog';
+import { Modal } from './Modal';
 import { UndoToast } from './UndoToast';
 
 interface ProjectListProps {
@@ -19,7 +20,6 @@ interface ProjectListProps {
 }
 
 export function ProjectList({ projects, canManage = false, onUpdated }: ProjectListProps) {
-  const navigate = useNavigate();
   const { orgId } = useParams();
   const isMobile = useMediaQuery(BOARD_MOBILE_QUERY);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -32,6 +32,7 @@ export function ProjectList({ projects, canManage = false, onUpdated }: ProjectL
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [confirmProject, setConfirmProject] = useState<Project | null>(null);
   const [pendingProject, setPendingProject] = useState<Project | null>(null);
+  const [moreOpenId, setMoreOpenId] = useState<string | null>(null);
 
   if (!orgId) {
     return null;
@@ -111,236 +112,188 @@ export function ProjectList({ projects, canManage = false, onUpdated }: ProjectL
     }
   }
 
+  const editing = projects.find((project) => project.id === editingId) ?? null;
+  const projectHref = (project: Project, page: string) =>
+    `/organizations/${orgId}/projects/${project.id}/${page}`;
+
   return (
     <div className="entity-list">
       {deleteError && <ErrorAlert>{deleteError}</ErrorAlert>}
       {projects.map((project) => {
         const accent = getProjectColor(project);
-        const isEditing = editingId === project.id;
         const isDeleting = deletingId === project.id;
         const cardStyle = { '--entity-accent': accent } as CSSProperties;
 
         return (
           <article
             key={project.id}
-            className={`entity-card management-card has-accent${isEditing ? ' is-editing' : ''}`}
+            className="entity-card hub-card"
             style={cardStyle}
           >
-            {isEditing ? (
-              <div className="entity-edit">
-                <span className="entity-scope-badge entity-scope-badge-project">
-                  Project
-                </span>
-
-                <label>
-                  Name
-                  <input
-                    type="text"
-                    value={name}
-                    onChange={(event) => setName(event.target.value)}
-                    required
-                  />
-                </label>
-
-                <label>
-                  Description
-                  <textarea
-                    value={description}
-                    onChange={(event) => setDescription(event.target.value)}
-                    rows={3}
-                    placeholder="Optional project details"
-                  />
-                </label>
-
-                <label className="color-field">
-                  Color
-                  <div className="color-input-row">
-                    <input
-                      type="color"
-                      className="color-picker"
-                      value={color}
-                      onChange={(event) => setColor(event.target.value)}
-                      aria-label="Project color"
-                    />
-                    <span className="color-value">{color}</span>
-                  </div>
-                </label>
-
-                <label>
-                  Default assignee
-                  <AssigneeSelect
-                    orgId={orgId}
-                    projectId={project.id}
-                    value={defaultAssigneeId}
-                    onChange={setDefaultAssigneeId}
-                  />
-                </label>
-
-                <div className="entity-edit-actions">
+            <h3 className="hub-card-title">
+              <span className="hub-card-dot" aria-hidden="true" />
+              {project.name}
+            </h3>
+            <p className="entity-meta">
+              {project.description || 'No description yet'}
+            </p>
+            <div className="hub-card-actions">
+              <Link
+                to={projectTasksHref(orgId, project.id)}
+                className="entity-card-action hub-card-open"
+                aria-label={`Open board: ${project.name}`}
+              >
+                Open board
+              </Link>
+              <button
+                type="button"
+                className="btn btn-quiet"
+                aria-expanded={moreOpenId === project.id}
+                aria-controls={`project-pages-${project.id}`}
+                aria-label={`More pages: ${project.name}`}
+                onClick={() =>
+                  setMoreOpenId((open) => (open === project.id ? null : project.id))
+                }
+              >
+                More
+              </button>
+              {canManage && (
+                <>
                   <button
                     type="button"
-                    className="btn btn-primary"
-                    disabled={saving || !name.trim()}
-                    onClick={() => void handleSave(project)}
+                    className="btn btn-quiet"
+                    disabled={isDeleting}
+                    onClick={() => handleStartEdit(project)}
+                    aria-label={`Edit ${project.name}`}
                   >
-                    {saving ? 'Saving...' : 'Save'}
+                    Edit
                   </button>
                   <button
                     type="button"
-                    className="btn btn-secondary"
-                    disabled={saving}
-                    onClick={handleCancelEdit}
+                    className="btn btn-quiet hub-card-delete"
+                    disabled={isDeleting}
+                    aria-label={`Delete ${project.name}`}
+                    onClick={() => requestDelete(project)}
                   >
-                    Cancel
+                    {isDeleting ? 'Deleting...' : 'Delete'}
                   </button>
-                </div>
-              </div>
-            ) : (
-              <>
-                <span className="entity-scope-badge entity-scope-badge-project">
-                  Project
-                </span>
-
-                <div className="entity-card-header">
-                  <h3>{project.name}</h3>
-                  <span
-                    className="entity-color-swatch entity-color-swatch-lg"
-                    style={{ backgroundColor: accent }}
-                    title={`Color: ${accent}`}
-                    aria-label={`Project color ${accent}`}
-                  />
-                </div>
-
-                {project.description ? (
-                  <p className="entity-description">{project.description}</p>
-                ) : (
-                  <p className="entity-meta entity-meta-muted">
-                    No description yet
-                  </p>
-                )}
-
-                <div className="entity-actions">
-                  <button
-                    type="button"
-                    className="btn btn-primary"
-                    onClick={() =>
-                      navigate(projectTasksHref(orgId, project.id))
-                    }
-                  >
-                    Open tasks
-                  </button>
-                  <button
-                    type="button"
-                    className="btn btn-secondary"
-                    onClick={() =>
-                      navigate(
-                        `/organizations/${orgId}/projects/${project.id}/product`,
-                      )
-                    }
-                  >
-                    Product
-                  </button>
-                  <button
-                    type="button"
-                    className="btn btn-secondary"
-                    onClick={() =>
-                      navigate(
-                        `/organizations/${orgId}/projects/${project.id}/diagrams`,
-                      )
-                    }
-                  >
-                    Diagrams
-                  </button>
-                  <button
-                    type="button"
-                    className="btn btn-secondary"
-                    onClick={() =>
-                      navigate(
-                        `/organizations/${orgId}/projects/${project.id}/qa-info`,
-                      )
-                    }
-                  >
-                    QA info
-                  </button>
-                  <button
-                    type="button"
-                    className="btn btn-secondary"
-                    onClick={() =>
-                      navigate(
-                        `/organizations/${orgId}/projects/${project.id}/wireframes`,
-                      )
-                    }
-                  >
-                    Wireframes
-                  </button>
-                  <button
-                    type="button"
-                    className="btn btn-secondary"
-                    onClick={() =>
-                      navigate(
-                        `/organizations/${orgId}/projects/${project.id}/design`,
-                      )
-                    }
-                  >
-                    Design
-                  </button>
-                  <button
-                    type="button"
-                    className="btn btn-secondary"
-                    onClick={() =>
-                      navigate(
-                        `/organizations/${orgId}/projects/${project.id}/videos`,
-                      )
-                    }
-                  >
-                    Videos
-                  </button>
-                  <button
-                    type="button"
-                    className="btn btn-secondary"
-                    onClick={() =>
-                      navigate('/names')
-                    }
-                  >
-                    Names
-                  </button>
-                  <button
-                    type="button"
-                    className="btn btn-secondary"
-                    onClick={() =>
-                      navigate(
-                        `/organizations/${orgId}/projects/${project.id}/seo`,
-                      )
-                    }
-                  >
-                    SEO
-                  </button>
-                  {canManage && (
-                    <button
-                      type="button"
-                      className="btn btn-secondary"
-                      disabled={isDeleting}
-                      onClick={() => handleStartEdit(project)}
-                    >
-                      Edit
-                    </button>
-                  )}
-                  {canManage && (
-                    <button
-                      type="button"
-                      className="btn btn-danger"
-                      disabled={isDeleting}
-                      onClick={() => requestDelete(project)}
-                    >
-                      {isDeleting ? 'Deleting...' : 'Delete'}
-                    </button>
-                  )}
-                </div>
-              </>
+                </>
+              )}
+            </div>
+            {moreOpenId === project.id && (
+              <nav
+                id={`project-pages-${project.id}`}
+                className="hub-card-more-links"
+                aria-label={`${project.name} pages`}
+              >
+                <Link className="btn btn-link" to={projectHref(project, 'product')}>
+                  Product
+                </Link>
+                <Link className="btn btn-link" to={projectHref(project, 'diagrams')}>
+                  Diagrams
+                </Link>
+                <Link className="btn btn-link" to={projectHref(project, 'qa-info')}>
+                  QA info
+                </Link>
+                <Link className="btn btn-link" to={projectHref(project, 'wireframes')}>
+                  Wireframes
+                </Link>
+                <Link className="btn btn-link" to={projectHref(project, 'design')}>
+                  Design
+                </Link>
+                <Link className="btn btn-link" to={projectHref(project, 'videos')}>
+                  Videos
+                </Link>
+                <Link className="btn btn-link" to="/names">
+                  Names
+                </Link>
+                <Link className="btn btn-link" to={projectHref(project, 'seo')}>
+                  SEO
+                </Link>
+              </nav>
             )}
           </article>
         );
       })}
+      <Modal
+        open={editing !== null}
+        onClose={() => (saving ? undefined : handleCancelEdit())}
+        title="Edit project"
+        titleId="edit-project-title"
+      >
+        {editing && (
+          <form
+            className="entity-edit"
+            onSubmit={(event) => {
+              event.preventDefault();
+              void handleSave(editing);
+            }}
+          >
+            <label>
+              Name
+              <input
+                type="text"
+                value={name}
+                onChange={(event) => setName(event.target.value)}
+                required
+                autoFocus
+              />
+            </label>
+
+            <label>
+              Description
+              <textarea
+                value={description}
+                onChange={(event) => setDescription(event.target.value)}
+                rows={3}
+                placeholder="Optional project details"
+              />
+            </label>
+
+            <label className="color-field">
+              Color
+              <div className="color-input-row">
+                <input
+                  type="color"
+                  className="color-picker"
+                  value={color}
+                  onChange={(event) => setColor(event.target.value)}
+                  aria-label="Project color"
+                />
+                <span className="color-value">{color}</span>
+              </div>
+            </label>
+
+            <label>
+              Default assignee
+              <AssigneeSelect
+                orgId={orgId}
+                projectId={editing.id}
+                value={defaultAssigneeId}
+                onChange={setDefaultAssigneeId}
+              />
+            </label>
+
+            <div className="entity-edit-actions">
+              <button
+                type="submit"
+                className="btn btn-primary"
+                disabled={saving || !name.trim()}
+              >
+                {saving ? 'Saving...' : 'Save'}
+              </button>
+              <button
+                type="button"
+                className="btn btn-secondary"
+                disabled={saving}
+                onClick={handleCancelEdit}
+              >
+                Cancel
+              </button>
+            </div>
+          </form>
+        )}
+      </Modal>
       <ConfirmDialog
         open={Boolean(confirmProject)}
         title="Delete project"
