@@ -20,6 +20,8 @@ export interface DesignViewContextValue {
   editingId: string | null;
   /** Commits the edited text content; the editor decides what empty means. */
   onTextCommit: (id: string, content: string) => void;
+  /** Image data by asset id, supplied by the headless renderer; nothing is fetched when set. */
+  assets?: Record<string, string>;
 }
 
 export const DesignViewContext = createContext<DesignViewContextValue>({
@@ -86,10 +88,11 @@ function paintStyle(node: DesignNode): CSSProperties {
 }
 
 function useAssetUrl(assetId: string | undefined): string | null {
-  const { orgId, projectId } = useContext(DesignViewContext);
+  const { orgId, projectId, assets } = useContext(DesignViewContext);
   const [url, setUrl] = useState<string | null>(null);
+  const inline = assets && assetId ? assets[assetId] ?? null : undefined;
   useEffect(() => {
-    if (!assetId || !orgId) return undefined;
+    if (inline !== undefined || !assetId || !orgId) return undefined;
     let cancelled = false;
     fetchDesignAssetUrl(orgId, projectId, assetId)
       .then((value) => {
@@ -101,8 +104,8 @@ function useAssetUrl(assetId: string | undefined): string | null {
     return () => {
       cancelled = true;
     };
-  }, [orgId, projectId, assetId]);
-  return url;
+  }, [orgId, projectId, assetId, inline]);
+  return inline !== undefined ? inline : url;
 }
 
 function ImageNode({
