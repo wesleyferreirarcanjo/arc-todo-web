@@ -282,7 +282,12 @@ export function DevicesPage() {
           selectedKey={selected}
           onRowClick={(device) => setSelected(device.id)}
           columns={[
-            { id: 'name', header: 'Name', cell: (device) => device.name },
+            {
+              id: 'name',
+              header: 'Name',
+              cell: (device) => device.name,
+              cellClassName: 'is-primary',
+            },
             {
               id: 'kind',
               header: 'Kind',
@@ -291,7 +296,11 @@ export function DevicesPage() {
             {
               id: 'status',
               header: 'Status',
-              cell: (device) => deviceStatusLabel(device),
+              cell: (device) => (
+                <span className={`devices-status is-${deviceStatusLabel(device)}`}>
+                  {deviceStatusLabel(device)}
+                </span>
+              ),
             },
             {
               id: 'consent',
@@ -310,14 +319,16 @@ export function DevicesPage() {
                 device.kind === 'windows' &&
                 device.ownerUserId === user?.id &&
                 !device.revokedAt ? (
-                  <input
-                    type="checkbox"
-                    aria-label={`Remote control for ${device.name}`}
-                    checked={device.remoteEnabled}
-                    disabled={remoteBusyId === device.id}
-                    onClick={stopRowClick}
-                    onChange={() => void toggleRemote(device)}
-                  />
+                  <label className="checkbox-field" onClick={stopRowClick}>
+                    <input
+                      type="checkbox"
+                      aria-label={`Remote control for ${device.name}`}
+                      checked={device.remoteEnabled}
+                      disabled={remoteBusyId === device.id}
+                      onClick={stopRowClick}
+                      onChange={() => void toggleRemote(device)}
+                    />
+                  </label>
                 ) : null,
             },
             {
@@ -355,7 +366,7 @@ export function DevicesPage() {
       ) : null}
 
       {ownsSelected ? (
-        <section aria-labelledby="sessions-heading">
+        <section className="devices-sessions" aria-labelledby="sessions-heading">
           <h2 id="sessions-heading">Sessions</h2>
           {sessionRows.length === 0 ? (
             <p className="status-message">{SESSIONS_EMPTY}</p>

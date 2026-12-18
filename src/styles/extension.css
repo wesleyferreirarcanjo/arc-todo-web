@@ -10,6 +10,14 @@
   background: var(--bg-surface);
 }
 
+.extension-download-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.25rem 1rem;
+}
+
 .extension-download h2 {
   margin: 0;
   font-family: var(--font-body);
@@ -47,21 +55,96 @@
   }
 }
 
-.download-page .extension-lab-entry {
-  max-width: 42rem;
-}
-
-.extension-lab-entry {
+/* New · Download: flat sections (group label, body text, buttons), no panel card. */
+.extension-lab-entry,
+.download-page .extension-download {
   display: grid;
-  gap: 0.65rem;
-  margin: 0 0 1.5rem;
-  padding: 0.9rem 1rem;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-blob-alt);
-  background: var(--bg-surface);
+  gap: 0.75rem;
+  max-width: 41rem;
+  margin: 0 0 1rem;
+  padding: 0;
+  border: 0;
+  background: none;
 }
 
-.extension-lab-entry h2 {
+:is(.extension-lab-entry, .download-page .extension-download) h2 {
+  margin: 0;
+  padding-inline: 0.25rem;
+  color: var(--text-primary);
+  font-family: var(--font-body);
+  font-size: var(--type-label);
+  font-weight: 600;
+}
+
+.download-page .extension-download-version {
+  padding-inline: 0.25rem;
+}
+
+.download-page :is(.extension-download-lede, .extension-download-firefox) {
+  padding-inline: 0.25rem;
+  color: var(--text-soft);
+  line-height: 1.6;
+}
+
+.download-page .extension-download-firefox {
+  color: var(--text-muted);
+  font-size: var(--type-meta);
+}
+
+.download-page .extension-download-actions {
+  margin-top: 0.25rem;
+}
+
+@media (max-width: 640px) {
+  .download-page .extension-download-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+
+/* New · Devices: table-row primitive plus the selected device and status tone. */
+.devices-page .data-table tbody tr.is-interactive {
+  cursor: pointer;
+}
+
+/* Cells stay on one line so narrow screens scroll the table, not wrap it; only Name wraps. */
+.devices-page .data-table td {
+  white-space: nowrap;
+  transition: background-color var(--duration-micro) var(--ease-out);
+}
+
+.devices-page .data-table td.is-primary {
+  min-width: 9rem;
+  white-space: normal;
+}
+
+.devices-page .data-table tbody tr.is-selected td {
+  background: var(--bg-selected);
+  color: var(--text-primary);
+}
+
+.devices-page .data-table :is(th, td):last-child {
+  text-align: right;
+}
+
+.devices-page .data-table .btn {
+  margin-top: 0;
+}
+
+.devices-status {
+  text-transform: capitalize;
+}
+
+.devices-status.is-online {
+  color: var(--success-text);
+}
+
+.devices-sessions {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.devices-sessions > h2 {
   margin: 0;
   font-family: var(--font-body);
   font-size: var(--type-section);

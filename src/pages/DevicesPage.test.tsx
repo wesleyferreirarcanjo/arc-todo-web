@@ -153,6 +153,11 @@ describe('DevicesPage', () => {
     expect(
       screen.getByRole('columnheader', { name: 'Actions' }),
     ).toBeInTheDocument();
+    // New · Devices: table-row primitive, Name first so it stays sticky on phones.
+    const table = screen.getByRole('table');
+    expect(table).toHaveClass('data-table');
+    expect(within(table).getAllByRole('columnheader')[0]).toHaveTextContent('Name');
+    expect(screen.getByText('Office Chrome')).toHaveClass('is-primary');
     expect(screen.queryByText('Studio')).not.toBeInTheDocument();
     expect(screen.queryByText('IDE')).not.toBeInTheDocument();
   });
