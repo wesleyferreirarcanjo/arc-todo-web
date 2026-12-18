@@ -79,7 +79,9 @@ export async function apiRequest<T>(
   if (response.status === 401 && auth) {
     clearAuth();
     clearWorkspaceSelection();
-    if (window.location.pathname !== '/login') {
+    // The anonymous presentation viewer (/p/:token) never sends people to login.
+    const path = window.location.pathname;
+    if (path !== '/login' && !path.startsWith('/p/')) {
       window.location.assign('/login');
     }
     throw new ApiError(
@@ -139,7 +141,9 @@ async function handleErrorResponse(response: Response): Promise<never> {
   if (response.status === 401) {
     clearAuth();
     clearWorkspaceSelection();
-    if (window.location.pathname !== '/login') {
+    // The anonymous presentation viewer (/p/:token) never sends people to login.
+    const path = window.location.pathname;
+    if (path !== '/login' && !path.startsWith('/p/')) {
       window.location.assign('/login');
     }
     throw new ApiError(
