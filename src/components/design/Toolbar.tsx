@@ -48,6 +48,8 @@ interface ToolbarProps {
   historyOpen: boolean;
   onToggleComments: () => void;
   onToggleHistory: () => void;
+  reviewOpen: boolean;
+  onToggleReview: () => void;
   message: string | null;
   /** Lets the K shortcut open the same picker. */
   pickerRef: React.MutableRefObject<(() => void) | null>;
@@ -65,6 +67,8 @@ export function Toolbar({
   historyOpen,
   onToggleComments,
   onToggleHistory,
+  reviewOpen,
+  onToggleReview,
   message,
   pickerRef,
 }: ToolbarProps) {
@@ -157,6 +161,15 @@ export function Toolbar({
         onClick={onToggleHistory}
       >
         History
+      </button>
+      <button
+        type="button"
+        className={`design-tool design-tool-text${reviewOpen ? ' is-active' : ''}`}
+        aria-pressed={reviewOpen}
+        title="Review proposals"
+        onClick={onToggleReview}
+      >
+        Review
       </button>
       <p className="design-toolbar-message" role="status" aria-live="polite">
         {message}
