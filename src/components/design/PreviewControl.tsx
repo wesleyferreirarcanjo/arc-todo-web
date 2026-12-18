@@ -1,10 +1,11 @@
 import { createContext, useEffect, useRef, type CSSProperties } from 'react';
-import type { DesignNode } from '../../types/design';
+import type { DesignInteraction, DesignNode } from '../../types/design';
 
 export interface PreviewState {
   values: Map<string, string | boolean>;
   set: (key: string, value: string | boolean) => void;
-  navigate: (pageId: string) => void;
+  /** `action` carries the transition and Smart Animate pairs. */
+  navigate: (pageId: string, action?: DesignInteraction) => void;
 }
 
 export const PreviewContext = createContext<PreviewState | null>(null);
@@ -80,7 +81,7 @@ export function PreviewControl({ node, preview }: { node: DesignNode; preview: P
           }
           if (kind === 'tab') preview.set(group, node.id);
           else if (kind !== 'button') preview.set(group, !on);
-          if (action.pageId) preview.navigate(action.pageId);
+          if (action.pageId) preview.navigate(action.pageId, action);
         }}
       />
       {disclosure && options.length > 0 && (

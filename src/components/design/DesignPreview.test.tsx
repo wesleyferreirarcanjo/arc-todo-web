@@ -4,6 +4,9 @@ import { createNode } from '../../lib/design/nodeDefaults';
 import { resolveInstance, variantTree } from '../../lib/design/components';
 import { DesignPreview } from './DesignPreview';
 
+const pages = vi.hoisted(() => ({ next: null as unknown }));
+vi.mock('../../lib/api/design', () => ({ fetchDesignPage: vi.fn(async () => pages.next) }));
+
 afterEach(cleanup);
 
 it('applies a style variant before label overrides and preserves instance geometry and component identity', () => {
@@ -84,6 +87,71 @@ it('keeps inline content until folding finishes and cancels on a second click or
     expect(content()).toBeNull();
     expect(animate).toHaveBeenCalledTimes(3);
   } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
+it('plays saved motion from load and click through the shared evaluator, pauses, and never edits the document', () => {
+  const frames: FrameRequestCallback[] = [];
+  let now = 0;
+  const reduce = { matches: false };
+  vi.stubGlobal('matchMedia', () => reduce);
+  vi.stubGlobal('requestAnimationFrame', (cb: FrameRequestCallback) => frames.push(cb));
+  vi.stubGlobal('cancelAnimationFrame', () => { frames.length = 0; });
+  vi.spyOn(performance, 'now').mockImplementation(() => now);
+  const step = (ms: number) => { now = ms; act(() => { frames.splice(0).forEach((cb) => cb(ms)); }); };
+  try {
+    const opacity = (from: number, to: number) => ({ id: `t${from}`, targetId: 'a', property: 'opacity' as const,
+      keyframes: [{ offset: 0, value: from }, { offset: 1, value: to }] });
+    const root = createNode('board', { id: 'b', children: [createNode('rect', { id: 'a', name: 'Card' }), createNode('rect', { id: 'btn', name: 'Go' })],
+      motion: [
+        { id: 'in', name: 'Fade in', trigger: { kind: 'load' }, duration: 400, tracks: [opacity(0, 1)] },
+        { id: 'out', name: 'Dim card', trigger: { kind: 'click', sourceId: 'btn' }, duration: 400, tracks: [opacity(1, 0.2)] },
+      ] });
+    const before = JSON.stringify(root);
+    const { container } = render(<DesignPreview open doc={{ schema: 1, nodes: [root] }} projectId="p" orgId="o"
+      components={new Map()} liveMains={new Map()} onClose={() => undefined} />);
+    const card = () => container.ownerDocument.querySelector<HTMLElement>('[data-node-id="a"]')!;
+    step(200);
+    expect(card().style.opacity).toBe('0.5');
+    fireEvent.click(screen.getByRole('button', { name: 'Pause' }));
+    step(300);
+    expect(card().style.opacity).toBe('0.5');
+    fireEvent.click(screen.getByRole('button', { name: 'Play' }));
+    step(400);
+    expect(card().style.opacity).toBe('0.75');
+    step(900);
+    const go = screen.getByRole('button', { name: 'Dim card' });
+    fireEvent.keyDown(go, { key: 'Enter' });
+    step(1100);
+    expect(card().style.opacity).toBe('0.6');
+    expect(JSON.stringify(root)).toBe(before);
+  } finally {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  }
+});
+
+it('runs Smart Animate on matched layers, fades the rest and reports repeated labels', async () => {
+  const animate = vi.fn(() => ({ cancel: vi.fn() }));
+  vi.stubGlobal('matchMedia', () => ({ matches: false }));
+  Object.assign(HTMLElement.prototype, { animate, getAnimations: () => [] });
+  const box = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(() => new DOMRect(0, 0, 40, 40));
+  try {
+    const kid = (id: string, name: string) => createNode('rect', { id, name });
+    const from = createNode('board', { id: 'list', w: 300, children: [kid('thumb', 'Photo'), kid('l1', 'Label'), kid('l2', 'Label'),
+      createNode('board', { id: 'open', name: 'Open', interaction: { kind: 'button', label: 'Open', pageId: 'p2', transition: 'smart' } })] });
+    pages.next = { doc: { schema: 1, nodes: [createNode('board', { id: 'detail', w: 300, children: [kid('photo', 'Photo'), kid('k1', 'Label'), kid('k2', 'Label')] })] } };
+    render(<DesignPreview open doc={{ schema: 1, nodes: [from] }} projectId="p" orgId="o" components={new Map()} liveMains={new Map()} onClose={() => undefined} />);
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Open' })); });
+    const targets = (animate.mock.contexts as HTMLElement[]).map((el) => el.dataset.nodeId);
+    expect(targets).toContain('photo');
+    expect(targets.filter((t) => t === 'k1' || t === 'k2')).toHaveLength(2);
+    expect(screen.getByRole('status')).toHaveTextContent('4 layers are named Label');
+  } finally {
+    box.mockRestore();
+    delete (HTMLElement.prototype as Partial<HTMLElement>).animate;
+    delete (HTMLElement.prototype as Partial<HTMLElement>).getAnimations;
     vi.unstubAllGlobals();
   }
 });

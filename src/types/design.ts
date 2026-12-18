@@ -128,6 +128,72 @@ export interface DesignInteraction {
   duration?: number;
   easing?: 'linear' | 'ease' | 'ease-out' | 'ease-in-out';
   pageId?: string;
+  /** How `pageId` navigation animates; absent means instant. */
+  transition?: 'dissolve' | 'slide' | 'push' | 'smart';
+  /** Smart Animate manual pairs: layer id on this board → layer id on the target board. */
+  matches?: Record<string, string>;
+}
+
+export type MotionCurve =
+  | 'linear' | 'ease' | 'ease-in' | 'ease-out' | 'ease-in-out'
+  | { type: 'cubic'; x1: number; y1: number; x2: number; y2: number }
+  | { type: 'spring'; stiffness: number; damping: number; mass: number };
+
+/** One CSS property per track: opacity 0..1, translate [x, y] px, scale, rotate deg, fill #RRGGBB, visible. */
+export type MotionProperty = 'opacity' | 'translate' | 'scale' | 'rotate' | 'fill' | 'visible';
+export type MotionValue = number | string | boolean | [number, number];
+
+export interface MotionKeyframe {
+  /** 0..1 of the motion duration, ascending. */
+  offset: number;
+  value: MotionValue;
+  /** Curve of the segment that starts at this key (CSS semantics); falls back to the motion curve. */
+  easing?: MotionCurve;
+}
+
+export interface MotionTrack {
+  id: string;
+  /** Layer id inside the board that owns the motion. */
+  targetId: string;
+  property: MotionProperty;
+  keyframes: MotionKeyframe[];
+}
+
+export type MotionTriggerKind = 'load' | 'click' | 'hover' | 'focus' | 'press' | 'after';
+
+export interface MotionTrigger {
+  kind: MotionTriggerKind;
+  /** Layer that receives the event (click, hover, focus, press). */
+  sourceId?: string;
+  /** `after`: starts when this motion finishes. */
+  motionId?: string;
+}
+
+export interface MotionTiming {
+  duration: number;
+  delay: number;
+  /** Extra delay per target, in first-track order. */
+  stagger: number;
+  /** 1..100; loops are bounded. */
+  iterations: number;
+  direction: 'normal' | 'reverse' | 'alternate';
+  easing: MotionCurve;
+}
+
+/** Saved on a board (`node.motion`). Playback progress is never saved. */
+export interface DesignMotion extends Partial<MotionTiming> {
+  id: string;
+  name: string;
+  trigger: MotionTrigger;
+  /** Named preset on the Components page; explicit timing fields here override it. */
+  presetId?: string;
+  tracks: MotionTrack[];
+}
+
+/** Named motion token kept in the Components page doc (`doc.motionPresets`). */
+export interface DesignMotionPreset extends Partial<MotionTiming> {
+  id: string;
+  name: string;
 }
 
 /** Only style and layout deltas. A variant never changes the component graph. */
@@ -176,6 +242,8 @@ export interface DesignNode {
   variants?: DesignVariant[];
   variant?: string;
   interaction?: DesignInteraction;
+  /** Boards only: native motion for this board's layers. */
+  motion?: DesignMotion[];
   /** Copies (`type: 'instance'`): the component they follow and their overrides. */
   componentId?: string;
   overrides?: DesignOverrides;
@@ -211,6 +279,8 @@ export interface DesignComponent {
 export interface DesignDoc {
   schema: 1;
   nodes: DesignNode[];
+  /** Components page only. */
+  motionPresets?: DesignMotionPreset[];
 }
 
 export interface Design {
