@@ -3,6 +3,7 @@ import { Button } from '../Button';
 import { ChoiceGroup } from '../ChoiceGroup';
 import type { CanvasHandle } from './Canvas';
 import type { DesignMode } from './useDesignLocation';
+import { CornersOut } from '@phosphor-icons/react';
 import { CloseIcon, MenuIcon } from '../icons';
 import { SHELL_MOBILE_QUERY, useMediaQuery } from '../../hooks/useMediaQuery';
 
@@ -55,28 +56,9 @@ export function ZoomControls({ canvas, zoom }: { canvas: RefObject<CanvasHandle 
   );
 }
 
-/** View's View/Edit switch (Design viewer board): two buttons in a group, the current one pressed. */
-export function ViewModeSwitch({ onEdit }: { onEdit: () => void }) {
-  // Coming back from Edit remounts this header; keep focus on the switch.
-  useEffect(() => {
-    if (!refocusSwitch) return;
-    refocusSwitch = false;
-    document.querySelector<HTMLButtonElement>('.design-view-mode [aria-pressed="true"]')?.focus();
-  }, []);
-  return (
-    <div className="design-view-mode" role="group" aria-label="Mode">
-      <Button size="sm" variant="quiet" aria-pressed="true">View</Button>
-      <Button size="sm" variant="quiet" aria-pressed="false" onClick={() => {
-        refocusSwitch = true;
-        onEdit();
-      }}>Edit</Button>
-    </div>
-  );
-}
-
 /**
  * View layout (Design viewer board): the pages rail sits on the navy frame; the work-area card holds
- * the header, change banner, board label row, canvas and the Ask AI tray card. Below 1024px the rail
+ * the header, change banner, the framed stage (toolbar over canvas) and the Ask AI tray card. Below 1024px the rail
  * is a drawer and the tray a bottom sheet inside the work area.
  */
 export function DesignViewer({ header, banner, rail, canvas, tray, trayOpen, onTrayOpen, label, labelActions, zoom, canvasRef }: {
@@ -84,7 +66,7 @@ export function DesignViewer({ header, banner, rail, canvas, tray, trayOpen, onT
   trayOpen: boolean; onTrayOpen: (open: boolean) => void;
   /** Board (or page) the canvas shows, named on the label row above it. */
   label: string; zoom: number; canvasRef: RefObject<CanvasHandle | null>;
-  /** Sign-off and Present, on the label row before the zoom. */
+  /** Sign-off, Preview and Present, on the right of the canvas toolbar. */
   labelActions?: ReactNode;
 }) {
   const small = useMediaQuery(SHELL_MOBILE_QUERY);
@@ -121,17 +103,25 @@ export function DesignViewer({ header, banner, rail, canvas, tray, trayOpen, onT
             )}
           </div>
           {banner}
-          <div className="group-label design-viewer-label">
-            <span>{label}</span>
-            {labelActions && <span className="design-viewer-label-actions">{labelActions}</span>}
-            <span className="group-label-count">
-              <button type="button" className="design-zoom-value" onClick={() => canvasRef.current?.zoomTo100()}
-                title="Zoom to 100% (Shift+0)">
-                {Math.round(zoom * 100)}%
-              </button>
-            </span>
+          {/* Framed stage (Design viewer board): the toolbar docks on top of the canvas it controls. */}
+          <div className="design-viewer-stage">
+            <div className="group-label design-viewer-label" role="toolbar" aria-label="Board">
+              <span>{label}</span>
+              <span className="design-viewer-divider" aria-hidden />
+              <span className="design-viewer-zoom" role="group" aria-label="Zoom">
+                <button type="button" className="design-zoom-value" onClick={() => canvasRef.current?.zoomTo100()}
+                  title="Zoom to 100% (Shift+0)">
+                  {Math.round(zoom * 100)}%
+                </button>
+                <button type="button" className="icon-btn icon-btn-quiet" aria-label="Zoom to fit" title="Zoom to fit (Shift+1)"
+                  onClick={() => canvasRef.current?.fit()}>
+                  <CornersOut aria-hidden className="icon-btn-glyph" />
+                </button>
+              </span>
+              {labelActions && <span className="design-viewer-label-actions">{labelActions}</span>}
+            </div>
+            <main className="design-viewer-canvas">{canvas}</main>
           </div>
-          <main className="design-viewer-canvas">{canvas}</main>
         </div>
         {/* The tray stays mounted so it can slide out; closed it is inert and hidden by CSS. */}
         {tray && <aside className="design-viewer-tray" data-state={trayOpen ? 'open' : 'closed'} inert={!trayOpen}>{tray}</aside>}

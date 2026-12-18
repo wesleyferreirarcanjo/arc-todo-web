@@ -1,13 +1,13 @@
 import '../../styles/design-pages.css';
-import { useEffect, useId, useRef, useState, type DragEvent } from 'react';
-import { FolderPlus, Folder, File, Tag, SquaresFour } from '@phosphor-icons/react';
+import { useEffect, useId, useRef, useState, type CSSProperties, type DragEvent } from 'react';
+import { CaretDown, CaretRight, FolderPlus, Folder, File, Tag, SquaresFour, FunnelSimple, MagnifyingGlass } from '@phosphor-icons/react';
 import { REVIEW_STATE_LABEL, REVIEW_STATE_TONE, reviewStateOf, type ReviewState } from '../../lib/design/changes';
 import type { DesignFolder, DesignOrganization, DesignOrganizationAction, DesignPageSummary } from '../../types/design';
 import { userMessage, WEB_ERROR } from '../../lib/errors/messages';
 import { isPageChanged } from '../../lib/design/changes';
 import { Button } from '../Button';
 import { ConfirmDialog } from '../ConfirmDialog';
-import { CaretDownIcon, CaretRightIcon, MoreVerticalIcon, NewTaskIcon } from '../icons';
+import { MoreVerticalIcon, NewTaskIcon } from '../icons';
 import { Choices, CopyId, OrganizeDialog, TagDialog, type PageActions } from './PagesPanel';
 
 export interface BrowserProps extends DesignOrganization {
@@ -17,6 +17,8 @@ export interface BrowserProps extends DesignOrganization {
   tasks?: { id: string; title: string; displayId?: string }[];
   actions?: PageActions;
   allowCopy?: boolean;
+  /** When set, Search pages opens Find a page instead of filtering the tree in place. */
+  onFind?: () => void;
 }
 
 type Item = DesignPageSummary | DesignFolder;
@@ -28,7 +30,7 @@ const parent = (item: Item) => 'kind' in item ? item.folder_id : item.parent_id;
 const order = (a: Item, b: Item) => a.sort_order - b.sort_order;
 const dateFormat = new Intl.DateTimeFormat('sv-SE', { year: 'numeric', month: '2-digit', day: '2-digit' });
 
-export function DesignPageBrowser({ pages, folders, tags, currentId, onSelect, tasks = [], actions, allowCopy }: BrowserProps) {
+export function DesignPageBrowser({ pages, folders, tags, currentId, onSelect, tasks = [], actions, allowCopy, onFind }: BrowserProps) {
   const lookup = new Map(folders.map((folder) => [folder.id, folder]));
   function ancestors(id: string | null) {
     const path: string[] = [];
@@ -54,11 +56,17 @@ export function DesignPageBrowser({ pages, folders, tags, currentId, onSelect, t
   const [drop, setDrop] = useState('');
   const retry = useRef<() => void>(undefined);
   const search = useRef<HTMLInputElement>(null);
+  const finder = useRef<HTMLButtonElement>(null);
+  const searchEl = () => search.current ?? finder.current;
   const radio = useId();
   const root = useRef<HTMLElement>(null);
-  // Keep the open page in sight in a long list (169+ pages), on load and after picking another page.
+  const currentFolders = ancestors(pages.find((p) => p.id === currentId)?.folder_id ?? null);
+  // Open the folders that hold the open page (it may come from Find a page), then keep it in sight.
   useEffect(() => {
-    root.current?.querySelector('[aria-current="page"]')?.scrollIntoView?.({ block: 'nearest' });
+    setExpanded((ids) => [...new Set([...ids, ...currentFolders])]);
+    const frame = requestAnimationFrame(() =>
+      root.current?.querySelector('[aria-current="page"]')?.scrollIntoView?.({ block: 'nearest' }));
+    return () => cancelAnimationFrame(frame);
   }, [currentId]);
   const query = filters.query.trim().toLowerCase();
   const filtered = !!(query || filters.from || filters.to || filters.comments || filters.tags.length ||
@@ -119,8 +127,8 @@ export function DesignPageBrowser({ pages, folders, tags, currentId, onSelect, t
       close();
       setStatus(message);
       if (focus) requestAnimationFrame(() => {
-        const target = search.current?.closest('section')?.querySelector<HTMLButtonElement>(`[data-page-key="${focus}"]`);
-        (target ?? search.current)?.focus();
+        const target = root.current?.querySelector<HTMLButtonElement>(`[data-page-key="${focus}"]`);
+        (target ?? searchEl())?.focus();
       });
     } catch (err) {
       setError(userMessage(err, WEB_ERROR.SAVE, { thing: 'the changes' }));
@@ -153,11 +161,11 @@ export function DesignPageBrowser({ pages, folders, tags, currentId, onSelect, t
       else if (item) organize({ action: 'rename_folder', name, folder_id: item.id }, item.id);
       else if (d.label === 'New page name') void run(() => actions!.onAdd(name), 'Page added', 'search');
       else organize({ action: 'create_folder', name, parent_id: d.parent ?? null }, d.parent ?? 'search');
-    }} onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); close(); search.current?.focus(); } }}>
+    }} onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); close(); searchEl()?.focus(); } }}>
       <input className="design-inline-input" autoFocus onFocus={(e) => e.target.select()} required aria-label={d.label}
         value={d.name} onChange={(e) => setDraft({ ...d, name: e.target.value })} />
       <Button size="sm" type="submit" disabled={busy || !d.name.trim()}>Save</Button>
-      <Button size="sm" variant="quiet" onClick={() => { close(); search.current?.focus(); }}>Cancel</Button>
+      <Button size="sm" variant="quiet" onClick={() => { close(); searchEl()?.focus(); }}>Cancel</Button>
     </form>;
   }
 
@@ -200,6 +208,7 @@ export function DesignPageBrowser({ pages, folders, tags, currentId, onSelect, t
         if (drag && !filtered) { e.preventDefault(); relocate(drag, null); cancelDrag(); }
       }}>
       <h2>{drag ? 'Root' : 'Pages'}</h2>
+      {!actions && <span className="design-folder-count">{pages.length}</span>}
       {actions && <div className="design-header-group">
         <Button size="sm" variant="quiet" title="Manage tags" aria-label="Manage tags" onClick={() => setManage(true)}><Tag /></Button>
         <Button size="sm" variant="quiet" title="New folder" aria-label="New folder"
@@ -211,11 +220,23 @@ export function DesignPageBrowser({ pages, folders, tags, currentId, onSelect, t
       </div>}
     </header>
     <div className="design-page-tools">
-      <input ref={search} type="search" className="design-inline-input" aria-label="Search pages" placeholder="Search pages"
-        value={filters.query} onChange={(e) => setFilters({ ...filters, query: e.target.value })} />
-      <Button size="sm" variant="secondary" aria-expanded={showFilters} onClick={() => setShowFilters(!showFilters)}>Filters</Button>
+      {onFind ? (
+        <button ref={finder} type="button" className="design-page-find" data-page-search onClick={onFind}>
+          <MagnifyingGlass aria-hidden />
+          <span>Search pages</span>
+          <kbd aria-hidden>/</kbd>
+        </button>
+      ) : (
+        <input ref={search} type="search" className="design-inline-input" aria-label="Search pages" placeholder="Search pages"
+          value={filters.query} onChange={(e) => setFilters({ ...filters, query: e.target.value })} />
+      )}
+      <button type="button" className="icon-btn design-page-filters" aria-label="Filters" title="Filters" aria-expanded={showFilters}
+        onClick={() => setShowFilters(!showFilters)}>
+        <FunnelSimple aria-hidden className="icon-btn-glyph" />
+      </button>
       {filtered && <Button size="sm" variant="quiet" onClick={() => {
-        setFilters(empty); setShowFilters(false); search.current?.focus();
+        setFilters(empty); setShowFilters(false);
+        searchEl()?.focus();
       }}>Clear all</Button>}
     </div>
     {showFilters && <div className="design-organize">
@@ -240,7 +261,7 @@ export function DesignPageBrowser({ pages, folders, tags, currentId, onSelect, t
     {actions && chosen.length > 0 && <div className="design-page-tools">
       <span>{chosen.length} selected</span>
       <Button size="sm" onClick={() => setMove({ ids: chosen })}>Organize</Button>
-      <Button size="sm" variant="quiet" onClick={() => { setSelected([]); search.current?.focus(); }}>Clear</Button>
+      <Button size="sm" variant="quiet" onClick={() => { setSelected([]); searchEl()?.focus(); }}>Clear</Button>
     </div>}
     {actions && draft && !draft.item && edit(draft)}
     <span className="sr-only" role="status">{status}</span>
@@ -258,11 +279,13 @@ export function DesignPageBrowser({ pages, folders, tags, currentId, onSelect, t
         const path = ancestors(parent(item));
         const title = [...path.map((key) => lookup.get(key)!.name), name].join(' / ');
         const Icon = folder ? Folder : page?.kind === 'components' ? SquaresFour : File;
-        const Chevron = open(id) ? CaretDownIcon : CaretRightIcon;
+        const Chevron = open(id) ? CaretDown : CaretRight;
         const review = page && reviewStateOf(page);
         const badges = tags.filter((tag) => page?.tag_ids.includes(tag.id));
+        const holdsCurrent = !!folder && !open(id) && currentFolders.includes(id);
         return <li key={id} className={`design-page-row${id === currentId ? ' is-current' : ''}${dragging.has(id) ? ' is-dragging' : ''}`}
-          style={{ paddingInlineStart: `${Math.min(5, path.length) * 0.5}rem` }}
+          data-has-current={holdsCurrent || undefined}
+          style={{ '--depth': Math.min(5, path.length) } as CSSProperties}
           data-drop={drop.startsWith(id + ' ') ? drop.split(' ')[1] : undefined}
           draggable={movable}
           onDragStart={(e) => { if (movable) { e.dataTransfer?.setData('text/plain', id); setDrag(item); setStatus(`Moving ${name}`); } }}
@@ -289,9 +312,10 @@ export function DesignPageBrowser({ pages, folders, tags, currentId, onSelect, t
                 const up = e.key === 'ArrowUp';
                 if (siblings[index + (up ? -1 : 1)]) relocate(item, parent(item), siblings[index + (up ? -1 : 2)]?.id);
               }}>
-              {folder && <Chevron className="arc-icon" />}
+              {folder && <Chevron aria-hidden weight="bold" className="arc-icon" />}
               <Icon aria-hidden weight={folder && open(id) ? 'fill' : 'regular'} />
               <span className="design-page-name">{name}</span>
+              {holdsCurrent && <span className="design-page-holds" role="img" aria-label="Contains the open page" />}
               {folder && <span className="design-folder-count">{counts.get(id) ?? 0}</span>}
               {badges.slice(0, 2).map((tag) => <span key={tag.id} title={tag.name} aria-label={tag.name}
                 className="design-tag-dot" style={{ background: tag.color }} />)}

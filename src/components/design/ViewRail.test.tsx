@@ -22,3 +22,17 @@ it('holds the page browser and lists boards, marking the viewed board', () => {
   fireEvent.click(row);
   expect(onBoard).toHaveBeenCalledWith('x');
 });
+
+it('marks only the viewed board as current, the contract the current-row style keys on', () => {
+  render(
+    <MemoryRouter>
+      <ViewRail pages={null} boards={[{ id: 'a', name: 'Delete task · 375', w: 375, h: 812 }, { id: 'b', name: 'Delete task · 1440', w: 1440, h: 900 }]}
+        currentBoardId="a" onBoard={vi.fn()} />
+    </MemoryRouter>,
+  );
+  const [first, second] = screen.getAllByRole('button');
+  expect(first).toHaveAttribute('aria-current', 'true');
+  expect(first).toHaveTextContent('Viewing');
+  expect(second).not.toHaveAttribute('aria-current');
+  expect(second).not.toHaveTextContent('Viewing');
+});

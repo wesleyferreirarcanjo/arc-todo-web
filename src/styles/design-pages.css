@@ -139,12 +139,75 @@
   animation: design-pages-in var(--transition-fast) both;
 }
 
+/* Search pages trigger: opens Find a page (FindPageDialog); `/` from anywhere does the same. */
+.design-page-find {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+  min-height: 2.25rem;
+  padding: 0 0.5rem 0 0.75rem;
+  border: 0;
+  border-radius: var(--radius-control-alt);
+  background: var(--bg-field);
+  color: var(--text-muted);
+  font: inherit;
+  font-size: var(--type-body);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--duration-micro) var(--ease-out);
+}
+
+.design-page-find > svg {
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+}
+
+.design-page-find > span {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.design-page-find:focus-visible,
+.design-page-filters:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.design-page-filters[aria-expanded='true'] {
+  background: var(--bg-selected);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .design-page-find:hover {
+    background: color-mix(in srgb, var(--bg-field) 82%, var(--accent));
+  }
+}
+
+/* Collapsed folder that holds the open page: bolder name and an accent dot. */
+.design-page-row[data-has-current] .design-page-name {
+  font-weight: 600;
+}
+
+.design-page-holds {
+  flex: none;
+  width: 0.375rem;
+  height: 0.375rem;
+  border-radius: var(--radius-pill);
+  background: var(--link);
+}
+
 @keyframes design-pages-in {
   from { opacity: 0; }
   to { opacity: 1; }
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .design-page-find,
   .design-page-row,
   .design-organize,
   .design-pages .design-page-tools {

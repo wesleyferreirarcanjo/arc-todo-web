@@ -16,6 +16,8 @@ import { NeedsChanges, usePageSignOff } from '../components/design/ReviewStatus'
 import { ChecksList } from '../components/design/ChecksList';
 import { useDesignChecks } from '../components/design/useDesignChecks';
 import { PresentDialog } from '../components/design/PresentDialog';
+import { FindPageDialog, useRecentPages } from '../components/design/FindPageDialog';
+import { folderPath } from '../lib/design/findPages';
 import { DesignEditorHeader, ViewLabelActions } from '../components/design/DesignEditorHeader';
 import { MotionTimeline } from '../components/design/MotionTimeline';
 import { Toolbar } from '../components/design/Toolbar';
@@ -189,6 +191,8 @@ export function ProjectDesignEditorPage() {
     [editor, liveMains, componentMap],
   );
   const currentPage = pages.find((p) => p.id === pageId) ?? null;
+  const [finding, setFinding] = useState(false);
+  const recentPages = useRecentPages(design?.id, pageId);
   /** Board that owns motion for the selection: the selected board, else its nearest board ancestor. */
   const motionBoard = useMemo(() => {
     for (let id: string | undefined = editor.selection[0]?.split('/')[0]; id;) {
@@ -702,6 +706,7 @@ export function ProjectDesignEditorPage() {
     addFlexLayout,
     boardsEnabled: !playing && Boolean(pageId) && !editingId && (!edit || panel === 'edit'),
     stepBoard: boardNav.step,
+    findPage: () => { if (!playing) setFinding(true); },
   });
 
   if (!orgId || !projectId) return <Navigate to="/organizations" replace />;
@@ -726,17 +731,18 @@ export function ProjectDesignEditorPage() {
 
   const currentBoardName = boardNav.boards.find((b) => b.id === (viewBoardId ?? boardNav.currentId))?.name ?? null;
   const banner = changes.by && <ChangeBanner by={changes.by} canCompare={changes.before !== null} side={changes.side} onSide={changes.setSide} />;
+  const canPreview = !previewing && editor.doc.nodes.some((n) => n.visible && (n.type === 'board' || n.type === 'instance'));
   const header = (
     <DesignEditorHeader title={design?.title ?? 'Design'} designId={design?.id} ready={ready} readOnly={readOnly} edit={edit}
       onMode={(mode) => setLocation({ mode })} currentPage={currentPage} onSignOff={signOff} review={review}
-      canPreview={!previewing && editor.doc.nodes.some((n) => n.visible && (n.type === 'board' || n.type === 'instance'))}
+      canPreview={canPreview}
       onPreview={() => setPlaying(true)} onPresent={() => setPresenting(true)}
       canUndo={editor.past.length > 0} canRedo={editor.future.length > 0}
       onUndo={() => dispatch({ type: 'undo' })} onRedo={() => dispatch({ type: 'redo' })}
-      canvas={canvasRef} zoom={zoom} saveStatus={autosave.status} location={{ page: currentPage?.name ?? 'Page', board: currentBoardName }} />
+      canvas={canvasRef} zoom={zoom} saveStatus={autosave.status} location={{ page: currentPage?.name ?? 'Page', path: folderPath(organization.folders, currentPage?.folder_id ?? null) }} />
   );
   const pagesPanel = <PagesPanel pages={browserPages} {...organization} tasks={tasks} currentId={pageId} readOnly={!edit}
-    onSelect={(id) => void openPage(id)} onAdd={addPage} onRename={renamePage} onDelete={setDeleting} onOrganize={organize} />;
+    onSelect={(id) => void openPage(id)} onFind={() => setFinding(true)} onAdd={addPage} onRename={renamePage} onDelete={setDeleting} onOrganize={organize} />;
   const boardList = <BoardList boards={boardNav.boards} currentId={boardNav.currentId} onPick={boardNav.pick} changedIds={changes.changedBoardIds} />;
   const canvas = (
     <>
@@ -804,7 +810,8 @@ export function ProjectDesignEditorPage() {
     <div className="design-editor-page" data-review-view={hasAgentChanges ? (reviewDraft ? 'draft' : 'original') : undefined}>
       {ready && !edit ? <DesignViewer header={header} banner={banner} canvas={canvas} tray={tray} trayOpen={trayOpen} onTrayOpen={setTrayOpen}
         label={currentBoardName ?? currentPage?.name ?? 'Page'} zoom={zoom} canvasRef={canvasRef}
-        labelActions={<ViewLabelActions currentPage={currentPage} onSignOff={signOff} onPresent={() => setPresenting(true)} compact={readOnly} />}
+        labelActions={<ViewLabelActions currentPage={currentPage} onSignOff={signOff} onPresent={() => setPresenting(true)}
+          onPreview={() => setPlaying(true)} canPreview={canPreview} compact={readOnly} />}
         rail={<ViewRail pages={pagesPanel} boards={boardNav.boards}
           currentBoardId={viewBoardId} onBoard={boardNav.pick} changedBoardIds={changes.changedBoardIds} />} /> : header}
       {autosave.conflict && (
@@ -833,6 +840,8 @@ export function ProjectDesignEditorPage() {
           doc={editor.doc} selectedId={editor.selection[0]} components={componentMap} liveMains={liveMains}
           motionPresets={editor.doc.motionPresets} />
       )}
+      {ready && <FindPageDialog open={finding} pages={browserPages} folders={organization.folders} currentId={pageId}
+        recentIds={recentPages} onSelect={(id) => void openPage(id)} onClose={() => setFinding(false)} />}
       {ready && <PresentDialog open={presenting} onClose={() => setPresenting(false)} orgId={orgId} projectId={projectId} pages={pages} />}
       {ready && edit && (
         <div className="design-editor-body">

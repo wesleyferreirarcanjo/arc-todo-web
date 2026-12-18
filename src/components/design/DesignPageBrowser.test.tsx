@@ -19,7 +19,7 @@ it('reveals ancestors for combined filters and restores collapse without navigat
   expect(screen.queryByText('Cart')).toBeNull();
   fireEvent.change(screen.getByLabelText('Search pages'), { target: { value: 'aCCouNt' } });
   expect(screen.getByText('Cart')).toBeTruthy();
-  fireEvent.click(screen.getByText('Filters'));
+  fireEvent.click(screen.getByRole('button', { name: 'Filters' }));
   fireEvent.click(screen.getByLabelText('Unresolved comments'));
   expect(screen.queryByText('Cart')).toBeNull();
   expect(screen.getByText('Receipt')).toBeTruthy();
@@ -103,7 +103,7 @@ it('copies exact identifiers and exposes a selectable fallback when permission f
 
 it('combines inclusive local days with folder, tag and linked task facets', () => {
   render(<DesignPageBrowser {...props} tasks={[{ id: 'task', title: 'Confirm order' }]} />);
-  fireEvent.click(screen.getByText('Filters'));
+  fireEvent.click(screen.getByRole('button', { name: 'Filters' }));
   fireEvent.click(screen.getByLabelText('Flow', { selector: 'input' }));
   fireEvent.click(screen.getByLabelText('Ready', { selector: 'input' }));
   fireEvent.click(screen.getByLabelText('Confirm order'));
@@ -121,11 +121,32 @@ it('filters rows by review state and badges reviewed pages', () => {
   ];
   render(<DesignPageBrowser {...props} pages={reviewed} />);
   expect(screen.getByText('Changed since approval')).toBeTruthy();
-  fireEvent.click(screen.getByText('Filters'));
+  fireEvent.click(screen.getByRole('button', { name: 'Filters' }));
   fireEvent.click(screen.getByLabelText('Needs changes'));
   expect(screen.queryByLabelText('Cart')).toBeNull();
   expect(screen.getByLabelText('Receipt')).toBeTruthy();
   fireEvent.click(screen.getByLabelText('Changed since approval'));
   expect(screen.getByLabelText('Cart')).toBeTruthy();
   expect(screen.queryByLabelText('Receipt')).toBeNull();
+});
+
+it('opens Find a page from Search pages when onFind is set', () => {
+  const onFind = vi.fn();
+  const { container } = render(<DesignPageBrowser {...props} onFind={onFind} />);
+  expect(container.querySelector('input[type="search"]')).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'Search pages' }));
+  expect(onFind).toHaveBeenCalled();
+  cleanup();
+  render(<DesignPageBrowser {...props} />);
+  expect(screen.getByRole('searchbox', { name: 'Search pages' })).toBeTruthy();
+});
+
+it('marks the collapsed folder that holds the open page and opens it when the page changes', () => {
+  const { rerender } = render(<DesignPageBrowser {...props} currentId="Cart" />);
+  fireEvent.click(screen.getByLabelText('Flow'));
+  expect(screen.getByLabelText('Flow').closest('li')).toHaveAttribute('data-has-current');
+  expect(screen.getByLabelText('Contains the open page')).toBeTruthy();
+  rerender(<DesignPageBrowser {...props} currentId="Receipt" />);
+  expect(screen.getByLabelText('Flow').closest('li')).not.toHaveAttribute('data-has-current');
+  expect(screen.getByLabelText('Receipt')).toHaveAttribute('aria-current', 'page');
 });

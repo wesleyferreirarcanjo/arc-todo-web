@@ -1,8 +1,9 @@
 import type { ComponentProps } from 'react';
 import { Link } from 'react-router-dom';
 import { Button } from '../Button';
+import { Monitor, Play } from '@phosphor-icons/react';
 import { RedoIcon, UndoIcon } from '../icons';
-import { ModeSwitch, ViewModeSwitch, ZoomControls } from './DesignViewer';
+import { ModeSwitch, ZoomControls } from './DesignViewer';
 import { CopyId } from './PagesPanel';
 import { AgentStatus } from './ReviewTray';
 import { ReviewStatus } from './ReviewStatus';
@@ -30,48 +31,48 @@ export interface DesignEditorHeaderProps {
   canvas: ComponentProps<typeof ZoomControls>['canvas'];
   zoom: number;
   saveStatus: ComponentProps<typeof SaveIndicator>['status'];
-  /** View only: names the open page and board under the title. */
-  location?: { page: string; board: string | null };
+  /** View only: where the open page lives (folder names, root first), shown under the title. */
+  location?: { page: string; path: string[] };
 }
 
 /**
- * View header (Design viewer board), inside the work area: design title over a "page / board" line,
- * then View/Edit, agent status, Preview and Fit in one row. Sign-off and Present sit on the board label
- * row (`ViewLabelActions`), so the header stays one row tall like the board.
+ * View header (Design viewer board), inside the work area: design title over the open page's folder
+ * path, then agent status and the View/Edit switch. Board actions live on the stage toolbar
+ * (`ViewLabelActions`).
  */
-function ViewHeader(props: DesignEditorHeaderProps & { location: { page: string; board: string | null } }) {
+function ViewHeader(props: DesignEditorHeaderProps & { location: { page: string; path: string[] } }) {
   const { readOnly, location } = props;
   return (
     <header className="design-view-head">
       <div className="page-header">
         <h1>{props.title}</h1>
-        <p className="page-subtitle">
-          <span className="design-view-crumb-page">{location.page}{location.board && ' / '}</span>
-          {location.board}
-        </p>
+        <p className="page-subtitle">{[...location.path, location.page].join(' / ')}</p>
       </div>
       <div className="design-view-actions">
-        <div className="design-view-row">
-          {!readOnly && <ViewModeSwitch onEdit={() => props.onMode('edit')} />}
-          <AgentStatus review={props.review} />
-          <Button size="sm" variant="secondary" disabled={!props.canPreview} onClick={props.onPreview}>Preview</Button>
-          <Button size="sm" variant="quiet" className="design-view-fit" onClick={() => props.canvas.current?.fit()}
-            title="Zoom to fit (Shift+1)">Fit</Button>
-        </div>
+        <AgentStatus review={props.review} />
+        {!readOnly && <ModeSwitch value="view" onChange={props.onMode} />}
       </div>
     </header>
   );
 }
 
-/** View's sign-off and Present, shown on the board label row next to the zoom. */
-export function ViewLabelActions({ currentPage, onSignOff, onPresent, compact }: {
+/** Sign-off, Preview and Present, on the right of the stage toolbar. */
+export function ViewLabelActions({ currentPage, onSignOff, onPresent, onPreview, canPreview, compact }: {
   currentPage: DesignEditorHeaderProps['currentPage']; onSignOff: DesignEditorHeaderProps['onSignOff'];
-  onPresent: () => void; compact: boolean;
+  onPresent: () => void; onPreview: () => void; canPreview: boolean; compact: boolean;
 }) {
   return (
     <>
       {currentPage && <ReviewStatus page={currentPage} onChange={onSignOff} compact={compact} />}
-      <Button size="sm" variant="quiet" onClick={onPresent}>Present</Button>
+      <span className="design-viewer-divider" aria-hidden />
+      <span className="design-viewer-tools">
+        <button type="button" className="icon-btn" aria-label="Preview" title="Preview" disabled={!canPreview} onClick={onPreview}>
+          <Play aria-hidden className="icon-btn-glyph" />
+        </button>
+        <button type="button" className="icon-btn" aria-label="Present" title="Present" onClick={onPresent}>
+          <Monitor aria-hidden className="icon-btn-glyph" />
+        </button>
+      </span>
     </>
   );
 }

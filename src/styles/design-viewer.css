@@ -81,61 +81,134 @@
 
 .design-view-actions {
   display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 0.5rem;
-  padding-top: 0.5rem;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  padding-top: 0.25rem;
 }
 
-.design-view-row {
+/* View/Edit switch (Design viewer board): two 68 x 36 options on a 4px track, the current one filled. */
+.design-view-actions .choice-group {
+  flex-wrap: nowrap;
+  gap: 0.25rem;
+  padding: 0.25rem;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: var(--bg-field);
+}
+
+.design-view-actions .choice-group-option {
+  justify-content: center;
+  min-width: 4.25rem;
+  min-height: 2.25rem;
+  padding: 0 0.875rem;
+  border-radius: var(--radius-control-alt);
+  color: var(--text-soft);
+  font-size: var(--type-body);
+  font-weight: 500;
+  transition: background-color var(--duration-micro) var(--ease-out), color var(--duration-micro) var(--ease-out);
+}
+
+.design-view-actions .choice-group-option.is-selected {
+  background: var(--bg-selected);
+  box-shadow: none;
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+.design-view-actions .choice-group-option:has(input:focus-visible) {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+/* Framed stage (Design viewer board): the toolbar docks on top of the canvas it controls. */
+.design-viewer-stage {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  margin-top: 0.8125rem;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  background: var(--bg-panel);
+  overflow: hidden;
+}
+
+/* Board name | zoom, Zoom to fit ........ review state, Approve, Needs changes | Preview, Present. */
+.design-viewer-label {
+  flex: none;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  min-height: 3.25rem;
+  padding: 0.5rem 1rem;
+  border-bottom: 1px solid var(--border-strong);
+}
+
+.design-viewer-label > :first-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.design-viewer-divider {
+  flex: none;
+  width: 1px;
+  height: 1.5rem;
+  background: var(--border-strong);
+}
+
+.design-viewer-zoom,
+.design-viewer-tools {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.design-viewer-zoom {
+  gap: 0.125rem;
+  margin-left: -0.125rem;
+}
+
+.design-viewer-label-actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: flex-end;
   gap: 0.5rem;
-}
-
-.design-view-mode {
-  display: flex;
-  gap: 0.25rem;
-}
-
-.design-view-mode,
-.design-view-row > .design-agent-status {
-  margin-right: 0.5rem;
-}
-
-.design-viewer-label {
-  flex: none;
-  margin-top: 1.5rem;
-}
-
-/* Sign-off and Present share the label row with the zoom, so the header stays one row (board dv). */
-.design-viewer-label-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem;
   margin-left: auto;
 }
 
-.design-viewer-label-actions + .group-label-count {
-  margin-left: 0.75rem;
+.design-viewer-label-actions .design-review-status {
+  gap: 0.25rem;
+}
+
+.design-viewer-label-actions .design-review-state {
+  margin-right: 0.25rem;
 }
 
 /* Board buttons are 36px tall. */
-.design-view-head .btn,
-.design-viewer-label-actions .btn {
+.design-viewer-label .btn {
   min-height: 2.25rem;
 }
 
 .design-viewer-label .design-zoom-value {
-  min-height: 0;
+  min-width: 3.5rem;
+  min-height: 2.25rem;
   margin: 0;
-  padding: 0;
-  color: inherit;
-  font: inherit;
-  cursor: pointer;
+  padding: 0 0.875rem;
+  border-radius: var(--radius-control);
+  color: var(--text-soft);
+  font-size: var(--type-body);
+}
+
+.design-viewer-label .design-zoom-value:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.design-viewer-label .icon-btn-quiet {
+  color: var(--text-soft);
 }
 
 .design-viewer-canvas {
@@ -145,7 +218,6 @@
   flex-direction: column;
   min-width: 0;
   min-height: 0;
-  margin-top: 0.75rem;
 }
 
 /* The label row names the board, so the canvas drops its floating board names. */
@@ -185,19 +257,23 @@
 .view-rail-back {
   flex: none;
   align-self: flex-start;
+  margin-bottom: -0.25rem;
   color: var(--frame-text);
 }
 
 /* The shared page browser (folders, tags, filters) fills the rail; Boards stays below it. */
 .view-rail-pages {
   display: flex;
-  flex: 1 1 auto;
+  /* Sizes to the tree, so Boards follows it; a long tree shrinks and scrolls. */
+  flex: 0 1 auto;
   flex-direction: column;
   min-height: 8rem;
 }
 
 .view-rail .design-pages {
   flex: 1;
+  /* Rows reach 8px past the rail's padding (Design viewer board); the scroller spans that width. */
+  margin: 0 -0.5rem;
   max-height: none;
   border: 0;
   background: transparent;
@@ -205,17 +281,86 @@
 }
 
 .view-rail .design-pages .design-panel-head {
-  padding: 0 0.25rem 0.5rem;
+  min-height: 1.25rem;
+  padding: 0 0.75rem;
   border: 0;
+  background: var(--frame-bg);
 }
 
-.view-rail .design-page-row.is-current {
-  background: var(--frame-hover);
+.view-rail .design-pages .design-panel-head h2 {
+  color: var(--frame-text);
+  font-size: var(--type-label);
+}
+
+.view-rail .design-pages .design-page-tools {
+  flex-wrap: nowrap;
+  gap: 0.5rem;
+  padding: 0.5rem 0.5rem 0.75rem;
+}
+
+.view-rail .design-pages .design-organize {
+  padding: 0 0.5rem 0.75rem;
+}
+
+/* Page tree rows (Design viewer board): 32px, 12px per level, chevrons only, full rail width. */
+.view-rail .design-page-list {
+  padding: 0;
+}
+
+.view-rail .design-page-row {
+  position: relative;
+  padding-inline-start: calc(var(--depth, 0) * 0.75rem);
+  border-radius: 8px;
+  color: var(--frame-text);
+  transition: background-color var(--transition-fast);
+}
+
+.view-rail .design-page-main {
+  gap: 0.5rem;
+  min-height: 2rem;
+  padding: 0 0.75rem;
+}
+
+.view-rail .design-page-main > svg {
+  width: 1rem;
+  height: 1rem;
+  color: var(--frame-icon);
+}
+
+/* Folders show their chevron, pages keep the chevron's slot so names line up. */
+.view-rail .design-page-main[aria-expanded] > svg:not(:first-child) {
+  display: none;
+}
+
+.view-rail .design-page-main:not([aria-expanded]) > svg {
+  visibility: hidden;
+}
+
+.view-rail .design-folder-count {
+  color: var(--frame-icon);
+  font-weight: 500;
+}
+
+.view-rail .design-page-main:focus-visible {
+  outline: 2px solid var(--frame-focus);
+  outline-offset: -2px;
+  border-radius: 8px;
+}
+
+/* The page options button appears with its row (hover or keyboard focus) so the tree reads as names. */
+@media (hover: hover) and (pointer: fine) {
+  .view-rail .design-page-row:not(:hover, :focus-within) .design-menu:not([open]) {
+    opacity: 0;
+  }
+}
+
+.view-rail .design-menu summary {
+  color: var(--frame-icon);
 }
 
 .view-rail-section {
   display: flex;
-  flex: 0 1 auto;
+  flex: 0 0 auto;
   max-height: 40%;
   flex-direction: column;
   gap: 0.5rem;
@@ -236,14 +381,55 @@
 
 .view-rail-list {
   min-height: 0;
-  margin: 0;
+  margin: 0 -0.5rem;
   padding: 0;
   overflow: auto;
   list-style: none;
 }
 
 .view-rail .list-row {
+  position: relative;
+  padding: 0.5rem 1rem;
   border-bottom-color: var(--frame-divider);
+  border-radius: 8px;
+  transition: background-color var(--transition-fast);
+}
+
+/* Current page and board (Design viewer board): filled, accent bar, bolder name; hover is lighter, no bar. */
+.view-rail .design-page-row.is-current,
+.view-rail .list-row[aria-current='true'] {
+  background: var(--frame-selected);
+  box-shadow: none;
+}
+
+.view-rail .list-row[aria-current='true'] {
+  border-bottom-color: transparent;
+}
+
+.view-rail .design-page-row.is-current::before,
+.view-rail .list-row[aria-current='true']::before {
+  content: '';
+  position: absolute;
+  top: 0.375rem;
+  bottom: 0.375rem;
+  left: 0;
+  width: 3px;
+  border-radius: 2px;
+  background: var(--link);
+}
+
+.view-rail .list-row[aria-current='true']::before {
+  top: 0.625rem;
+  bottom: 0.625rem;
+}
+
+.view-rail .design-page-row.is-current .design-page-name {
+  color: var(--frame-text-strong);
+  font-weight: 600;
+}
+
+.view-rail .list-row[aria-current='true'] :is(.list-row-detail, .view-rail-here) {
+  color: var(--frame-text);
 }
 
 .view-rail .list-row-title {
@@ -276,7 +462,8 @@
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .view-rail :is(a, button).list-row:hover,
+  .view-rail :is(a, button).list-row:hover:not([aria-current]),
+  .view-rail .design-page-row:not(.is-current):hover,
   .view-rail-back.btn-quiet:hover:not(:disabled) {
     background: var(--frame-hover);
     color: var(--frame-text-strong);
@@ -733,22 +920,26 @@
   }
 
   .design-view-actions {
-    align-items: flex-start;
     padding-top: 0;
   }
 
-  .design-view-row {
+  .design-view-actions {
     justify-content: flex-start;
   }
 
-  .design-view-crumb-page,
-  .design-view-fit,
-  .design-viewer-label {
+  .design-viewer-stage {
+    margin-top: 1rem;
+  }
+
+  /* Phone: the toolbar keeps sign-off, Preview and Present; board name and zoom drop out. */
+  .design-viewer-label > :nth-child(-n + 3),
+  .design-viewer-label-actions > .design-viewer-divider {
     display: none;
   }
 
-  .design-viewer-canvas {
-    margin-top: 1rem;
+  .design-viewer-label-actions {
+    justify-content: flex-start;
+    margin-left: 0;
   }
 
   .design-viewer-tray {
@@ -778,6 +969,12 @@
 
 /* Reduced motion: no travel, scale or pan; only opacity fades of at most --duration-micro. */
 @media (prefers-reduced-motion: reduce) {
+  .view-rail .list-row,
+  .view-rail .design-page-row,
+  .design-view-actions .choice-group-option {
+    transition: none;
+  }
+
   .review-tray-body:not([hidden]),
   .design-viewer-rail,
   .design-left,
