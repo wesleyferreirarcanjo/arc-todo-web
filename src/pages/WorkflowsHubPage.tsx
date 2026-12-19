@@ -1,60 +1,265 @@
 import { useEffect, useState, type CSSProperties } from 'react';
 import { Link } from 'react-router-dom';
 import { ErrorAlert } from '../components/ErrorAlert';
+import { Modal } from '../components/Modal';
 import { useWorkspace } from '../context/WorkspaceContext';
 import { fetchProjects } from '../lib/api/projects';
 import { getProjectColor } from '../lib/color/entityColor';
 import { userMessage, WEB_ERROR } from '../lib/errors/messages';
 import { hubCountLabel } from '../lib/ui/hubCount';
+import {
+  createWorkflow,
+  listLibrary,
+  setWorkflowProjects,
+  type LibraryEntry,
+  type WorkflowDraft,
+  type WorkflowLibrary,
+} from '../lib/workflows/library';
 import type { Project } from '../types/project';
+
+const title = (entry: LibraryEntry) => entry.name || 'Untitled workflow';
+
+function openPath(entry: LibraryEntry, project: LibraryEntry['projects'][number]) {
+  const search = new URLSearchParams({
+    view: 'workflow',
+    workflow: entry.workflowId,
+    revision: String(entry.revision),
+  });
+  return `/organizations/${project.organizationId}/projects/${project.id}/workflows?${search}`;
+}
+
+// ponytail: a minimal valid draft so a standalone workflow can exist; agents author the real steps over MCP.
+function starterDraft(journey: string, module: string): WorkflowDraft {
+  const step = {
+    screenId: 'start',
+    preconditions: [],
+    outcome: { expected: ['Page opens'], forbidden: ['Error page'], deadlineMs: 10000 },
+    checkpoint: 'none' as const,
+    requiresAi: false,
+    sideEffects: [],
+  };
+  return {
+    module,
+    journey,
+    entry: 'open',
+    screens: [{ id: 'start', version: 1, description: journey }],
+    steps: [
+      { ...step, id: 'open', action: 'navigate', target: '/' },
+      { ...step, id: 'done', action: 'pass', target: 'Journey complete' },
+    ],
+    edges: [{ from: 'open', to: 'done', condition: 'Page opened' }],
+    personaRefs: [],
+    environmentRef: 'unassigned',
+    setupRef: 'none',
+    mode: 'offline',
+    budgets: { maxSteps: 50, timeoutMs: 600000 },
+    provenance: 'workflows-hub',
+  };
+}
+
+function ProjectPicker({
+  projects,
+  selected,
+  onChange,
+}: {
+  projects: Project[] | undefined;
+  selected: string[];
+  onChange: (ids: string[]) => void;
+}) {
+  const { organizations } = useWorkspace();
+  if (!projects) return <p className="status-message" role="status">Loading projects...</p>;
+  return (
+    <fieldset className="project-assignment-fieldset">
+      <legend>Projects (optional)</legend>
+      {projects.length === 0 ? (
+        <p className="status-message">No projects yet.</p>
+      ) : (
+        organizations.map(org => {
+          const group = projects.filter(p => p.organizationId === org.id);
+          return group.length > 0 && (
+            <div key={org.id} className="project-assignment-group">
+              <p className="project-assignment-group-title">{org.name}</p>
+              <ul className="project-assignment-list">
+                {group.map(project => (
+                  <li key={project.id}>
+                    <label className="checkbox-field">
+                      <input
+                        type="checkbox"
+                        checked={selected.includes(project.id)}
+                        onChange={() => onChange(selected.includes(project.id)
+                          ? selected.filter(id => id !== project.id)
+                          : [...selected, project.id])}
+                      />
+                      {project.name}
+                    </label>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          );
+        })
+      )}
+    </fieldset>
+  );
+}
 
 export function WorkflowsHubPage() {
   const { organizations, loadingOrganizations, organizationsError } = useWorkspace();
-  const [projects, setProjects] = useState<Project[]>();
+  const [library, setLibrary] = useState<WorkflowLibrary>();
   const [failure, setFailure] = useState<string>();
+  const [reload, setReload] = useState(0);
+  const [projects, setProjects] = useState<Project[]>();
+  // undefined: closed. null: creating. entry: editing that workflow's links.
+  const [editing, setEditing] = useState<LibraryEntry | null>();
+  const [selected, setSelected] = useState<string[]>([]);
+  const [name, setName] = useState('');
+  const [module, setModule] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState<string>();
 
   useEffect(() => {
-    if (loadingOrganizations || organizationsError) return;
+    document.title = 'Workflows';
+    const controller = new AbortController();
+    listLibrary(controller.signal)
+      .then(result => { if (!controller.signal.aborted) setLibrary(result); })
+      .catch(error => {
+        if (!controller.signal.aborted) setFailure(userMessage(error, WEB_ERROR.LOAD, { thing: 'workflows' }));
+      });
+    return () => controller.abort();
+  }, [reload]);
+
+  // Only the owner picks projects, so only the owner loads the full list.
+  useEffect(() => {
+    if (!library?.canManage || loadingOrganizations || organizationsError) return;
     let active = true;
     Promise.all(organizations.map(org => fetchProjects(org.id)))
       .then(groups => {
         if (active) setProjects(groups.flat().sort((a, b) => a.name.localeCompare(b.name)));
       })
       .catch(error => {
-        if (active) setFailure(userMessage(error, WEB_ERROR.LOAD, { thing: 'projects' }));
+        if (active) setSaveError(userMessage(error, WEB_ERROR.LOAD, { thing: 'projects' }));
       });
     return () => { active = false; };
-  }, [organizations, loadingOrganizations, organizationsError]);
+  }, [library?.canManage, organizations, loadingOrganizations, organizationsError]);
 
-  const error = organizationsError || failure;
+  function open(entry: LibraryEntry | null) {
+    setEditing(entry);
+    setSelected(entry ? entry.projects.map(p => p.id) : []);
+    setName('');
+    setModule('');
+    setSaveError(undefined);
+  }
+
+  async function save() {
+    if (editing === null && (!name.trim() || !module.trim())) {
+      setSaveError('Enter a name and a module.');
+      return;
+    }
+    setSaving(true);
+    setSaveError(undefined);
+    try {
+      if (editing) await setWorkflowProjects(editing.workflowId, selected);
+      else await createWorkflow(starterDraft(name.trim(), module.trim()), selected);
+      setEditing(undefined);
+      setReload(n => n + 1);
+    } catch (error) {
+      // The server keeps the previous links; the picks stay for a retry.
+      setSaveError(userMessage(error, WEB_ERROR.SAVE, { thing: 'workflow' }));
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  const workflows = library?.workflows;
   return (
     <div className="page-shell diagrams-hub-page hub-page">
       <header className="page-header">
         <h1>Workflows</h1>
-        {projects && <p className="page-subtitle">{hubCountLabel(projects.length, 'project')}</p>}
+        {workflows && <p className="page-subtitle">{hubCountLabel(workflows.length, 'workflow')}</p>}
       </header>
-      {error ? <ErrorAlert code={WEB_ERROR.LOAD}>{error}</ErrorAlert> : !projects ? (
-        <p className="status-message" role="status">Loading projects...</p>
-      ) : projects.length === 0 ? (
-        <p className="status-message">No projects yet. <Link to="/organizations">Open organizations</Link></p>
+      {library?.canManage && (
+        <div className="hub-actions">
+          <button type="button" className="btn btn-primary" onClick={() => open(null)}>New workflow</button>
+        </div>
+      )}
+      {failure ? <ErrorAlert code={WEB_ERROR.LOAD}>{failure}</ErrorAlert> : !workflows ? (
+        <p className="status-message" role="status">Loading workflows...</p>
+      ) : workflows.length === 0 ? (
+        <p className="status-message">No workflows yet.</p>
       ) : (
         <ul className="diagrams-grid">
-          {projects.map(project => (
-            <li key={project.id} className="diagram-card entity-card"
-              style={{ '--entity-accent': getProjectColor(project) } as CSSProperties}>
-              <div className="diagram-card-body">
-                <h2 className="diagram-card-title">
-                  <Link to={`/organizations/${project.organizationId}/projects/${project.id}/workflows?view=library`}>
-                    {project.name}
-                  </Link>
-                </h2>
-                <p className="diagram-card-meta">{organizations.find(org => org.id === project.organizationId)?.name}</p>
-                <span className="hub-card-open" aria-hidden="true">Open workflows</span>
-              </div>
-            </li>
-          ))}
+          {workflows.map(entry => {
+            const only = entry.projects.length === 1 ? entry.projects[0] : undefined;
+            const first = entry.projects[0];
+            return (
+              <li key={entry.workflowId} className="diagram-card entity-card"
+                style={first ? { '--entity-accent': getProjectColor(first) } as CSSProperties : undefined}>
+                <div className="diagram-card-body">
+                  <h2 className="diagram-card-title">
+                    {only ? <Link to={openPath(entry, only)}>{title(entry)}</Link> : title(entry)}
+                  </h2>
+                  <p className="diagram-card-meta">
+                    {[entry.module, entry.revision ? 'Revision ' + entry.revision : null].filter(Boolean).join(' · ')}
+                  </p>
+                  <div className="diagram-card-actions">
+                    {only ? (
+                      <span className="diagram-card-meta">{only.name}</span>
+                    ) : entry.projects.length ? (
+                      <ul className="workflow-card-projects" aria-label="Linked projects">
+                        {entry.projects.map(project => (
+                          <li key={project.id}>
+                            <Link to={openPath(entry, project)} aria-label={`Open ${title(entry)} in ${project.name}`}>
+                              {project.name}
+                            </Link>
+                          </li>
+                        ))}
+                      </ul>
+                    ) : (
+                      <span className="diagram-card-meta">Not linked to a project</span>
+                    )}
+                    {library.canManage && (
+                      <button type="button" className="btn btn-quiet btn-sm"
+                        aria-label={`Projects for ${title(entry)}`} onClick={() => open(entry)}>
+                        Projects
+                      </button>
+                    )}
+                  </div>
+                </div>
+              </li>
+            );
+          })}
         </ul>
       )}
+
+      <Modal
+        open={editing !== undefined}
+        onClose={() => (saving ? undefined : setEditing(undefined))}
+        title={editing ? 'Projects for ' + title(editing) : 'New workflow'}
+        titleId="workflow-hub-dialog-title"
+      >
+        {editing === null && (
+          <>
+            <label className="form-field">
+              <span>Name</span>
+              <input type="text" value={name} onChange={e => setName(e.target.value)} autoFocus />
+            </label>
+            <label className="form-field">
+              <span>Module</span>
+              <input type="text" value={module} onChange={e => setModule(e.target.value)} />
+            </label>
+          </>
+        )}
+        <ProjectPicker projects={projects} selected={selected} onChange={setSelected} />
+        {saveError && <ErrorAlert>{saveError}</ErrorAlert>}
+        <div className="hub-actions">
+          <button type="button" className="btn btn-primary" disabled={saving} onClick={() => void save()}>
+            {saving ? 'Saving...' : editing ? 'Save projects' : 'Create workflow'}
+          </button>
+          <button type="button" className="btn btn-secondary" disabled={saving} onClick={() => setEditing(undefined)}>
+            Cancel
+          </button>
+        </div>
+      </Modal>
     </div>
   );
 }

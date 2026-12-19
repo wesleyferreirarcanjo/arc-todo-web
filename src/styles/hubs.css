@@ -148,6 +148,17 @@ a.names-session-row-main:focus-visible,
   margin-top: 0;
 }
 
+/* Workflows hub: one entry per workflow, linked projects wrap on narrow cards. */
+.workflow-card-projects {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--type-label);
+}
+
 @media (hover: hover) and (pointer: fine) {
   .names-session-row:hover .names-session-row-next {
     text-decoration: underline;

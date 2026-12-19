@@ -117,3 +117,35 @@ export function saveRevision(
     { method: 'POST', body: { baseRevision, draft } },
   );
 }
+
+/** One workflow in the cross-project library; projects lists only links the caller can open. */
+export interface LibraryEntry {
+  workflowId: string;
+  revisionId: string | null;
+  revision: number;
+  publishedRevision: number | null;
+  name: string | null;
+  module: string | null;
+  changed: string | null;
+  projects: { id: string; name: string; organizationId: string }[];
+}
+export interface WorkflowLibrary {
+  workflows: LibraryEntry[];
+  /** Server-derived: only the library owner may create standalone workflows and change links. */
+  canManage: boolean;
+}
+export function listLibrary(signal?: AbortSignal) {
+  return apiRequest<WorkflowLibrary>('/workflows', { signal });
+}
+export function createWorkflow(draft: WorkflowDraft, projectIds: string[]) {
+  return apiRequest<LibraryEntry>('/workflows', {
+    method: 'POST',
+    body: { draft, projectIds },
+  });
+}
+export function setWorkflowProjects(workflowId: string, projectIds: string[]) {
+  return apiRequest<LibraryEntry>(
+    '/workflows/' + encodeURIComponent(workflowId) + '/projects',
+    { method: 'PUT', body: { projectIds } },
+  );
+}
