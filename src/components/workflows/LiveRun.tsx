@@ -9,6 +9,7 @@ import { ConfirmDialog } from '../ConfirmDialog';
 import { Frame } from './VisitInspector';
 import { changeFor, useImpact } from './Impact';
 import { StepSettings } from './StepSettings';
+import { Schedules } from './Schedules';
 import { History } from './History';
 import { MiniPlayer, Path } from './MiniPlayer';
 import './inspection.css';
@@ -24,6 +25,7 @@ type Props = {
 function Start({ projectId, workflow, revision }: Props) {
   const [params, setParams] = useSearchParams();
   const [data, setData] = useState<WorkflowRevision>();
+  const [schedule, setSchedule] = useState(false);
   const [last, setLast] = useState<string>();
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -65,8 +67,13 @@ function Start({ projectId, workflow, revision }: Props) {
       <h1>{draft?.journey || 'Live runs'}</h1>
       <ErrorAlert>{error}</ErrorAlert>
       {last && <Button onClick={() => open(last)}>Watch latest run</Button>}
+      <Button variant="secondary" aria-pressed={schedule} disabled={busy} onClick={() => setSchedule(!schedule)}>
+        {schedule ? 'Run now' : 'Schedule run'}
+      </Button>
+      {schedule && <Schedules project={projectId} revision={data} />}
       {data && draft && (
         <form
+          hidden={schedule}
           aria-busy={busy}
           onSubmit={async (e) => {
             e.preventDefault();

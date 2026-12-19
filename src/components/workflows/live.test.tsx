@@ -237,3 +237,60 @@ it('shows read-only storage to project members and preserves settings across fai
     vi.unstubAllGlobals();
   }
 });
+
+it('pins the chosen revision and pauses only future runs', async () => {
+  const draft = { journey: 'Payment', environmentRef: 'env', personaRefs: ['Guest'], steps: [] };
+  const schedule = { id: 's', origin: 'https://test.example', personas: ['Guest'], revisionRefs: ['rev'],
+    timeZone: 'UTC', cadence: 'daily', nextDueAt: '2099-01-01T00:00:00Z', outcomes: ['stopped'], runIds: ['r'] };
+  const writes: unknown[] = [];
+  vi.stubGlobal('fetch', async (url: string, options: RequestInit) => {
+    if (url.includes('/revisions/')) return Response.json({ id: 'rev', workflowId: 'w', revision: 2, draft });
+    if (url.includes('/workflows?')) return Response.json({ summaries: [] });
+    if (options.body) {
+      writes.push([url.split('/qa-runs/')[1], options.method, JSON.parse(String(options.body))]);
+      const enabled = options.method === 'POST';
+      return Response.json({ ...schedule, enabled, status: enabled ? 'queued' : 'paused' });
+    }
+    return Response.json({ enabled: true, admin: true, origin: schedule.origin, schedules: [] });
+  });
+  const { unmount } = render(<MemoryRouter><LiveRun projectId="p" workflow="w" revision={2} mobile /></MemoryRouter>);
+  try {
+    fireEvent.click(await screen.findByText('Schedule run'));
+    fireEvent.change(await screen.findByLabelText('First run'), { target: { value: '2099-01-01T00:00' } });
+    fireEvent.change(screen.getByLabelText('Time zone'), { target: { value: 'UTC' } });
+    fireEvent.change(screen.getByLabelText('Repeat'), { target: { value: 'daily' } });
+    fireEvent.click(screen.getByText('Enable schedule'));
+    fireEvent.click(await screen.findByText('Pause schedule'));
+    await screen.findByText('Resume schedule');
+    expect(writes).toEqual([
+      ['schedules', 'POST', { revisionRefs: ['rev'], personas: ['Guest'], environmentRef: 'env',
+        enabled: true, cadence: 'daily', timeZone: 'UTC', nextDueAt: '2099-01-01T00:00:00.000Z' }],
+      ['schedules/s', 'PATCH', { enabled: false }],
+    ]);
+  } finally {
+    unmount();
+    vi.unstubAllGlobals();
+  }
+});
+
+it('keeps disabled, active and blocked schedules readable without allowing changes', async () => {
+  const schedules = ['disabled', 'active', 'blocked'].map(status => ({
+    id: status, status, cadence: 'weekly', revisionRefs: ['rev'], personas: ['Guest'], outcomes: [],
+    reason: status === 'blocked' ? 'Owner access revoked.' : null, runIds: status === 'active' ? ['r'] : [],
+    nextDueAt: '2099-01-01T00:00:00Z', timeZone: 'UTC', enabled: true,
+  }));
+  vi.stubGlobal('fetch', async () => Response.json({ enabled: true, admin: false, schedules }));
+  const { unmount } = render(<MemoryRouter><LiveRun projectId="p" mobile={false} /></MemoryRouter>);
+  try {
+    fireEvent.click(screen.getByText('Schedule run'));
+    await screen.findByText(/Owner access revoked/);
+    expect(screen.getByText(/weekly · disabled/)).toBeTruthy();
+    expect(screen.getByText(/weekly · active/)).toBeTruthy();
+    expect(screen.getByText('Open run')).toBeTruthy();
+    expect(screen.queryByText('Pause schedule')).toBeNull();
+    expect(screen.queryByText('Enable schedule')).toBeNull();
+  } finally {
+    unmount();
+    vi.unstubAllGlobals();
+  }
+});
