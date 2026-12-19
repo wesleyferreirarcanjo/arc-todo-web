@@ -19,6 +19,7 @@ import { AllTasksBoardPage } from './pages/AllTasksBoardPage';
 import { ChatbotSettingsPage } from './pages/ChatbotSettingsPage';
 import { ChatbotTestingPage } from './pages/ChatbotTestingPage';
 import { DiagramsHubPage } from './pages/DiagramsHubPage';
+import { WorkflowsHubPage } from './pages/WorkflowsHubPage';
 import { DownloadPage } from './pages/DownloadPage';
 import { ExtensionLabPage } from './pages/ExtensionLabPage';
 import { MobileEvidenceUploadPage } from './pages/MobileEvidenceUploadPage';
@@ -142,6 +143,7 @@ export default function App() {
                 <Route path="/wireframes" element={<WireframesHubPage />} />
                 <Route path="/designs" element={<DesignsHubPage />} />
                 <Route path="/product" element={<ProductHubPage />} />
+                <Route path="/workflows" element={<WorkflowsHubPage />} />
                 <Route path="/videos" element={<VideosHubPage />} />
                 <Route path="/names" element={<NamesHubPage />} />
                 <Route path="/seo" element={<SeoHubPage />} />

@@ -35,7 +35,6 @@ import {
   CaretRightIcon,
   CloseIcon,
   ConfigIcon,
-  DiagramsIcon,
   LogoutIcon,
   MenuIcon,
 } from './icons';
@@ -248,21 +247,13 @@ function SidebarBody({
             {group.children.map((child) => (
               <SidebarNavLink
                 key={child.to}
-                entry={child}
+                entry={child.to === '/workflows' && currentOrgId && currentProjectId
+                  ? { ...child, to: `/organizations/${currentOrgId}/projects/${currentProjectId}/workflows` }
+                  : child}
                 pathname={pathname}
                 onNavigate={onNavigate}
               />
             ))}
-            {group.id === 'make' && currentProjectId && currentOrgId && (
-              <SidebarNavLink
-                entry={{
-                  kind: 'link', label: 'Workflows', icon: DiagramsIcon,
-                  to: `/organizations/${currentOrgId}/projects/${currentProjectId}/workflows`,
-                }}
-                pathname={pathname}
-                onNavigate={onNavigate}
-              />
-            )}
           </div>
         ))}
       </nav>

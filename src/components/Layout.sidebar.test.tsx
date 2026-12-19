@@ -162,6 +162,7 @@ describe('Layout flat sidebar', () => {
       'Names',
       'SEO',
       'Product',
+      'Workflows',
       'Devices',
       'Download',
       ...ADMIN_ONLY,

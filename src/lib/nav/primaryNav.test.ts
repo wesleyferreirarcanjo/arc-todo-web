@@ -58,6 +58,15 @@ describe('primaryNav destination glyphs', () => {
 });
 
 describe('Organizations current page', () => {
+  it('keeps Workflows available globally and current on project workflows', () => {
+    const workflows = linkByTo('/workflows')!;
+    expect(workflows.label).toBe('Workflows');
+    const path = '/organizations/org-1/projects/proj-1/workflows';
+    expect(isLinkActive(workflows, '/workflows')).toBe(true);
+    expect(isLinkActive(workflows, path)).toBe(true);
+    expect(isLinkActive(linkByTo('/organizations')!, path)).toBe(false);
+  });
+
   it('marks Organizations on org and project pages but not on project Make hubs', () => {
     const organizations = linkByTo('/organizations')!;
     for (const path of [

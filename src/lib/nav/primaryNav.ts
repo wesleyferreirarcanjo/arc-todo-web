@@ -52,7 +52,7 @@ function projectHub(segment: string, pathname: string): boolean {
 }
 
 const PROJECT_MAKE_HUB =
-  /\/projects\/[^/]+\/(?:diagrams|wireframes|design|videos|names|seo|product)(?:\/|$)/;
+  /\/projects\/[^/]+\/(?:diagrams|wireframes|design|videos|names|seo|product|workflows)(?:\/|$)/;
 
 function link(
   entry: Omit<NavLinkEntry, 'kind'>,
@@ -131,6 +131,12 @@ export const primaryNav: PrimaryNavEntry[] = [
         label: 'Product',
         icon: ProductIcon,
         active: (pathname) => pathname === '/product' || projectHub('product', pathname),
+      }),
+      link({
+        to: '/workflows',
+        label: 'Workflows',
+        icon: DiagramsIcon,
+        active: (pathname) => pathname === '/workflows' || projectHub('workflows', pathname),
       }),
     ],
   },
