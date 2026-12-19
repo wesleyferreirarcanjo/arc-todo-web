@@ -39,6 +39,8 @@
   color: var(--text-muted);
 }
 .wf-search {
+  display: block;
+  margin-top: 0;
   font-size: var(--type-label);
   font-weight: 600;
 }
@@ -251,6 +253,7 @@
 }
 .wf-detail form .wf-clef {
   display: flex;
+  flex-direction: row;
   align-items: center;
   gap: 0.625rem;
   margin: 2.875rem 0 0.875rem;
@@ -260,6 +263,7 @@
 .wf-clef input {
   width: 1.25rem;
   height: 1.25rem;
+  min-height: 0;
   accent-color: var(--accent);
 }
 .wf-detail .wf-note {
@@ -299,9 +303,16 @@
     display: block;
     margin-top: 1.5rem;
   }
+  .wf-count {
+    margin-bottom: 1.875rem;
+  }
   .wf-detail form {
-    padding: 1.875rem 0;
+    padding: 0.5rem 0 0;
     background: none;
+  }
+  .wf-detail form > label,
+  .wf-detail form > div:not(.alert) {
+    margin-top: 1.5rem;
   }
   .wf-filters {
     margin-top: 1.5rem;
@@ -349,6 +360,9 @@
   }
   .wf-columns .btn {
     grid-area: 3/2;
+  }
+  .wf-results footer {
+    margin-top: 0.75rem;
   }
   .wf-results footer .btn {
     width: 100%;
