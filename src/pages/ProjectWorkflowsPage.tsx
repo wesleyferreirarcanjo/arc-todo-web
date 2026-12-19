@@ -120,7 +120,7 @@ function Workspace({ projectId, orgId }: { projectId: string; orgId: string }) {
   return <div className="wf-shell">
     <header className="wf-nav">
       <Link to={base + projectId}>Workflows</Link>
-      <select aria-label="Project" value={projectId} onChange={e => navigate(base + e.target.value + '/workflows')}>
+      <select name="project" aria-label="Project" value={projectId} onChange={e => navigate(base + e.target.value + '/workflows')}>
         {projects.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
       </select>
       <nav aria-label="Workflow views">
