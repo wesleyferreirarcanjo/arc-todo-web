@@ -109,3 +109,50 @@ it('starts the chosen revision only on submit and opens its returned run', async
     vi.unstubAllGlobals();
   }
 });
+
+it('keeps compact actions on the active branch and names them from the pinned revision', async () => {
+  const steps = ['Continue to payment', 'Check ZIP'].map((target, id) => ({
+    id: String(id),
+    screenId: 'Delivery',
+    target,
+    outcome: { expected: [] },
+  }));
+  const state = {
+    workflowId: 'wf',
+    revision: 1,
+    revisionId: 'rev',
+    environmentRef: 'Staging',
+    branches: [{ id: 'a', stepId: '0', status: 'running' }],
+  };
+  const events = steps.map((step, i) => ({
+    runId: 'checkout',
+    seq: i + 1,
+    branchId: i ? 'b' : 'a',
+    stepId: step.id,
+    before: 'masked',
+  }));
+  vi.stubGlobal('fetch', async (url: string) => {
+    if (url.includes('/stream')) return new Response(new ReadableStream());
+    if (url.includes('/artifacts/')) return new Response(null, { headers: { 'Content-Type': 'image/png' } });
+    if (url.endsWith('/live'))
+      return Response.json({ owner: true, mode: 'running', branchId: 'a', lastSeq: 2 });
+    if (url.endsWith('/impact')) return Response.json({ changes: [] });
+    if (url.includes('revisions/'))
+      return Response.json({ id: 'rev', draft: { steps, screens: [], edges: [] } });
+    return Response.json({ state, lastSeq: 2, events });
+  });
+  const { unmount, container } = render(
+    <MemoryRouter initialEntries={['/?view=live&run=checkout&player=mini']}>
+      <LiveRun projectId="p" mobile={false} />
+    </MemoryRouter>,
+  );
+  try {
+    await waitFor(() =>
+      expect(container.querySelector('.wf-actions button')?.textContent).toContain('Continue to payment'),
+    );
+    expect(container.querySelectorAll('.wf-actions button')).toHaveLength(1);
+  } finally {
+    unmount();
+    vi.unstubAllGlobals();
+  }
+});

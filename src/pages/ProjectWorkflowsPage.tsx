@@ -60,6 +60,8 @@ function Workspace({ projectId, orgId }: { projectId: string; orgId: string }) {
   }
   const query = mapQuery.toString();
   const showRun = view === 'live' && !!params.get('run');
+  const [runEnvironment, setRunEnvironment] = useState<string>();
+  const environment = showRun ? runEnvironment : map?.environment;
   const inspecting = view === 'workflow' || view === 'impact';
   const needsMap = view === 'map' || inspecting || view === 'offline' || (view === 'live' && !showRun);
   const impact = useImpact(projectId, group?.workflowId ?? '', group?.revision ?? 0, params.get('buildRef'), needsMap && !!group);
@@ -129,7 +131,7 @@ function Workspace({ projectId, orgId }: { projectId: string; orgId: string }) {
             {mobile && v === 'Workflow' ? 'Flow' : v}
           </Link>)}
       </nav>
-      {!mobile && map?.environment && <small>{map.environment}</small>}
+      {!mobile && environment && <small>{environment}</small>}
       <Button onClick={() => {
         const search = destination('live');
         if (showRun && !mobile && !params.get('player')) search.set('player','mini');
@@ -147,7 +149,7 @@ function Workspace({ projectId, orgId }: { projectId: string; orgId: string }) {
           <Library {...shared} active={view === 'library'} module={params.get('module') ?? undefined} />
         </div>}
         {view === 'live' && <LiveRun key={params.get('run') || selectedId + ':' + revision} projectId={projectId} mobile={mobile}
-          workflow={selectedId} revision={Number(revision) || group?.revision} />}
+          onEnvironment={setRunEnvironment} workflow={selectedId} revision={Number(revision) || group?.revision} />}
         {view === 'offline' && (failed ? <ErrorAlert>Could not load workflows. <Button onClick={() => setRetry(retry+1)}>Retry</Button></ErrorAlert>
           : !map ? <p role="status">Loading workflows...</p>
           : !group ? <Button onClick={() => openLibrary()}>Open library</Button>

@@ -32,6 +32,7 @@ export function History({
       (!outcome || e.outcome === outcome) &&
       (!band || e.evaluation?.band === band),
   );
+  const selectedIndex = filtered.findIndex((e) => e.seq === selected?.seq);
   function filter(label: string, value: string, set: (s: string) => void, items: (string | undefined)[]) {
     return (
       <label>
@@ -88,12 +89,10 @@ export function History({
               Visit{' '}
               <input
                 type="range"
-                min={0}
+                min={selectedIndex < 0 ? -1 : 0}
                 max={filtered.length - 1}
-                value={Math.max(
-                  0,
-                  filtered.findIndex((e) => e.seq === selected?.seq),
-                )}
+                value={selectedIndex}
+                aria-valuetext={selectedIndex < 0 ? 'Select a visit' : String(selected?.seq)}
                 onChange={(e) => select(filtered[e.target.valueAsNumber].seq)}
               />
             </label>
@@ -114,7 +113,7 @@ export function History({
         ) : (
           <p>No matching visits</p>
         )}
-        {selected && (
+        {selected && selectedIndex >= 0 && (
           <section>
             <h3>
               {selected.stepId} · {selected.action} · {selected.outcome}
