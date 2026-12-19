@@ -1,0 +1,155 @@
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { useWorkspace } from '../context/WorkspaceContext';
+import { useMediaQuery, SHELL_MOBILE_QUERY } from '../hooks/useMediaQuery';
+import { ErrorAlert } from '../components/ErrorAlert';
+import { Button } from '../components/Button';
+import { readMap, type WorkflowMap } from '../lib/workflows/map';
+import '../components/workflows/workflows.css';
+
+const Workflow = lazy(() => import('../components/workflows/Workflow').then(m => ({ default: m.Workflow })));
+const SystemMap = lazy(() => import('../components/workflows/SystemMap').then(m => ({ default: m.SystemMap })));
+const Library = lazy(() => import('../components/workflows/Library').then(m => ({ default: m.Library })));
+const Explorer = lazy(() => import('../components/workflows/Explorer').then(m => ({ default: m.Explorer })));
+
+const views = ['Map', 'Library', 'Workflow', 'Live', 'Offline', 'Findings'];
+
+export default function ProjectWorkflowsPage() {
+  const { projectId, orgId } = useParams();
+  return <Workspace key={projectId} projectId={projectId!} orgId={orgId!} />;
+}
+
+function Workspace({ projectId, orgId }: { projectId: string; orgId: string }) {
+  const { projects, projectsError } = useWorkspace();
+  const projectName = projects.find(p => p.id === projectId)?.name ?? '';
+  const mobile = useMediaQuery(SHELL_MOBILE_QUERY);
+  const wideLibrary = useMediaQuery('(min-width: 68.01em)');
+  const [params, setParams] = useSearchParams();
+  const navigate = useNavigate();
+  const view = params.get('view') || 'map';
+  const [libraryVisited, setLibraryVisited] = useState(false);
+  const [explorer, setExplorer] = useState(true);
+  const [map, setMap] = useState<WorkflowMap>();
+  const [failed, setFailed] = useState(false);
+  const [retry, setRetry] = useState(0);
+  const mapTrigger = useRef<HTMLElement | null>(null);
+  const heading = useRef<HTMLElement>(null);
+  const base = '/organizations/' + orgId + '/projects/';
+  const workflow = params.get('workflow');
+  const revision = params.get('revision');
+  const group = map?.groups.find(g => (!workflow || g.workflowId === workflow) &&
+    (!revision || String(g.revision) === revision));
+  const selectedId = workflow || group?.workflowId;
+
+  useEffect(() => {
+    document.title = 'Workflows · ' + projectName;
+    if (view === 'map' && mapTrigger.current?.isConnected) {
+      mapTrigger.current.focus({ preventScroll: true });
+      mapTrigger.current = null;
+    } else heading.current?.focus({ preventScroll: true });
+    if (view === 'library') setLibraryVisited(true);
+  }, [view, projectName]);
+
+  const mapQuery = new URLSearchParams(params);
+  for (const key of [...mapQuery.keys()]) {
+    if (!['workflow','revision','buildRef'].includes(key)) mapQuery.delete(key);
+  }
+  const query = mapQuery.toString();
+  const needsMap = view === 'map' || view === 'workflow';
+  useEffect(() => {
+    if (!needsMap) return;
+    const controller = new AbortController();
+
+    setFailed(false);
+    readMap(projectId, new URLSearchParams(query), controller.signal)
+      .then(result => { if (!controller.signal.aborted) setMap(result); })
+      .catch(() => { if (!controller.signal.aborted) setFailed(true); });
+    return () => controller.abort();
+  }, [projectId, query, retry, needsMap]);
+
+  function destination(next: string) {
+    const search = new URLSearchParams(params);
+    search.set('view', next);
+    if (group) {
+      search.set('workflow', group.workflowId);
+      search.set('revision', String(group.revision));
+    }
+    return search;
+  }
+  function selectWorkflow(id: string, version: number) {
+    const search = destination(view === 'library' ? 'workflow' : 'map');
+    search.set('workflow', id);
+    search.set('revision', String(version));
+    for (const key of ['screen', 'state', 'run', 'step']) search.delete(key);
+    setParams(search);
+  }
+  function openLibrary(module?: string) {
+    const search = destination('library');
+    if (module) search.set('module',module);
+    else search.delete('module');
+    setParams(search);
+  }
+  function inspect(state?: string, screen?: string) {
+    mapTrigger.current = document.activeElement as HTMLElement;
+    const search = destination('workflow');
+    search.delete('step');
+    if (state && screen) {
+      search.set('state', state);
+      search.set('screen', screen);
+    } else {
+      search.delete('state');
+      search.delete('screen');
+    }
+    setParams(search);
+  }
+  function toggleExplorer() {
+    setExplorer(!explorer);
+    requestAnimationFrame(() => heading.current?.querySelector<HTMLElement>(
+      '.wf-body #wf-explorer-toggle, .wf-body #wf-full-canvas, .wf-library-wrap:not([hidden]) > button, .wf-library-wrap:not([hidden]) .wf-explorer header button'
+    )?.focus());
+  }
+  const shared = { projectId, projectName, selectedId, selectWorkflow };
+  return <div className="wf-shell">
+    <header className="wf-nav">
+      <Link to={base + projectId}>Workflows</Link>
+      <select aria-label="Project" value={projectId} onChange={e => navigate(base + e.target.value + '/workflows')}>
+        {projects.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
+      </select>
+      <nav aria-label="Workflow views">
+        {views.filter(v => !mobile || v !== 'Live').map(v =>
+          <Link key={v} to={'?' + destination(v.toLowerCase())} aria-current={view === v.toLowerCase() ? 'page' : undefined}>
+            {mobile && v === 'Workflow' ? 'Flow' : v}
+          </Link>)}
+      </nav>
+      {!mobile && map?.environment && <small>{map.environment}</small>}
+      <Button onClick={() => setParams(destination('live'))}>{mobile ? 'Watch run' : 'Watch live run'}</Button>
+    </header>
+    <main tabIndex={-1} ref={heading}>
+      <ErrorAlert>{projectsError}</ErrorAlert>
+      <Suspense fallback={<p role="status">Loading workflows...</p>}>
+        {(libraryVisited || view === 'library') && <div className="wf-library-wrap" hidden={view !== 'library'}>
+          {wideLibrary && (explorer
+            ? <Explorer {...shared} openLibrary={openLibrary} onHide={toggleExplorer} />
+            : <Button variant="secondary" onClick={toggleExplorer}>Show explorer</Button>)}
+          <Library {...shared} active={view === 'library'} module={params.get('module') ?? undefined} />
+        </div>}
+        {view === 'workflow' && (failed ? <ErrorAlert>Could not load steps. <Button onClick={() => setRetry(retry+1)}>Retry</Button></ErrorAlert>
+          : !map ? <p role="status">Loading workflow...</p>
+          : !group ? <Button onClick={() => openLibrary()}>Open library</Button>
+          : <Workflow key={group.workflowId + group.revision} {...{ projectId, projectName, map, group, mobile }}
+              navigate={(next, stepId) => {
+                const search = destination(next);
+                if (stepId) search.set('step', stepId);
+                setParams(search);
+              }} />)}
+        {needsMap && <div className="wf-body" hidden={view !== 'map'}>
+          {explorer && <Explorer {...shared} openLibrary={openLibrary} onHide={toggleExplorer} />}
+          {failed ? <ErrorAlert>Could not load the map. <Button onClick={() => setRetry(retry+1)}>Retry</Button></ErrorAlert>
+            : !map ? <p role="status">Loading map...</p>
+            : !group ? <div><h1>No workflow selected</h1><Button onClick={() => openLibrary()}>Open library</Button></div>
+            : <SystemMap key={group.workflowId + group.revision} {...{map,group,projectName,explorer,toggleExplorer,mobile,inspect,openLibrary}} />}
+        </div>}
+      </Suspense>
+    </main>
+  </div>;
+}
