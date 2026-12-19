@@ -2,8 +2,18 @@ import { API_BASE_URL, apiRequest, triggerBrowserDownload } from '../api/client'
 import { getToken } from '../auth/tokenStorage';
 import type { Visit } from './openPreview';
 
+export type ViewportPreset = { widths: number[]; discover: boolean };
 export type Recorded = Omit<Visit, 'order'> & {
   seq: number;
+  viewport?: { width: number };
+  layout?: {
+    digest?: string;
+    baselineRevision: number;
+    baselineRunId?: string;
+    baselineRef?: string;
+    status: 'passed' | 'failed' | 'changed' | 'review';
+    findings: { kind: string; target: string; expected: number; actual: number }[];
+  };
   verdict?: 'matched' | 'unexpected-pass' | 'wrong-failure' | 'inconclusive';
   comparison?: {
     errorCode: 'missing' | 'text' | 'api-check';
@@ -23,6 +33,7 @@ export type Recorded = Omit<Visit, 'order'> & {
   resultState?: string;
 };
 export type RunState = {
+  viewportPlan?: ViewportPreset & { skipped: { width?: number; reason: string }[] };
   workflowId?: string;
   revision?: number;
   revisionId?: string;

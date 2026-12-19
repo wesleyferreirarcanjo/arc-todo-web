@@ -1,3 +1,4 @@
+import { ViewportSettings, viewportPreset } from './ViewportSettings';
 import { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { apiRequest } from '../../lib/api/client';
@@ -52,6 +53,7 @@ function Start({ projectId, workflow, revision }: Props) {
     const next = new URLSearchParams(params);
     next.delete('player');
     next.delete('visit');
+    for (const key of ['width', 'persona', 'step', 'finding']) next.delete(key);
     if (run && data) {
       next.set('workflow', data.workflowId);
       next.set('revision', String(data.revision));
@@ -72,7 +74,13 @@ function Start({ projectId, workflow, revision }: Props) {
             e.preventDefault();
             if (busy) return;
             const fields = Object.fromEntries(new FormData(e.currentTarget));
+            const viewportPlan = fields.responsive ? viewportPreset(String(fields.widths ?? ''), !!fields.discover) : undefined;
+            if (fields.responsive && (!viewportPlan || fields.browser !== 'remote')) {
+              setError('Select Remote Chrome and enter valid widths for a test environment.');
+              return;
+            }
             const body = {
+              viewportPlan,
               revisionRefs: [data.id],
               personas: [fields.persona],
               environmentRef: draft.environmentRef,
@@ -142,6 +150,7 @@ function Start({ projectId, workflow, revision }: Props) {
           <label>
             <input type="checkbox" name="clef" /> Clef review
           </label>
+          <ViewportSettings project={projectId} draft={draft} />
           <Button type="submit" disabled={busy}>
             {busy ? 'Starting...' : 'Start run'}
           </Button>

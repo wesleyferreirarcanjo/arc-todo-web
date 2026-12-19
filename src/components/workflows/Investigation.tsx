@@ -1,3 +1,4 @@
+import { ViewportMatrix } from './ViewportMatrix';
 import { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { findings, routeFinding, scores, type Decision, type Finding } from '../../lib/workflows/findings';
@@ -51,6 +52,9 @@ export function Investigation({ projectId }: { projectId: string }) {
   const id = params.get('finding');
   const event = id ? result.items.find(e => keyOf(e) === id)
     : result.items.find(e => e.seq === Number(params.get('visit'))) ?? result.items[0];
+  const matrix = result.state.viewportPlan && <ViewportMatrix project={projectId} events={result.events}
+    plan={result.state.viewportPlan} steps={result.steps?.map(s => s.id) ?? []} />;
+  if (!event && matrix) return <div className="wf-investigation"><h1>Responsive results</h1>{matrix}</div>;
   if (!event) return <section><h1>{id ? 'Finding unavailable' : 'No findings recorded'}</h1>
     <Button onClick={() => navigate('live')}>View run</Button></section>;
   const step = result.steps?.find(s => s.id === event.stepId);
@@ -67,6 +71,7 @@ export function Investigation({ projectId }: { projectId: string }) {
       <Button variant="secondary" onClick={() => navigate('workflow')}>View workflow</Button>
       <Button onClick={() => navigate('workflow', event.stepId)}>Inspect step</Button>
     </header>
+    {matrix}
     {result.items.length > 1 && <select aria-label="Finding" value={keyOf(event)}
       onChange={e => { params.set('finding', e.target.value); setParams(params); }}>
       {result.items.map(item => <option key={keyOf(item)} value={keyOf(item)}>
