@@ -7,12 +7,20 @@ import { Button } from '../Button';
 import { ErrorAlert } from '../ErrorAlert';
 import { ConfirmDialog } from '../ConfirmDialog';
 import { Frame } from './VisitInspector';
+import { changeFor, useImpact } from './Impact';
+import { StepSettings } from './StepSettings';
 import { History } from './History';
 import { MiniPlayer, Path } from './MiniPlayer';
 import './inspection.css';
 import './live.css';
 
-type Props = { projectId: string; mobile: boolean; workflow?: string; revision?: number };
+type Props = {
+  projectId: string;
+  mobile: boolean;
+  workflow?: string;
+  revision?: number;
+  onEnvironment?: (value?: string) => void;
+};
 function Start({ projectId, workflow, revision }: Props) {
   const [params, setParams] = useSearchParams();
   const [data, setData] = useState<WorkflowRevision>();
@@ -152,12 +160,12 @@ export function LiveRun(props: Props) {
   return run ? <Viewer key={run} {...props} run={run} /> : <Start {...props} />;
 }
 
-function Viewer({ projectId, run, mobile }: Props & { run: string }) {
+function Viewer({ projectId, run, mobile, onEnvironment }: Props & { run: string }) {
   const [params, setParams] = useSearchParams();
   const path = runsPath(projectId) + '/' + encodeURIComponent(run);
   const [batch, setBatch] = useState<Batch>();
   const [live, setLive] = useState<Live>();
-  const [revision, setRevision] = useState<WorkflowRevision>();
+  const [editing, setEditing] = useState<string>();
   const [failed, setFailed] = useState(false);
   const [retry, setRetry] = useState(0);
   const [pending, setPending] = useState('');
@@ -177,11 +185,30 @@ function Viewer({ projectId, run, mobile }: Props & { run: string }) {
   const seq = Number(params.get('visit'));
   const selected = events.find((e) => e.seq === seq);
   const branch = state?.branches.find((b) => b.id === live?.branchId);
+  const impact = useImpact(
+    projectId,
+    state?.workflowId ?? '',
+    state?.revision ?? 0,
+    params.get('buildRef'),
+    !!state?.workflowId && !!state.revision,
+  );
+  const revision = impact.revision;
   const draft = revision?.id === state?.revisionId ? revision?.draft : undefined;
   const stepId = selected?.stepId ?? branch?.stepId;
   const step = draft?.steps.find((s) => s.id === stepId);
   const number = step && draft ? draft.steps.indexOf(step) + 1 : (selected?.seq ?? events.length);
   const last = events[events.length - 1];
+  const pathEvents = events.filter(
+    (e) => e.branchId === (selected?.branchId ?? live?.branchId) && (!seq || e.seq <= seq),
+  );
+  const latestVisit = pathEvents[pathEvents.length - 1];
+  const changed =
+    mini &&
+    draft?.steps.find(
+      (s) =>
+        (s.id === stepId || draft.edges.some((e) => e.from === stepId && e.to === s.id)) &&
+        changeFor(impact.report, { screenId: s.screenId, stepIds: [s.id] }),
+    );
   const progress = 'Step ' + number + (draft ? ' of ' + draft.steps.length : '');
   const action = step?.target || stepId || live?.action;
   const mode = done ? branch?.status || last?.outcome : live?.mode === 'running' ? 'Live' : live?.mode;
@@ -249,17 +276,9 @@ function Viewer({ projectId, run, mobile }: Props & { run: string }) {
   }, [path, retry, done]);
 
   useEffect(() => {
-    if (!state?.workflowId || !state.revision) return;
-    const c = new AbortController();
-    getRevision(projectId, state.workflowId, state.revision, c.signal)
-      .then((r) => {
-        if (!c.signal.aborted) setRevision(r);
-      })
-      .catch(() => {
-        if (!c.signal.aborted) setError('Could not load the path. Reload to retry.');
-      });
-    return () => c.abort();
-  }, [state?.workflowId, state?.revision, projectId, retry]);
+    onEnvironment?.(state?.environmentRef);
+    return () => onEnvironment?.();
+  }, [onEnvironment, state?.environmentRef]);
 
   async function command(command: string) {
     if (!live || pending || failed) return;
@@ -332,7 +351,7 @@ function Viewer({ projectId, run, mobile }: Props & { run: string }) {
           {draft?.journey || 'Run viewer'}
         </h1>
         <small>
-          {mode}　/　Run {run.slice(0, 8)}　/　{mini ? progress : state?.environmentRef}
+          {seq ? 'Recorded' : mode}  /  Run {run.slice(0, 8)}  /  {mini ? progress : state?.environmentRef}
         </small>
       </div>
       {mini ? (
@@ -392,16 +411,16 @@ function Viewer({ projectId, run, mobile }: Props & { run: string }) {
   const info = (
     <>
       <h2>
-        {number}　{action}
+        {number}{mini || mobile ? '  ' : '　'}{action}
       </h2>
       {mini && <p>{step?.outcome.expected.join(', ')}</p>}
       {state && (
         <>
           <p>
-            {state.mode} mode　/　Clef {state.clef ? 'on' : 'off'}
-            {!mini && '　/　' + usage}
+            {state.mode} mode  /  Clef {state.clef ? 'on' : 'off'}
+            {!mini && '  /  ' + usage}
           </p>
-          <small>{mini ? usage + '　/　' + time : time + '　/　' + progress}</small>
+          <small>{mini ? usage + '  /  ' + time : time + '  /  ' + progress}</small>
         </>
       )}
     </>
@@ -414,27 +433,53 @@ function Viewer({ projectId, run, mobile }: Props & { run: string }) {
           project={projectId}
           step={step}
           draft={draft}
-          events={selected ? events.slice(0, selected.seq) : events}
+          events={pathEvents}
           mobile={mobile}
           mini={mini}
           select={select}
           inspect={inspect}
           pause={() => {
-            if (!seq && last) select(last.seq);
+            if (!seq && latestVisit) select(latestVisit.seq);
           }}
+          changedId={changed ? changed.id : undefined}
+          review={
+            changed && (
+              <Button
+                variant="secondary"
+                onClick={() => change({ view: 'impact', state: '', screen: '', step: changed.id })}
+              >
+                Review {changed.screenId} change
+              </Button>
+            )
+          }
           active={selected?.outcome || branch?.status || ''}
         />
         {mini && mobile && (
           <div className="wf-inline">
-            <Button variant="secondary" onClick={() => inspect(step.id)}>
-              View step
+            <Button
+              variant="secondary"
+              onClick={() => {
+                setEditing(step.id);
+                requestAnimationFrame(() =>
+                  document.querySelector<HTMLInputElement>('.wf-settings input')?.focus(),
+                );
+              }}
+            >
+              Edit step
             </Button>
-            <Button variant="secondary" onClick={() => change({ view: 'impact', step: step.id })}>
-              Inspect change
-            </Button>
+            {changed && (
+              <Button
+                variant="secondary"
+                onClick={() => change({ view: 'impact', state: '', screen: '', step: changed.id })}
+              >
+                Inspect change
+              </Button>
+            )}
           </div>
         )}
       </>
+    ) : state?.workflowId && !revision ? (
+      impact.status
     ) : (
       <p>{live?.owner ? 'Waiting for workflow steps...' : 'Only the owner can inspect recorded steps.'}</p>
     );
@@ -444,7 +489,7 @@ function Viewer({ projectId, run, mobile }: Props & { run: string }) {
       <div className="run-split" style={{ gridTemplateColumns: split + '% minmax(0,1fr)' }}>
         <section className="run-browser">
           <small>
-            {browser}　/　{seq || original ? 'Recorded' : mode}
+            {browser}  /  {seq || original ? 'Recorded' : mode}
           </small>
           {frame}
           <div className="run-meta">
@@ -518,7 +563,9 @@ function Viewer({ projectId, run, mobile }: Props & { run: string }) {
             </Button>
           </div>
           {canvas}
-          <small>Current action　/　{action}</small>
+          <small>
+            {seq ? 'Recorded action' : 'Current action'}  /  {action}
+          </small>
           {live?.owner && (
             <Button variant="secondary" onClick={() => setHistory(true)}>
               Recorded actions
@@ -547,6 +594,36 @@ function Viewer({ projectId, run, mobile }: Props & { run: string }) {
       </footer>
     </>
   );
+  if (editing && revision) {
+    const closeEditor = () => {
+      setEditing(undefined);
+      requestAnimationFrame(() =>
+        document.querySelector<HTMLButtonElement>('.run-mini .wf-inline button')?.focus(),
+      );
+    };
+    return (
+      <StepSettings
+        revision={revision}
+        stepId={editing}
+        onCancel={closeEditor}
+        onReload={() =>
+          change({ view: 'library', revision: '', step: '', state: '', run: '', player: '', visit: '' })
+        }
+        onSaved={(saved) =>
+          change({
+            view: 'workflow',
+            revision: String(saved.revision),
+            step: editing,
+            state: '',
+            screen: '',
+            run: '',
+            player: '',
+            visit: '',
+          })
+        }
+      />
+    );
+  }
   return (
     <div className="run-live" aria-busy={!!pending}>
       <ErrorAlert>
@@ -566,7 +643,7 @@ function Viewer({ projectId, run, mobile }: Props & { run: string }) {
           player={
             <>
               <small>
-                {seq || original ? 'Recorded' : mode}　/　{browser}
+                {seq || original ? 'Recorded' : mode}  /  {browser}
               </small>
               {frame}
               <Button onClick={expand}>Expand live view</Button>

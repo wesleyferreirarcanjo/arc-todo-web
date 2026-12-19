@@ -38,6 +38,8 @@ export function Path({
   inspect,
   pause,
   active,
+  review,
+  changedId,
 }: {
   project: string;
   step: WorkflowStep;
@@ -49,6 +51,8 @@ export function Path({
   inspect: (step: string) => void;
   pause: () => void;
   active: string;
+  review: ReactNode;
+  changedId?: string;
 }) {
   const width = mini ? (mobile ? 130 : 224) : mobile ? 124 : 166;
   const { nodes, curves } = useMemo(() => {
@@ -58,7 +62,10 @@ export function Path({
         x: mini ? (mobile ? 14 : 40) : 6,
         y: mini ? (mobile ? 249 : 341) : 250,
         depth: 0,
-        label: 'Step ' + (draft.steps.indexOf(step) + 1),
+        label:
+          mini && !mobile
+            ? draft.steps.indexOf(step) + 1 + ' / ' + step.target
+            : 'Step ' + (draft.steps.indexOf(step) + 1),
       },
     ];
     const curves: Curve[] = [];
@@ -108,6 +115,7 @@ export function Path({
               className="wf-node"
               key={s.id}
               data-entry={!depth}
+              data-status={mini && depth && changedId === s.id ? 'changed' : undefined}
               style={{ width, left: x, top: y - (width * 5) / 16 }}
               onClick={() => (visit ? select(visit.seq) : inspect(s.id))}
             >
@@ -121,25 +129,48 @@ export function Path({
               )}
               <strong>{s.screenId}</strong>
               <small>
-                {!depth ? active : visit?.outcome || (depth === 1 && y > 250 ? 'Other branch' : 'Pending')}
+                {!depth
+                  ? active
+                  : visit?.outcome ||
+                    (mini && changedId === s.id
+                      ? 'Check change'
+                      : depth === 1 && y > 250
+                        ? 'Other branch'
+                        : 'Pending')}
               </small>
             </button>
           );
         })}
         {mini && !mobile && (
-          <div className="wf-actions">
-            <small>Actions on {step.screenId}</small>
-            {events
-              .filter(
-                (e) => e.before && draft.steps.some((s) => s.id === e.stepId && s.screenId === step.screenId),
-              )
-              .slice(-3)
-              .map((e) => (
-                <Button key={e.seq} variant="link" onClick={() => select(e.seq)}>
-                  {e.seq}　{e.stepId}
-                </Button>
-              ))}
-          </div>
+          <>
+            <div className="wf-actions">
+              <small>Actions on {step.screenId}</small>
+              {events
+                .filter(
+                  (e) =>
+                    e.before && draft.steps.some((s) => s.id === e.stepId && s.screenId === step.screenId),
+                )
+                .slice(-3)
+                .map((e) => (
+                  <Button
+                    key={e.seq}
+                    aria-current={e === events[events.length - 1]}
+                    variant="link"
+                    onClick={() => select(e.seq)}
+                  >
+                    {e.seq} {draft.steps.find((s) => s.id === e.stepId)?.target || e.stepId}
+                  </Button>
+                ))}
+            </div>
+            {review && (
+              <div
+                className="wf-review"
+                style={{ top: Math.max(609, ...nodes.filter((n) => n.depth === 2).map((n) => n.y + 140)) }}
+              >
+                {review}
+              </div>
+            )}
+          </>
         )}
       </div>
     </div>
