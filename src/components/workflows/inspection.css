@@ -54,3 +54,8 @@
   .wf-inspection .btn, .wf-inspector summary { min-height: var(--touch-target); }
   .wf-inspector footer { gap: 15px; }
 }
+.wf-impact .btn { white-space: normal; }
+@media (prefers-reduced-motion: no-preference) {
+  .wf-impact, .wf-impact p[role=status]:not(:empty) { animation: wf-impact-in var(--transition-fast); }
+}
+@keyframes wf-impact-in { from { opacity: 0; } }

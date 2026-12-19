@@ -34,6 +34,7 @@ export interface WorkflowDraft {
     onTargetChange?: 'stop' | 'manual';
     includeInClef?: boolean;
     sideEffects: string[];
+    dependencies?: { repository: string; ref: string; fingerprint: string }[];
   }[];
   edges: { from: string; to: string; condition: string; maxVisits?: number }[];
   personaRefs: string[];

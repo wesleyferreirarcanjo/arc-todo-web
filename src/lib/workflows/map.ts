@@ -3,6 +3,7 @@ import { apiRequest } from '../api/client';
 export interface MapState {
   id: string
   screenId: string
+  stepIds?: string[]
   title: string
   thumbnailUrl?: string
   summary?: string

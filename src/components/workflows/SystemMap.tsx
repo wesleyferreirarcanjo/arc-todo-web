@@ -1,5 +1,6 @@
 import { useMemo, useRef, useState, useLayoutEffect } from 'react';
 import type { WorkflowMap } from '../../lib/workflows/map';
+import { changeFor, type useImpact } from './Impact';
 import { Button } from '../Button';
 import { Branch, type Curve } from './Branch';
 
@@ -39,17 +40,18 @@ export function layoutMap(entry: string, edges: Edge[], explorer: boolean, mobil
 }
 
 type Props = {
+  impact: ReturnType<typeof useImpact>;
   map: WorkflowMap;
   group: WorkflowMap['groups'][number];
   projectName: string;
   explorer: boolean;
   toggleExplorer: () => void;
   mobile: boolean;
-  inspect: (state?: string, screen?: string) => void;
+  inspect: (state?: string, screen?: string, step?: string) => void;
   openLibrary: () => void;
 };
 
-export function SystemMap({ map, group, projectName, explorer, toggleExplorer, mobile, inspect, openLibrary }: Props) {
+export function SystemMap({ impact, map, group, projectName, explorer, toggleExplorer, mobile, inspect, openLibrary }: Props) {
   const viewport = useRef<HTMLDivElement>(null);
   const drag = useRef<{x:number; y:number} | null>(null);
   const [zoom, setZoom] = useState(1);
@@ -58,6 +60,7 @@ export function SystemMap({ map, group, projectName, explorer, toggleExplorer, m
   const [list, setList] = useState(false);
   const [follow, setFollow] = useState(false);
   const states = useMemo(() => new Map(map.states.map(s => [s.id,s])), [map.states]);
+  const warnings = useMemo(() => new Map(map.states.map(s => [s.id, changeFor(impact.report, s)])), [map.states, impact.report]);
   const points = useMemo(() => layoutMap(group.entryId, map.edges, explorer, mobile), [group, map, explorer, mobile]);
   const forks = [...points].filter(([,p]) => p.children.length > 1);
   const stops = forks.length ? forks : [...points];
@@ -79,12 +82,12 @@ export function SystemMap({ map, group, projectName, explorer, toggleExplorer, m
         result.push({
           x: p.x + left + width + (mobile ? 7 : 9), y: p.y + offset - top,
           width: mobile ? 72 : explorer ? 112 : 152, dy: child.y - p.y,
-          muted: !!filter && states.get(edge.to)?.coverage !== filter || follow && !edge.count,
+          muted: !!filter && states.get(edge.to)?.coverage !== filter && !(filter === 'changed' && warnings.get(edge.to)) || follow && !edge.count,
         });
       }
     }
     return result;
-  }, [points, mobile, entry, left, width, offset, top, explorer, filter, states, follow]);
+  }, [points, mobile, entry, left, width, offset, top, explorer, filter, states, follow, warnings]);
 
   const positionKey = ['workflow-map', group.workflowId, group.revision, mobile, explorer].join('/');
   useLayoutEffect(() => {
@@ -127,7 +130,7 @@ export function SystemMap({ map, group, projectName, explorer, toggleExplorer, m
       default: setFilter(value);
     }
   }
-  const changed = [...points.keys()].map(id => states.get(id)).find(s => s?.coverage === 'changed');
+  const changed = [...points.keys()].map(id => states.get(id)).find(s => s && warnings.get(s.id));
   return <section className="wf-map" aria-label="System map">
     <div className="wf-tools">
       {(!explorer || mobile) && <Button id="wf-explorer-toggle" variant="secondary" aria-expanded={explorer} onClick={toggleExplorer}>
@@ -143,6 +146,7 @@ export function SystemMap({ map, group, projectName, explorer, toggleExplorer, m
           <Button variant="secondary" onClick={() => inspect()}>Inspect workflow</Button>
         </>}
     </div>
+    {!impact.report && impact.status}
     <select className="wf-filter" aria-label="Screens and map controls" value={filter} onChange={e => command(e.target.value)}>
       <option value="">Screens</option>
       {['fresh','failed','changed','blocked','untested','unknown'].map(v => <option key={v} value={v}>{v}</option>)}
@@ -182,21 +186,22 @@ export function SystemMap({ map, group, projectName, explorer, toggleExplorer, m
             if (!state) return null;
             const first = mobile ? id === entry : id === group.entryId;
             const edge = first ? undefined : p.incoming;
-            const dim = !!filter && state.coverage !== filter || follow && edge?.count === 0;
-            return <button key={id} className="wf-node" data-entry={first} data-muted={dim} data-status={state.coverage}
-              onClick={() => inspect(id,state.screenId)}
+            const warning = warnings.get(id);
+            const dim = !!filter && state.coverage !== filter && !(filter === 'changed' && warning) || follow && edge?.count === 0;
+            return <button key={id} className="wf-node" data-entry={first} data-muted={dim} data-status={warning && state.coverage !== 'failed' ? 'changed' : state.coverage}
+              onClick={() => inspect(id,state.screenId,warning?.step.id)}
               style={{left:p.x+left,top:p.y+offset-top-width*5/16,width}}>
               <small>{first ? 'Start here' : edge?.label}</small>
               {state.thumbnailUrl ? <img loading="lazy" src={state.thumbnailUrl} alt="" /> : <span>Preview unavailable</span>}
               <strong>{state.title}</strong>
-              <small>{edge?.error || state.summary || state.coverage}</small>
+              <small>{edge?.error || (state.coverage === 'failed' ? 'Failed' : warning ? warning.change.ref + ' changed' : state.summary || state.coverage)}</small>
               {(zoom > 1 || follow) && <small>{edge?.count ? edge.count + ' visits' : 'Possible'} · {state.coverage}</small>}
               {zoom >= 1.5 && <small>{[...state.actions ?? [], ...state.assertions ?? []].join(' · ')}</small>}
             </button>;
           })}
           {mobile ? <small className="wf-progress" aria-live="polite">Branch {branch%stops.length+1} of {stops.length}　/　{states.get(entry)?.title}</small>
             : <div className="wf-review" style={{width,right:explorer ? 37 : 57,top:explorer ? 530 : 548}}>
-              {changed && <Button variant="secondary" onClick={() => inspect(changed.id,changed.screenId)}>Review change</Button>}
+              {changed && <Button variant="secondary" onClick={() => inspect(changed.id,changed.screenId,warnings.get(changed.id)?.step.id)}>Review change</Button>}
               <Button variant="quiet" onClick={() => openLibrary()}>Open library</Button>
             </div>}
         </div>

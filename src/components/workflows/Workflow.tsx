@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { getRevision, listWorkflows, type WorkflowRevision, type WorkflowSummary } from '../../lib/workflows/library';
+import { changeFor, Impact, type useImpact } from './Impact';
+import { listWorkflows, type WorkflowRevision, type WorkflowSummary } from '../../lib/workflows/library';
 import type { WorkflowMap } from '../../lib/workflows/map';
 import { branches, openPreview, type InspectionState, type Visit } from '../../lib/workflows/openPreview';
 import { Button } from '../Button';
@@ -11,6 +12,8 @@ import { Frame, VisitInspector } from './VisitInspector';
 import './inspection.css';
 
 type Props = {
+  revision: WorkflowRevision;
+  impact: ReturnType<typeof useImpact>;
   projectId: string;
   projectName: string;
   group: WorkflowMap['groups'][number];
@@ -20,9 +23,9 @@ type Props = {
 };
 type Summary = WorkflowSummary & { lastResult?: string; lastRunId?: string };
 
-export function Workflow({ projectId, projectName, group, map, mobile, navigate }: Props) {
+export function Workflow({ revision, impact, projectId, projectName, group, map, mobile, navigate }: Props) {
   const [params, setParams] = useSearchParams();
-  const [revision, setRevision] = useState<WorkflowRevision>();
+  const reviewing = params.get('view') === 'impact';
   const [summary, setSummary] = useState<Summary>();
   const [error, setError] = useState('');
   const [retry, setRetry] = useState(0);
@@ -36,9 +39,6 @@ export function Workflow({ projectId, projectName, group, map, mobile, navigate 
     const controller = new AbortController();
     const { signal } = controller;
     setError('');
-    getRevision(projectId, workflowId, version, signal).then(value => {
-      if (!signal.aborted) setRevision(value);
-    }).catch(() => { if (!signal.aborted) setError('Could not load this revision.'); });
     listWorkflows(projectId, { query: group.title, module: group.module, signal }).then(page => {
       if (!signal.aborted) setSummary(page.summaries.find(row => row.workflowId === workflowId));
     }).catch(() => { if (!signal.aborted) setError('Could not check the latest run.'); });
@@ -46,7 +46,7 @@ export function Workflow({ projectId, projectName, group, map, mobile, navigate 
   }, [projectId, workflowId, version, retry, group.title, group.module]);
 
   const alert = <ErrorAlert>{error && <>{error} <Button onClick={() => setRetry(retry + 1)}>Retry</Button></>}</ErrorAlert>;
-  if (!revision) return error ? alert : <p role="status">Loading steps...</p>;
+
   const { draft } = revision;
   const states = new Map<string, InspectionState>(map.states.map(s => [s.id, s]));
   const requestedStep = params.get('step');
@@ -54,13 +54,14 @@ export function Workflow({ projectId, projectName, group, map, mobile, navigate 
   const current = states.get(params.get('state') || (selected && selected.id) || group.entryId);
   const steps = draft.steps.filter(s => current?.stepIds?.includes(s.id) ?? s.screenId === current?.screenId);
   const step = steps.find(s => s.id === params.get('step')) ?? steps[steps.length - 1];
-  if (!current || !step) return <ErrorAlert>Step unavailable. <Button onClick={() => navigate('map')}>System map</Button></ErrorAlert>;
+  if (!current || !step || (reviewing && step.id !== requestedStep)) return <ErrorAlert>Step unavailable. <Button onClick={() => navigate('map')}>System map</Button></ErrorAlert>;
   const number = draft.steps.indexOf(step) + 1;
   const visits = current.visits?.filter(v => v.stepId === step.id) ?? [];
   const latest = visits[visits.length - 1];
   const liveRunId = summary?.revision === version && summary.lastResult === 'running' ? summary.lastRunId : undefined;
   function select(id: string, stepId?: string) {
     const next = new URLSearchParams(params);
+    next.set('view', 'workflow');
     next.set('state', id);
     next.set('screen', states.get(id)!.screenId);
     if (stepId) next.set('step', stepId);
@@ -71,6 +72,7 @@ export function Workflow({ projectId, projectName, group, map, mobile, navigate 
   }
   function changeRevision(next?: number) {
     const search = new URLSearchParams(params);
+    search.set('view', 'workflow');
     if (next) {
       search.set('revision', String(next));
       search.set('step', step.id);
@@ -118,11 +120,14 @@ export function Workflow({ projectId, projectName, group, map, mobile, navigate 
       seen.add(edge.to);
     });
   }
-  const changed = nodes.find(n => n.state.coverage === 'changed')?.state;
-  const inspectChange = (inline = false) => changed && <Button variant={inline ? 'secondary' : 'primary'}
-    onClick={() => navigate('impact', changed.id === current.id ? step.id : changed.stepIds?.[0])}>
-    Inspect change
-  </Button>;
+  const changed = changeFor(impact.report, { screenId: step.screenId, stepIds: [step.id] })
+    ?? nodes.map(n => changeFor(impact.report, n.state)).find(Boolean);
+  const otherSteps = reviewing && impact.report ? draft.steps.filter(s => s.id !== step.id &&
+    changeFor(impact.report, { screenId: s.screenId, stepIds: [s.id] })) : [];
+  const inspectChange = (inline = false) => reviewing
+    ? <Button onClick={() => navigate('workflow', step.id)}>View workflow</Button>
+    : changed && <Button variant={inline ? 'secondary' : 'primary'}
+      onClick={() => navigate('impact', changed.step.id)}>Inspect change</Button>;
   const editButton = <Button variant="secondary" onClick={edit}>Edit step</Button>;
   const active = { ...current, visits };
   return <>
@@ -142,17 +147,18 @@ export function Workflow({ projectId, projectName, group, map, mobile, navigate 
             height: Math.max(mobile ? 506 : 750, ...nodes.map(n => n.y + (mobile ? 148 : 180))) }}>
             <Branch curves={curves} />
             {nodes.map(({ state, x, y, label }) => {
+              const warning = changeFor(impact.report, state);
               const selected = state.id === current.id;
               const frame = selected ? latest : state.visits?.find(v => v.before);
               const ref = draft.screens.find(s => s.id === state.screenId)?.maskedImageRef;
               const src = state.thumbnailUrl || (ref && '/' + ref);
-              return <button key={state.id} className="wf-node" data-entry={selected} data-status={state.coverage}
+              return <button key={state.id} className="wf-node" data-entry={selected} data-status={warning && state.coverage !== 'failed' ? 'changed' : state.coverage}
                 style={{ left: x, top: y - width * 5 / 16, width }}
                 onClick={() => selected ? open(active) : select(state.id)}>
                 <small>{label}</small>
                 {frame?.before ? <Frame project={projectId} visit={frame} title={state.title} />
                   : src ? <img src={src} alt="" /> : <span>No preview</span>}
-                <strong>{state.title}</strong><small>{state.summary || state.coverage}</small>
+                <strong>{state.title}</strong><small>{state.coverage === 'failed' ? 'Failed' : warning ? warning.change.ref + ' changed' : state.summary || state.coverage}</small>
               </button>;
             })}
             {!mobile && <div className="wf-actions">
@@ -168,6 +174,7 @@ export function Workflow({ projectId, projectName, group, map, mobile, navigate 
         {alert}
         <section><small>Selected step　/　{number} of {draft.steps.length}</small>
           <h2>{step.target}</h2>
+          {reviewing && <p>{current.title} · {current.coverage}</p>}
           <p>{step.action} {step.target}{step.preconditions.length > 0 && ' · ' + step.preconditions.join(' · ')}</p>
         </section>
         <section><small>Expected outcome</small>
@@ -176,7 +183,16 @@ export function Workflow({ projectId, projectName, group, map, mobile, navigate 
           {step.includeInClef && <><small className="wf-question">Clef　/　Optional visual check</small>
             <p>{draft.screens.find(s => s.id === step.screenId)?.description}</p></>}
         </section>
-        {changed && <section><small>Affected by a change</small><p>{changed.summary || changed.title}</p></section>}
+        {impact.status}
+        {reviewing && impact.report
+          ? <Impact projectId={projectId} impact={impact.report} stepId={step.id} />
+          : changed && <section><small>Affected by a change</small>
+              <p>{changed.change.ref} changed {changed.change.stage === 'development' ? 'in development' : 'in ' + impact.report?.environmentRef}. Check {draft.steps.find(s => s.id === changed.step.id)?.target}.</p>
+            </section>}
+        {otherSteps.length > 0 && <details><summary>Other affected steps ({otherSteps.length})</summary>
+          {otherSteps.map(s => <Button key={s.id} variant="link" onClick={() => navigate('impact', s.id)}>
+            {draft.steps.indexOf(s) + 1}　{s.target}</Button>)}
+        </details>}
         <footer>{inspectChange()}{editButton}
           <Button variant="secondary" onClick={() => open(active)}>Open screen</Button>
           {liveRunId && <Button onClick={() => open({ ...active, liveRunId })}>Inspect live</Button>}

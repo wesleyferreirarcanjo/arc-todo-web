@@ -4,6 +4,7 @@ import { useWorkspace } from '../context/WorkspaceContext';
 import { useMediaQuery, SHELL_MOBILE_QUERY } from '../hooks/useMediaQuery';
 import { ErrorAlert } from '../components/ErrorAlert';
 import { Button } from '../components/Button';
+import { useImpact } from '../components/workflows/Impact';
 import { readMap, type WorkflowMap } from '../lib/workflows/map';
 import '../components/workflows/workflows.css';
 
@@ -45,7 +46,7 @@ function Workspace({ projectId, orgId }: { projectId: string; orgId: string }) {
   const selectedId = workflow || group?.workflowId;
 
   useEffect(() => {
-    document.title = 'Workflows Ã‚Â· ' + projectName;
+    document.title = 'Workflows Ãƒâ€šÃ‚Â· ' + projectName;
     if (view === 'map' && mapTrigger.current?.isConnected) {
       mapTrigger.current.focus({ preventScroll: true });
       mapTrigger.current = null;
@@ -59,7 +60,9 @@ function Workspace({ projectId, orgId }: { projectId: string; orgId: string }) {
   }
   const query = mapQuery.toString();
   const showRun = view === 'live' && !!params.get('run');
-  const needsMap = view === 'map' || view === 'workflow' || view === 'offline' || (view === 'live' && !showRun);
+  const inspecting = view === 'workflow' || view === 'impact';
+  const needsMap = view === 'map' || inspecting || view === 'offline' || (view === 'live' && !showRun);
+  const impact = useImpact(projectId, group?.workflowId ?? '', group?.revision ?? 0, params.get('buildRef'), needsMap && !!group);
   useEffect(() => {
     if (!needsMap) return;
     const controller = new AbortController();
@@ -94,10 +97,11 @@ function Workspace({ projectId, orgId }: { projectId: string; orgId: string }) {
     else search.delete('module');
     setParams(search);
   }
-  function inspect(state?: string, screen?: string) {
+  function inspect(state?: string, screen?: string, step?: string) {
     mapTrigger.current = document.activeElement as HTMLElement;
     const search = destination('workflow');
-    search.delete('step');
+    if (step) search.set('step', step);
+    else search.delete('step');
     if (state && screen) {
       search.set('state', state);
       search.set('screen', screen);
@@ -122,7 +126,7 @@ function Workspace({ projectId, orgId }: { projectId: string; orgId: string }) {
       </select>
       <nav aria-label="Workflow views">
         {views.filter(v => !mobile || v !== 'Live').map(v =>
-          <Link key={v} to={'?' + destination(v.toLowerCase())} aria-current={view === v.toLowerCase() ? 'page' : undefined}>
+          <Link key={v} to={'?' + destination(v.toLowerCase())} aria-current={(inspecting ? 'workflow' : view) === v.toLowerCase() ? 'page' : undefined}>
             {mobile && v === 'Workflow' ? 'Flow' : v}
           </Link>)}
       </nav>
@@ -151,13 +155,21 @@ function Workspace({ projectId, orgId }: { projectId: string; orgId: string }) {
           : <Offline key={[group.workflowId, group.revision, params.get('guided') || params.get('run')].join('/')}
               project={projectId} group={group} environment={map.environment} />)}
         {view === 'findings' && <Investigation key={params.get('run')} projectId={projectId} />}
-        {view === 'workflow' && (failed ? <ErrorAlert>Could not load steps. <Button onClick={() => setRetry(retry+1)}>Retry</Button></ErrorAlert>
+        {inspecting && (failed ? <ErrorAlert>Could not load steps. <Button onClick={() => setRetry(retry+1)}>Retry</Button></ErrorAlert>
           : !map ? <p role="status">Loading workflow...</p>
           : !group ? <Button onClick={() => openLibrary()}>Open library</Button>
-          : <Workflow key={group.workflowId + group.revision} {...{ projectId, projectName, map, group, mobile }}
+          : !impact.revision ? impact.status
+          : <Workflow revision={impact.revision} impact={impact} key={group.workflowId + group.revision} {...{ projectId, projectName, map, group, mobile }}
               navigate={(next, stepId) => {
                 const search = destination(next);
                 if (stepId) search.set('step', stepId);
+                if (next === 'impact' && stepId && search.get('state')) {
+                  const state = map.states.find(s => s.id === search.get('state'));
+                  if (!state?.stepIds?.includes(stepId)) {
+                    search.delete('state');
+                    search.delete('screen');
+                  }
+                }
                 setParams(search);
               }} />)}
         {needsMap && <div className="wf-body" hidden={view !== 'map'}>
@@ -165,7 +177,7 @@ function Workspace({ projectId, orgId }: { projectId: string; orgId: string }) {
           {failed ? <ErrorAlert>Could not load the map. <Button onClick={() => setRetry(retry+1)}>Retry</Button></ErrorAlert>
             : !map ? <p role="status">Loading map...</p>
             : !group ? <div><h1>No workflow selected</h1><Button onClick={() => openLibrary()}>Open library</Button></div>
-            : <SystemMap key={group.workflowId + group.revision} {...{map,group,projectName,explorer,toggleExplorer,mobile,inspect,openLibrary}} />}
+            : <SystemMap impact={impact} key={group.workflowId + group.revision} {...{map,group,projectName,explorer,toggleExplorer,mobile,inspect,openLibrary}} />}
         </div>}
       </Suspense>
     </main>
