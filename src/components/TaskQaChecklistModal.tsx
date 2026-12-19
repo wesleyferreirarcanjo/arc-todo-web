@@ -1,5 +1,6 @@
 import { userMessage, WEB_ERROR } from '../lib/errors/messages';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { apiRequest } from '../lib/api/client';
 import { Link } from 'react-router-dom';
 import {
   createProjectTask,
@@ -27,6 +28,8 @@ import {
   clearChecklistItemBug,
   clearChecklistItemBugNote,
   formatChecklistLabel,
+  humanCheckLinks,
+  type HumanCheckSummary,
   getChecklistItemNotes,
   normalizeQaChecklistState,
   parseQaChecklistDocument,
@@ -220,6 +223,22 @@ export function TaskQaChecklistModal({
     [task.testDescription],
   );
   const checklistItems = checklistDocument.items;
+  const [checks, setChecks] = useState<string[]>([]);
+  const [checkError, setCheckError] = useState(false);
+  useEffect(() => {
+    if (!open) return;
+    let current = true;
+    setChecks([]);
+    setCheckError(false);
+    void apiRequest<HumanCheckSummary[]>('/projects/' + projectId + '/qa-runs/exceptions')
+      .then((rows) => {
+        if (current) setChecks(humanCheckLinks(rows, projectId, task.id));
+      })
+      .catch(() => {
+        if (current) setCheckError(true);
+      });
+    return () => { current = false; };
+  }, [open, projectId, task.id]);
   const helpMarkdown = checklistDocument.helpMarkdown;
   const savedState = useMemo(
     () => normalizeQaChecklistState(task.qaChecklistState),
@@ -829,9 +848,15 @@ export function TaskQaChecklistModal({
         </section>
       )}
 
-      {checklistItems.length === 0 ? (
-        <p className="task-details-muted">No checklist items found.</p>
-      ) : (
+      {checkError && (
+        <p role="alert">Couldn’t load human checks. Reopen the task to retry.</p>
+      )}
+      {checks.map((href, index) => (
+        <a className="btn btn-secondary" key={href} href={href} target="_blank" rel="noopener noreferrer">
+          Open human check{checks.length > 1 ? ' ' + (index + 1) : ''}
+        </a>
+      ))}
+      {checklistItems.length > 0 && (
         <div className="task-qa-checklist-panel">
           <div className="task-qa-checklist-heading" aria-hidden="true">
             <span>OK</span>

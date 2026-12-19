@@ -21,6 +21,14 @@ export interface QaChecklistDocument {
   items: QaChecklistItem[];
 }
 
+export type HumanCheckSummary = { exceptionId: string; sourceBinding?: string };
+
+export function humanCheckLinks(checks: HumanCheckSummary[], projectId: string, taskId: string) {
+  return checks
+    .filter(({ sourceBinding }) => sourceBinding === 'task/' + taskId || sourceBinding === taskId)
+    .map(({ exceptionId }) => '?' + new URLSearchParams({ projectId, qaException: exceptionId }));
+}
+
 interface ParsedSection {
   title: string | null;
   lines: string[];

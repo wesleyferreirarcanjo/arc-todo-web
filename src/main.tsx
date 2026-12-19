@@ -12,6 +12,19 @@ registerSW({ immediate: true });
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <App />
+    {new URLSearchParams(location.search).has('qaException') ? (
+      <main className="login-page">
+        <div className="login-stage">
+          <div className="login-card">
+            <h1>Human check</h1>
+            <button className="btn btn-primary" type="button" data-arc-human-check="">
+              Open in extension
+            </button>
+            <p className="subtitle">If the panel stays closed, open Arc Todo from your browser toolbar.</p>
+            <a href="/">Return to Arc Todo</a>
+          </div>
+        </div>
+      </main>
+    ) : <App />}
   </StrictMode>,
 );
