@@ -1,0 +1,113 @@
+import { cleanup, render, screen, fireEvent } from '@testing-library/react';
+import { afterEach, expect, it, vi } from 'vitest';
+import { apiRequest, ApiError } from '../../lib/api/client';
+import type { WorkflowRevision } from '../../lib/workflows/library';
+import { Library } from './Library';
+import { StepSettings } from './StepSettings';
+
+vi.mock('../../lib/api/client', async (original) => ({
+  ...(await original<object>()),
+  apiRequest: vi.fn(),
+}));
+const request = vi.mocked(apiRequest);
+afterEach(() => {
+  cleanup();
+  request.mockReset();
+});
+const revision = {
+  projectId: 'forma',
+  workflowId: 'guest',
+  revision: 4,
+  draft: {
+    journey: 'Guest checkout',
+    screens: [{ id: 'Delivery', description: 'Delivery address' }],
+    steps: [
+      {
+        id: 'pay',
+        screenId: 'Delivery',
+        target: 'Continue to payment',
+        preconditions: [],
+        outcome: {
+          expected: ['Payment opens'],
+          forbidden: ['Order placed'],
+          deadlineMs: 3000,
+        },
+      },
+    ],
+    edges: [],
+  },
+} as unknown as WorkflowRevision;
+
+it('keeps search and returns focus to the open path', async () => {
+  const selectWorkflow = vi.fn();
+  const props = { projectId: 'forma', projectName: 'Forma', selectWorkflow };
+  const page = {
+    summaries: [
+      {
+        workflowId: 'guest',
+        revision: 4,
+        module: 'Checkout',
+        name: 'Guest checkout',
+      },
+    ],
+    moduleCounts: [{ module: 'Checkout', count: 1 }],
+    nextCursor: null,
+  };
+  request.mockImplementation(async (path) =>
+    path.includes('/revisions/') ? revision : page,
+  );
+  const view = render(<Library {...props} />);
+  fireEvent.change(screen.getByLabelText('Search workflows'), {
+    target: { value: 'Guest' },
+  });
+  const open = await screen.findByRole('button', {
+    name: /Open Guest checkout/,
+  });
+  fireEvent.click(open);
+  expect(selectWorkflow).toHaveBeenCalledWith('guest', 4);
+  view.rerender(<Library {...props} active={false} />);
+  view.rerender(<Library {...props} />);
+  expect(document.activeElement).toBe(open);
+  expect(screen.getByDisplayValue('Guest')).toBeTruthy();
+});
+
+it('pins edits to the original revision and keeps typed values on a stale write', async () => {
+  const onCancel = vi.fn(),
+    onSaved = vi.fn();
+  const props = {
+    revision,
+    stepId: 'pay',
+    onCancel,
+    onSaved,
+    onReload: vi.fn(),
+  };
+  const view = render(<StepSettings {...props} />);
+  fireEvent.change(screen.getByLabelText('Target'), {
+    target: { value: 'Continue' },
+  });
+  fireEvent.click(screen.getByText('Cancel'));
+  expect(onCancel).toHaveBeenCalled();
+  expect(request).not.toHaveBeenCalled();
+  view.unmount();
+  render(<StepSettings {...props} />);
+  expect(screen.getByDisplayValue('Continue to payment')).toBeTruthy();
+  fireEvent.change(screen.getByLabelText('Target'), {
+    target: { value: 'Next' },
+  });
+  request.mockRejectedValueOnce(new ApiError('Conflict', 409));
+  fireEvent.click(screen.getByText('Save draft'));
+  expect(await screen.findByText('Reload')).toBeTruthy();
+  expect(screen.getByDisplayValue('Next')).toBeTruthy();
+  expect(request).toHaveBeenCalledWith(
+    '/projects/forma/workflows/guest/revisions',
+    expect.objectContaining({
+      body: expect.objectContaining({
+        baseRevision: 4,
+        draft: expect.objectContaining({
+          steps: [expect.objectContaining({ target: 'Next' })],
+        }),
+      }),
+    }),
+  );
+  expect(onSaved).not.toHaveBeenCalled();
+});
