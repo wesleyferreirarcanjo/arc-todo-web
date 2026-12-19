@@ -9,6 +9,7 @@ import {
   clearChecklistItemBugNote,
   computeQaChecklistProgress,
   formatChecklistLabel,
+  humanCheckLinks,
   getChecklistItemNotes,
   normalizeQaChecklistState,
   parseQaChecklistDocument,
@@ -26,6 +27,17 @@ const emptyState = (): QaChecklistState => ({
 });
 
 describe('taskQaChecklist', () => {
+  it('keeps task-bound checks separate from saved item positions', () => {
+    const checks = [
+      { exceptionId: 'one', sourceBinding: 'task/1' },
+      { exceptionId: 'two', sourceBinding: 'task/12' },
+      { exceptionId: 'three' },
+    ];
+    expect(humanCheckLinks(checks, 'p', '1')).toEqual(['?projectId=p&qaException=one']);
+    expect(parseQaChecklistItems('')).toEqual([]);
+    expect(parseQaChecklistItems('- legacy')).toEqual([{ id: 'item-0', label: 'legacy' }]);
+  });
+
   it('parses markdown checkbox items from test description', () => {
     const items = parseQaChecklistItems(
       '## O que verificar\n- [ ] First item\n- [x] Second item',
