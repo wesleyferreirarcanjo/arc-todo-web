@@ -40,6 +40,7 @@ const DesignRenderSurface = lazy(() =>
 const PresentationViewPage = lazy(() =>
   import('./pages/PresentationViewPage').then((m) => ({ default: m.PresentationViewPage })),
 );
+const ProjectWorkflowsPage = lazy(() => import('./pages/ProjectWorkflowsPage'));
 const ProjectDesignEditorPage = lazy(() =>
   import('./pages/ProjectDesignEditorPage').then((m) => ({ default: m.ProjectDesignEditorPage })),
 );
@@ -97,6 +98,16 @@ export default function App() {
                 element={
                   <WorkspaceProvider>
                     <ProjectWireframePreviewPage />
+                  </WorkspaceProvider>
+                }
+              />
+              <Route
+                path="/organizations/:orgId/projects/:projectId/workflows"
+                element={
+                  <WorkspaceProvider>
+                    <Suspense fallback={<p className="status-message">Loading workflows...</p>}>
+                      <ProjectWorkflowsPage />
+                    </Suspense>
                   </WorkspaceProvider>
                 }
               />

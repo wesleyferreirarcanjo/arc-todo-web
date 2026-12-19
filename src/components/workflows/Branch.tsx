@@ -1,0 +1,83 @@
+import { useEffect, useRef } from 'react';
+import { useMediaQuery } from '../../hooks/useMediaQuery';
+import data from './branches.json?raw';
+
+// Components v40 tips + v12 board tracks, local to each branch origin.
+// Dots store center, radius and normalized translation, opacity and RGB tracks.
+type Track = number[][];
+type Pattern = { tip: string; dots: [number, number, number, Track, Track, Track][] };
+const patterns: Record<string, Pattern> = JSON.parse(data);
+export type Curve = { x: number; y: number; width: number; dy: number; muted: boolean };
+
+export function phase(elapsed: number, reduced: boolean) {
+  return reduced || elapsed >= 4500 ? 0 : elapsed % 1500 / 1500;
+}
+
+function sample(track: Track, t: number, axis = 1, shift?: number) {
+  const channel = (n: number) => shift === undefined ? n : (n >> shift) & 255;
+  for (let i = 1; i < track.length; i++) {
+    const a = track[i - 1], b = track[i];
+    if (t <= b[0]) {
+      const from = channel(a[axis]);
+      return from + (channel(b[axis]) - from) * (t - a[0]) / (b[0] - a[0]);
+    }
+  }
+  return channel(track[track.length - 1][axis]);
+}
+
+export function Branch({ curves }: { curves: Curve[] }) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  const reduced = useMediaQuery('(prefers-reduced-motion: reduce)');
+  useEffect(() => {
+    const canvas = ref.current!;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    const ratio = window.devicePixelRatio || 1;
+    const start = performance.now();
+    const paths = curves.map(curve => {
+      const { width, dy } = curve;
+      const key = Object.keys(patterns).filter(k => k.startsWith(width + ','))
+        .sort((a,b) => Math.abs(+a.split(',')[1] - dy) - Math.abs(+b.split(',')[1] - dy))[0];
+      const pattern = patterns[key];
+      return { ...curve, pattern, tip: new Path2D(pattern.tip), rise: +key.split(',')[1] };
+    });
+    let frame = 0;
+    function draw(now: number) {
+      const elapsed = Math.max(0, now - start);
+      const t = phase(elapsed, reduced);
+      const { clientWidth: w, clientHeight: h } = canvas;
+      if (canvas.width !== Math.round(w * ratio)) canvas.width = Math.round(w * ratio);
+      if (canvas.height !== Math.round(h * ratio)) canvas.height = Math.round(h * ratio);
+      ctx!.setTransform(ratio, 0, 0, ratio, 0, 0);
+      ctx!.clearRect(0, 0, w, h);
+      for (const { x, y, width, dy, rise, pattern, tip, muted } of paths) {
+        if (x > w || x + width < 0 || Math.min(y,y+dy) > h || Math.max(y,y+dy) < 0) continue;
+        ctx!.save();
+        ctx!.translate(x, y);
+        ctx!.scale(1, dy / rise);
+        ctx!.translate(0, Math.min(0,rise) - 10);
+        ctx!.globalAlpha = muted ? .28 : 1;
+        ctx!.fillStyle = '#805FD0';
+        ctx!.fill(tip);
+        for (const [cx,cy,r,position,opacity,fill] of pattern.dots) {
+          const alpha = sample(opacity, t);
+          if (!alpha) continue;
+          ctx!.globalAlpha = alpha * (muted ? .28 : 1);
+          ctx!.fillStyle = 'rgb(' + [16,8,0].map(s => Math.round(sample(fill,t,1,s))).join(',') + ')';
+          ctx!.beginPath();
+          ctx!.arc(cx + sample(position,t), cy + sample(position,t,2), r, 0, Math.PI * 2);
+          ctx!.fill();
+        }
+        ctx!.restore();
+      }
+      if (!reduced && elapsed < 4500) frame = requestAnimationFrame(draw);
+    }
+    const observer = new ResizeObserver(() => {
+      cancelAnimationFrame(frame);
+      draw(performance.now());
+    });
+    observer.observe(canvas);
+    return () => { observer.disconnect(); cancelAnimationFrame(frame); };
+  }, [curves, reduced]);
+  return <canvas ref={ref} aria-hidden="true" />;
+}
