@@ -52,3 +52,32 @@ it('keeps a changed warning, a hidden warning and a correct rejection distinct',
     vi.unstubAllGlobals();
   }
 });
+
+it.each([
+  ['wrong-failure', 'Wrong failure', 'failed'],
+  ['unexpected-pass', 'Unexpected pass', 'passed'],
+  [undefined, 'No report filed', 'failed'],
+])('shows the raw attempt without a finding (%s)', async (verdict, label, outcome) => {
+  const event = {
+    runId: '42', stepId: 'health', screenId: 'API', action: 'assert', intent: 'health',
+    seq: 1, status: outcome, errors: [], outcome, verdict,
+    comparison: outcome === 'failed' ? {
+      errorCode: 'api-check', expected: '200', observed: '500', elapsedMs: 45, deadlineMs: 1000,
+    } : undefined,
+  };
+  vi.stubGlobal('fetch', async (url: string) => Response.json(url.endsWith('/snapshot')
+    ? { state: {}, events: [event] } : []));
+  const { unmount } = render(<MemoryRouter initialEntries={['/?run=42']}><Investigation projectId="p" /></MemoryRouter>);
+  try {
+    await screen.findByText(label);
+    if (outcome === 'failed') {
+      screen.getByText('HTTP 200');
+      screen.getByText('HTTP 500');
+      screen.getByText(/45 ms/);
+    } else screen.getByText('passed');
+    expect(screen.queryByText('Report')).toBeNull();
+  } finally {
+    unmount();
+    vi.unstubAllGlobals();
+  }
+});

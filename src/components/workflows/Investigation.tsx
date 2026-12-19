@@ -9,7 +9,14 @@ import './inspection.css';
 import './investigation.css';
 
 type Results = Awaited<ReturnType<typeof findings>>;
-const title = (event: Finding) => event.title || event.stepId + ' · ' + event.diagnosis.reason;
+const title = (event: Finding) => event.title || event.stepId + ' · ' + (event.diagnosis?.reason ?? event.outcome);
+const keyOf = (event: Finding) => event.diagnosis?.findingId ?? 'visit-' + event.seq;
+const verdicts = {
+  matched: 'Expected failure matched',
+  'wrong-failure': 'Wrong failure',
+  'unexpected-pass': 'Unexpected pass',
+  inconclusive: 'Inconclusive',
+};
 const percent = (value: number) => Math.round(value * 100) + '%';
 
 export function Investigation({ projectId }: { projectId: string }) {
@@ -42,13 +49,16 @@ export function Investigation({ projectId }: { projectId: string }) {
   if (failed) return <ErrorAlert>Could not load findings. <Button onClick={() => setRetry(retry + 1)}>Retry</Button></ErrorAlert>;
   if (!result) return <p role="status">Loading findings...</p>;
   const id = params.get('finding');
-  const event = id ? result.items.find(e => e.diagnosis.findingId === id) : result.items[0];
+  const event = id ? result.items.find(e => keyOf(e) === id)
+    : result.items.find(e => e.seq === Number(params.get('visit'))) ?? result.items[0];
   if (!event) return <section><h1>{id ? 'Finding unavailable' : 'No findings recorded'}</h1>
     <Button onClick={() => navigate('live')}>View run</Button></section>;
   const step = result.steps?.find(s => s.id === event.stepId);
-  const { diagnosis, status, evaluation } = event;
+  const { diagnosis, status, evaluation, comparison, verdict } = event;
+  const route = result.routes.find(r => r.findingId === diagnosis?.findingId);
+  const prefix = comparison?.errorCode === 'api-check' ? 'HTTP ' : '';
   const pending = status === 'pending-diagnosis' || status === 'decision';
-  const confirmed = diagnosis.classification === 'product';
+  const confirmed = diagnosis?.classification === 'product';
   const answers = scores(event);
   const visit = { ...event, order: event.seq };
   return <div className="wf-investigation">
@@ -57,28 +67,40 @@ export function Investigation({ projectId }: { projectId: string }) {
       <Button variant="secondary" onClick={() => navigate('workflow')}>View workflow</Button>
       <Button onClick={() => navigate('workflow', event.stepId)}>Inspect step</Button>
     </header>
-    {result.items.length > 1 && <select aria-label="Finding" value={diagnosis.findingId}
+    {result.items.length > 1 && <select aria-label="Finding" value={keyOf(event)}
       onChange={e => { params.set('finding', e.target.value); setParams(params); }}>
-      {result.items.map(item => <option key={item.diagnosis.findingId} value={item.diagnosis.findingId}>
+      {result.items.map(item => <option key={keyOf(item)} value={keyOf(item)}>
         {item.seq} · {title(item)}
       </option>)}
     </select>}
     <div className="wf-comparison">
       <section>
-        <small>After {event.intent}   /   Run {run}</small>
+        <div className="wf-results">
+          <div><small>Expected</small>
+            <p>{comparison ? prefix + comparison.expected : step?.outcome.expected.join(' ') || 'No expected result recorded.'}</p>
+          </div>
+          <div><small>Actual</small>
+            <p>{comparison ? prefix + comparison.observed : event.observed || [event.outcome, ...event.errors].join(' · ')}</p>
+          </div>
+        </div>
+        <p>{event.action} · {event.stepId} · {event.outcome}
+          {comparison ? ' · ' + comparison.elapsedMs + ' ms of ' + comparison.deadlineMs + ' ms'
+            : event.at ? ' · ' + new Date(event.at).toLocaleString() : ''}
+        </p>
         <button className="wf-open-frame" aria-label="Open original evidence" onClick={() => setOpen(true)}>
           <Frame project={projectId} visit={visit} after title={'After ' + event.intent} />
         </button>
-        <small>Expected</small>
-        <p>{step?.outcome.expected.join(' ') || 'No expected result recorded.'}</p>
-        <small>Observed</small>
-        <p>{event.observed || [event.outcome, ...event.errors].join(' · ')}</p>
       </section>
       <aside>
+        {verdict && <strong>{verdicts[verdict]}</strong>}
+        {result.pin && <p>Expected failure at {result.pin.stepId} · {result.pin.errorCode} {result.pin.observedValue}</p>}
+        <p>{route ? 'Reporting decision · ' + route.status + (route.reason ? ' · ' + route.reason.replace(/-/g, ' ') : '') : 'No report filed'}</p>
+        {route?.reportId && <a href={'/board?task=' + encodeURIComponent(route.reportId)}>Open report</a>}
+        {diagnosis ? <>
         <small className="wf-verdict" data-failed={confirmed}>
           {confirmed ? 'Confirmed failure' : pending ? 'Investigating' : 'Needs review'}
         </small>
-        <h2>Which part failed?</h2>
+        <h2>Suggested diagnosis</h2>
         <p>{diagnosis.reason}</p>
         <small>Independent evaluation   /   {evaluation?.modelId || 'Unavailable'}</small>
         <strong>{answers ? 'Is the expected target missing or hidden?' : 'Scores unavailable'}</strong>
@@ -87,12 +109,13 @@ export function Investigation({ projectId }: { projectId: string }) {
         <small>Local model   /   {pending ? 'Investigation queued' : diagnosis.classification}</small>
         <p>{status === 'pending-diagnosis'
           ? 'The response window closed. Other branches continued. The next MCP session can resume here.'
-          : status === 'decision' ? 'Waiting for a diagnosis.' : diagnosis.reason}</p>
+          : status === 'decision' ? 'Waiting for a diagnosis.' : 'Inspect the step to verify the cause.'}</p>
         <footer>
           {pending ? <span>Pending diagnosis</span> : <span>{diagnosis.classification}</span>}
           <Button variant="secondary" onClick={() => navigate('offline')}>View offline readiness</Button>
           <Button variant="secondary" onClick={() => setOpen(true)}>Evidence</Button>
         </footer>
+        </> : <p>Inspect the step to check the expected result before replaying.</p>}
       </aside>
     </div>
     <Modal open={open} title="Evidence" onClose={() => setOpen(false)}>
@@ -109,12 +132,12 @@ export function Investigation({ projectId }: { projectId: string }) {
           <p key={key}>{key} · {percent(value)}</p>)}
         <code>{evaluation?.inputHash}</code>
       </> : <p>Scores unavailable</p>}
-      <Routing key={diagnosis.findingId} reportable={!pending && ['product', 'workflow', 'improvement'].includes(diagnosis.classification)}
-        initial={result.routes.find(r => r.findingId === diagnosis.findingId)}
+      {diagnosis && <Routing key={diagnosis.findingId} reportable={!result.pin && !verdict && !pending && ['product', 'workflow', 'improvement'].includes(diagnosis.classification)}
+        initial={route}
         submit={async decision => {
           const route = await routeFinding(projectId, run, diagnosis.findingId, decision);
           setResult(previous => previous && ({ ...previous, routes: [route, ...previous.routes] }));
-        }} />
+        }} />}
     </Modal>
   </div>;
 }

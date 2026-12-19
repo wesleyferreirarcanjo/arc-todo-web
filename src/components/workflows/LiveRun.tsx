@@ -183,7 +183,9 @@ function Viewer({ projectId, run, mobile, onEnvironment }: Props & { run: string
   const mini = !!player;
   const events = batch?.events ?? [];
   const seq = Number(params.get('visit'));
-  const selected = events.find((e) => e.seq === seq);
+  const failure = events.find((e) => e.comparison || e.verdict || e.outcome === 'failed');
+  const selected = seq ? events.find((e) => e.seq === seq) : done ? failure : undefined;
+  const review = selected?.comparison || selected?.verdict || selected?.outcome === 'failed' ? selected : failure;
   const branch = state?.branches.find((b) => b.id === live?.branchId);
   const impact = useImpact(
     projectId,
@@ -198,8 +200,9 @@ function Viewer({ projectId, run, mobile, onEnvironment }: Props & { run: string
   const step = draft?.steps.find((s) => s.id === stepId);
   const number = step && draft ? draft.steps.indexOf(step) + 1 : (selected?.seq ?? events.length);
   const last = events[events.length - 1];
+  const cutoff = selected?.seq ?? seq;
   const pathEvents = events.filter(
-    (e) => e.branchId === (selected?.branchId ?? live?.branchId) && (!seq || e.seq <= seq),
+    (e) => e.branchId === (selected?.branchId ?? live?.branchId) && (!cutoff || e.seq <= cutoff),
   );
   const latestVisit = pathEvents[pathEvents.length - 1];
   const changed =
@@ -558,13 +561,20 @@ function Viewer({ projectId, run, mobile, onEnvironment }: Props & { run: string
         <section className="run-path">
           <div>
             <h2>Execution path</h2>
+            {review && (
+              <Button variant="link" onClick={() => change({
+                view: 'findings', finding: '', visit: String(review.seq),
+              })}>
+                Review result
+              </Button>
+            )}
             <Button variant="link" onClick={() => inspect(stepId || '')}>
               Workflow
             </Button>
           </div>
           {canvas}
           <small>
-            {seq ? 'Recorded action' : 'Current action'}  /  {action}
+            {cutoff ? 'Recorded action' : 'Current action'}  /  {action}
           </small>
           {live?.owner && (
             <Button variant="secondary" onClick={() => setHistory(true)}>

@@ -4,6 +4,14 @@ import type { Visit } from './openPreview';
 
 export type Recorded = Omit<Visit, 'order'> & {
   seq: number;
+  verdict?: 'matched' | 'unexpected-pass' | 'wrong-failure' | 'inconclusive';
+  comparison?: {
+    errorCode: 'missing' | 'text' | 'api-check';
+    expected: string;
+    observed: string;
+    elapsedMs: number;
+    deadlineMs: number;
+  };
   branchId: string;
   persona: string;
   action: string;

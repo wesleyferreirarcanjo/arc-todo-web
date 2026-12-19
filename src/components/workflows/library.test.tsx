@@ -99,6 +99,10 @@ it('pins edits to the original revision and keeps typed values on a stale write'
     target: { value: 'Next' },
   });
   request.mockRejectedValueOnce(new ApiError('Conflict', 409));
+  fireEvent.click(screen.getByLabelText('Expect failure at pay'));
+  fireEvent.change(screen.getByLabelText('Expected failure status'), {
+    target: { value: '500' },
+  });
   fireEvent.click(screen.getByText('Save draft'));
   expect(await screen.findByText('Reload')).toBeTruthy();
   expect(screen.getByDisplayValue('Next')).toBeTruthy();
@@ -108,6 +112,7 @@ it('pins edits to the original revision and keeps typed values on a stale write'
       body: expect.objectContaining({
         baseRevision: 4,
         draft: expect.objectContaining({
+          expectedFailure: { stepId: 'pay', errorCode: 'api-check', observedValue: '500' },
           steps: [expect.objectContaining({ target: 'Next' })],
         }),
       }),

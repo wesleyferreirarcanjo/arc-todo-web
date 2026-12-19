@@ -13,7 +13,7 @@ export type Finding = Recorded & {
   status: string;
   title?: string;
   observed?: string;
-  diagnosis: { findingId: string; classification: string; reason: string };
+  diagnosis?: { findingId: string; classification: string; reason: string };
   evaluation?: {
     modelId: string;
     status: string;
@@ -25,6 +25,7 @@ type Route = {
   findingId: string;
   status: 'created' | 'linked' | 'dismissed' | 'deferred';
   reportId?: string;
+  reason?: string;
 };
 export type Decision = 'report' | 'dismiss' | 'defer' | 'auto';
 
@@ -52,11 +53,15 @@ export async function findings(project: string, run: string, signal: AbortSignal
   const byId = new Map<string, Finding>();
   for (const event of events) {
     const id = event.diagnosis?.findingId;
-    if (!id) continue;
+    if (!id) {
+      if (event.comparison || event.verdict || ['failed', 'uncertain', 'reset-failed'].includes(event.outcome))
+        byId.set('visit-' + event.seq, event);
+      continue;
+    }
     const first = byId.get(id);
-    byId.set(id, first ? { ...first, diagnosis: event.diagnosis, status: event.status } : event);
+    byId.set(id, first ? { ...first, diagnosis: event.diagnosis, status: event.status, verdict: event.verdict ?? first.verdict } : event);
   }
-  return { items: [...byId.values()], state, routes, steps: revision?.draft.steps };
+  return { items: [...byId.values()], state, routes, steps: revision?.draft.steps, pin: revision?.draft.expectedFailure };
 }
 
 export function scores(event: Finding) {

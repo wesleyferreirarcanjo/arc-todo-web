@@ -50,6 +50,11 @@ function Editor({
   const [expected, setExpected] = useState(step.outcome.expected.join('\n'));
   const [policy, setPolicy] = useState(step.onTargetChange ?? 'stop');
   const [clef, setClef] = useState(step.includeInClef ?? false);
+  const pin = draft.expectedFailure;
+  const pinned = pin?.stepId === step.id;
+  const [control, setControl] = useState(pinned);
+  const [condition, setCondition] = useState(pinned ? pin.errorCode : 'api-check' as const);
+  const [observed, setObserved] = useState(pinned ? pin.observedValue ?? '' : '');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [conflict, setConflict] = useState(false);
@@ -81,6 +86,13 @@ function Editor({
         revision.revision,
         {
           ...draft,
+          expectedFailure: control
+            ? {
+                stepId: step.id,
+                errorCode: condition,
+                ...(condition === 'missing' ? {} : { observedValue: observed.trim() }),
+              }
+            : pinned ? undefined : pin,
           steps: draft.steps.map((s) => (s.id === step.id ? updated : s)),
         },
       );
@@ -180,6 +192,38 @@ function Editor({
             Use the saved page description only when Clef is enabled for the
             run.
           </p>
+          {step.action !== 'fail' && step.action !== 'manual' && <>
+            <label className="wf-clef">
+              <input type="checkbox" checked={control} disabled={busy}
+                onChange={(e) => setControl(e.target.checked)} />
+              Expect failure at {step.id}
+            </label>
+            {pin && !pinned && <p>Enabling this replaces the expected failure at {pin.stepId}.</p>}
+            {control && <>
+              <div>
+                Failure condition
+                <Select aria-label="Failure condition" disabled={busy} value={condition}
+                  onChange={(value) => {
+                    setCondition(value === 'missing' || value === 'text' ? value : 'api-check');
+                    setObserved('');
+                  }}
+                  options={[
+                    { value: 'api-check', label: 'HTTP status' },
+                    { value: 'text', label: 'Text mismatch' },
+                    { value: 'missing', label: 'Missing target' },
+                  ]}
+                />
+              </div>
+              {condition !== 'missing' && <label>
+                {condition === 'api-check' ? 'Expected failure status' : 'Expected failure text'}
+                <input required disabled={busy} value={observed} autoComplete="off"
+                  inputMode={condition === 'api-check' ? 'numeric' : 'text'}
+                  maxLength={condition === 'api-check' ? 3 : 120}
+                  pattern={condition === 'api-check' ? '[1-5][0-9]{2}' : undefined}
+                  onChange={(e) => setObserved(e.target.value)} />
+              </label>}
+            </>}
+          </>}
           <p className="wf-note">
             Changes create a draft for replay verification.
           </p>

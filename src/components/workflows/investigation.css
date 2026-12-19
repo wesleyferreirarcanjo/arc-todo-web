@@ -40,7 +40,8 @@
   .wf-investigation .wf-tools h1 { position: relative; bottom: 2px; }
 }
 .wf-comparison img { display: block; width: 100%; height: auto; border-radius: var(--radius-sm); }
-.wf-comparison section small:nth-of-type(2) { color: var(--success-text); }
+.wf-results { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+.wf-results > div:first-child small { color: var(--text); }
 .wf-comparison p { margin: 8px 0 38px; }
 .wf-comparison aside { padding: 36px 42px 26px 36px; background: var(--bg-shell); }
 .wf-comparison .wf-verdict { display: grid; place-items: center; width: 132px; min-height: 22px; border-radius: var(--radius-pill); background: var(--warning-bg); color: var(--warning-text); }
@@ -58,6 +59,7 @@
   .wf-investigation .wf-tools { gap: 16px 10px; min-height: 0; margin-bottom: 18px; grid-template-columns: 160fr 171fr; padding-right: 2px; }
   .wf-investigation .wf-tools .btn, .wf-shell .wf-investigation .wf-tools .btn:last-child { width: 100%; min-height: var(--touch-target); margin: 0; }
   .wf-comparison { display: block; }
+  .wf-results { grid-template-columns: 1fr; }
   .wf-comparison section { padding: 0; }
   .wf-comparison aside { padding: 75px 0 0; background: transparent; }
   .wf-comparison footer { gap: 20px; }
