@@ -21,6 +21,9 @@ export interface DesignEditorHeaderProps {
   currentPage?: ReviewStatusProps['page'] | null;
   onSignOff: ReviewStatusProps['onChange'];
   review: ComponentProps<typeof AgentStatus>['review'];
+  /** Scope for the live "AI working" badge. */
+  orgId?: string;
+  projectId?: string;
   canPreview: boolean;
   onPreview: () => void;
   onPresent: () => void;
@@ -49,7 +52,7 @@ function ViewHeader(props: DesignEditorHeaderProps & { location: { page: string;
         <p className="page-subtitle">{[...location.path, location.page].join(' / ')}</p>
       </div>
       <div className="design-view-actions">
-        <AgentStatus review={props.review} />
+        <AgentStatus review={props.review} orgId={props.orgId} projectId={props.projectId} />
         {!readOnly && <ModeSwitch value="view" onChange={props.onMode} />}
       </div>
     </header>

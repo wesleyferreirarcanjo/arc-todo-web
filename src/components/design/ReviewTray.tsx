@@ -3,6 +3,8 @@ import { formatAnalyticsRelativeTime } from '../../lib/analytics/formatRelative'
 import { indexDoc, type NodeInfo } from '../../lib/design/editorReducer';
 import { acceptChanges, buildSelectionContext, CONNECT_PROMPT, formatRequest, missingPins } from '../../lib/design/review';
 import type { DesignDoc } from '../../types/design';
+import { useAgentRuns } from '../../hooks/useAgentRuns';
+import { AgentRunPopover } from '../AgentRunPopover';
 import { Button } from '../Button';
 import { CloseIcon } from '../icons';
 import { ReviewPanel } from './ReviewPanel';
@@ -44,8 +46,19 @@ const PIN_EXIT_MS = 160;
 const hasAgentDraft = (review: DesignReviewApi) =>
   review.branch.changes.some((c) => c.enabled && c.source === 'agent');
 
-/** Agent connection for the Design header (role=status). */
-export function AgentStatus({ review }: { review: DesignReviewApi }) {
+/**
+ * Agent connection for the Design header (role=status). Any MCP agent working on this project's
+ * design (paired or not) shows as "AI working" with Stop/Redirect (BR-AGENT-01).
+ */
+export function AgentStatus({ review, orgId, projectId }: { review: DesignReviewApi; orgId?: string; projectId?: string }) {
+  const designRun = useAgentRuns(orgId, projectId).find((run) => run.design_page_id !== null);
+  if (designRun && orgId && projectId) {
+    return (
+      <span role="status" className="design-agent-status">
+        <AgentRunPopover run={designRun} orgId={orgId} projectId={projectId} label={`AI working · ${designRun.agent_name}`} />
+      </span>
+    );
+  }
   const { pairing } = review;
   const [text, tone] =
     pairing.status !== 'paired'

@@ -4,7 +4,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { createNode } from '../../lib/design/nodeDefaults';
 import { CONNECT_PROMPT } from '../../lib/design/review';
 import type { DesignDoc } from '../../types/design';
-import { ReviewTray, type ReviewTrayHandle } from './ReviewTray';
+import { AgentStatus, ReviewTray, type ReviewTrayHandle } from './ReviewTray';
 import { useDesignReview } from './useDesignReview';
 
 const api = vi.hoisted(() => ({
@@ -16,6 +16,8 @@ const api = vi.hoisted(() => ({
   sendDesignReviewOutcome: vi.fn(),
 }));
 vi.mock('../../lib/api/design', () => api);
+const agentRuns = vi.hoisted(() => ({ useAgentRuns: vi.fn(() => [] as unknown[]) }));
+vi.mock('../../hooks/useAgentRuns', () => agentRuns);
 
 const text = (id: string, name: string) =>
   createNode('text', { id, name, text: { ...createNode('text').text!, content: name } });
@@ -192,4 +194,29 @@ it('fades a removed pin row out before it leaves the list', async () => {
     await vi.advanceTimersByTimeAsync(200);
   });
   expect(screen.queryByLabelText('Note for pin 1')).toBeNull();
+});
+
+function StatusHarness() {
+  const review = useDesignReview({ orgId: 'o1', projectId: 'p1', pageId: 'pg', enabled: true, base: doc });
+  return <AgentStatus review={review} orgId="o1" projectId="p1" />;
+}
+
+it('shows AI working with the agent name while any MCP agent edits the design, paired or not', async () => {
+  api.fetchDesignReview.mockResolvedValue(server(pairing()));
+  agentRuns.useAgentRuns.mockReturnValue([
+    { id: 'r1', agent_name: 'Codex', owner_name: 'wes', is_mine: true, last_tool: 'apply_design_ops', task_id: null,
+      design_page_id: 'pg', last_seen_at: new Date().toISOString(), pending: 0, last_delivered_at: null },
+  ]);
+  render(<StatusHarness />);
+  await act(async () => undefined);
+  expect(screen.getByRole('button', { name: 'AI working · Codex' })).toBeTruthy();
+  expect(screen.queryByText('No agent')).toBeNull();
+  agentRuns.useAgentRuns.mockReturnValue([]);
+});
+
+it('shows No agent when no MCP agent is working on the design', async () => {
+  api.fetchDesignReview.mockResolvedValue(server(pairing()));
+  render(<StatusHarness />);
+  await act(async () => undefined);
+  expect(screen.getByRole('status').textContent).toBe('No agent');
 });
