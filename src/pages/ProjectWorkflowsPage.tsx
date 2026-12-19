@@ -7,6 +7,7 @@ import { Button } from '../components/Button';
 import { readMap, type WorkflowMap } from '../lib/workflows/map';
 import '../components/workflows/workflows.css';
 
+const LiveRun = lazy(() => import('../components/workflows/LiveRun').then(m => ({ default: m.LiveRun })));
 const Workflow = lazy(() => import('../components/workflows/Workflow').then(m => ({ default: m.Workflow })));
 const SystemMap = lazy(() => import('../components/workflows/SystemMap').then(m => ({ default: m.SystemMap })));
 const Library = lazy(() => import('../components/workflows/Library').then(m => ({ default: m.Library })));
@@ -55,7 +56,8 @@ function Workspace({ projectId, orgId }: { projectId: string; orgId: string }) {
     if (!['workflow','revision','buildRef'].includes(key)) mapQuery.delete(key);
   }
   const query = mapQuery.toString();
-  const needsMap = view === 'map' || view === 'workflow';
+  const showRun = view === 'live' && !!params.get('run');
+  const needsMap = view === 'map' || view === 'workflow' || (view === 'live' && !showRun);
   useEffect(() => {
     if (!needsMap) return;
     const controller = new AbortController();
@@ -70,7 +72,7 @@ function Workspace({ projectId, orgId }: { projectId: string; orgId: string }) {
   function destination(next: string) {
     const search = new URLSearchParams(params);
     search.set('view', next);
-    if (group) {
+    if (group && !showRun) {
       search.set('workflow', group.workflowId);
       search.set('revision', String(group.revision));
     }
@@ -80,7 +82,7 @@ function Workspace({ projectId, orgId }: { projectId: string; orgId: string }) {
     const search = destination(view === 'library' ? 'workflow' : 'map');
     search.set('workflow', id);
     search.set('revision', String(version));
-    for (const key of ['screen', 'state', 'run', 'step']) search.delete(key);
+    for (const key of ['screen', 'state', 'run', 'step', 'visit', 'player']) search.delete(key);
     setParams(search);
   }
   function openLibrary(module?: string) {
@@ -122,7 +124,12 @@ function Workspace({ projectId, orgId }: { projectId: string; orgId: string }) {
           </Link>)}
       </nav>
       {!mobile && map?.environment && <small>{map.environment}</small>}
-      <Button onClick={() => setParams(destination('live'))}>{mobile ? 'Watch run' : 'Watch live run'}</Button>
+      <Button onClick={() => {
+        const search = destination('live');
+        if (showRun && !mobile && !params.get('player')) search.set('player','mini');
+        else search.delete('player');
+        setParams(search);
+      }}>{mobile ? 'Watch run' : showRun && !params.get('player') ? 'Mini player' : 'Watch live run'}</Button>
     </header>
     <main tabIndex={-1} ref={heading}>
       <ErrorAlert>{projectsError}</ErrorAlert>
@@ -133,6 +140,8 @@ function Workspace({ projectId, orgId }: { projectId: string; orgId: string }) {
             : <Button variant="secondary" onClick={toggleExplorer}>Show explorer</Button>)}
           <Library {...shared} active={view === 'library'} module={params.get('module') ?? undefined} />
         </div>}
+        {view === 'live' && <LiveRun key={params.get('run') || selectedId + ':' + revision} projectId={projectId} mobile={mobile}
+          workflow={selectedId} revision={Number(revision) || group?.revision} />}
         {view === 'workflow' && (failed ? <ErrorAlert>Could not load steps. <Button onClick={() => setRetry(retry+1)}>Retry</Button></ErrorAlert>
           : !map ? <p role="status">Loading workflow...</p>
           : !group ? <Button onClick={() => openLibrary()}>Open library</Button>
