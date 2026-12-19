@@ -137,7 +137,7 @@ function Workspace({ projectId, orgId }: { projectId: string; orgId: string }) {
         if (showRun && !mobile && !params.get('player')) search.set('player','mini');
         else search.delete('player');
         setParams(search);
-      }}>{mobile ? 'Watch run' : showRun && !params.get('player') ? 'Mini player' : 'Watch live run'}</Button>
+      }}>{!params.get('run') ? 'New run' : mobile ? 'Watch run' : showRun && !params.get('player') ? 'Mini player' : 'Watch live run'}</Button>
     </header>
     <main tabIndex={-1} ref={heading}>
       <ErrorAlert>{projectsError}</ErrorAlert>
