@@ -7,6 +7,7 @@ import { Button } from '../components/Button';
 import { readMap, type WorkflowMap } from '../lib/workflows/map';
 import '../components/workflows/workflows.css';
 
+const Workflow = lazy(() => import('../components/workflows/Workflow').then(m => ({ default: m.Workflow })));
 const SystemMap = lazy(() => import('../components/workflows/SystemMap').then(m => ({ default: m.SystemMap })));
 const Library = lazy(() => import('../components/workflows/Library').then(m => ({ default: m.Library })));
 const Explorer = lazy(() => import('../components/workflows/Explorer').then(m => ({ default: m.Explorer })));
@@ -31,6 +32,7 @@ function Workspace({ projectId, orgId }: { projectId: string; orgId: string }) {
   const [map, setMap] = useState<WorkflowMap>();
   const [failed, setFailed] = useState(false);
   const [retry, setRetry] = useState(0);
+  const mapTrigger = useRef<HTMLElement | null>(null);
   const heading = useRef<HTMLElement>(null);
   const base = '/organizations/' + orgId + '/projects/';
   const workflow = params.get('workflow');
@@ -41,7 +43,10 @@ function Workspace({ projectId, orgId }: { projectId: string; orgId: string }) {
 
   useEffect(() => {
     document.title = 'Workflows · ' + projectName;
-    heading.current?.focus({ preventScroll: true });
+    if (view === 'map' && mapTrigger.current?.isConnected) {
+      mapTrigger.current.focus({ preventScroll: true });
+      mapTrigger.current = null;
+    } else heading.current?.focus({ preventScroll: true });
     if (view === 'library') setLibraryVisited(true);
   }, [view, projectName]);
 
@@ -50,16 +55,17 @@ function Workspace({ projectId, orgId }: { projectId: string; orgId: string }) {
     if (!['workflow','revision','buildRef'].includes(key)) mapQuery.delete(key);
   }
   const query = mapQuery.toString();
+  const needsMap = view === 'map' || view === 'workflow';
   useEffect(() => {
-    if (view !== 'map') return;
+    if (!needsMap) return;
     const controller = new AbortController();
-    setMap(undefined);
+
     setFailed(false);
     readMap(projectId, new URLSearchParams(query), controller.signal)
       .then(result => { if (!controller.signal.aborted) setMap(result); })
       .catch(() => { if (!controller.signal.aborted) setFailed(true); });
     return () => controller.abort();
-  }, [projectId, query, retry, view]);
+  }, [projectId, query, retry, needsMap]);
 
   function destination(next: string) {
     const search = new URLSearchParams(params);
@@ -74,7 +80,7 @@ function Workspace({ projectId, orgId }: { projectId: string; orgId: string }) {
     const search = destination(view === 'library' ? 'workflow' : 'map');
     search.set('workflow', id);
     search.set('revision', String(version));
-    for (const key of ['screen', 'state', 'run']) search.delete(key);
+    for (const key of ['screen', 'state', 'run', 'step']) search.delete(key);
     setParams(search);
   }
   function openLibrary(module?: string) {
@@ -84,7 +90,9 @@ function Workspace({ projectId, orgId }: { projectId: string; orgId: string }) {
     setParams(search);
   }
   function inspect(state?: string, screen?: string) {
+    mapTrigger.current = document.activeElement as HTMLElement;
     const search = destination('workflow');
+    search.delete('step');
     if (state && screen) {
       search.set('state', state);
       search.set('screen', screen);
@@ -125,7 +133,16 @@ function Workspace({ projectId, orgId }: { projectId: string; orgId: string }) {
             : <Button variant="secondary" onClick={toggleExplorer}>Show explorer</Button>)}
           <Library {...shared} active={view === 'library'} module={params.get('module') ?? undefined} />
         </div>}
-        {view === 'map' && <div className="wf-body">
+        {view === 'workflow' && (failed ? <ErrorAlert>Could not load steps. <Button onClick={() => setRetry(retry+1)}>Retry</Button></ErrorAlert>
+          : !map ? <p role="status">Loading workflow...</p>
+          : !group ? <Button onClick={() => openLibrary()}>Open library</Button>
+          : <Workflow key={group.workflowId + group.revision} {...{ projectId, projectName, map, group, mobile }}
+              navigate={(next, stepId) => {
+                const search = destination(next);
+                if (stepId) search.set('step', stepId);
+                setParams(search);
+              }} />)}
+        {needsMap && <div className="wf-body" hidden={view !== 'map'}>
           {explorer && <Explorer {...shared} openLibrary={openLibrary} onHide={toggleExplorer} />}
           {failed ? <ErrorAlert>Could not load the map. <Button onClick={() => setRetry(retry+1)}>Retry</Button></ErrorAlert>
             : !map ? <p role="status">Loading map...</p>
