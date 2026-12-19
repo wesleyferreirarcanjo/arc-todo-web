@@ -9,6 +9,7 @@ import '../components/workflows/workflows.css';
 
 const LiveRun = lazy(() => import('../components/workflows/LiveRun').then(m => ({ default: m.LiveRun })));
 const Offline = lazy(() => import('../components/workflows/Offline'));
+const Investigation = lazy(() => import('../components/workflows/Investigation').then(m => ({ default: m.Investigation })));
 const Workflow = lazy(() => import('../components/workflows/Workflow').then(m => ({ default: m.Workflow })));
 const SystemMap = lazy(() => import('../components/workflows/SystemMap').then(m => ({ default: m.SystemMap })));
 const Library = lazy(() => import('../components/workflows/Library').then(m => ({ default: m.Library })));
@@ -44,7 +45,7 @@ function Workspace({ projectId, orgId }: { projectId: string; orgId: string }) {
   const selectedId = workflow || group?.workflowId;
 
   useEffect(() => {
-    document.title = 'Workflows Â· ' + projectName;
+    document.title = 'Workflows Ã‚Â· ' + projectName;
     if (view === 'map' && mapTrigger.current?.isConnected) {
       mapTrigger.current.focus({ preventScroll: true });
       mapTrigger.current = null;
@@ -149,6 +150,7 @@ function Workspace({ projectId, orgId }: { projectId: string; orgId: string }) {
           : !group ? <Button onClick={() => openLibrary()}>Open library</Button>
           : <Offline key={[group.workflowId, group.revision, params.get('guided') || params.get('run')].join('/')}
               project={projectId} group={group} environment={map.environment} />)}
+        {view === 'findings' && <Investigation key={params.get('run')} projectId={projectId} />}
         {view === 'workflow' && (failed ? <ErrorAlert>Could not load steps. <Button onClick={() => setRetry(retry+1)}>Retry</Button></ErrorAlert>
           : !map ? <p role="status">Loading workflow...</p>
           : !group ? <Button onClick={() => openLibrary()}>Open library</Button>
