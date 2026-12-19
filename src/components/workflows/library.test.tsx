@@ -1,4 +1,6 @@
 import { cleanup, render, screen, fireEvent } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { Explorer } from './Explorer';
 import { afterEach, expect, it, vi } from 'vitest';
 import { apiRequest, ApiError } from '../../lib/api/client';
 import type { WorkflowRevision } from '../../lib/workflows/library';
@@ -112,4 +114,44 @@ it('pins edits to the original revision and keeps typed values on a stale write'
     }),
   );
   expect(onSaved).not.toHaveBeenCalled();
+});
+
+it('opens the selected explorer journey and its module with the keyboard', async () => {
+  const user = userEvent.setup();
+  const selectWorkflow = vi.fn();
+  const openLibrary = vi.fn();
+  request.mockResolvedValue({
+    summaries: [{ workflowId: 'guest', revision: 4, module: 'Checkout', name: 'Guest checkout' }],
+    moduleCounts: [{ module: 'Checkout', count: 142 }],
+    nextCursor: 'next',
+  });
+  render(<Explorer projectId="forma" projectName="Forma" selectedId="guest"
+    selectWorkflow={selectWorkflow} openLibrary={openLibrary} onHide={vi.fn()} />);
+  const journey = await screen.findByRole('button', { name: /Guest checkout/, current: true });
+  journey.focus();
+  await user.keyboard('{Enter}');
+  expect(selectWorkflow).toHaveBeenCalledWith('guest', 4);
+  await user.tab();
+  await user.keyboard('{Enter}');
+  expect(openLibrary).toHaveBeenCalledWith('Checkout');
+});
+it('appends the next page once and retains the search', async () => {
+  const guest = { workflowId: 'guest', revision: 4, module: 'Checkout', name: 'Guest checkout' };
+  const zip = { ...guest, workflowId: 'zip', name: 'ZIP validation' };
+  request.mockImplementation(async (path) => {
+    if (path.includes('/revisions/')) return revision;
+    const next = path.includes('cursor=second');
+    return {
+      summaries: next ? [guest, zip] : [guest],
+      moduleCounts: [{ module: 'Checkout', count: 2 }],
+      nextCursor: next ? null : 'second',
+    };
+  });
+  render(<Library projectId="forma" projectName="Forma" selectWorkflow={vi.fn()} />);
+  fireEvent.change(screen.getByLabelText('Search workflows'), { target: { value: 'Checkout' } });
+  fireEvent.click(await screen.findByText('Show more'));
+  expect(await screen.findByText('ZIP validation')).toBeTruthy();
+  expect(screen.getByText('Guest checkout')).toBeTruthy();
+  expect(screen.queryByText('Show more')).toBeNull();
+  expect(screen.getByDisplayValue('Checkout')).toBeTruthy();
 });

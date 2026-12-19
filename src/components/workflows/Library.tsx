@@ -235,7 +235,7 @@ function Row({
             ? 'Preview unavailable'
             : 'Loading…'}
       </div>
-      <span className="wf-state" data-success={row.lastResult ? row.lastResult === 'passed' : published}>
+      <span className="wf-state" data-result={row.lastResult} data-success={row.lastResult ? row.lastResult === 'passed' : published}>
         {row.lastResult
           ? row.lastResult[0].toUpperCase() + row.lastResult.slice(1)
           : published ? 'Published' : 'Draft'}
