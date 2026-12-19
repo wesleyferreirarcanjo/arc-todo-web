@@ -8,6 +8,7 @@ import {
 } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { useWorkspace } from '../context/WorkspaceContext';
 import { BoardMobileShellProvider } from '../context/BoardMobileShellContext';
 import { ThemeToggle } from './ThemeToggle';
 import { PwaControls } from './PwaControls';
@@ -34,6 +35,7 @@ import {
   CaretRightIcon,
   CloseIcon,
   ConfigIcon,
+  DiagramsIcon,
   LogoutIcon,
   MenuIcon,
 } from './icons';
@@ -216,6 +218,7 @@ function SidebarBody({
 }) {
   const sectionId = useId();
   const entries = visibleNav(isAdmin);
+  const { currentProjectId, currentOrgId } = useWorkspace();
   const links = entries.filter((entry): entry is NavLinkEntry => entry.kind === 'link');
   const groups = entries.filter((entry): entry is NavGroupEntry => entry.kind === 'group');
 
@@ -250,6 +253,16 @@ function SidebarBody({
                 onNavigate={onNavigate}
               />
             ))}
+            {group.id === 'make' && currentProjectId && currentOrgId && (
+              <SidebarNavLink
+                entry={{
+                  kind: 'link', label: 'Workflows', icon: DiagramsIcon,
+                  to: `/organizations/${currentOrgId}/projects/${currentProjectId}/workflows`,
+                }}
+                pathname={pathname}
+                onNavigate={onNavigate}
+              />
+            )}
           </div>
         ))}
       </nav>
