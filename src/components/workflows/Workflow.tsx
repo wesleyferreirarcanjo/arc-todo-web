@@ -129,7 +129,8 @@ export function Workflow({ revision, impact, projectId, projectName, group, map,
     : changed && <Button variant={inline ? 'secondary' : 'primary'}
       onClick={() => navigate('impact', changed.step.id)}>Inspect change</Button>;
   const editButton = <Button variant="secondary" onClick={edit}>Edit step</Button>;
-  const active = { ...current, visits };
+  const active = { ...current, visits,
+    resultVisit: current.resultVisit?.stepId === step.id ? current.resultVisit : undefined };
   return <>
     {editing && <StepSettings revision={revision} stepId={step.id}
       onCancel={() => { setEditing(false); requestAnimationFrame(() => editTrigger.current?.focus()); }}
@@ -149,7 +150,8 @@ export function Workflow({ revision, impact, projectId, projectName, group, map,
             {nodes.map(({ state, x, y, label }) => {
               const warning = changeFor(impact.report, state);
               const selected = state.id === current.id;
-              const frame = selected ? latest : state.visits?.find(v => v.before);
+              const frame = selected ? latest : state.visits?.slice().reverse().find(v => v.before);
+              const result = selected ? active.resultVisit : state.resultVisit;
               const ref = draft.screens.find(s => s.id === state.screenId)?.maskedImageRef;
               const src = state.thumbnailUrl || (ref && '/' + ref);
               return <button key={state.id} className="wf-node" data-entry={selected} data-status={warning && state.coverage !== 'failed' ? 'changed' : state.coverage}
@@ -157,10 +159,15 @@ export function Workflow({ revision, impact, projectId, projectName, group, map,
                 onClick={() => selected ? open(active) : select(state.id)}>
                 <small>{label}</small>
                 {frame?.before ? <Frame project={projectId} visit={frame} title={state.title} />
+                  : result?.after ? <Frame project={projectId} visit={result} after title={state.title} />
                   : src ? <img src={src} alt="" /> : <span>No preview</span>}
-                <strong>{state.title}</strong><small>{state.coverage === 'failed' ? 'Failed' : warning ? warning.change.ref + ' changed' : state.summary || state.coverage}</small>
+                <strong>{state.title}</strong><small>{state.coverage === 'failed' ? 'Failed' : state.summary || (warning ? warning.change.ref + ' changed' : state.coverage)}</small>
               </button>;
             })}
+            {!mobile && changed && !reviewing && <div className="wf-review-change"
+              style={{ top: Math.max(609, ...nodes.filter(n => n.depth === 2).map(n => n.y + 150)) }}>
+              <Button variant="secondary" onClick={() => navigate('impact', changed.step.id)}>Review {changed.change.ref} change</Button>
+            </div>}
             {!mobile && <div className="wf-actions">
               <small>Actions on {current.title}</small>
               {steps.map(s => <Button key={s.id} variant="link" aria-current={s.id === step.id}
@@ -175,11 +182,11 @@ export function Workflow({ revision, impact, projectId, projectName, group, map,
         <section><small>Selected step　/　{number} of {draft.steps.length}</small>
           <h2>{step.target}</h2>
           {reviewing && <p>{current.title} · {current.coverage}</p>}
-          <p>{step.action} {step.target}{step.preconditions.length > 0 && ' · ' + step.preconditions.join(' · ')}</p>
+          <p>{step.action[0].toUpperCase() + step.action.slice(1)}
+            {step.preconditions.length > 0 && ' · ' + step.preconditions.join(' · ')}</p>
         </section>
         <section><small>Expected outcome</small>
           <p>{step.outcome.expected.join(' · ')}</p>
-          {latest && <p>Actual　{latest.outcome}</p>}
           {step.includeInClef && <><small className="wf-question">Clef　/　Optional visual check</small>
             <p>{draft.screens.find(s => s.id === step.screenId)?.description}</p></>}
         </section>
@@ -187,7 +194,7 @@ export function Workflow({ revision, impact, projectId, projectName, group, map,
         {reviewing && impact.report
           ? <Impact projectId={projectId} impact={impact.report} stepId={step.id} />
           : changed && <section><small>Affected by a change</small>
-              <p>{changed.change.ref} changed {changed.change.stage === 'development' ? 'in development' : 'in ' + impact.report?.environmentRef}. Check {draft.steps.find(s => s.id === changed.step.id)?.target}.</p>
+              <p>{changed.change.ref} changed {changed.change.stage === 'development' ? 'in development' : 'in ' + impact.report?.environmentRef}. Recheck {draft.steps.find(s => s.id === changed.step.id)?.target}.</p>
             </section>}
         {otherSteps.length > 0 && <details><summary>Other affected steps ({otherSteps.length})</summary>
           {otherSteps.map(s => <Button key={s.id} variant="link" onClick={() => navigate('impact', s.id)}>
@@ -200,6 +207,7 @@ export function Workflow({ revision, impact, projectId, projectName, group, map,
         </footer>
         <details><summary>Actions and assertions</summary>
           {steps.map(s => <Button key={s.id} variant="link" onClick={() => select(current.id, s.id)}>{s.action} {s.target}</Button>)}
+          {latest && <p>Actual　{latest.outcome}</p>}
           <p>Forbidden　{step.outcome.forbidden.join(' · ') || 'None'}</p>
           <p>Deadline　{step.outcome.deadlineMs} ms</p>
           {draft.edges.filter(e => e.from === step.id).map(e =>

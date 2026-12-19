@@ -17,3 +17,11 @@ it('renders the Short ZIP state once even when the run recorded the authored bra
   const edge = {from:'address',to:'warning',label:'Short ZIP',count:0,authored:true};
   expect(branches('address', [ {...edge, authored:false, label:'click'}, edge, {...edge,to:'payment',label:'Valid ZIP'} ])).toEqual([edge, {...edge,to:'payment',label:'Valid ZIP'}]);
 });
+it('opens a result-only checkpoint and rejects links carrying credentials or query data', () => {
+  const resultVisit = {runId: 'r', order: 1, outcome: 'retry', after: 'warning'};
+  const state = {...delivery, visits: [], resultVisit};
+  expect(openPreview('Delivery', 'address', state)).toEqual({kind: 'checkpoint', visit: resultVisit});
+  for (const approvedPage of ['https://user@forma.test/', 'https://forma.test/?secret=value', 'https://forma.test/#token']) {
+    expect(openPreview('Delivery', 'address', {...delivery, visits: [], approvedPage}).kind).toBe('unavailable');
+  }
+});

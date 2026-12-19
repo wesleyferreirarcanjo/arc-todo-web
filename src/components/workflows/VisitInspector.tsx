@@ -41,7 +41,7 @@ export function Frame({ project, visit, after = false, title }: {
   </span>;
 }
 
-type Snapshot = { state: { revisionId: string }; events: Visit[]; reload: boolean };
+type Snapshot = { state: { revisionId: string; runId: string; active: boolean }; events: Visit[]; reload: boolean };
 export function VisitInspector({ project, revisionId, visit, live, close }: {
   project: string; revisionId: string; visit: Visit; live?: boolean; close: () => void;
 }) {
@@ -55,14 +55,14 @@ export function VisitInspector({ project, revisionId, visit, live, close }: {
     apiRequest<Snapshot>(runPath(project, visit.runId) + '/snapshot', { signal })
       .then(data => {
         if (signal.aborted) return;
-        if (data.reload || data.state.revisionId !== revisionId) throw new Error('Snapshot unavailable');
+        if (data.reload || !data.state.active || data.state.runId !== visit.runId || data.state.revisionId !== revisionId) throw new Error('Snapshot unavailable');
         setSnapshot(data);
       }).catch(() => { if (!signal.aborted) setFailed(true); });
     return () => controller.abort();
   }, [project, revisionId, visit.runId, live, refresh]);
-  const frame = live ? snapshot?.events.slice().reverse().find(e => e.stepId === visit.stepId) : visit;
+  const frame = live ? snapshot?.events.slice().reverse().find(e => e.runId === visit.runId && e.stepId === visit.stepId) : visit;
   return <Modal open title={live ? 'Live inspection' : 'Recorded checkpoint'} onClose={close}>
-    {failed ? <ErrorAlert>Check access to this run and revision.</ErrorAlert>
+    {failed ? <ErrorAlert>Check that this run is active and you have access to it.</ErrorAlert>
       : !frame ? <p role="status">{snapshot ? 'Waiting for this step.' : 'Loading run...'}</p>
       : <>
         <h3>Before action</h3>

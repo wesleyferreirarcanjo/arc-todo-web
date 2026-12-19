@@ -10,6 +10,7 @@ export interface InspectionState extends MapState {
   stepIds?: string[];
   visits?: Visit[];
   approvedPage?: string;
+  resultVisit?: Visit;
   liveRunId?: string;
 }
 
@@ -27,13 +28,14 @@ export function openPreview(screenId: string, stateId: string, intent: Inspectio
   if (intent.approvedPage) {
     try {
       const url = new URL(intent.approvedPage);
-      if (url.protocol === 'https:' && !url.username && !url.password)
+      if (url.protocol === 'https:' && !url.username && !url.password && !url.search && !url.hash && url.href === intent.approvedPage)
         return { kind: 'page', href: url.href };
     } catch {
       return { kind: 'unavailable', reason: 'Check the approved page address.' };
     }
   }
   const visit = intent.visits?.slice().reverse().find(v => v.before);
+  if (!visit && intent.resultVisit?.after) return { kind: 'checkpoint', visit: intent.resultVisit };
   if (visit) return { kind: 'checkpoint', visit };
   return { kind: 'unavailable', reason: 'No approved page or recorded checkpoint. Record this state in a run first.' };
 }
