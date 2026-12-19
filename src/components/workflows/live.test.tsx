@@ -284,8 +284,8 @@ it('keeps disabled, active and blocked schedules readable without allowing chang
   try {
     fireEvent.click(screen.getByText('Schedule run'));
     await screen.findByText(/Owner access revoked/);
-    expect(screen.getByText(/weekly · disabled/)).toBeTruthy();
-    expect(screen.getByText(/weekly · active/)).toBeTruthy();
+    expect(screen.getByText(/weekly Â· disabled/)).toBeTruthy();
+    expect(screen.getByText(/weekly Â· active/)).toBeTruthy();
     expect(screen.getByText('Open run')).toBeTruthy();
     expect(screen.queryByText('Pause schedule')).toBeNull();
     expect(screen.queryByText('Enable schedule')).toBeNull();

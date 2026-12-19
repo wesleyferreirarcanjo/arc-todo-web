@@ -36,7 +36,7 @@ it('pins a clipped step, shows missing widths and rejects stale approvals', asyn
   </MemoryRouter>);
   try {
     await screen.findByText(/clipped.*measured 32/);
-    await screen.findByText(/Image unavailable/);
+    await screen.findByText(/Image expired or unavailable/);
     expect(screen.queryByText('Replace reference')).toBeNull();
     fireEvent.click(screen.getByLabelText('Pay, 768 px, Missing'));
     screen.getByText(/No result/);
