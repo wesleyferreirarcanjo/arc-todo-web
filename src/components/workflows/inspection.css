@@ -30,7 +30,8 @@
 .wf-inspector section:nth-of-type(3) small { color: var(--warning-text); }
 .wf-inspector .wf-question { margin-top: 56px; color: var(--link); }
 .wf-inspector section:nth-of-type(2) { padding-block: 31px 59px; }
-.wf-inspector section:nth-of-type(3) { padding-block: 26px 55px; }
+.wf-inspector section:nth-of-type(3) { padding-block: 27px 50px; }
+.wf-inspector section:nth-of-type(3) > p { margin-top: var(--wf-gutter); }
 .wf-inspector footer { display: grid; gap: 18px; }
 .wf-inspector footer .btn:nth-child(3) { margin-top: 5px; }
 .wf-inspector footer .btn { width: 100%; margin: 0; }
@@ -51,16 +52,17 @@
 }
 @media (max-width: 63.99em) {
   .wf-inspection:not([hidden]) { display: block; }
-  .wf-inspection .wf-tools { gap: 10px; padding-block: 10px 28px; }
+  .wf-inspection .wf-tools { gap: 10px; padding-block: 19px; }
   .wf-inspection .wf-tools .btn:nth-child(n) { width: 100%; margin: 0; background: var(--bg-control); min-height: var(--touch-target); }
   .wf-inspection .wf-map { background-position: 0 166px; }
   .wf-inspection .wf-tools .btn:last-child { background: var(--bg-control); }
   .wf-inline { display: flex; gap: 12px; padding: 0 16px; background: var(--bg-page); }
   .wf-inline .btn { flex: 1; margin: 0; }
+  .wf-inline .btn + .btn { flex-grow: 1.1; }
   .wf-inspector { background: var(--bg-page); padding: 40px 16px 32px; }
   .wf-inspection .btn, .wf-inspector summary { min-height: var(--touch-target); }
   .wf-inspector footer { gap: 10px; }
-  .wf-inspector section:nth-of-type(3) { padding-bottom: 56px; }
+  .wf-inspector section:nth-of-type(3) { padding-bottom: 51px; }
 }
 .wf-impact .btn { white-space: normal; }
 @media (prefers-reduced-motion: no-preference) {
