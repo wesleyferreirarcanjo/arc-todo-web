@@ -39,6 +39,11 @@ export function layoutMap(entry: string, edges: Edge[], explorer: boolean, mobil
   return result;
 }
 
+// Rebase every fork so sibling branches cannot displace its children on a phone.
+export function mobileFork(entry: string, start: Point) {
+  return layoutMap(entry, start.children, false, true);
+}
+
 type Props = {
   impact: ReturnType<typeof useImpact>;
   map: WorkflowMap;
@@ -67,37 +72,39 @@ export function SystemMap({ impact, map, group, projectName, explorer, toggleExp
   const [entry, start] = stops[branch % stops.length];
   const width = mobile ? 130 : explorer ? 174 : 206;
   const top = mobile ? 285 : 150;
-  const left = mobile ? 14 - start.x : 0;
-  const offset = mobile ? 525 - start.y : 0;
-  const visible = [...points].filter(([id]) => !mobile || id === entry || start.children.some(e => e.to === id));
-  const sizeX = Math.max(mobile ? 375 : explorer ? 1160 : 1440, ...visible.map(([,p]) => p.x + left + width + 14));
-  const sizeY = Math.max(mobile ? 545 : 750, ...visible.map(([,p]) => p.y + offset - top + width * 5/16 + 70));
+  const scene = useMemo(() => mobile ? mobileFork(entry,start) : points, [mobile,entry,start,points]);
+  const visible = [...scene];
+  const sizeX = Math.max(mobile ? 375 : explorer ? 1160 : 1440, ...visible.map(([,p]) => p.x + width + 14));
+  const footer = zoom >= 1.5 ? 140 : zoom > 1 || follow ? 90 : 70;
+  const sizeY = Math.max(mobile ? 545 : 750, ...visible.map(([,p]) => p.y - top + width * 5/16 + footer));
   const curves = useMemo(() => {
     const result: Curve[] = [];
-    for (const [id,p] of points) {
-      if (mobile && id !== entry) continue;
+    for (const p of scene.values()) {
       for (const edge of p.children) {
-        const child = points.get(edge.to);
+        const child = scene.get(edge.to);
         if (child?.incoming !== edge) continue;
         result.push({
-          x: p.x + left + width + (mobile ? 7 : 9), y: p.y + offset - top,
+          x: p.x + width + (mobile ? 7 : 9), y: p.y - top,
           width: mobile ? 72 : explorer ? 112 : 152, dy: child.y - p.y,
           muted: !!filter && states.get(edge.to)?.coverage !== filter && !(filter === 'changed' && warnings.get(edge.to)) || follow && !edge.count,
         });
       }
     }
     return result;
-  }, [points, mobile, entry, left, width, offset, top, explorer, filter, states, follow, warnings]);
+  }, [scene, mobile, width, top, explorer, filter, states, follow, warnings]);
 
-  const positionKey = ['workflow-map', group.workflowId, group.revision, mobile, explorer].join('/');
+  const positionKey = ['workflow-map', group.workflowId, group.revision, mobile, !mobile && explorer].join('/');
   useLayoutEffect(() => {
     const el = viewport.current!;
     const saved = sessionStorage.getItem(positionKey)?.split(',').map(Number);
     setZoom(saved?.[0] || 1);
-    el.scrollLeft = saved?.[1] || 0;
-    el.scrollTop = saved?.[2] || 0;
+    const restore = requestAnimationFrame(() => {
+      el.scrollLeft = saved?.[1] || 0;
+      el.scrollTop = saved?.[2] || 0;
+    });
     setBranch(saved?.[3] || 0);
     return () => {
+      cancelAnimationFrame(restore);
       sessionStorage.setItem(positionKey, [el.dataset.zoom,el.scrollLeft,el.scrollTop,el.dataset.branch].join(','));
     };
   }, [positionKey]);
@@ -140,7 +147,11 @@ export function SystemMap({ impact, map, group, projectName, explorer, toggleExp
         <h1>{group.title}</h1>
         <small>{[projectName,group.module,points.size + ' screen states', ...mobile ? [] : [forks.length + ' branches']].join('   /   ')}</small>
       </div>
-      {mobile ? <Button variant="secondary" onClick={() => setBranch((branch+1)%stops.length)}>Next branch</Button> :
+      {mobile ? <Button variant="secondary" onClick={() => {
+        setList(false);
+        setBranch((branch+1)%stops.length);
+        viewport.current!.scrollTop = viewport.current!.scrollLeft = 0;
+      }}>Next branch</Button> :
         <>
           <Button id={explorer ? 'wf-full-canvas' : undefined} variant="secondary" onClick={explorer ? toggleExplorer : () => command('fit')}>{explorer ? 'Full canvas' : 'Fit canvas'}</Button>
           <Button variant="secondary" onClick={() => inspect()}>Inspect workflow</Button>
@@ -187,21 +198,23 @@ export function SystemMap({ impact, map, group, projectName, explorer, toggleExp
             const first = mobile ? id === entry : id === group.entryId;
             const edge = first ? undefined : p.incoming;
             const warning = warnings.get(id);
+            const summary = warning && !(state.coverage === 'changed' && state.summary)
+              ? warning.change.ref + ' changed' : state.summary || state.coverage;
             const dim = !!filter && state.coverage !== filter && !(filter === 'changed' && warning) || follow && edge?.count === 0;
-            return <button key={id} className="wf-node" data-entry={first} data-muted={dim} data-status={warning && state.coverage !== 'failed' ? 'changed' : state.coverage}
+            return <button key={id} className="wf-node" data-entry={first} data-fork={p.children.length > 1} data-muted={dim} data-status={warning && state.coverage !== 'failed' ? 'changed' : state.coverage}
               onClick={() => inspect(id,state.screenId,warning?.step.id)}
-              style={{left:p.x+left,top:p.y+offset-top-width*5/16,width}}>
+              style={{left:p.x,top:p.y-top-width*5/16,width}}>
               <small>{first ? 'Start here' : edge?.label}</small>
               {state.thumbnailUrl ? <img loading="lazy" src={state.thumbnailUrl} alt="" /> : <span>Preview unavailable</span>}
               <strong>{state.title}</strong>
-              <small>{edge?.error || (state.coverage === 'failed' ? 'Failed' : warning ? warning.change.ref + ' changed' : state.summary || state.coverage)}</small>
+              <small>{edge?.error || (state.coverage === 'failed' ? 'Failed' : summary)}</small>
               {(zoom > 1 || follow) && <small>{edge?.count ? edge.count + ' visits' : 'Possible'} · {state.coverage}</small>}
               {zoom >= 1.5 && <small>{[...state.actions ?? [], ...state.assertions ?? []].join(' · ')}</small>}
             </button>;
           })}
           {mobile ? <small className="wf-progress" aria-live="polite">Branch {branch%stops.length+1} of {stops.length}　/　{states.get(entry)?.title}</small>
             : <div className="wf-review" style={{width,right:explorer ? 37 : 57,top:explorer ? 530 : 548}}>
-              {changed && <Button variant="secondary" onClick={() => inspect(changed.id,changed.screenId,warnings.get(changed.id)?.step.id)}>Review change</Button>}
+              {changed && <Button variant="secondary" onClick={() => inspect(changed.id,changed.screenId,warnings.get(changed.id)?.step.id)}>Review {warnings.get(changed.id)?.change.ref} change</Button>}
               <Button variant="quiet" onClick={() => openLibrary()}>Open library</Button>
             </div>}
         </div>

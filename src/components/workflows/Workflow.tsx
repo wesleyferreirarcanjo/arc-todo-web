@@ -29,6 +29,7 @@ export function Workflow({ revision, impact, projectId, projectName, group, map,
   const [summary, setSummary] = useState<Summary>();
   const [error, setError] = useState('');
   const [retry, setRetry] = useState(0);
+  const [origin, setOrigin] = useState<{ params: URLSearchParams; stateId: string; label: string; affected: string }>();
   const [editing, setEditing] = useState(false);
   const [preview, setPreview] = useState<{ visit: Visit; live?: boolean }>();
   const [reason, setReason] = useState('');
@@ -100,10 +101,13 @@ export function Workflow({ revision, impact, projectId, projectName, group, map,
       case 'unavailable': setReason(destination.reason);
     }
   }
-  const nodes = [{ state: current, label: mobile ? 'Step ' + number : number + '　/　' + step.target,
+  const label = mobile ? 'Step ' + number : number + '　/　' + step.target;
+  const branch = reviewing && origin?.affected === step.id ? origin : undefined;
+  const root = (branch && states.get(branch.stateId)) || current;
+  const nodes = [{ state: root, label: branch?.label ?? label,
     x: mobile ? 14 : 40, y: mobile ? 258 : 341, depth: 0 }];
   const curves: Curve[] = [];
-  const seen = new Set([current.id]);
+  const seen = new Set([root.id]);
   const width = mobile ? 130 : 224;
   for (const node of nodes) {
     if (node.depth >= (mobile ? 1 : 2)) continue;
@@ -124,10 +128,15 @@ export function Workflow({ revision, impact, projectId, projectName, group, map,
     ?? nodes.map(n => changeFor(impact.report, n.state)).find(Boolean);
   const otherSteps = reviewing && impact.report ? draft.steps.filter(s => s.id !== step.id &&
     changeFor(impact.report, { screenId: s.screenId, stepIds: [s.id] })) : [];
+  const review = (id: string) => {
+    setOrigin({ params, stateId: current.id, label, affected: id });
+    navigate('impact', id);
+    requestAnimationFrame(() => inspection.current?.focus());
+  };
   const inspectChange = (inline = false) => reviewing
-    ? <Button onClick={() => navigate('workflow', step.id)}>View workflow</Button>
+    ? <Button onClick={() => origin ? setParams(origin.params) : navigate('workflow', step.id)}>View workflow</Button>
     : changed && <Button variant={inline ? 'secondary' : 'primary'}
-      onClick={() => navigate('impact', changed.step.id)}>Inspect change</Button>;
+      onClick={() => review(changed.step.id)}>Inspect change</Button>;
   const editButton = <Button variant="secondary" onClick={edit}>Edit step</Button>;
   const active = { ...current, visits,
     resultVisit: current.resultVisit?.stepId === step.id ? current.resultVisit : undefined };
@@ -166,7 +175,7 @@ export function Workflow({ revision, impact, projectId, projectName, group, map,
             })}
             {!mobile && changed && !reviewing && <div className="wf-review-change"
               style={{ top: Math.max(609, ...nodes.filter(n => n.depth === 2).map(n => n.y + 150)) }}>
-              <Button variant="secondary" onClick={() => navigate('impact', changed.step.id)}>Review {changed.change.ref} change</Button>
+              <Button variant="secondary" onClick={() => review(changed.step.id)}>Review {changed.change.ref.replace(/ validation$/i, '')} change</Button>
             </div>}
             {!mobile && <div className="wf-actions">
               <small>Actions on {current.title}</small>
