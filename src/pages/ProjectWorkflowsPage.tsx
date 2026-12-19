@@ -180,7 +180,7 @@ function Workspace({ projectId, orgId }: { projectId: string; orgId: string }) {
           {failed ? <ErrorAlert>Could not load the map. <Button onClick={() => setRetry(retry+1)}>Retry</Button></ErrorAlert>
             : !map ? <p role="status">Loading map...</p>
             : !group ? <div><h1>No workflow selected</h1><Button onClick={() => openLibrary()}>Open library</Button></div>
-            : <SystemMap impact={impact} key={group.workflowId + group.revision} {...{map,group,projectName,explorer,toggleExplorer,mobile,inspect,openLibrary}} />}
+            : <SystemMap impact={impact} key={group.workflowId + group.revision} {...{map,group,projectId,projectName,explorer,toggleExplorer,mobile,inspect,openLibrary}} />}
         </div>}
       </Suspense>
     </main>

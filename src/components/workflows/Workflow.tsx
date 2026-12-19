@@ -21,12 +21,11 @@ type Props = {
   mobile: boolean;
   navigate: (view: string, step?: string) => void;
 };
-type Summary = WorkflowSummary & { lastResult?: string; lastRunId?: string };
 
 export function Workflow({ revision, impact, projectId, projectName, group, map, mobile, navigate }: Props) {
   const [params, setParams] = useSearchParams();
   const reviewing = params.get('view') === 'impact';
-  const [summary, setSummary] = useState<Summary>();
+  const [summary, setSummary] = useState<WorkflowSummary>();
   const [error, setError] = useState('');
   const [retry, setRetry] = useState(0);
   const [origin, setOrigin] = useState<{ params: URLSearchParams; stateId: string; label: string; affected: string }>();

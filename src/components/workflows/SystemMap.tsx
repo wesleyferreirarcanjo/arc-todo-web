@@ -3,6 +3,7 @@ import type { WorkflowMap } from '../../lib/workflows/map';
 import { changeFor, type useImpact } from './Impact';
 import { Button } from '../Button';
 import { Branch, type Curve } from './Branch';
+import { Thumbnail } from './VisitInspector';
 
 type Edge = WorkflowMap['edges'][number];
 type Point = { x: number; y: number; incoming?: Edge; children: Edge[] };
@@ -45,6 +46,7 @@ export function mobileFork(entry: string, start: Point) {
 }
 
 type Props = {
+  projectId: string;
   impact: ReturnType<typeof useImpact>;
   map: WorkflowMap;
   group: WorkflowMap['groups'][number];
@@ -56,7 +58,7 @@ type Props = {
   openLibrary: () => void;
 };
 
-export function SystemMap({ impact, map, group, projectName, explorer, toggleExplorer, mobile, inspect, openLibrary }: Props) {
+export function SystemMap({ projectId, impact, map, group, projectName, explorer, toggleExplorer, mobile, inspect, openLibrary }: Props) {
   const viewport = useRef<HTMLDivElement>(null);
   const drag = useRef<{x:number; y:number} | null>(null);
   const [zoom, setZoom] = useState(1);
@@ -206,7 +208,8 @@ export function SystemMap({ impact, map, group, projectName, explorer, toggleExp
               onClick={() => inspect(id,state.screenId,warning?.step.id)}
               style={{left:p.x,top:p.y-top-width*5/16,width}}>
               <small>{first ? 'Start here' : edge?.label}</small>
-              {state.thumbnailUrl ? <img loading="lazy" src={state.thumbnailUrl} alt="" /> : <span>Preview unavailable</span>}
+              <Thumbnail project={projectId} state={state}
+                maskedImageRef={impact.revision?.draft.screens.find(s => s.id === state.screenId)?.maskedImageRef} />
               <strong>{state.title}</strong>
               <small>{edge?.error || (state.coverage === 'failed' ? 'Failed' : summary)}</small>
               {(zoom > 1 || follow) && <small>{edge?.count ? edge.count + ' visits' : 'Possible'} · {state.coverage}</small>}

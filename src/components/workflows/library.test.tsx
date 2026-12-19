@@ -2,7 +2,7 @@ import { cleanup, render, screen, fireEvent } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Explorer } from './Explorer';
 import { afterEach, expect, it, vi } from 'vitest';
-import { apiRequest, ApiError } from '../../lib/api/client';
+import { apiDownload, apiRequest, ApiError } from '../../lib/api/client';
 import type { WorkflowRevision } from '../../lib/workflows/library';
 import { Library } from './Library';
 import { StepSettings } from './StepSettings';
@@ -10,6 +10,7 @@ import { StepSettings } from './StepSettings';
 vi.mock('../../lib/api/client', async (original) => ({
   ...(await original<object>()),
   apiRequest: vi.fn(),
+  apiDownload: vi.fn(),
 }));
 const request = vi.mocked(apiRequest);
 afterEach(() => {
@@ -39,6 +40,28 @@ const revision = {
     edges: [],
   },
 } as unknown as WorkflowRevision;
+
+it('loads a masked run frame for a screen without an authored thumbnail', async () => {
+  const visit = { runId: 'run', stepId: 'pay', action: 'navigate', before: 'blank', after: 'frame' };
+  request.mockImplementation(async path => {
+    if (path.includes('/map?')) return { states: [{ screenId: 'Delivery', visits: [visit] }] };
+    if (path.includes('/revisions/')) return revision;
+    return { summaries: [{ workflowId: 'guest', revision: 4, name: 'Guest checkout', lastRunId: 'run' }], moduleCounts: [] };
+  });
+  vi.mocked(apiDownload).mockResolvedValueOnce({ blob: new Blob([], { type: 'image/png' }), filename: 'frame.png' });
+  vi.stubGlobal('URL', class extends URL {
+    static createObjectURL() { return 'blob:masked'; }
+    static revokeObjectURL = vi.fn();
+  });
+  try {
+    render(<Library projectId="forma" projectName="Forma" selectWorkflow={vi.fn()} />);
+    expect((await screen.findByRole('presentation')).getAttribute('src')).toBe('blob:masked');
+    expect(apiDownload).toHaveBeenCalledWith('/projects/forma/qa-runs/run/artifacts/frame', expect.any(AbortSignal));
+  } finally {
+    cleanup();
+    vi.unstubAllGlobals();
+  }
+});
 
 it('keeps search and returns focus to the open path', async () => {
   const selectWorkflow = vi.fn();

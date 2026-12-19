@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { apiDownload, apiRequest } from '../../lib/api/client';
-import type { Visit } from '../../lib/workflows/openPreview';
+import type { InspectionState, Visit } from '../../lib/workflows/openPreview';
 import { Button } from '../Button';
 import { ErrorAlert } from '../ErrorAlert';
 import { Modal } from '../Modal';
@@ -16,8 +16,20 @@ const omissions = new Map(Object.entries({
   production: 'Capture disabled in production', 'storage-full': 'Storage limit reached', 'invalid-frame': 'Invalid image',
 }));
 
-export function Frame({ project, visit, after = false, title }: {
-  project: string; visit: Visit & { captureReason?: string }; after?: boolean; title: string;
+export function Thumbnail({ project, state, maskedImageRef }: {
+  project: string; state: InspectionState; maskedImageRef?: string;
+}) {
+  const visit = state.visits?.slice().reverse().find(v => v.before || (v.action === 'navigate' && v.after));
+  if (visit) return <Frame project={project} visit={visit} after={visit.action === 'navigate' && !!visit.after}
+    title={state.title} thumbnail />;
+  if (state.resultVisit?.after)
+    return <Frame project={project} visit={state.resultVisit} after title={state.title} thumbnail />;
+  const src = state.thumbnailUrl || (maskedImageRef && '/' + maskedImageRef);
+  return src ? <img loading="lazy" src={src} alt="" /> : <span>No image recorded</span>;
+}
+
+export function Frame({ project, visit, after = false, title, thumbnail }: {
+  project: string; visit: Visit & { captureReason?: string }; after?: boolean; title: string; thumbnail?: boolean;
 }) {
   const ref = after ? visit.after : visit.before;
   const path = runPath(project, visit.runId) + '/artifacts/' + encodeURIComponent(ref ?? '');
@@ -40,6 +52,7 @@ export function Frame({ project, visit, after = false, title }: {
   if (!ref) return <span role="status">{omissions.get(visit.captureReason ?? '') ?? 'No image recorded'}</span>;
   if (image?.path !== path) return <span role="status">Loading image...</span>;
   if (!image.url) return <span role="status">Image expired or unavailable. Check run access.</span>;
+  if (thumbnail) return <img src={image.url} alt="" />;
   const g = visit.geometry;
   return <span className="wf-frame">
     <img src={image.url} alt={title} width={g?.width} height={g?.height} />

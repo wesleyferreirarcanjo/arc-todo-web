@@ -22,7 +22,7 @@ export interface WorkflowMap {
 
 export function readMap(projectId: string, query: URLSearchParams, signal: AbortSignal) {
   const params = new URLSearchParams();
-  for (const key of ['workflow', 'revision', 'buildRef', 'cursor']) {
+  for (const key of ['workflow', 'revision', 'buildRef', 'cursor', 'runId']) {
     const value = query.get(key);
     if (value) params.set(key === 'workflow' ? 'workflowId' : key, value);
   }

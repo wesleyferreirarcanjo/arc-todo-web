@@ -1,6 +1,7 @@
 import type { MapState, WorkflowMap } from './map';
 
 export type Visit = NonNullable<MapState['visits']>[number] & {
+  action?: string;
   stepId?: string;
   before?: string;
   after?: string;

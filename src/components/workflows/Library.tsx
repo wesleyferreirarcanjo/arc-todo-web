@@ -7,6 +7,9 @@ import {
 import { Button } from '../Button';
 import { Select } from '../Select';
 import { useLibrary, type LibraryProps } from './Explorer';
+import { readMap } from '../../lib/workflows/map';
+import type { InspectionState } from '../../lib/workflows/openPreview';
+import { Thumbnail } from './VisitInspector';
 
 type Props = LibraryProps & { module?: string };
 export function Library(props: Props) {
@@ -191,6 +194,19 @@ function Row({
   onOpen: (button: HTMLButtonElement, row: WorkflowSummary) => void;
 }) {
   const [draft, setDraft] = useState<WorkflowDraft | null>();
+  const [states, setStates] = useState<InspectionState[]>([]);
+  useEffect(() => {
+    setStates([]);
+    if (!row.lastRunId || !draft?.screens.slice(0, 3).some(s => !s.maskedImageRef)) return;
+    const controller = new AbortController();
+    const query = new URLSearchParams({
+      workflow: row.workflowId, revision: String(row.revision), runId: row.lastRunId,
+    });
+    readMap(projectId, query, controller.signal)
+      .then(map => { if (!controller.signal.aborted) setStates(map.states); })
+      .catch(error => { if (!controller.signal.aborted) console.warn('Could not load workflow previews', error); });
+    return () => controller.abort();
+  }, [draft, projectId, row.workflowId, row.revision, row.lastRunId]);
   useEffect(() => {
     const controller = new AbortController();
     getRevision(projectId, row.workflowId, row.revision, controller.signal)
@@ -211,18 +227,20 @@ function Row({
       <div className="wf-strip">
         {draft?.screens
           .slice(0, 3)
-          .map((screen, index) => [
-            index > 0 && <i key={screen.id + '-link'} aria-hidden="true" />,
-            screen.maskedImageRef ? (
-              <img
-                key={screen.id}
-                src={'/' + screen.maskedImageRef}
-                alt={screen.id}
-              />
-            ) : (
-              <span key={screen.id}>{screen.id}</span>
-            ),
-          ])}
+          .map((screen, index) => {
+            const state = states.find(s => s.screenId === screen.id &&
+              (s.visits?.some(v => v.before || (v.action === 'navigate' && v.after)) || s.resultVisit?.after));
+            return [
+              index > 0 && <i key={screen.id + '-link'} aria-hidden="true" />,
+              screen.maskedImageRef ? (
+                <img key={screen.id} src={'/' + screen.maskedImageRef} alt={screen.id} />
+              ) : state ? (
+                <Thumbnail key={screen.id} project={projectId} state={state} />
+              ) : (
+                <span key={screen.id}>{screen.id}</span>
+              ),
+            ];
+          })}
         {draft && draft.screens.length > 3 && (
           <small>+{draft.screens.length - 3}</small>
         )}
