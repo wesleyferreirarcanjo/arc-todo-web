@@ -76,7 +76,7 @@ export function SystemMap({ impact, map, group, projectName, explorer, toggleExp
   const visible = [...scene];
   const sizeX = Math.max(mobile ? 375 : explorer ? 1160 : 1440, ...visible.map(([,p]) => p.x + width + 14));
   const footer = zoom >= 1.5 ? 140 : zoom > 1 || follow ? 90 : 70;
-  const sizeY = Math.max(mobile ? 545 : 750, ...visible.map(([,p]) => p.y - top + width * 5/16 + footer));
+  const sizeY = Math.max(mobile ? 473 : 750, ...visible.map(([,p]) => p.y - top + width * 5/16 + footer));
   const curves = useMemo(() => {
     const result: Curve[] = [];
     for (const p of scene.values()) {
@@ -138,6 +138,15 @@ export function SystemMap({ impact, map, group, projectName, explorer, toggleExp
     }
   }
   const changed = [...points.keys()].map(id => states.get(id)).find(s => s && warnings.get(s.id));
+  const controls = <select name="screens" className="wf-filter" aria-label="Screens and map controls" value={filter} onChange={e => command(e.target.value)}>
+    <option value="">Screens</option>
+    {['fresh','failed','changed','blocked','untested','unknown'].map(v => <option key={v} value={v}>{v}</option>)}
+    <option value="in">Zoom in</option><option value="out">Zoom out</option>
+    <option value="fit">Fit canvas</option>
+    <option value="trace">{follow ? 'All paths' : 'Follow visits'}</option>
+    <option value="list">{list ? 'Show map' : 'Ordered steps'}</option>
+    <option value="inspect">Inspect workflow</option>
+  </select>;
   return <section className="wf-map" aria-label="System map">
     <div className="wf-tools">
       {(!explorer || mobile) && <Button id="wf-explorer-toggle" variant="secondary" aria-expanded={explorer} onClick={toggleExplorer}>
@@ -158,15 +167,7 @@ export function SystemMap({ impact, map, group, projectName, explorer, toggleExp
         </>}
     </div>
     {!impact.report && impact.status}
-    <select className="wf-filter" aria-label="Screens and map controls" value={filter} onChange={e => command(e.target.value)}>
-      <option value="">Screens</option>
-      {['fresh','failed','changed','blocked','untested','unknown'].map(v => <option key={v} value={v}>{v}</option>)}
-      <option value="in">Zoom in</option><option value="out">Zoom out</option>
-      <option value="fit">Fit canvas</option>
-      <option value="trace">{follow ? 'All paths' : 'Follow visits'}</option>
-      <option value="list">{list ? 'Show map' : 'Ordered steps'}</option>
-      <option value="inspect">Inspect workflow</option>
-    </select>
+    {!mobile && controls}
     <div className="wf-viewport" ref={viewport} tabIndex={0} data-zoom={zoom} data-branch={branch}
       onKeyDown={e => {
         if (e.key === '+' || e.key === '=') command('in');
@@ -212,13 +213,16 @@ export function SystemMap({ impact, map, group, projectName, explorer, toggleExp
               {zoom >= 1.5 && <small>{[...state.actions ?? [], ...state.assertions ?? []].join(' · ')}</small>}
             </button>;
           })}
-          {mobile ? <small className="wf-progress" aria-live="polite">Branch {branch%stops.length+1} of {stops.length}　/　{states.get(entry)?.title}</small>
-            : <div className="wf-review" style={{width,right:explorer ? 37 : 57,top:explorer ? 530 : 548}}>
-              {changed && <Button variant="secondary" onClick={() => inspect(changed.id,changed.screenId,warnings.get(changed.id)?.step.id)}>Review {warnings.get(changed.id)?.change.ref} change</Button>}
-              <Button variant="quiet" onClick={() => openLibrary()}>Open library</Button>
-            </div>}
+          {!mobile && <div className="wf-review" style={{width,right:explorer ? 37 : 57,top:explorer ? 530 : 548}}>
+            {changed && <Button variant="secondary" onClick={() => inspect(changed.id,changed.screenId,warnings.get(changed.id)?.step.id)}>Review {warnings.get(changed.id)?.change.ref} change</Button>}
+            <Button variant="quiet" onClick={() => openLibrary()}>Open library</Button>
+          </div>}
         </div>
       </div>}
     </div>
+    {mobile && <div className="wf-map-controls">
+      <small className="wf-progress" aria-live="polite">Branch {branch%stops.length+1} of {stops.length}   /   {states.get(entry)?.title}</small>
+      {controls}
+    </div>}
   </section>;
 }
