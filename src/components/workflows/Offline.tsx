@@ -18,8 +18,9 @@ function result({ branch, replay, finding, status }: Row) {
   if (finding) return finding.reason.replace(/-/g, ' ');
   if (branch.blockers.length) return branch.blockers.map(b => b.stepId + ' · ' + b.reason).join(' / ');
   if (!replay) return status === 'Learned' ? 'Replay from a clean start to verify this path.' : 'Complete a guided run first.';
-  const checks = replay.events.filter(e => e.evaluation).length;
-  const usage = !replay.state.clef && !checks ? 'no AI calls' : checks + ' Clef evaluations · Cost ' + replay.state.cost;
+  if (replay.state.mode !== 'offline') return 'Replay offline to verify this path.';
+  const checks = replay.state.clefCalls;
+  const usage = checks === 0 && !replay.state.clef ? 'no AI calls' : checks + (checks === 1 ? ' Clef call' : ' Clef calls') + ' · Cost ' + replay.state.cost;
   return status === 'Verified' ? branch.steps.length + ' steps passed with ' + usage + '.' :
     'Replay ' + replay.state.branches[0]?.status + ' · ' + usage;
 }
@@ -45,7 +46,7 @@ export default function Offline({ project, group, environment }: {
     return () => controller.abort();
   }, [project, group, run, retry]);
 
-  function navigate(view: string, row?: Row, finding?: string, replay?: string) {
+  function navigate(view: string, row?: Row, finding?: string, replay?: string, stepId?: string) {
     const next = new URLSearchParams(params);
     next.set('view', view);
     next.set('workflow', group.workflowId);
@@ -56,7 +57,7 @@ export default function Offline({ project, group, environment }: {
       next.set('run', replay || row.branch.replayRunId || data.run);
       next.delete('state');
       next.delete('screen');
-      if (row.branch.steps.length) next.set('step', row.branch.steps.find(id => id === params.get('step')) ?? row.branch.steps[0]);
+      if (row.branch.steps.length) next.set('step', stepId ?? row.branch.steps.find(id => id === params.get('step')) ?? row.branch.steps[0]);
       else next.delete('step');
     }
     if (finding) next.set('finding', finding);
@@ -83,6 +84,8 @@ export default function Offline({ project, group, environment }: {
   const issue = row.finding ? row : rows.find(r => r.finding);
   const learned = branch.coverage !== 'untested';
   const browser = replay?.state.browser ?? data.browser;
+  const model = row.status === 'AI required' ? 'Required' :
+    replay?.state.mode === 'offline' ? 'Disconnected' : null;
   async function start() {
     setBusy(true);
     setError('');
@@ -105,7 +108,7 @@ export default function Offline({ project, group, environment }: {
   }
   return <div className="wf-offline">
     <header className="wf-tools">
-      <div><h1>Offline mode</h1><small>{group.title}   /   Revision {group.revision}   /   {environment?.split(' / ')[0] || draft.environmentRef}</small></div>
+      <div><h1>Offline mode</h1><small>{group.title}   /   Revision {group.revision}   /   {environment?.split('/')[0].trim() || draft.environmentRef}</small></div>
       <Button variant="secondary" onClick={() => navigate('workflow', row)}>View workflow</Button>
       <Button disabled={!replay} onClick={() => navigate('live', row)}>Watch replay</Button>
     </header>
@@ -114,7 +117,10 @@ export default function Offline({ project, group, environment }: {
       <section>
         <small>01    Guided run   /   Local model via MCP</small>
         <div className="wf-guided">
-          <div>{visit ? <Frame project={project} visit={{ ...visit, order: visit.seq }} title={step!.screenId} /> : 'No image recorded'}</div>
+          <div>{visit && step ? <button type="button" aria-label={'Open ' + step.screenId}
+            onClick={() => navigate('workflow', row, undefined, data.run, step.id)}>
+            <Frame project={project} visit={{ ...visit, order: visit.seq }} title={step.screenId} />
+          </button> : 'No image recorded'}</div>
           <div><h2>Turn actions into repeatable steps</h2>
             <p>{draft.screens.find(s => s.id === step?.screenId)?.description || branch.persona}</p>
             <small>{learned ? 'Saved action' : 'Guided action'}</small>
@@ -122,7 +128,7 @@ export default function Offline({ project, group, environment }: {
             <small>{step?.outcome.expected.join(' / ')}</small>
           </div>
         </div>
-        <small>02    Replay from a clean start   /   Local model disconnected</small>
+        <small>02    Replay from a clean start   /   {model ? 'Local model ' + model.toLowerCase() : 'No offline replay'}</small>
         <ol>
           <li><strong>Prepare fresh data</strong><p>{draft.setupRef}</p></li>
           <li><strong>Replay the saved actions</strong><p>Use the saved controls and conditions. Stop the branch if a target changes.</p></li>
@@ -149,7 +155,7 @@ export default function Offline({ project, group, environment }: {
           request.current = ''; setClef(e.target.checked);
         }} />Use Clef for visual checks</label>
         <p>Clef only evaluates selected checkpoints. It cannot change the next action.</p>
-        <small>Local model   /   Disconnected</small>
+        <small>Local model   /   {model ?? 'No offline replay'}</small>
         <small>Browser   /   {browser === 'remote' ? 'Remote Chrome' : 'Local extension'}</small>
         {(row.status !== 'Verified' || clef) && !branch.blockers.length &&
           <Button aria-busy={busy} disabled={busy} onClick={start}>{busy ? 'Saving...' : learned ? 'Start replay' : 'Learn path'}</Button>}

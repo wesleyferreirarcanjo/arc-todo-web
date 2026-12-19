@@ -29,11 +29,12 @@ it('keeps Clef independent from the actor and opens the recorded changed warning
     if (url.endsWith('/readiness')) return { revisionId: 'r', branches: [
       { ...path, coverage: 'verified', replayRunId: 'good' },
       { ...path, persona: 'Short ZIP', branchId: 'short', replayRunId: 'changed' },
+      { ...path, branchId: 'ai', persona: 'Decision', blockers: [{ stepId: 'pay', reason: 'AI decision required.' }] },
     ] };
     const failed = url.includes('/changed/');
     return {
       state: { revisionId: 'r', mode: url.includes('/guide/') ? 'assisted' : 'offline',
-        browser: 'remote', clef: false, branches: [{ status: failed ? 'failed' : 'passed' }] },
+        browser: 'remote', clef: false, clefCalls: 0, branches: [{ status: failed ? 'failed' : 'passed' }] },
       events: failed ? [{ diagnosis: { findingId: 'warning', reason: 'text' } }] : [],
     };
   });
@@ -50,6 +51,10 @@ it('keeps Clef independent from the actor and opens the recorded changed warning
   expect(toggle).toBeChecked();
   expect(screen.getByText(/Local model +\/ +Disconnected/)).toBeInTheDocument();
   expect(request.mock.calls.every(([, options]) => !options?.method)).toBe(true);
+  await user.click(screen.getByRole('button', { name: /Decision/ }));
+  expect(screen.getByText(/Local model +\/ +Required/)).toBeInTheDocument();
+  expect(screen.queryByText(/disconnected/i)).not.toBeInTheDocument();
+  expect(screen.queryByText('Start replay')).not.toBeInTheDocument();
   await user.click(screen.getByText('Inspect finding'));
   const search = new URLSearchParams(screen.getByRole('status').textContent!);
   expect(Object.fromEntries(search)).toMatchObject({ view: 'findings', finding: 'warning', branch: 'short', revision: '4', run: 'changed', guided: 'guide' });

@@ -13,9 +13,9 @@ export type Branch = {
 };
 type State = { mode: string; clef?: boolean; branches: { status: string }[] };
 type Snapshot = {
-  state: State & { revisionId: string; browser: string; cost: number };
+  state: State & { revisionId: string; browser: string; cost: number; clefCalls: number };
   events: (Visit & {
-    branchId: string; action: string; seq: number; evaluation?: unknown;
+    branchId: string; action: string; seq: number;
     diagnosis?: { findingId: string; reason: string };
   })[];
   reload: boolean;
