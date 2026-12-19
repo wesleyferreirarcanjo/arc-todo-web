@@ -146,7 +146,7 @@ function Groups(props: Props & { query: string }) {
   return (
     <div className="wf-groups">
       <small>
-        {projectName}　/　{total.toLocaleString()} workflows
+        {projectName}  /  {total.toLocaleString()} workflows
       </small>
       <Button variant="quiet" onClick={() => openLibrary()}>
         All workflows <span>{total.toLocaleString()}</span>
@@ -196,7 +196,12 @@ function Journeys({
           aria-current={selectedId === row.workflowId ? 'true' : undefined}
           onClick={() => selectWorkflow(row.workflowId, row.revision)}
         >
-          ↳　{row.name}
+          <svg aria-hidden="true" viewBox="0 0 18 18" width="18" height="18"
+            fill="none" stroke="currentColor" strokeWidth="1.55"
+            strokeLinecap="round" strokeLinejoin="round">
+            <path d="M2 5h14M7 5v8h9M13 2l3 3-3 3M13 10l3 3-3 3" />
+          </svg>
+          {row.name}
         </Button>
       ))}
       {page?.nextCursor && (

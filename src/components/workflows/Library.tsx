@@ -93,7 +93,7 @@ function Rows({
   return (
     <>
       <div className="wf-count">
-        {projectName}　/　
+        {projectName}{'  /  '}
         {page
           ? total.toLocaleString() +
             ' workflows in ' +
@@ -225,10 +225,10 @@ function Row({
         )}
       </div>
       <div className="wf-coverage">
-        <span>{row.module}　/　</span>
+        <span>{row.module}  /  </span>
         {draft
           ? draft.screens.length +
-            ' screens　/　' +
+            ' screens  /  ' +
             draft.steps.length +
             ' steps'
           : draft === null

@@ -103,12 +103,12 @@ function Editor({
     <section className="wf-settings">
       <h1>{step.target}</h1>
       <div>
-        {draft.journey}　/　Step {draft.steps.indexOf(step) + 1}　/　Revision{' '}
+        {draft.journey}  /  Step {draft.steps.indexOf(step) + 1}  /  Revision{' '}
         {revision.revision}
       </div>
       <div className="wf-detail">
         <section>
-          <small>{step.screenId}　/　Reference screen</small>
+          <small>{step.screenId}  /  Reference screen</small>
           {screen?.maskedImageRef ? (
             <img src={'/' + screen.maskedImageRef} alt={screen.description} />
           ) : (
