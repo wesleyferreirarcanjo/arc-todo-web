@@ -90,7 +90,7 @@ function Workspace({ projectId, orgId }: { projectId: string; orgId: string }) {
     const search = destination(view === 'library' ? 'workflow' : 'map');
     search.set('workflow', id);
     search.set('revision', String(version));
-    for (const key of ['screen', 'state', 'run', 'step', 'visit', 'player', 'guided', 'branch', 'finding']) search.delete(key);
+    for (const key of ['screen', 'state', 'run', 'step', 'visit', 'player', 'guided', 'branch', 'finding', 'width', 'persona']) search.delete(key);
     setParams(search);
   }
   function openLibrary(module?: string) {
@@ -157,7 +157,7 @@ function Workspace({ projectId, orgId }: { projectId: string; orgId: string }) {
           : !group ? <Button onClick={() => openLibrary()}>Open library</Button>
           : <Offline key={[group.workflowId, group.revision, params.get('guided') || params.get('run')].join('/')}
               project={projectId} group={group} environment={map.environment} />)}
-        {view === 'findings' && <Investigation key={params.get('run')} projectId={projectId} />}
+        {view === 'findings' && <Investigation key={projectId + ':' + params.get('run')} projectId={projectId} />}
         {inspecting && (failed ? <ErrorAlert>Could not load steps. <Button onClick={() => setRetry(retry+1)}>Retry</Button></ErrorAlert>
           : !map ? <p role="status">Loading workflow...</p>
           : !group ? <Button onClick={() => openLibrary()}>Open library</Button>

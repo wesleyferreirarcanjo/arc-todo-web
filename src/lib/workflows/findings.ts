@@ -61,7 +61,7 @@ export async function findings(project: string, run: string, signal: AbortSignal
     const first = byId.get(id);
     byId.set(id, first ? { ...first, diagnosis: event.diagnosis, status: event.status, verdict: event.verdict ?? first.verdict } : event);
   }
-  return { items: [...byId.values()], state, routes, steps: revision?.draft.steps, pin: revision?.draft.expectedFailure };
+  return { events, items: [...byId.values()], state, routes, steps: revision?.draft.steps, pin: revision?.draft.expectedFailure };
 }
 
 export function scores(event: Finding) {
