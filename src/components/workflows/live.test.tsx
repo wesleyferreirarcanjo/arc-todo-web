@@ -1,0 +1,111 @@
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { expect, it, vi } from 'vitest';
+import { MemoryRouter } from 'react-router-dom';
+import { LiveRun } from './LiveRun';
+
+it('holds a past click through new branch activity, hide, expand and reconnect without dispatch', async () => {
+  const visit = {
+    runId: 'checkout',
+    seq: 1,
+    branchId: 'a',
+    persona: 'Guest',
+    action: 'click',
+    stepId: 'Pay',
+    outcome: 'passed',
+    before: 'masked',
+    geometry: { width: 800, height: 500, x: 0.25, y: 0.9 },
+    errors: [],
+    at: 123,
+  };
+  const other = { ...visit, seq: 2, branchId: 'b', stepId: 'ZIP', before: null };
+  let stream!: ReadableStreamDefaultController;
+  const requests = vi.fn(async (url: string) => {
+    if (url.includes('/stream'))
+      return new Response(
+        new ReadableStream({
+          start(c) {
+            stream = c;
+          },
+        }),
+      );
+    if (url.includes('/artifacts/'))
+      return new Response('masked', { headers: { 'Content-Type': 'image/png' } });
+    if (url.endsWith('/live'))
+      return Response.json({ owner: true, mode: 'running', branchId: 'b', lastSeq: 1 });
+    return Response.json({ lastSeq: 1, state: { branches: [], browser: 'remote' }, events: [visit] });
+  });
+  vi.stubGlobal('fetch', requests);
+  URL.createObjectURL = () => 'blob:masked';
+  URL.revokeObjectURL = vi.fn();
+  const { unmount } = render(
+    <MemoryRouter initialEntries={['/?view=live&run=checkout']}>
+      <LiveRun projectId="p" mobile={false} />
+    </MemoryRouter>,
+  );
+  try {
+    fireEvent.click(await screen.findByText('Recorded actions'));
+    fireEvent.click(await screen.findByRole('button', { name: /1 .*Pay/ }));
+    stream.enqueue(
+      new TextEncoder().encode('data: ' + JSON.stringify({ events: [other], lastSeq: 2 }) + '\n\n'),
+    );
+    await screen.findByRole('button', { name: /2 .*ZIP/ });
+    fireEvent.click(screen.getByText('Close history'));
+    fireEvent.click(screen.getByText('Mini player'));
+    fireEvent.click(screen.getAllByText('Hide player')[0]);
+    fireEvent.click(screen.getByText('Expand live'));
+    stream.close();
+    fireEvent.click(await screen.findByText('Reconnect'));
+    await waitFor(() =>
+      expect(requests.mock.calls.filter(([url]) => url.endsWith('/snapshot')).length).toBe(2),
+    );
+    const marker = (await screen.findAllByLabelText('Action position'))[0];
+    expect(marker.style.left).toBe('25%');
+    expect(marker.style.top).toBe('90%');
+    expect(
+      requests.mock.calls.every(([url]) => url.includes('/qa-runs/checkout/') && !url.endsWith('/control')),
+    ).toBe(true);
+  } finally {
+    unmount();
+    vi.unstubAllGlobals();
+  }
+});
+
+it('starts the chosen revision only on submit and opens its returned run', async () => {
+  const requests = vi.fn(async (url: string, options?: RequestInit) => {
+    if (url.endsWith('/qa-runs')) return Response.json({ runIds: ['actual-run'] });
+    if (url.endsWith('/live')) return Response.json({ owner: false, mode: 'running' });
+    if (url.includes('revisions/'))
+      return Response.json({
+        id: 'rev',
+        workflowId: 'wf',
+        revision: 3,
+        draft: { personaRefs: ['Guest'], journey: 'Guest checkout', environmentRef: 'Staging' },
+      });
+    return Response.json({ summaries: [] });
+  });
+  vi.stubGlobal('fetch', requests);
+  const { unmount } = render(
+    <MemoryRouter initialEntries={['/?view=live']}>
+      <LiveRun projectId="p" workflow="wf" revision={3} mobile={false} />
+    </MemoryRouter>,
+  );
+  try {
+    const start = await screen.findByText('Start run');
+    const writes = () => requests.mock.calls.filter(([, options]) => options?.method === 'POST');
+    expect(writes()).toHaveLength(0);
+    fireEvent.click(start);
+    await waitFor(() =>
+      expect(requests.mock.calls.some(([url]) => url.endsWith('/qa-runs/actual-run/live'))).toBe(true),
+    );
+    expect(writes()).toHaveLength(1);
+    expect(JSON.parse(String(writes()[0][1]?.body))).toMatchObject({
+      revisionRefs: ['rev'],
+      environmentRef: 'Staging',
+      personas: ['Guest'],
+      requestId: expect.any(String),
+    });
+  } finally {
+    unmount();
+    vi.unstubAllGlobals();
+  }
+});
