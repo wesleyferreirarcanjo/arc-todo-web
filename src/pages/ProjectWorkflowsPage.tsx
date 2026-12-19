@@ -33,7 +33,7 @@ function Workspace({ projectId, orgId }: { projectId: string; orgId: string }) {
   const navigate = useNavigate();
   const view = params.get('view') || 'map';
   const [libraryVisited, setLibraryVisited] = useState(false);
-  const [explorer, setExplorer] = useState(true);
+  const [explorer, setExplorer] = useState(!mobile);
   const [map, setMap] = useState<WorkflowMap>();
   const [failed, setFailed] = useState(false);
   const [retry, setRetry] = useState(0);

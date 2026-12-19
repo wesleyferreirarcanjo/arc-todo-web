@@ -120,15 +120,18 @@ function Rows({
           />
         </div>
         <div>
-          Revision
+          Result
           <Select
-            aria-label="Revision"
+            aria-label="Result"
             value={result}
             onChange={setResult}
             options={[
-              { value: '', label: 'Any revision' },
-              { value: 'draft', label: 'Draft' },
-              { value: 'published', label: 'Published' },
+              { value: '', label: 'Any result' },
+              { value: 'passed', label: 'Passed' },
+              { value: 'failed', label: 'Failed' },
+              { value: 'running', label: 'Running' },
+              { value: 'blocked', label: 'Blocked' },
+              { value: 'none', label: 'Not run' },
             ]}
           />
         </div>
@@ -150,7 +153,7 @@ function Rows({
           <span>Workflow</span>
           <span>Path preview</span>
           <span>Coverage</span>
-          <span>Status</span>
+          <span>Last result</span>
         </div>
         {page?.summaries.map((row) => (
           <Row
@@ -199,7 +202,6 @@ function Row({
       });
     return () => controller.abort();
   }, [projectId, row.workflowId, row.revision]);
-  const published = row.publishedRevision === row.revision;
   return (
     <article className="wf-columns">
       <div>
@@ -209,7 +211,8 @@ function Row({
       <div className="wf-strip">
         {draft?.screens
           .slice(0, 3)
-          .map((screen) =>
+          .map((screen, index) => [
+            index > 0 && <i key={screen.id + '-link'} aria-hidden="true" />,
             screen.maskedImageRef ? (
               <img
                 key={screen.id}
@@ -219,7 +222,7 @@ function Row({
             ) : (
               <span key={screen.id}>{screen.id}</span>
             ),
-          )}
+          ])}
         {draft && draft.screens.length > 3 && (
           <small>+{draft.screens.length - 3}</small>
         )}
@@ -235,10 +238,10 @@ function Row({
             ? 'Preview unavailable'
             : 'Loading…'}
       </div>
-      <span className="wf-state" data-result={row.lastResult} data-success={row.lastResult ? row.lastResult === 'passed' : published}>
+      <span className="wf-state" data-result={row.lastResult || 'none'} data-success={row.lastResult === 'passed'}>
         {row.lastResult
           ? row.lastResult[0].toUpperCase() + row.lastResult.slice(1)
-          : published ? 'Published' : 'Draft'}
+          : 'Not run'}
       </span>
       <Button
         variant="link"

@@ -137,16 +137,19 @@
   display: block;
   margin-top: 0.375rem;
 }
+/* Fixed thumbnail size from the design boards, so wide windows do not inflate previews. */
 .wf-strip {
+  --wf-thumb: 4.8125rem;
+  --wf-link: 1.8125rem;
   display: flex;
   align-items: center;
-  gap: 8%;
   overflow: hidden;
 }
 .wf-strip :is(img, span) {
   display: grid;
   place-items: center;
-  width: 21.25%;
+  flex: none;
+  width: var(--wf-thumb);
   aspect-ratio: 1.6;
   object-fit: cover;
   border-radius: 0.5rem;
@@ -154,8 +157,17 @@
   font-size: var(--type-meta);
   overflow: hidden;
 }
+/* Dotted connector between screens, the static form of the map's branch dots. */
+.wf-strip i {
+  flex: none;
+  width: calc(var(--wf-link) - 0.4375rem);
+  height: 0.375rem;
+  margin: 0 0.125rem 0 0.3125rem;
+  background: var(--gradient-accent);
+  mask: radial-gradient(circle, #000 0.06rem, transparent 0.1rem) 0 0 / 0.22rem 0.19rem;
+}
 .wf-strip small {
-  margin: 0 0 0 -4.5%;
+  margin: 0 0 0 0.8125rem;
 }
 .wf-coverage span {
   display: none;
@@ -176,6 +188,10 @@
 .wf-state[data-success='true'] {
   background: var(--success-bg);
   color: var(--success-text);
+}
+.wf-state[data-result='none'] {
+  background: var(--bg-control);
+  color: var(--text-muted);
 }
 .wf-state[data-result='running'] {
   background: var(--info-bg);
@@ -435,11 +451,9 @@
   }
   .wf-strip {
     grid-area: 3/1;
-    gap: 10.1%;
+    --wf-thumb: 4.125rem;
+    --wf-link: 1.5625rem;
     margin-bottom: 0.125rem;
-  }
-  .wf-strip :is(img, span) {
-    width: 26.6%;
   }
   .wf-columns > div:first-child {
     padding-bottom: 0;

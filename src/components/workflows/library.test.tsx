@@ -75,6 +75,25 @@ it('keeps search and returns focus to the open path', async () => {
   expect(screen.getByDisplayValue('Guest')).toBeTruthy();
 });
 
+it('shows never-run workflows as Not run and filters by last result', async () => {
+  const page = {
+    summaries: [{ workflowId: 'guest', revision: 4, module: 'Checkout', name: 'Guest checkout' }],
+    moduleCounts: [{ module: 'Checkout', count: 1 }],
+    nextCursor: null,
+  };
+  request.mockImplementation(async (path) =>
+    path.includes('/revisions/') ? revision : page,
+  );
+  render(<Library projectId="forma" projectName="Forma" selectWorkflow={vi.fn()} />);
+  expect(await screen.findByText('Not run')).toBeTruthy();
+  expect(screen.getByText('Last result')).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: 'Result' }));
+  fireEvent.click(await screen.findByRole('option', { name: 'Failed' }));
+  await vi.waitFor(() =>
+    expect(request.mock.calls.some(([path]) => path.includes('result=failed'))).toBe(true),
+  );
+});
+
 it('pins edits to the original revision and keeps typed values on a stale write', async () => {
   const onCancel = vi.fn(),
     onSaved = vi.fn();
