@@ -59,6 +59,7 @@ export interface WorkflowSummary {
   revisionId: string;
   revision: number;
   publishedRevision: number | null;
+  lastResult?: 'running' | 'failed' | 'passed' | 'blocked';
   name: string;
   module: string;
 }

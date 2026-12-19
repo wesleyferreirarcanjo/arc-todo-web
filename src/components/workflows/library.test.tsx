@@ -48,6 +48,7 @@ it('keeps search and returns focus to the open path', async () => {
         revision: 4,
         module: 'Checkout',
         name: 'Guest checkout',
+        lastResult: 'failed',
       },
     ],
     moduleCounts: [{ module: 'Checkout', count: 1 }],
@@ -63,6 +64,7 @@ it('keeps search and returns focus to the open path', async () => {
   const open = await screen.findByRole('button', {
     name: /Open Guest checkout/,
   });
+  expect(screen.getByText('Failed')).toBeTruthy();
   fireEvent.click(open);
   expect(selectWorkflow).toHaveBeenCalledWith('guest', 4);
   view.rerender(<Library {...props} active={false} />);

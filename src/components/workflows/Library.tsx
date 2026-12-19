@@ -120,13 +120,13 @@ function Rows({
           />
         </div>
         <div>
-          Result
+          Revision
           <Select
-            aria-label="Result"
+            aria-label="Revision"
             value={result}
             onChange={setResult}
             options={[
-              { value: '', label: 'Any result' },
+              { value: '', label: 'Any revision' },
               { value: 'draft', label: 'Draft' },
               { value: 'published', label: 'Published' },
             ]}
@@ -150,7 +150,7 @@ function Rows({
           <span>Workflow</span>
           <span>Path preview</span>
           <span>Coverage</span>
-          <span>Revision</span>
+          <span>Status</span>
         </div>
         {page?.summaries.map((row) => (
           <Row
@@ -235,8 +235,10 @@ function Row({
             ? 'Preview unavailable'
             : 'Loading…'}
       </div>
-      <span className="wf-state" data-published={published}>
-        {published ? 'Published' : 'Draft'}
+      <span className="wf-state" data-success={row.lastResult ? row.lastResult === 'passed' : published}>
+        {row.lastResult
+          ? row.lastResult[0].toUpperCase() + row.lastResult.slice(1)
+          : published ? 'Published' : 'Draft'}
       </span>
       <Button
         variant="link"

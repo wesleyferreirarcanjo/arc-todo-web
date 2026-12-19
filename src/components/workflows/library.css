@@ -145,7 +145,7 @@
   font-size: var(--type-meta);
   font-weight: 600;
 }
-.wf-state[data-published='true'] {
+.wf-state[data-success='true'] {
   background: var(--success-bg);
   color: var(--success-text);
 }
