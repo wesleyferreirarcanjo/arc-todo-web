@@ -8,6 +8,7 @@ import { readMap, type WorkflowMap } from '../lib/workflows/map';
 import '../components/workflows/workflows.css';
 
 const LiveRun = lazy(() => import('../components/workflows/LiveRun').then(m => ({ default: m.LiveRun })));
+const Offline = lazy(() => import('../components/workflows/Offline'));
 const Workflow = lazy(() => import('../components/workflows/Workflow').then(m => ({ default: m.Workflow })));
 const SystemMap = lazy(() => import('../components/workflows/SystemMap').then(m => ({ default: m.SystemMap })));
 const Library = lazy(() => import('../components/workflows/Library').then(m => ({ default: m.Library })));
@@ -43,7 +44,7 @@ function Workspace({ projectId, orgId }: { projectId: string; orgId: string }) {
   const selectedId = workflow || group?.workflowId;
 
   useEffect(() => {
-    document.title = 'Workflows · ' + projectName;
+    document.title = 'Workflows Â· ' + projectName;
     if (view === 'map' && mapTrigger.current?.isConnected) {
       mapTrigger.current.focus({ preventScroll: true });
       mapTrigger.current = null;
@@ -57,7 +58,7 @@ function Workspace({ projectId, orgId }: { projectId: string; orgId: string }) {
   }
   const query = mapQuery.toString();
   const showRun = view === 'live' && !!params.get('run');
-  const needsMap = view === 'map' || view === 'workflow' || (view === 'live' && !showRun);
+  const needsMap = view === 'map' || view === 'workflow' || view === 'offline' || (view === 'live' && !showRun);
   useEffect(() => {
     if (!needsMap) return;
     const controller = new AbortController();
@@ -83,6 +84,7 @@ function Workspace({ projectId, orgId }: { projectId: string; orgId: string }) {
     search.set('workflow', id);
     search.set('revision', String(version));
     for (const key of ['screen', 'state', 'run', 'step', 'visit', 'player']) search.delete(key);
+    for (const key of ['screen', 'state', 'run', 'step', 'guided', 'branch', 'finding']) search.delete(key);
     setParams(search);
   }
   function openLibrary(module?: string) {
@@ -142,6 +144,11 @@ function Workspace({ projectId, orgId }: { projectId: string; orgId: string }) {
         </div>}
         {view === 'live' && <LiveRun key={params.get('run') || selectedId + ':' + revision} projectId={projectId} mobile={mobile}
           workflow={selectedId} revision={Number(revision) || group?.revision} />}
+        {view === 'offline' && (failed ? <ErrorAlert>Could not load workflows. <Button onClick={() => setRetry(retry+1)}>Retry</Button></ErrorAlert>
+          : !map ? <p role="status">Loading workflows...</p>
+          : !group ? <Button onClick={() => openLibrary()}>Open library</Button>
+          : <Offline key={[group.workflowId, group.revision, params.get('guided') || params.get('run')].join('/')}
+              project={projectId} group={group} environment={map.environment} />)}
         {view === 'workflow' && (failed ? <ErrorAlert>Could not load steps. <Button onClick={() => setRetry(retry+1)}>Retry</Button></ErrorAlert>
           : !map ? <p role="status">Loading workflow...</p>
           : !group ? <Button onClick={() => openLibrary()}>Open library</Button>
