@@ -108,7 +108,7 @@ export function Path({
       >
         {!!curves.length && <Branch curves={curves} />}
         {nodes.map(({ step: s, x, y, label, depth }) => {
-          const visit = [...events].reverse().find((e) => e.stepId === s.id && e.before);
+          const visit = [...events].reverse().find((e) => e.stepId === s.id);
           const preview = draft.screens.find((screen) => screen.id === s.screenId)?.maskedImageRef;
           return (
             <button
@@ -121,7 +121,7 @@ export function Path({
             >
               <small>{label}</small>
               {visit ? (
-                <Frame project={project} visit={{ ...visit, order: visit.seq }} title={s.screenId} />
+                <Frame key={visit.seq} project={project} visit={{ ...visit, order: visit.seq }} title={s.screenId} />
               ) : preview ? (
                 <img src={'/' + preview} alt="" />
               ) : (
@@ -148,7 +148,7 @@ export function Path({
               {events
                 .filter(
                   (e) =>
-                    e.before && draft.steps.some((s) => s.id === e.stepId && s.screenId === step.screenId),
+                    draft.steps.some((s) => s.id === e.stepId && s.screenId === step.screenId),
                 )
                 .slice(-3)
                 .map((e) => (

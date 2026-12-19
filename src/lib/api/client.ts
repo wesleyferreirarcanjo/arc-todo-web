@@ -204,8 +204,10 @@ export async function apiUpload<T>(
 
 export async function apiDownload(
   path: string,
+  signal?: AbortSignal,
 ): Promise<{ blob: Blob; filename: string }> {
   const response = await fetch(`${API_BASE_URL}${path}`, {
+    signal,
     headers: buildAuthHeaders(false),
   });
 

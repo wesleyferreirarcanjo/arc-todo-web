@@ -4,6 +4,9 @@ import type { Visit } from './openPreview';
 
 export type Recorded = Omit<Visit, 'order'> & {
   seq: number;
+  attemptId?: string;
+  elapsedMs?: number;
+  captureReason?: string;
   verdict?: 'matched' | 'unexpected-pass' | 'wrong-failure' | 'inconclusive';
   comparison?: {
     errorCode: 'missing' | 'text' | 'api-check';

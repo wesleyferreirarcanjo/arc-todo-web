@@ -104,3 +104,6 @@
   .run-path { padding-top:28px; }
   .run-path > small { margin-top:2px; }
 }
+
+.run-live .run-buttons.run-replay { margin:var(--wf-gutter) 0; gap:var(--wf-gutter); }
+.run-live .run-buttons.run-replay .btn:nth-child(n) { width:auto; flex:1 0 auto; }

@@ -9,30 +9,37 @@ function runPath(project: string, run: string) {
   return '/projects/' + encodeURIComponent(project) + '/qa-runs/' + encodeURIComponent(run);
 }
 
+const omissions = new Map(Object.entries({
+  expired: 'Image expired', off: 'Capture was off', 'failures-only': 'Only failures were recorded',
+  unavailable: 'Capture unavailable', interrupted: 'Capture interrupted', 'masking-failed': 'Could not hide private fields',
+  'too-large': 'Image too large', denied: 'Capture denied', unapproved: 'Page not approved',
+  production: 'Capture disabled in production', 'storage-full': 'Storage limit reached', 'invalid-frame': 'Invalid image',
+}));
+
 export function Frame({ project, visit, after = false, title }: {
-  project: string; visit: Visit; after?: boolean; title: string;
+  project: string; visit: Visit & { captureReason?: string }; after?: boolean; title: string;
 }) {
   const ref = after ? visit.after : visit.before;
   const path = runPath(project, visit.runId) + '/artifacts/' + encodeURIComponent(ref ?? '');
   const [image, setImage] = useState<{ path: string; url?: string }>();
   useEffect(() => {
     if (!ref) return;
-    let active = true;
+    const controller = new AbortController();
     let url: string | undefined;
-    apiDownload(path).then(({ blob }) => {
-      if (!active) return;
+    apiDownload(path, controller.signal).then(({ blob }) => {
+      if (controller.signal.aborted) return;
       if (blob.type !== 'image/png') throw new Error('Unexpected evidence format');
       url = URL.createObjectURL(blob);
       setImage({ path, url });
-    }).catch(() => { if (active) setImage({ path }); });
+    }).catch(() => { if (!controller.signal.aborted) setImage({ path }); });
     return () => {
-      active = false;
+      controller.abort();
       if (url) URL.revokeObjectURL(url);
     };
   }, [path, ref]);
-  if (!ref) return <span>No image recorded</span>;
-  if (image?.path !== path) return <span>Loading image...</span>;
-  if (!image.url) return <span>Image unavailable. Check run access.</span>;
+  if (!ref) return <span role="status">{omissions.get(visit.captureReason ?? '') ?? 'No image recorded'}</span>;
+  if (image?.path !== path) return <span role="status">Loading image...</span>;
+  if (!image.url) return <span role="status">Image expired or unavailable. Check run access.</span>;
   const g = visit.geometry;
   return <span className="wf-frame">
     <img src={image.url} alt={title} width={g?.width} height={g?.height} />

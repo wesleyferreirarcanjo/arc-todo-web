@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
 import { MemoryRouter } from 'react-router-dom';
+import { EvidenceSettings } from './EvidenceSettings';
 import { LiveRun } from './LiveRun';
 
 it('holds a past click through new branch activity, hide, expand and reconnect without dispatch', async () => {
@@ -152,6 +153,86 @@ it('keeps compact actions on the active branch and names them from the pinned re
     );
     expect(container.querySelectorAll('.wf-actions button')).toHaveLength(1);
   } finally {
+    unmount();
+    vi.unstubAllGlobals();
+  }
+});
+
+it('pins both sides of a failed attempt and clears the frame on an expired retry', async () => {
+  const step = {
+    runId: 'checkout',
+    stepId: 'Pay',
+    branchId: 'a',
+    outcome: 'failed',
+    errors: [],
+    elapsedMs: 125,
+  };
+  const events = [
+    { ...step, seq: 1, attemptId: 'first', before: 'one', after: 'two' },
+    { ...step, seq: 2, attemptId: 'retry', captureReason: 'expired' },
+  ];
+  vi.stubGlobal('fetch', async (url: string) => {
+    if (url.endsWith('/live')) return Response.json({ owner: true, branchId: 'a' });
+    if (url.includes('/artifacts/')) return new Response(url, { headers: { 'Content-Type': 'image/png' } });
+    return Response.json({ events, lastSeq: 2, state: { branches: [{ id: 'a', status: 'failed' }] } });
+  });
+  let n = 0;
+  URL.createObjectURL = () => 'blob:' + ++n;
+  URL.revokeObjectURL = vi.fn();
+  const { unmount } = render(
+    <MemoryRouter initialEntries={['/?run=checkout&visit=1']}>
+      <LiveRun projectId="p" mobile={false} />
+    </MemoryRouter>,
+  );
+  try {
+    const before = await screen.findByAltText('Before action');
+    fireEvent.click(screen.getByRole('button', { name: 'After' }));
+    expect(before.isConnected).toBe(false);
+    const after = await screen.findByAltText('After action');
+    expect(after.getAttribute('src')).not.toBe(before.getAttribute('src'));
+    fireEvent.click(screen.getByText('Mini player'));
+    expect(await screen.findByAltText('After action')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Next visit' }));
+    expect(screen.queryByAltText('After action')).toBeNull();
+    expect(screen.getByText('Image expired')).toBeTruthy();
+    expect(URL.revokeObjectURL).toHaveBeenCalledWith(after.getAttribute('src'));
+  } finally {
+    unmount();
+    vi.unstubAllGlobals();
+  }
+});
+
+const auth = vi.hoisted(() => ({ isAdmin: false }));
+vi.mock('../../context/AuthContext', () => ({ useAuth: () => auth }));
+
+it('shows read-only storage to project members and preserves settings across failed saves', async () => {
+  const policy = { mode: 'all', retentionDays: 30, maxBytes: null, usedBytes: 2 };
+  const requests = vi.fn(async (url: string, options?: RequestInit) => {
+    expect(url).toContain('/projects/p/qa-runs/evidence-policy');
+    if (options?.method === 'PUT') return Response.json({}, { status: 403 });
+    return Response.json(policy);
+  });
+  vi.stubGlobal('fetch', requests);
+  const { unmount, rerender } = render(<EvidenceSettings project="p" />);
+  try {
+    fireEvent.click(screen.getByText('Capture'));
+    const limit = (await screen.findByLabelText('Storage limit (bytes)')) as HTMLInputElement;
+    expect(limit.matches(':disabled')).toBe(true);
+    expect(screen.queryByText('Save settings')).toBeNull();
+    auth.isAdmin = true;
+    rerender(<EvidenceSettings project="p" />);
+    fireEvent.click(screen.getByLabelText('Failures only'));
+    fireEvent.change(limit, { target: { value: '12345' } });
+    fireEvent.click(screen.getByText('Save settings'));
+    await screen.findByText(/Could not save/);
+    expect(limit.value).toBe('12345');
+    expect(JSON.parse(String(requests.mock.calls[1][1]?.body))).toEqual({
+      mode: 'failures',
+      retentionDays: 30,
+      maxBytes: 12345,
+    });
+  } finally {
+    auth.isAdmin = false;
     unmount();
     vi.unstubAllGlobals();
   }

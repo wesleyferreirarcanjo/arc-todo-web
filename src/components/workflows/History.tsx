@@ -119,12 +119,12 @@ export function History({
               {selected.stepId} · {selected.action} · {selected.outcome}
             </h3>
             <p>
-              {selected.persona} · {new Date(selected.at).toLocaleTimeString()} {selected.errors.join(', ')}
+              {selected.persona} · {new Date(selected.at).toLocaleTimeString()} {selected.errors?.join(', ')}
             </p>
             {[false, true].map((after) => (
-              <div key={String(after)}>
+              <div key={[selected.runId, selected.branchId, selected.attemptId, selected.seq, after].join(':')}>
                 <p>
-                  {after ? 'Result' : 'Before'} · {after ? selected.resultState : selected.sourceState}
+                  {after ? 'After' : 'Before'} · {after ? selected.resultState : selected.sourceState}
                 </p>
                 <Frame
                   project={project}

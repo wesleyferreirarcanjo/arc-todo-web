@@ -157,7 +157,7 @@ function Start({ projectId, workflow, revision }: Props) {
 export function LiveRun(props: Props) {
   const [params] = useSearchParams();
   const run = params.get('run');
-  return run ? <Viewer key={run} {...props} run={run} /> : <Start {...props} />;
+  return run ? <Viewer key={props.projectId + run} {...props} run={run} /> : <Start {...props} />;
 }
 
 function Viewer({ projectId, run, mobile, onEnvironment }: Props & { run: string }) {
@@ -184,8 +184,13 @@ function Viewer({ projectId, run, mobile, onEnvironment }: Props & { run: string
   const events = batch?.events ?? [];
   const seq = Number(params.get('visit'));
   const failure = events.find((e) => e.comparison || e.verdict || e.outcome === 'failed');
-  const selected = seq ? events.find((e) => e.seq === seq) : done ? failure : undefined;
-  const review = selected?.comparison || selected?.verdict || selected?.outcome === 'failed' ? selected : failure;
+  const selected = seq
+    ? events.find((e) => e.seq === seq)
+    : done
+      ? (failure ?? events[events.length - 1])
+      : undefined;
+  const review =
+    selected?.comparison || selected?.verdict || selected?.outcome === 'failed' ? selected : failure;
   const branch = state?.branches.find((b) => b.id === live?.branchId);
   const impact = useImpact(
     projectId,
@@ -215,7 +220,7 @@ function Viewer({ projectId, run, mobile, onEnvironment }: Props & { run: string
   const progress = 'Step ' + number + (draft ? ' of ' + draft.steps.length : '');
   const action = step?.target || stepId || live?.action;
   const mode = done ? branch?.status || last?.outcome : live?.mode === 'running' ? 'Live' : live?.mode;
-  const follow = () => change({ visit: '' });
+  const follow = () => change({ visit: '', frame: '' });
   const select = (n: number) => change({ visit: String(n) });
   function change(values: Record<string, string>) {
     const next = new URLSearchParams(params);
@@ -378,12 +383,20 @@ function Viewer({ projectId, run, mobile, onEnvironment }: Props & { run: string
   const original =
     selected ??
     (!seq && (!live?.frame || done)
-      ? [...events].reverse().find((e) => e.before && e.branchId === live?.branchId)
+      ? [...events].reverse().find((e) => e.branchId === live?.branchId)
       : undefined);
+  const after = params.get('frame') === 'after';
+  const index = original ? events.indexOf(original) : -1;
   const frame = (
     <div className="run-image">
       {original ? (
-        <Frame project={projectId} visit={{ ...original, order: original.seq }} title="Recorded browser" />
+        <Frame
+          key={[run, original.branchId, original.attemptId, original.seq, after].join(':')}
+          project={projectId}
+          visit={{ ...original, order: original.seq }}
+          after={after}
+          title={after ? 'After action' : 'Before action'}
+        />
       ) : seq ? (
         <span>Visit unavailable</span>
       ) : live?.frame ? (
@@ -414,8 +427,45 @@ function Viewer({ projectId, run, mobile, onEnvironment }: Props & { run: string
   const info = (
     <>
       <h2>
-        {number}{mini || mobile ? '  ' : '　'}{action}
+        {number}
+        {mini || mobile ? '  ' : '　'}
+        {action}
       </h2>
+      {original && (
+        <>
+          <small role="status">
+            Visit {original.seq} · {original.persona} · {original.outcome}
+            {original.elapsedMs != null && ' · ' + original.elapsedMs + ' ms'}
+            {original.errors?.length ? ' · ' + original.errors.join(', ') : ''}
+          </small>
+          <div className="run-buttons run-replay">
+            <Button
+              variant="secondary"
+              aria-pressed={!after}
+              onClick={() => change({ frame: '', visit: String(original.seq) })}
+            >
+              Before
+            </Button>
+            <Button
+              variant="secondary"
+              aria-pressed={after}
+              onClick={() => change({ frame: 'after', visit: String(original.seq) })}
+            >
+              After
+            </Button>
+            <Button variant="quiet" disabled={index <= 0} onClick={() => select(events[index - 1].seq)}>
+              Previous visit
+            </Button>
+            <Button
+              variant="quiet"
+              disabled={index >= events.length - 1}
+              onClick={() => select(events[index + 1].seq)}
+            >
+              Next visit
+            </Button>
+          </div>
+        </>
+      )}
       {mini && <p>{step?.outcome.expected.join(', ')}</p>}
       {state && (
         <>
@@ -562,9 +612,16 @@ function Viewer({ projectId, run, mobile, onEnvironment }: Props & { run: string
           <div>
             <h2>Execution path</h2>
             {review && (
-              <Button variant="link" onClick={() => change({
-                view: 'findings', finding: '', visit: String(review.seq),
-              })}>
+              <Button
+                variant="link"
+                onClick={() =>
+                  change({
+                    view: 'findings',
+                    finding: '',
+                    visit: String(review.seq),
+                  })
+                }
+              >
                 Review result
               </Button>
             )}

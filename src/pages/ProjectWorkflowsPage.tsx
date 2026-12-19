@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { EvidenceSettings } from '../components/workflows/EvidenceSettings';
 import { useWorkspace } from '../context/WorkspaceContext';
 import { useMediaQuery, SHELL_MOBILE_QUERY } from '../hooks/useMediaQuery';
 import { ErrorAlert } from '../components/ErrorAlert';
@@ -130,6 +131,7 @@ function Workspace({ projectId, orgId }: { projectId: string; orgId: string }) {
           <Link key={v} to={'?' + destination(v.toLowerCase())} aria-current={(inspecting ? 'workflow' : view) === v.toLowerCase() ? 'page' : undefined}>
             {mobile && v === 'Workflow' ? 'Flow' : v}
           </Link>)}
+        <EvidenceSettings project={projectId} />
       </nav>
       {!mobile && environment && <small>{environment}</small>}
       <Button onClick={() => {

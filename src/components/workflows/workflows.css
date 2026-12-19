@@ -61,7 +61,7 @@
   }
   .wf-nav option, .wf-filter option { min-height: var(--control-height); padding: 0 var(--wf-gutter); }
 }
-.wf-nav nav { margin: 0 auto 0 24px; gap: 6px; }
+.wf-nav nav { min-width: 0; overflow-x: auto; margin: 0 auto 0 24px; gap: 6px; }
 .wf-nav nav a, .wf-shell .wf-review .btn-quiet { background: transparent; color: var(--text-soft); }
 .wf-nav nav a { width: 94px; }
 .wf-nav nav a:nth-child(2) { width: 104px; }
@@ -76,6 +76,10 @@
 }
 .wf-nav small { font-size: var(--type-meta); line-height: 22px; white-space: pre-wrap; background: var(--bg-control); border-radius: var(--radius-pill); width: 145px; text-align: center; color: var(--text-soft); }
 .wf-nav .btn { width: 180px; margin: 0; background: var(--gradient-accent); color: var(--accent-contrast); }
+.wf-nav nav .btn { flex: none; width: auto; padding-inline: var(--wf-gutter); color: var(--link); background: transparent; min-height: var(--touch-target); }
+.wf-capture, .wf-capture fieldset { min-width: 0; display: grid; gap: var(--wf-gutter, 1rem); }
+.wf-capture label { display: flex; flex-wrap: wrap; align-items: center; gap: var(--wf-gutter, 1rem); min-height: var(--touch-target); }
+.wf-capture input[type=number] { min-width: 0; width: 100%; font-size: 1rem; }
 .wf-body { align-items: start; }
 .wf-body[hidden] { display: none; }
 .wf-library-wrap:not([hidden]) { display: flex; height: calc(100dvh - var(--wf-header)); }
