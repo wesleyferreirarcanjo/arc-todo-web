@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { findings, routeFinding, scores, type Decision, type Finding } from '../../lib/workflows/findings';
 import { Button } from '../Button';
@@ -66,7 +66,9 @@ export function Investigation({ projectId }: { projectId: string }) {
     <div className="wf-comparison">
       <section>
         <small>After {event.intent}   /   Run {run}</small>
-        <Frame project={projectId} visit={visit} after title={'After ' + event.intent} />
+        <button className="wf-open-frame" aria-label="Open original evidence" onClick={() => setOpen(true)}>
+          <Frame project={projectId} visit={visit} after title={'After ' + event.intent} />
+        </button>
         <small>Expected</small>
         <p>{step?.outcome.expected.join(' ') || 'No expected result recorded.'}</p>
         <small>Observed</small>
@@ -107,7 +109,8 @@ export function Investigation({ projectId }: { projectId: string }) {
           <p key={key}>{key} · {percent(value)}</p>)}
         <code>{evaluation?.inputHash}</code>
       </> : <p>Scores unavailable</p>}
-      <Routing key={diagnosis.findingId} initial={result.routes.find(r => r.findingId === diagnosis.findingId)}
+      <Routing key={diagnosis.findingId} reportable={!pending && ['product', 'workflow', 'improvement'].includes(diagnosis.classification)}
+        initial={result.routes.find(r => r.findingId === diagnosis.findingId)}
         submit={async decision => {
           const route = await routeFinding(projectId, run, diagnosis.findingId, decision);
           setResult(previous => previous && ({ ...previous, routes: [route, ...previous.routes] }));
@@ -116,15 +119,18 @@ export function Investigation({ projectId }: { projectId: string }) {
   </div>;
 }
 
-function Routing({ initial, submit }: {
+function Routing({ initial, reportable, submit }: {
+  reportable: boolean;
   initial?: Results['routes'][number];
   submit: (decision: Decision) => Promise<void>;
 }) {
+  const status = useRef<HTMLParagraphElement>(null);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   async function apply(decision: Decision) {
     if (busy) return;
     setFailed(false);
+    status.current?.focus();
     setBusy(true);
     try { await submit(decision); }
     catch { setFailed(true); }
@@ -132,10 +138,10 @@ function Routing({ initial, submit }: {
   }
   return <section aria-busy={busy}>
     <ErrorAlert>{failed ? 'Could not save the decision. Check project access and retry.' : ''}</ErrorAlert>
-    <p role="status">{busy ? 'Saving...' : initial?.status === 'deferred' && initial.reportId
+    <p role="status" ref={status} tabIndex={-1}>{busy ? 'Saving...' : initial?.status === 'deferred' && initial.reportId
       ? 'Evidence upload pending. Retry the report.' : initial && 'Report ' + initial.status}</p>
     {(!initial || initial.status === 'deferred') && <>
-      <Button disabled={busy} onClick={() => apply('report')}>Report</Button>
+      {(reportable || initial?.reportId) && <Button disabled={busy} onClick={() => apply('report')}>Report</Button>}
       {!initial?.reportId && <>
         <Button variant="secondary" disabled={busy} onClick={() => apply('defer')}>Defer</Button>
         <Button variant="secondary" disabled={busy} onClick={() => apply('dismiss')}>Dismiss</Button>

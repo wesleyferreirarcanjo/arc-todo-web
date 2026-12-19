@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
 import { MemoryRouter } from 'react-router-dom';
 import { Investigation } from './Investigation';
@@ -29,6 +29,13 @@ it('keeps a changed warning, a hidden warning and a correct rejection distinct',
     screen.getByText('Pending diagnosis');
     screen.getByText('Scores unavailable');
     expect(screen.queryByText('Correct rejection')).toBeNull();
+    const frame = screen.getByLabelText('Open original evidence');
+    frame.focus();
+    fireEvent.click(frame);
+    expect(screen.queryByText('Report')).toBeNull();
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(document.activeElement).toBe(frame);
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     fireEvent.change(screen.getByLabelText('Finding'), { target: { value: 'hidden' } });
     screen.getByText('Confirmed failure');
     screen.getByText('Warning hidden');
@@ -37,7 +44,7 @@ it('keeps a changed warning, a hidden warning and a correct rejection distinct',
     fireEvent.click(evidence);
     screen.getByText(/visibility.*99%/);
     fireEvent.click(screen.getByText('Report'));
-    await screen.findByText(/Report linked/);
+    expect(await screen.findByText(/Report linked/)).toBe(document.activeElement);
     fireEvent.keyDown(document, { key: 'Escape' });
     expect(document.activeElement).toBe(evidence);
   } finally {
