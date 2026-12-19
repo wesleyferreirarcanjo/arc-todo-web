@@ -46,7 +46,7 @@ function Workspace({ projectId, orgId }: { projectId: string; orgId: string }) {
   const selectedId = workflow || group?.workflowId;
 
   useEffect(() => {
-    document.title = 'Workflows Ãƒâ€šÃ‚Â· ' + projectName;
+    document.title = 'Workflows · ' + projectName;
     if (view === 'map' && mapTrigger.current?.isConnected) {
       mapTrigger.current.focus({ preventScroll: true });
       mapTrigger.current = null;
@@ -87,8 +87,7 @@ function Workspace({ projectId, orgId }: { projectId: string; orgId: string }) {
     const search = destination(view === 'library' ? 'workflow' : 'map');
     search.set('workflow', id);
     search.set('revision', String(version));
-    for (const key of ['screen', 'state', 'run', 'step', 'visit', 'player']) search.delete(key);
-    for (const key of ['screen', 'state', 'run', 'step', 'guided', 'branch', 'finding']) search.delete(key);
+    for (const key of ['screen', 'state', 'run', 'step', 'visit', 'player', 'guided', 'branch', 'finding']) search.delete(key);
     setParams(search);
   }
   function openLibrary(module?: string) {
