@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { useDraggable } from '@dnd-kit/core';
 import { CSS } from '@dnd-kit/utilities';
 import { motion } from 'framer-motion';
-import type { CSSProperties, MouseEvent as ReactMouseEvent, PointerEvent as ReactPointerEvent } from 'react';
+import type { CSSProperties, MouseEvent as ReactMouseEvent, PointerEvent as ReactPointerEvent, ReactNode } from 'react';
 import type { CreateTaskInput, Task, TaskCategory, TaskCriticity, TaskStatus, TaskWithContext, UpdateTaskInput } from '../types/todo';
 import { mergeSubtaskProgress, listParentCandidates, splitSubtasksByParentStatus } from '../lib/tasks/taskTree';
 import {
@@ -28,6 +28,7 @@ import {
 } from '../lib/tasks/taskStatus';
 import { vibrateSafe } from '../lib/ui/haptics';
 import { scatterBounceFromId, type ScatterStage } from '../lib/ui/scatterLights';
+import { useAgentRuns } from '../hooks/useAgentRuns';
 import { useDeferredDelete } from '../hooks/useDeferredDelete';
 import { BOARD_MOBILE_QUERY, useMediaQuery } from '../hooks/useMediaQuery';
 import { useAuth } from '../context/AuthContext';
@@ -37,6 +38,7 @@ import { copyTaskSmartToClipboard, copyTaskToClipboard } from '../lib/taskCopy';
 import { useMotionTransition } from '../lib/motion/useMotionTransition';
 import { DURATION_BASE } from '../lib/motion/variants';
 import { useStatusMoveAnimation } from '../lib/motion/StatusMoveAnimationContext';
+import { AgentRunPopover } from './AgentRunPopover';
 import { ConfirmDialog } from './ConfirmDialog';
 import { EntityScatterLights } from './EntityScatterLights';
 import { IosHapticHit } from './IosHapticHit';
@@ -97,11 +99,14 @@ function TaskCardFooter({
   organizationName,
   projectName,
   bugBadgeLabel,
+  agentChip,
 }: {
   task: Task;
   organizationName?: string;
   projectName?: string;
   bugBadgeLabel?: string | null;
+  /** Live "AI working" marker (BR-AGENT-01). */
+  agentChip?: ReactNode;
 }) {
   const context = [organizationName, projectName].filter(Boolean).join(' / ');
   return (
@@ -120,6 +125,7 @@ function TaskCardFooter({
         )}
       </div>
       <div className="task-context-badges-meta">
+        {agentChip}
         {bugBadgeLabel && (
           <span
             className={`task-bug-badge${bugBadgeLabel === 'Bug resolvido' ? ' is-resolved' : ''}`}
@@ -382,6 +388,7 @@ export function TaskCard({
   const resolvedOrganizationId = organizationId ?? chatContextScope?.organizationId;
   const resolvedProjectId = projectId ?? chatContextScope?.projectId;
   const canOpenDetails = Boolean(resolvedOrganizationId && resolvedProjectId);
+  const agentRun = useAgentRuns(resolvedOrganizationId, resolvedProjectId).find((run) => run.task_id === task.id);
   const isDraggable = draggable && !isInteractionLocked;
 
   const {
@@ -1231,6 +1238,11 @@ export function TaskCard({
             organizationName={organizationName}
             projectName={projectName}
             bugBadgeLabel={bugBadgeLabel}
+            agentChip={
+              agentRun && resolvedOrganizationId && resolvedProjectId ? (
+                <AgentRunPopover run={agentRun} orgId={resolvedOrganizationId} projectId={resolvedProjectId} label="AI working" />
+              ) : null
+            }
           />
         )}
 

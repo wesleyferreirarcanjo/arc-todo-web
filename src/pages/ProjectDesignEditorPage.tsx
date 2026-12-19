@@ -734,7 +734,7 @@ export function ProjectDesignEditorPage() {
   const canPreview = !previewing && editor.doc.nodes.some((n) => n.visible && (n.type === 'board' || n.type === 'instance'));
   const header = (
     <DesignEditorHeader title={design?.title ?? 'Design'} designId={design?.id} ready={ready} readOnly={readOnly} edit={edit}
-      onMode={(mode) => setLocation({ mode })} currentPage={currentPage} onSignOff={signOff} review={review}
+      onMode={(mode) => setLocation({ mode })} currentPage={currentPage} onSignOff={signOff} review={review} orgId={orgId} projectId={projectId}
       canPreview={canPreview}
       onPreview={() => setPlaying(true)} onPresent={() => setPresenting(true)}
       canUndo={editor.past.length > 0} canRedo={editor.future.length > 0}

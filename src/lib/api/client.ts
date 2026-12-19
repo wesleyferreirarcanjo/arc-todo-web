@@ -238,3 +238,52 @@ export function triggerBrowserDownload(blob: Blob, filename: string): void {
   anchor.click();
   URL.revokeObjectURL(objectUrl);
 }
+
+/**
+ * Subscribe to an API SSE stream. EventSource cannot send the Authorization
+ * header, so this reads the streamed fetch body and parses the
+ * `data:`/`event:` frames itself. `onEnd(failed)` runs once when the stream
+ * fails (`true`) or the server closes it (`false`), never after the returned
+ * close function is called.
+ */
+export function streamSse(
+  path: string,
+  onFrame: (event: string, data: string[]) => void,
+  onEnd: (failed: boolean) => void,
+): () => void {
+  const controller = new AbortController();
+  const headers: HeadersInit = { Accept: 'text/event-stream' };
+  const token = getToken();
+  if (token) headers['Authorization'] = `Bearer ${token}`;
+  void fetch(`${API_BASE_URL}${path}`, { headers, signal: controller.signal })
+    .then(async (response) => {
+      if (!response.ok || !response.body) {
+        onEnd(true);
+        return;
+      }
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = '';
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+        const frames = buffer.split('\n\n');
+        buffer = frames.pop() ?? '';
+        for (const frame of frames) {
+          let event = 'message';
+          const data: string[] = [];
+          for (const line of frame.split('\n')) {
+            if (line.startsWith('event:')) event = line.slice(6).trim();
+            else if (line.startsWith('data:')) data.push(line.slice(5).trim());
+          }
+          onFrame(event, data);
+        }
+      }
+      if (!controller.signal.aborted) onEnd(false);
+    })
+    .catch(() => {
+      if (!controller.signal.aborted) onEnd(true);
+    });
+  return () => controller.abort();
+}

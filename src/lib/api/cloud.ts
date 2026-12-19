@@ -21,8 +21,7 @@ import type {
   SetBuildSettingsInput,
   SetRegistryInput,
 } from '../../types/cloud';
-import { getToken } from '../auth/tokenStorage';
-import { apiRequest, API_BASE_URL } from './client';
+import { apiRequest, streamSse } from './client';
 
 export function getServers(): Promise<CloudServer[]> {
   return apiRequest<CloudServer[]>('/cloud/servers');
@@ -346,55 +345,23 @@ export function updateGithubApp(body: {
   });
 }
 
-/**
- * Subscribe to the live deploy log over SSE. EventSource cannot send the
- * Authorization header, so this reads the streamed fetch body and parses the
- * `data:`/`event:` frames itself. Returns a close function.
- */
+/** Subscribe to the live deploy log over SSE. Returns a close function. */
 export function streamDeployment(
   id: string,
   onLine: (line: string) => void,
   onStatus: (status: string) => void,
   onError: () => void,
 ): () => void {
-  const controller = new AbortController();
-  const headers: HeadersInit = { Accept: 'text/event-stream' };
-  const token = getToken();
-  if (token) headers['Authorization'] = `Bearer ${token}`;
-  void fetch(
-    `${API_BASE_URL}/cloud/deployments/${encodeURIComponent(id)}/stream`,
-    { headers, signal: controller.signal },
-  )
-    .then(async (response) => {
-      if (!response.ok || !response.body) {
-        onError();
-        return;
-      }
-      const reader = response.body.getReader();
-      const decoder = new TextDecoder();
-      let buffer = '';
-      for (;;) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        buffer += decoder.decode(value, { stream: true });
-        const frames = buffer.split('\n\n');
-        buffer = frames.pop() ?? '';
-        for (const frame of frames) {
-          let event = 'message';
-          const data: string[] = [];
-          for (const line of frame.split('\n')) {
-            if (line.startsWith('event:')) event = line.slice(6).trim();
-            else if (line.startsWith('data:')) data.push(line.slice(5).trim());
-          }
-          if (event === 'status') onStatus(data.join('\n'));
-          else if (data.length) onLine(data.join('\n'));
-        }
-      }
-    })
-    .catch(() => {
-      if (!controller.signal.aborted) onError();
-    });
-  return () => controller.abort();
+  return streamSse(
+    `/cloud/deployments/${encodeURIComponent(id)}/stream`,
+    (event, data) => {
+      if (event === 'status') onStatus(data.join('\n'));
+      else if (data.length) onLine(data.join('\n'));
+    },
+    (failed) => {
+      if (failed) onError();
+    },
+  );
 }
 
 /** One-time install command shown to the operator after agent registration. */
