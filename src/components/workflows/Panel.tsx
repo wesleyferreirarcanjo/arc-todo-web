@@ -6,11 +6,16 @@ import type { WorkflowMap } from '../../lib/workflows/map';
 import { Button } from '../Button';
 import { EmptyState } from '../EmptyState';
 import { ErrorAlert } from '../ErrorAlert';
-import { coverageLabels, layoutMap } from './SystemMap';
+
 
 interface ListProps {
   projectId: string;
   selectedId?: string;
+  map?: WorkflowMap;
+  group?: WorkflowMap['groups'][number];
+  onRun: () => void;
+  onOffline: () => void;
+  onOpenRun: (run: string, failed: boolean) => void;
   selectWorkflow: (id: string, revision: number) => void;
 }
 function useLibrary(projectId: string, query: string) {
@@ -91,7 +96,7 @@ export const resultOf = (row?: Pick<WorkflowSummary, 'lastResult'>) =>
   results[row?.lastResult ?? ''] ?? ['Not run', 'neutral'];
 
 
-export function ListPanel({ projectId, selectedId, selectWorkflow }: ListProps) {
+export function ListPanel({ projectId, selectedId, selectWorkflow, map, group, onRun, onOffline, onOpenRun }: ListProps) {
   const [query, setQuery] = useState('');
   const { page, status, busy, error, more } = useLibrary(projectId, query);
   const rows = page?.summaries ?? [];
@@ -99,6 +104,27 @@ export function ListPanel({ projectId, selectedId, selectWorkflow }: ListProps) 
     ['Needs attention', rows.filter(r => r.lastResult !== 'passed')],
     ['Passing', rows.filter(r => r.lastResult === 'passed')],
   ] as const;
+  const selected = rows.find(row => row.workflowId === selectedId);
+  const [label, tone] = resultOf(selected);
+  const members = map?.states.flatMap(state => state.members?.filter(m => m.workflowId === selectedId) ?? []) ?? [];
+  const steps = new Set(members.flatMap(m => m.stepIds)).size;
+  const card = group && <section key={group.workflowId} className="wf-row wf-selected" aria-current="true">
+    <header className="wf-panel-head">
+      <h3>{selected?.name ?? group.title}</h3>
+      {selected && <span className={'badge badge-' + tone}>{label}</span>}
+      <small>{selected?.module ?? group.module}{members.length > 0 && <>  /  {members.length} screens  /  {steps} steps</>}</small>
+    </header>
+    <div className="wf-panel-actions">
+      <Button onClick={onRun}>Run workflow</Button>
+      <Button variant="secondary" onClick={onOffline}>Run offline</Button>
+    </div>
+    {selected && (selected.lastRunId
+      ? <button type="button" className="wf-row wf-last" onClick={() => onOpenRun(selected.lastRunId!, selected.lastResult === 'failed')}>
+          <span><strong>Last run {selected.lastRunId.slice(0, 8)}</strong><small>Revision {selected.revision}</small></span>
+          <span className="wf-result" data-tone={tone}>{label}</span>
+        </button>
+      : <span className="wf-last">Not run yet</span>)}
+  </section>;
   const empty = !busy && !error && !rows.length && !query;
   return <>
     <h2 className="sr-only">Workflow list</h2>
@@ -109,9 +135,11 @@ export function ListPanel({ projectId, selectedId, selectWorkflow }: ListProps) 
     {empty ? <EmptyState title="No workflows yet" body="Record one from the Arc extension."
       action={<Link to="/workflows">Open the Workflows hub</Link>} /> : status}
     <div aria-busy={busy}>
+      {!selected && card}
       {groups.map(([title, list]) => list.length > 0 && <section key={title} className="wf-group">
         <h3>{title}<span>{list.length}</span></h3>
         {list.map(row => {
+          if (card && row === selected) return card;
           const [label, tone] = resultOf(row);
           return <button key={row.workflowId} type="button" className="wf-row"
             aria-current={row.workflowId === selectedId ? 'true' : undefined}
@@ -123,74 +151,5 @@ export function ListPanel({ projectId, selectedId, selectWorkflow }: ListProps) 
       </section>)}
     </div>
     {page?.nextCursor && <Button variant="secondary" disabled={busy} onClick={more}>Show more</Button>}
-  </>;
-}
-
-type PathProps = {
-  projectId: string;
-  map: WorkflowMap;
-  group: WorkflowMap['groups'][number];
-  onBack: () => void;
-  onRun: () => void;
-  onOffline: () => void;
-  onOpenRun: (run: string, failed: boolean) => void;
-  inspect: (state?: string, screen?: string) => void;
-};
-export function PathPanel({ projectId, map, group, onBack, onRun, onOffline, onOpenRun, inspect }: PathProps) {
-  const [summary, setSummary] = useState<WorkflowSummary | null>();
-  useEffect(() => {
-    const controller = new AbortController();
-    setSummary(undefined);
-    listWorkflows(projectId, { query: group.title, module: group.module, signal: controller.signal })
-      .then(page => { if (!controller.signal.aborted) setSummary(page.summaries.find(s => s.workflowId === group.workflowId) ?? null); })
-      .catch(error => {
-        if (controller.signal.aborted) return;
-        console.warn('Could not load the last run', error);
-        setSummary(null);
-      });
-    return () => controller.abort();
-  }, [projectId, group.workflowId, group.title, group.module]);
-  const states = new Map(map.states.map(s => [s.id, s]));
-  const depth = new Map<string, number>();
-  const path = [...layoutMap(group.entryId, map.edges, false, false)].flatMap(([id, point]) => {
-    depth.set(id, point.incoming ? (depth.get(point.incoming.from) ?? 0) + 1 : 1);
-    const state = states.get(id);
-    return state ? [{ state, depth: depth.get(id)!, label: point.incoming?.label }] : [];
-  });
-  const steps = path.reduce((n, p) => n + (p.state.stepIds?.length ?? 0), 0);
-  const [label, tone] = resultOf(summary ?? undefined);
-  return <>
-    <Button variant="link" className="wf-back" onClick={onBack}>‹ Workflows</Button>
-    <header className="wf-panel-head">
-      <h2>{group.title}</h2>
-      {summary && <span className={'badge badge-' + tone}>{label}</span>}
-      <small>{path.length} screens  /  {steps} steps</small>
-    </header>
-    <div className="wf-panel-actions">
-      <Button onClick={onRun}>Run workflow</Button>
-      <Button variant="secondary" onClick={onOffline}>Run offline</Button>
-    </div>
-    <section className="wf-group">
-      <h3>Last run</h3>
-      {summary === undefined ? <span role="status">Loading last run…</span>
-        : !summary?.lastRunId ? <p>Not run yet</p>
-        : <button type="button" className="wf-row" onClick={() => onOpenRun(summary.lastRunId!, summary.lastResult === 'failed')}>
-            <span><strong>Run {summary.lastRunId.slice(0, 8)}</strong><small>Revision {summary.revision}</small></span>
-            <span className="wf-result" data-tone={tone}>{label}</span>
-          </button>}
-    </section>
-    <section className="wf-group">
-      <h3>Path<span>{path.length}</span></h3>
-      {path.map(({ state, depth, label }) => {
-        const [text, tone] = coverageLabels[state.coverage] ?? coverageLabels.unknown;
-        return <button key={state.id} type="button" className="wf-row" onClick={() => inspect(state.id, state.screenId)}>
-          <span>
-            <strong>{depth}  {state.title}</strong>
-            <small>{[(state.stepIds?.length ?? 0) + ' steps', label].filter(Boolean).join(' · ')}</small>
-          </span>
-          <span className="wf-result" data-tone={tone}>{text}</span>
-        </button>;
-      })}
-    </section>
   </>;
 }

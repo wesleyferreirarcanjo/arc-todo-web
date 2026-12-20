@@ -36,7 +36,9 @@ export function Branch({ curves }: { curves: Curve[] }) {
     const start = performance.now();
     const paths = curves.map(curve => {
       const { width, dy } = curve;
-      const key = Object.keys(patterns).filter(k => k.startsWith(width + ','))
+      const trackWidth = width === 74 ? 72 : width;
+      if (![72, 112, 152].includes(trackWidth) || !dy) return { ...curve, pattern: null };
+      const key = Object.keys(patterns).filter(k => k.startsWith(trackWidth + ','))
         .sort((a,b) => Math.abs(+a.split(',')[1] - dy) - Math.abs(+b.split(',')[1] - dy))[0];
       const pattern = patterns[key];
       return { ...curve, pattern, tip: new Path2D(pattern.tip), rise: +key.split(',')[1] };
@@ -50,19 +52,34 @@ export function Branch({ curves }: { curves: Curve[] }) {
       if (canvas.height !== Math.round(h * ratio)) canvas.height = Math.round(h * ratio);
       ctx!.setTransform(ratio, 0, 0, ratio, 0, 0);
       ctx!.clearRect(0, 0, w, h);
-      for (const { x, y, width, dy, rise, pattern, tip, muted } of paths) {
-        if (x > w || x + width < 0 || Math.min(y,y+dy) > h || Math.max(y,y+dy) < 0) continue;
+      for (const path of paths) {
+        const { x, y, width, dy, muted } = path;
+        if (Math.min(x,x+width) > w || Math.max(x,x+width) < 0 || Math.min(y,y+dy) > h || Math.max(y,y+dy) < 0) continue;
         ctx!.save();
         ctx!.translate(x, y);
-        ctx!.scale(1, dy / rise);
+        // Cross-links to an already placed screen can run backwards or span columns.
+        if (!path.pattern) {
+          ctx!.globalAlpha = muted ? .4 : 1;
+          ctx!.strokeStyle = '#805FD0';
+          ctx!.lineWidth = 3;
+          ctx!.setLineDash([8, 6]);
+          ctx!.beginPath();
+          ctx!.moveTo(0, 0);
+          ctx!.bezierCurveTo(48, dy / 2, width - 48, dy / 2, width, dy);
+          ctx!.stroke();
+          ctx!.restore();
+          continue;
+        }
+        const { pattern, rise, tip } = path;
+        ctx!.scale(width === 74 ? 74 / 72 : 1, dy / rise);
         ctx!.translate(0, Math.min(0,rise) - 10);
-        ctx!.globalAlpha = muted ? .28 : 1;
+        ctx!.globalAlpha = muted ? .4 : 1;
         ctx!.fillStyle = '#805FD0';
         ctx!.fill(tip);
         for (const [cx,cy,r,position,opacity,fill] of pattern.dots) {
           const alpha = sample(opacity, t);
           if (!alpha) continue;
-          ctx!.globalAlpha = alpha * (muted ? .28 : 1);
+          ctx!.globalAlpha = alpha * (muted ? .4 : 1);
           ctx!.fillStyle = 'rgb(' + [16,8,0].map(s => Math.round(sample(fill,t,1,s))).join(',') + ')';
           ctx!.beginPath();
           ctx!.arc(cx + sample(position,t), cy + sample(position,t,2), r, 0, Math.PI * 2);

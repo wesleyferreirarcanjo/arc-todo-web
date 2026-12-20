@@ -6,18 +6,18 @@ import { phase } from './Branch';
 it('keeps one entry and seven forks when a recorded visit loops back', () => {
   const edges = [[0,1],[0,2],[1,3],[1,4],[3,5],[3,6],[2,7],[7,0]].map(([a,b]) =>
     ({from:String(a),to:String(b),label:'',count:1,authored:true}));
-  const layout = layoutMap('0', edges, false, false);
+  const layout = layoutMap(['0'], edges, false, false);
   expect([...layout.values()].map(p => [p.x,p.y])).toEqual([
-    [49,552],[425,412],[425,692],[801,312],[801,512],[801,752],[1177,252],[1177,492],
+    [14,552],[218,452],[218,652],[422,352],[422,552],[422,752],[626,252],[626,452],
   ]);
-  expect(layoutMap('0',edges,true,false).get('7')).toMatchObject({x:645,y:774});
-  expect(layoutMap('0',edges,true,false).get('5')).toMatchObject({x:949,y:234});
-  expect(layoutMap('0',edges,true,false).get('6')).toMatchObject({x:949,y:474});
-  const mobile = layoutMap('0',edges,false,true);
+  expect(layoutMap(['0'],edges,true,false).get('7')).toMatchObject({x:645,y:774});
+  expect(layoutMap(['0'],edges,true,false).get('5')).toMatchObject({x:949,y:234});
+  expect(layoutMap(['0'],edges,true,false).get('6')).toMatchObject({x:949,y:474});
+  const mobile = layoutMap(['0'],edges,false,true);
   for (const [parent, top, bottom] of [['0','1','2'],['1','3','4'],['3','5','6']]) {
     const fork = mobileFork(parent, mobile.get(parent)!);
-    expect(fork.get(top)).toMatchObject({x:231,y:425});
-    expect(fork.get(bottom)).toMatchObject({x:231,y:625});
+    expect(fork.get(top)).toMatchObject({x:220,y:425});
+    expect(fork.get(bottom)).toMatchObject({x:220,y:625});
   }
 });
 
@@ -38,4 +38,28 @@ it('outlines the screen a run is on and mutes screens it did not reach', () => {
   expect(node('s2').getAttribute('data-active')).toBe('true');
   expect(node('s3').getAttribute('data-muted')).toBe('true');
   expect(node('s1').getAttribute('data-muted')).toBe('false');
+});
+
+it('keeps independent entries and their children apart', () => {
+  const edges = [['a','b'],['x','y']].map(([from,to]) => ({ from, to, label: '', count: 0, authored: true }));
+  const points = layoutMap(['a','x'], edges, false, false);
+  expect([...points.keys()].sort()).toEqual(['a','b','x','y']);
+  for (const a of points.values()) for (const b of points.values()) {
+    if (a !== b && a.x === b.x) expect(Math.abs(a.y-b.y)).toBeGreaterThanOrEqual(195);
+  }
+});
+
+it('highlights shared screens with only the selected steps', () => {
+  const groups = ['a','b'].map(workflowId => ({ workflowId, title: workflowId, module: '', revision: 1, entryId: 'shared' }));
+  const states = ['shared','other'].map(id => ({
+    id, title: id, screenId: id, coverage: 'fresh' as const,
+    members: groups.slice(id === 'shared' ? 0 : 1).map(({ workflowId }) => ({ workflowId, screenId: id, stepIds: ['one'] })),
+  }));
+  const props = { map: { groups, states, edges: [{ from: 'shared', to: 'other', workflowIds: ['b'], count: 1, label: '', authored: true }] },
+    group: groups[0], mobile: false, projectId: 'p', inspect: () => {}, impact: { report: undefined, status: null, revision: undefined } };
+  const { container, rerender } = render(<SystemMap {...props} selected="a" />);
+  expect(container.querySelector('[data-muted=true]')).toHaveTextContent('other');
+  expect(container.querySelector('[data-muted=false]')).toHaveTextContent('Passed · 1 step');
+  rerender(<SystemMap {...props} />);
+  expect(container.querySelector('[data-muted=true]')).toBeNull();
 });

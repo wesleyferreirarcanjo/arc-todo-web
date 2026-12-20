@@ -6,7 +6,7 @@ import { useMediaQuery, SHELL_MOBILE_QUERY } from '../hooks/useMediaQuery';
 import { ErrorAlert } from '../components/ErrorAlert';
 import { Button } from '../components/Button';
 import { useImpact } from '../components/workflows/Impact';
-import { ListPanel, PathPanel } from '../components/workflows/Panel';
+import { ListPanel } from '../components/workflows/Panel';
 import { SystemMap } from '../components/workflows/SystemMap';
 import { readMap, type WorkflowMap } from '../lib/workflows/map';
 import type { RunProgress } from '../components/workflows/LiveRun';
@@ -51,7 +51,13 @@ function Workspace({ projectId, orgId }: { projectId: string; orgId: string }) {
   const revision = params.get('revision');
   const panel = panelFor(view, workflow);
   const detail = view === 'workflow' || view === 'impact';
-  const [map, setMap] = useState<WorkflowMap>();
+  const [projectMap, setProjectMap] = useState<WorkflowMap>();
+  const [historical, setHistorical] = useState<{ key: string; map: WorkflowMap }>();
+  const buildRef = params.get('buildRef');
+  const missing = projectMap && workflow && revision && !projectMap.groups.some(g =>
+    g.workflowId === workflow && String(g.revision) === revision);
+  const scoped = missing ? new URLSearchParams({ workflow, revision, ...(buildRef && { buildRef }) }).toString() : '';
+  const map = scoped ? historical?.key === scoped ? historical.map : undefined : projectMap;
   const [failed, setFailed] = useState(false);
   const [retry, setRetry] = useState(0);
   const mapTrigger = useRef<HTMLElement | null>(null);
@@ -59,12 +65,17 @@ function Workspace({ projectId, orgId }: { projectId: string; orgId: string }) {
   const opened = useRef(false);
   const group = map?.groups.find(g => (!workflow || g.workflowId === workflow) &&
     (!revision || String(g.revision) === revision));
-  const selectedId = workflow || group?.workflowId;
+  const selectedId = workflow || (panel === 'list' ? undefined : group?.workflowId);
+  const selected = panel === 'list' ? undefined : group;
+  const inspecting = detail && map?.states.find(state => state.id === params.get('state'));
+  const owner = inspecting && inspecting.members?.[0];
+  const inspectedGroup = inspecting && owner && !inspecting.members?.some(m => m.workflowId === group?.workflowId)
+    ? map?.groups.find(g => g.workflowId === owner.workflowId) : group;
 
   useEffect(() => { document.title = 'Workflows · ' + projectName; }, [projectName]);
 
   // Focus follows the panel: back to the map node that opened a step, otherwise the panel heading.
-  const focusKey = panel + (detail ? ':detail' : '');
+  const focusKey = panel + (detail ? ':detail' : selected?.workflowId ?? '');
   useEffect(() => {
     if (!opened.current) { opened.current = true; return; }
     if (!detail && mapTrigger.current?.isConnected) {
@@ -73,39 +84,46 @@ function Workspace({ projectId, orgId }: { projectId: string; orgId: string }) {
       return;
     }
     const frame = requestAnimationFrame(() => {
-      const heading = panelRef.current?.querySelector<HTMLElement>('h2, h1');
+      const heading = panelRef.current?.querySelector<HTMLElement>('.wf-selected h3')
+        ?? panelRef.current?.querySelector<HTMLElement>('h2, h1');
       heading?.setAttribute('tabindex', '-1');
       (heading ?? panelRef.current)?.focus({ preventScroll: true });
     });
     return () => cancelAnimationFrame(frame);
   }, [focusKey, detail]);
 
-  const mapQuery = new URLSearchParams(params);
-  for (const key of [...mapQuery.keys()]) {
-    if (!['workflow', 'revision', 'buildRef'].includes(key)) mapQuery.delete(key);
-  }
-  const query = mapQuery.toString();
   const showRun = view === 'live' && !!params.get('run');
   const [runEnvironment, setRunEnvironment] = useState<string>();
   const [progress, setProgress] = useState<RunProgress>();
   const runPanel = panel === 'run' || panel === 'failure';
   const run = useMemo(() => {
     if (!runPanel || !progress || !map) return {};
-    const stateOf = (step?: string) => step ? map.states.find(s => s.stepIds?.includes(step))?.id : undefined;
+    const stateOf = (step?: string) => step ? map.states.find(s => (s.members ? s.members.find(m => m.workflowId === selectedId)?.stepIds : s.stepIds)?.includes(step))?.id : undefined;
     const activeState = stateOf(progress.failedStepId ?? progress.activeStepId);
     const reached = new Set([...progress.passedStepIds.map(stateOf), activeState].filter((id): id is string => !!id));
     return { activeState, reached, failed: !!progress.failedStepId };
-  }, [runPanel, progress, map]);
+  }, [runPanel, progress, map, selectedId]);
   const environment = showRun ? runEnvironment : map?.environment;
-  const impact = useImpact(projectId, group?.workflowId ?? '', group?.revision ?? 0, params.get('buildRef'), !!group);
+  const impact = useImpact(projectId, inspectedGroup?.workflowId ?? '', inspectedGroup?.revision ?? 0, buildRef, !!inspectedGroup);
   useEffect(() => {
     const controller = new AbortController();
     setFailed(false);
-    readMap(projectId, new URLSearchParams(query), controller.signal)
-      .then(result => { if (!controller.signal.aborted) setMap(result); })
+    const query = new URLSearchParams();
+    if (buildRef) query.set('buildRef', buildRef);
+    readMap(projectId, query, controller.signal)
+      .then(result => { if (!controller.signal.aborted) setProjectMap(result); })
       .catch(() => { if (!controller.signal.aborted) setFailed(true); });
     return () => controller.abort();
-  }, [projectId, query, retry]);
+  }, [projectId, buildRef, retry]);
+  useEffect(() => {
+    if (projectMap) setFailed(false);
+    if (!scoped) return;
+    const controller = new AbortController();
+    readMap(projectId, new URLSearchParams(scoped), controller.signal)
+      .then(result => { if (!controller.signal.aborted) setHistorical({ key: scoped, map: result }); })
+      .catch(() => { if (!controller.signal.aborted) setFailed(true); });
+    return () => controller.abort();
+  }, [projectId, projectMap, scoped, retry]);
 
   function destination(next: string) {
     const search = new URLSearchParams(params);
@@ -149,17 +167,18 @@ function Workspace({ projectId, orgId }: { projectId: string; orgId: string }) {
   const loading = (what: string) => <p role="status">Loading {what}...</p>;
 
   function pathPanel() {
+    if (panel === 'list' || (!detail && group && !failed)) return <ListPanel
+      {...{ projectId, selectedId, selectWorkflow, map }} group={selected}
+      onRun={() => go('live')} onOffline={() => go('offline')}
+      onOpenRun={(run, failure) => go(failure ? 'findings' : 'live', { run })} />;
     if (failed) return <ErrorAlert>Could not load the workflow. {retryButton}</ErrorAlert>;
     if (!map) return loading('workflow');
-    if (!group) return <>
+    if (!inspectedGroup) return <>
       <h2>Workflow unavailable</h2>
       <Button variant="secondary" onClick={showList}>All workflows</Button>
     </>;
-    if (!detail) return <PathPanel projectId={projectId} map={map} group={group} onBack={showList}
-      onRun={() => go('live')} onOffline={() => go('offline')} inspect={inspect}
-      onOpenRun={(run, failure) => go(failure ? 'findings' : 'live', { run })} />;
     if (!impact.revision) return impact.status;
-    return <Workflow revision={impact.revision} impact={impact} key={group.workflowId + group.revision} {...{ projectId, map, group }}
+    return <Workflow revision={impact.revision} impact={impact} key={inspectedGroup.workflowId + inspectedGroup.revision} projectId={projectId} map={map} group={inspectedGroup}
       navigate={(next, stepId) => {
         const search = destination(next);
         if (stepId) search.set('step', stepId);
@@ -175,7 +194,10 @@ function Workspace({ projectId, orgId }: { projectId: string; orgId: string }) {
       }} />;
   }
 
-  const meta = [projectName, panel !== 'list' && group?.title, map && map.states.length + ' screens', !mobile && environment]
+  const anchor = selected ?? map?.groups[0];
+  const count = mobile && selected && map?.states.filter(s => s.members?.some(m => m.workflowId === selected.workflowId)).length;
+  const meta = mobile && selected ? selected.title + (count ? ' · ' + count + ' of ' + map?.states.length + ' screens' : '')
+    : [projectName, map && map.states.length + ' screens', map && map.groups.length + ' workflows', !mobile && environment]
     .filter(Boolean).join('  /  ');
   const body = panel === 'offline'
     ? <section className="wf-offline-page">
@@ -192,13 +214,12 @@ function Workspace({ projectId, orgId }: { projectId: string; orgId: string }) {
         <div className="wf-canvas">
           {failed ? <ErrorAlert>Could not load the map. {retryButton}</ErrorAlert>
             : !map ? loading('map')
-            : group && <SystemMap impact={impact} key={group.workflowId + group.revision} {...{ map, group, projectId, mobile, inspect }} {...run} />}
+            : anchor && <SystemMap impact={impact} group={anchor} selected={selected?.workflowId} onShowAll={showList} {...{ map, projectId, mobile, inspect }} {...run} />}
         </div>
         <aside className="wf-panel" ref={panelRef} tabIndex={-1} aria-label={panelLabels[panel]}>
-          <div className="wf-panel-body" key={panel + (detail ? ':detail' : '') + (panel === 'path' ? selectedId : '')}>
+          <div className="wf-panel-body" key={panel === 'path' && !detail ? 'list' : panel}>
             <Suspense fallback={loading('panel')}>
-            {panel === 'list' && <ListPanel {...{ projectId, selectedId, selectWorkflow }} />}
-            {panel === 'path' && pathPanel()}
+            {(panel === 'list' || panel === 'path') && pathPanel()}
             {panel === 'run' && <LiveRun key={params.get('run') || selectedId + ':' + revision} projectId={projectId} mobile={mobile}
               onEnvironment={setRunEnvironment} onProgress={setProgress} workflow={selectedId} revision={Number(revision) || group?.revision} />}
             {panel === 'failure' && <Investigation key={projectId + ':' + params.get('run')} projectId={projectId}
@@ -208,6 +229,7 @@ function Workspace({ projectId, orgId }: { projectId: string; orgId: string }) {
         </aside>
       </>;
   return <div className="wf-page" data-panel={panel}>
+    {mobile && selected && panel !== 'offline' && <Button className="wf-show-all" variant="link" onClick={showList}>Show all</Button>}
     <header className="page-header wf-head">
       <div>
         <h1>Workflows</h1>

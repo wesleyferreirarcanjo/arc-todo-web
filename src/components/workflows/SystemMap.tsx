@@ -20,40 +20,44 @@ const coverageText = (coverage: string) => (coverageLabels[coverage] ?? coverage
 type Point = { x: number; y: number; incoming?: Edge; children: Edge[] };
 
 // Place each state on first discovery. Subsequent visits stay in the ordered trace.
-export function layoutMap(entry: string, edges: Edge[], explorer: boolean, mobile: boolean) {
+export function layoutMap(entries: string[], edges: Edge[], explorer: boolean, mobile: boolean) {
   const result = new Map<string, Point>();
   const outgoing = new Map<string, Edge[]>();
   for (const edge of edges) {
     if (!outgoing.has(edge.from)) outgoing.set(edge.from, []);
     outgoing.get(edge.from)!.push(edge);
   }
-  result.set(entry, {
-    x: mobile ? 14 : explorer ? 37 : 49,
-    y: mobile ? 525 : explorer ? 534 : 552, children: [],
-  });
   const occupied = new Map<number, number[]>();
-  for (const [id, parent] of result) {
-    const children = outgoing.get(id) ?? [];
-    parent.children = children;
-    const x = parent.x + (mobile ? 217 : explorer ? 304 : 376);
-    const ys = occupied.get(x) ?? [];
-    occupied.set(x, ys);
-    children.forEach((edge, index) => {
-      if (result.has(edge.to)) return;
-      const rise = mobile ? 100 : Math.max(60, 180 - 40 * occupied.size);
-      const drop = mobile ? 100 : rise === 60 ? 180 : explorer ? rise + 40 : rise;
-      let y = parent.y + (children.length === 1 ? 60 : index === 0 ? -rise : drop + (index-1)*240);
-      while (y < (mobile ? 350 : 230) || ys.some(row => Math.abs(row-y) < 195)) y += 240;
-      ys.push(y);
-      result.set(edge.to, { x, y, incoming: edge, children: [] });
-    });
+  const queue: Point[] = [];
+  function place(id: string, x: number, y: number, incoming?: Edge) {
+    if (result.has(id)) return;
+    const rows = occupied.get(x) ?? [];
+    while (y < (mobile ? 350 : 230) || rows.some(row => Math.abs(row - y) < 195)) y += 240;
+    rows.push(y);
+    occupied.set(x, rows);
+    const point = { x, y, incoming, children: outgoing.get(id) ?? [] };
+    result.set(id, point);
+    queue.push(point);
+  }
+  for (const entry of entries) {
+    place(entry, explorer ? 37 : 14, mobile ? 525 : explorer ? 534 : 552);
+    for (const parent of queue) {
+      const x = parent.x + (mobile ? 206 : explorer ? 304 : 204);
+      const rise = explorer ? Math.max(60, 180 - 40 * occupied.size) : 100;
+      const drop = explorer ? (rise === 60 ? 180 : rise + 40) : 100;
+      parent.children.forEach((edge, index) => {
+        const offset = parent.children.length === 1 ? (explorer ? 60 : 100) : index === 0 ? -rise : drop + (index - 1) * 240;
+        place(edge.to, x, parent.y + offset, edge);
+      });
+    }
+    queue.length = 0;
   }
   return result;
 }
 
 // Rebase every fork so sibling branches cannot displace its children on a phone.
 export function mobileFork(entry: string, start: Point) {
-  return layoutMap(entry, start.children, false, true);
+  return layoutMap([entry], start.children, false, true);
 }
 
 type Props = {
@@ -62,6 +66,8 @@ type Props = {
   map: WorkflowMap;
   group: WorkflowMap['groups'][number];
   mobile: boolean;
+  selected?: string;
+  onShowAll?: () => void;
   inspect: (state?: string, screen?: string, step?: string) => void;
   /** The screen a run is on, or where it failed: gets the selected outline. */
   activeState?: string;
@@ -71,7 +77,7 @@ type Props = {
   failed?: boolean;
 };
 
-export function SystemMap({ projectId, impact, map, group, mobile, inspect, activeState, reached, failed }: Props) {
+export function SystemMap({ projectId, impact, map, group, selected, onShowAll, mobile, inspect, activeState, reached, failed }: Props) {
   const viewport = useRef<HTMLDivElement>(null);
   const drag = useRef<{x:number; y:number} | null>(null);
   const [zoom, setZoom] = useState(1);
@@ -80,41 +86,45 @@ export function SystemMap({ projectId, impact, map, group, mobile, inspect, acti
   const [list, setList] = useState(false);
   const [follow, setFollow] = useState(false);
   const states = useMemo(() => new Map(map.states.map(s => [s.id,s])), [map.states]);
-  const warnings = useMemo(() => new Map(map.states.map(s => [s.id, changeFor(impact.report, s)])), [map.states, impact.report]);
-  const points = useMemo(() => layoutMap(group.entryId, map.edges, false, mobile), [group, map, mobile]);
-  const forks = [...points].filter(([,p]) => p.children.length > 1);
-  const stops = forks.length ? forks : [...points];
+  const members = useMemo(() => new Map(map.states.flatMap(state => {
+    const member = state.members?.find(m => m.workflowId === selected);
+    return member ? [[state.id, member] as const] : [];
+  })), [map, selected]);
+  const warnings = useMemo(() => new Map(map.states.map(s => [s.id, changeFor(impact.report, members.get(s.id) ?? s)])), [map.states, impact.report, members]);
+  const entries = useMemo(() => new Set([group.entryId, ...map.groups.map(g => g.entryId)]), [group, map]);
+  const points = useMemo(() => layoutMap([...entries], map.edges, false, mobile), [entries, map, mobile]);
+  const stops = [...points].filter(([id, point]) => entries.has(id) || point.children.length > 0);
   const [entry, start] = stops[branch % stops.length];
-  const width = mobile ? 130 : 206;
-  const top = mobile ? 285 : 150;
+  const width = 120;
+  const top = mobile ? 345 : 150;
   const scene = useMemo(() => mobile ? mobileFork(entry,start) : points, [mobile,entry,start,points]);
   const visible = [...scene];
-  const sizeX = Math.max(mobile ? 375 : 1440, ...visible.map(([,p]) => p.x + width + 14));
+  const sizeX = Math.max(0, ...visible.map(([,p]) => p.x + width + 14));
   const footer = zoom >= 1.5 ? 140 : zoom > 1 || follow ? 90 : 70;
-  const sizeY = Math.max(mobile ? 473 : 750, ...visible.map(([,p]) => p.y - top + width * 5/16 + footer));
+  const sizeY = Math.max(0, ...visible.map(([,p]) => p.y - top + width * 5/16 + footer));
   const curves = useMemo(() => {
     const result: Curve[] = [];
     for (const p of scene.values()) {
       for (const edge of p.children) {
         const child = scene.get(edge.to);
-        if (child?.incoming !== edge) continue;
+        if (!child || child === p) continue;
         result.push({
-          x: p.x + width + (mobile ? 7 : 9), y: p.y - top,
-          width: mobile ? 72 : 152, dy: child.y - p.y,
-          muted: !!filter && states.get(edge.to)?.coverage !== filter && !(filter === 'changed' && warnings.get(edge.to)) || follow && !edge.count
+          x: p.x + width + 6, y: p.y - top,
+          width: child.x - p.x - width - 12, dy: child.y - p.y,
+          muted: (!!selected && !!edge.workflowIds && !edge.workflowIds.includes(selected)) || !!filter && states.get(edge.to)?.coverage !== filter && !(filter === 'changed' && warnings.get(edge.to)) || follow && !edge.count
             || !!reached && !reached.has(edge.to),
         });
       }
     }
     return result;
-  }, [scene, mobile, width, top, filter, states, follow, warnings, reached]);
+  }, [scene, width, top, filter, states, follow, warnings, reached, selected]);
 
-  const positionKey = ['workflow-map', group.workflowId, group.revision, mobile, 'panel'].join('/');
+  const positionKey = ['workflow-map', projectId, mobile, 'panel'].join('/');
   useLayoutEffect(() => {
     const el = viewport.current!;
     const saved = sessionStorage.getItem(positionKey)?.split(',').map(Number);
     // The panel leaves the map about half the old width: start fitted, never above 1.
-    const fit = mobile || !el.clientWidth ? 1 : Math.max(.2, Math.min(1, el.clientWidth/sizeX, el.clientHeight/sizeY));
+    const fit = !el.clientWidth ? 1 : Math.max(.2, Math.min(1, el.clientWidth/sizeX, mobile ? 1 : el.clientHeight/sizeY));
     setZoom(saved?.[0] || fit);
     let restored = false;
     const restore = requestAnimationFrame(() => {
@@ -128,7 +138,7 @@ export function SystemMap({ projectId, impact, map, group, mobile, inspect, acti
       // A mount torn down before its first frame never showed a position worth keeping.
       if (restored) sessionStorage.setItem(positionKey, [el.dataset.zoom,el.scrollLeft,el.scrollTop,el.dataset.branch].join(','));
     };
-  }, [positionKey]); // Fit once per workflow open, not on every size change.
+  }, [positionKey]); // Fit once per project open, not on every size change.
 
   function scale(value: number) {
     const el = viewport.current!;
@@ -170,6 +180,10 @@ export function SystemMap({ projectId, impact, map, group, mobile, inspect, acti
   </select>;
   return <section className="wf-map" aria-label="System map" data-run={!!activeState || undefined}>
     <div className="wf-tools">
+      {selected && !mobile && <>
+        <div><small>{group.title}{members.size > 0 && <>  /  {members.size} of {map.states.length} screens</>}</small></div>
+        <Button className="wf-show-all" variant="link" onClick={onShowAll}>Show all</Button>
+      </>}
       {mobile ? <Button variant="secondary" onClick={() => {
         setList(false);
         setBranch((branch+1)%stops.length);
@@ -198,7 +212,7 @@ export function SystemMap({ projectId, impact, map, group, mobile, inspect, acti
         e.currentTarget.scrollTop = drag.current.y - e.clientY;
       }}>
       {list ? <ol>{map.edges.map((e,i) => <li key={i}>
-        <Button variant="link" onClick={() => inspect(e.to,states.get(e.to)?.screenId)}>
+        <Button variant="link" onClick={() => inspect(e.to,members.get(e.to)?.screenId ?? states.get(e.to)?.screenId)}>
           {states.get(e.from)?.title} → {e.label} → {states.get(e.to)?.title}
         </Button> {e.count ? e.count + ' visits' : 'Possible'} {e.error}
       </li>)}</ol> :
@@ -208,31 +222,34 @@ export function SystemMap({ projectId, impact, map, group, mobile, inspect, acti
           {visible.map(([id,p]) => {
             const state = states.get(id);
             if (!state) return null;
-            const first = mobile ? id === entry : id === group.entryId;
+            const first = selected ? id === group.entryId : entries.has(id);
+            const member = members.get(id);
+            const screenId = member?.screenId ?? state.screenId;
+            const outside = !!selected && !!state.members && !member;
             const edge = first ? undefined : p.incoming;
             const warning = warnings.get(id);
             const summary = warning && !(state.coverage === 'changed' && state.summary)
               ? warning.change.ref + ' changed' : state.summary || coverageText(state.coverage);
-            const dim = !!filter && state.coverage !== filter && !(filter === 'changed' && warning) || follow && edge?.count === 0
+            const dim = outside || !!filter && state.coverage !== filter && !(filter === 'changed' && warning) || follow && edge?.count === 0
               || !!reached && !reached.has(id);
-            const run = !reached ? undefined : id === activeState ? (failed ? 'Failed here' : 'Running')
+            const run = outside || !reached ? undefined : id === activeState ? (failed ? 'Failed here' : 'Running')
               : reached.has(id) ? 'Passed' : 'Not in this run';
             const status = run ? (run === 'Passed' ? 'fresh' : run === 'Failed here' ? 'failed' : 'untested')
               : warning && state.coverage !== 'failed' ? 'changed' : state.coverage;
             return <button key={id} className="wf-node" data-entry={first} data-active={id === activeState} data-fork={p.children.length > 1} data-muted={dim} data-status={status}
-              onClick={() => inspect(id,state.screenId,warning?.step.id)}
+              onClick={() => inspect(id,screenId,warning?.step.id)}
               style={{left:p.x,top:p.y-top-width*5/16,width}}>
               <small>{first ? 'Start here' : edge?.label}</small>
               <Thumbnail project={projectId} state={state}
-                maskedImageRef={impact.revision?.draft.screens.find(s => s.id === state.screenId)?.maskedImageRef} />
+                maskedImageRef={impact.revision?.draft.screens.find(s => s.id === screenId)?.maskedImageRef} />
               <strong>{state.title}</strong>
-              <small>{run || edge?.error || (state.coverage === 'failed' ? 'Failed' : summary)}</small>
+              <small>{run || edge?.error || (state.coverage === 'failed' ? 'Failed' : summary)}{member && <> · {member.stepIds.length} {member.stepIds.length === 1 ? 'step' : 'steps'}</>}</small>
               {(zoom > 1 || follow) && <small>{edge?.count ? edge.count + ' visits' : 'Possible'} · {coverageText(state.coverage)}</small>}
               {zoom >= 1.5 && <small>{[...state.actions ?? [], ...state.assertions ?? []].join(' · ')}</small>}
             </button>;
           })}
           {!mobile && changed && <div className="wf-review" style={{width,right:57,top:548}}>
-            <Button variant="secondary" onClick={() => inspect(changed.id,changed.screenId,warnings.get(changed.id)?.step.id)}>Review {warnings.get(changed.id)?.change.ref} change</Button>
+            <Button variant="secondary" onClick={() => inspect(changed.id,members.get(changed.id)?.screenId ?? changed.screenId,warnings.get(changed.id)?.step.id)}>Review {warnings.get(changed.id)?.change.ref} change</Button>
           </div>}
         </div>
       </div>}
