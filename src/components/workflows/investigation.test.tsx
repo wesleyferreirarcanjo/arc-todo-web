@@ -81,3 +81,27 @@ it.each([
     vi.unstubAllGlobals();
   }
 });
+
+it('shows what was expected and observed for a failed run in the panel', async () => {
+  const event = { runId: '43', stepId: 'zip', screenId: 'Delivery', action: 'fill', intent: 'Enter ZIP', seq: 1,
+    status: 'failed', errors: [], outcome: 'failed', branchId: 'a', observed: 'Delivery showed a ZIP warning' };
+  vi.stubGlobal('fetch', async (url: string) => Response.json(url.endsWith('/snapshot')
+    ? { state: { workflowId: 'w', revision: 3, revisionId: 'r', branches: [{ id: 'a', status: 'failed' }] }, events: [event] }
+    : url.endsWith('/findings') ? []
+    : { id: 'r', draft: { steps: [{ id: 'zip', target: 'Enter ZIP code', outcome: { expected: ['Payment opens'] } }] } }));
+  const onProgress = vi.fn();
+  const { unmount } = render(<MemoryRouter initialEntries={['/?view=findings&run=43']}>
+    <Investigation projectId="p" workflowTitle="Guest checkout" onProgress={onProgress} />
+  </MemoryRouter>);
+  try {
+    await screen.findByText('Delivery showed a ZIP warning');
+    expect(screen.getByText('Expected').nextElementSibling?.textContent).toBe('Payment opens');
+    expect(screen.getByText('Observed').nextElementSibling?.textContent).toBe('Delivery showed a ZIP warning');
+    screen.getByRole('button', { name: 'Edit step' });
+    screen.getByRole('button', { name: 'Run again' });
+    expect(onProgress).toHaveBeenLastCalledWith({ passedStepIds: [], failedStepId: 'zip' });
+  } finally {
+    unmount();
+    vi.unstubAllGlobals();
+  }
+});

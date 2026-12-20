@@ -8,7 +8,7 @@ import {
 import { Button } from '../Button';
 import { Select } from '../Select';
 import { ErrorAlert } from '../ErrorAlert';
-import './library.css';
+import './settings.css';
 
 interface Props {
   revision: WorkflowRevision;

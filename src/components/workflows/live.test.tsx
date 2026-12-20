@@ -294,3 +294,29 @@ it('keeps disabled, active and blocked schedules readable without allowing chang
     vi.unstubAllGlobals();
   }
 });
+
+it('reports passed steps and the running step to the map beside the panel', async () => {
+  const visit = (seq: number, stepId: string, outcome: string) =>
+    ({ runId: 'run', seq, branchId: 'a', stepId, outcome, errors: [], persona: 'Guest', action: 'click', at: seq });
+  const events = [visit(1, 'bag', 'passed'), visit(2, 'delivery', 'passed'), visit(3, 'payment', 'running')];
+  vi.stubGlobal('fetch', async (url: string) => {
+    if (url.includes('/stream')) return new Response(new ReadableStream());
+    if (url.endsWith('/live')) return Response.json({ owner: true, mode: 'running', branchId: 'a', lastSeq: 3 });
+    return Response.json({ lastSeq: 3, events, state: { branches: [{ id: 'a', stepId: 'payment', status: 'running' }] } });
+  });
+  const onProgress = vi.fn();
+  const { unmount } = render(
+    <MemoryRouter initialEntries={['/?view=live&run=run']}>
+      <LiveRun projectId="p" mobile={false} onProgress={onProgress} />
+    </MemoryRouter>,
+  );
+  try {
+    await waitFor(() => expect(onProgress).toHaveBeenLastCalledWith({
+      activeStepId: 'payment', passedStepIds: ['bag', 'delivery'], failedStepId: undefined,
+    }));
+  } finally {
+    unmount();
+    vi.unstubAllGlobals();
+  }
+  expect(onProgress).toHaveBeenLastCalledWith();
+});

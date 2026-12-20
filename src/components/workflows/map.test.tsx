@@ -1,5 +1,6 @@
+import { render, screen } from '@testing-library/react';
 import { expect, it } from 'vitest';
-import { layoutMap, mobileFork } from './SystemMap';
+import { layoutMap, mobileFork, SystemMap } from './SystemMap';
 import { phase } from './Branch';
 
 it('keeps one entry and seven forks when a recorded visit loops back', () => {
@@ -23,4 +24,18 @@ it('keeps one entry and seven forks when a recorded visit loops back', () => {
 it('cycles three times and rests under reduced motion', () => {
   expect([0,750,1500,4500,5000].map(t=>phase(t,false))).toEqual([0,.5,0,0,0]);
   expect(phase(750,true)).toBe(0);
+});
+
+it('outlines the screen a run is on and mutes screens it did not reach', () => {
+  const map = {
+    groups: [{ workflowId: 'w', revision: 1, title: 'Checkout', module: 'Shop', entryId: 's1' }],
+    states: ['s1', 's2', 's3'].map(id => ({ id, screenId: id, title: id, coverage: 'untested' as const })),
+    edges: [{ from: 's1', to: 's2', label: 'Next', count: 1, authored: true }, { from: 's2', to: 's3', label: 'Pay', count: 0, authored: true }],
+  };
+  render(<SystemMap projectId="p" impact={{ report: undefined, status: null, revision: undefined }} map={map} group={map.groups[0]}
+    mobile={false} inspect={() => {}} activeState="s2" reached={new Set(['s1', 's2'])} />);
+  const node = (title: string) => screen.getByText(title, { selector: 'strong' }).closest('.wf-node')!;
+  expect(node('s2').getAttribute('data-active')).toBe('true');
+  expect(node('s3').getAttribute('data-muted')).toBe('true');
+  expect(node('s1').getAttribute('data-muted')).toBe('false');
 });

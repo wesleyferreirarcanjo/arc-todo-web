@@ -6,6 +6,9 @@ import { Button } from '../Button';
 import { ErrorAlert } from '../ErrorAlert';
 import { Modal } from '../Modal';
 import { Frame } from './VisitInspector';
+import { StepSettings } from './StepSettings';
+import { getRevision, type WorkflowRevision } from '../../lib/workflows/library';
+import type { RunProgress } from './LiveRun';
 import './inspection.css';
 import './investigation.css';
 
@@ -20,13 +23,20 @@ const verdicts = {
 };
 const percent = (value: number) => Math.round(value * 100) + '%';
 
-export function Investigation({ projectId }: { projectId: string }) {
+export function Investigation({ projectId, workflowTitle, onProgress }: {
+  projectId: string;
+  workflowTitle?: string;
+  /** Where the run broke, for the map beside the panel. Called with nothing on close. */
+  onProgress?: (progress?: RunProgress) => void;
+}) {
   const [params, setParams] = useSearchParams();
   const run = params.get('run');
   const [result, setResult] = useState<Results>();
   const [failed, setFailed] = useState(false);
   const [retry, setRetry] = useState(0);
   const [open, setOpen] = useState(false);
+  const [editing, setEditing] = useState<WorkflowRevision | null>(null);
+  const [editError, setEditError] = useState('');
   useEffect(() => {
     if (!run) return;
     const controller = new AbortController();
@@ -37,10 +47,20 @@ export function Investigation({ projectId }: { projectId: string }) {
     return () => controller.abort();
   }, [projectId, run, retry]);
 
+  const id = params.get('finding');
+  const event = !result ? undefined : id ? result.items.find(e => keyOf(e) === id)
+    : result.items.find(e => e.seq === Number(params.get('visit'))) ?? result.items[0];
+  const passedKey = [...new Set(result?.events?.filter(e => e.outcome === 'passed').map(e => e.stepId))].join('\n');
+  useEffect(() => {
+    if (result) onProgress?.({ passedStepIds: passedKey ? passedKey.split('\n') : [], failedStepId: event?.stepId });
+  }, [onProgress, result, passedKey, event?.stepId]);
+  useEffect(() => () => onProgress?.(), [onProgress]);
+
   function navigate(view: string, step?: string) {
     const next = new URLSearchParams(params);
     next.set('view', view);
     for (const key of ['screen', 'state', 'step']) next.delete(key);
+    if (view === 'live' || view === 'map') for (const key of ['run', 'finding', 'visit', 'frame', 'player']) next.delete(key);
     if (step) next.set('step', step);
     if (result?.state.workflowId) next.set('workflow', result.state.workflowId);
     if (result?.state.revision) next.set('revision', String(result.state.revision));
@@ -49,9 +69,6 @@ export function Investigation({ projectId }: { projectId: string }) {
   if (!run) return <section><h1>Choose a run</h1><Button onClick={() => navigate('live')}>Open runs</Button></section>;
   if (failed) return <ErrorAlert>Could not load findings. <Button onClick={() => setRetry(retry + 1)}>Retry</Button></ErrorAlert>;
   if (!result) return <p role="status">Loading findings...</p>;
-  const id = params.get('finding');
-  const event = id ? result.items.find(e => keyOf(e) === id)
-    : result.items.find(e => e.seq === Number(params.get('visit'))) ?? result.items[0];
   const matrix = result.state.viewportPlan && <ViewportMatrix project={projectId} events={result.events}
     plan={result.state.viewportPlan} steps={result.steps?.map(s => s.id) ?? []} />;
   if (!event && matrix) return <div className="wf-investigation"><h1>Responsive results</h1>{matrix}</div>;
@@ -65,37 +82,72 @@ export function Investigation({ projectId }: { projectId: string }) {
   const confirmed = diagnosis?.classification === 'product';
   const answers = scores(event);
   const visit = { ...event, order: event.seq };
+  async function edit() {
+    const { workflowId, revision } = result!.state;
+    setEditError('');
+    if (!workflowId || !revision) return setEditError('This run has no saved workflow revision to edit.');
+    try {
+      setEditing(await getRevision(projectId, workflowId, revision));
+      requestAnimationFrame(() => document.querySelector<HTMLInputElement>('.wf-settings input')?.focus());
+    } catch {
+      setEditError('Could not open the step. Check project access and retry.');
+    }
+  }
+  const close = () => {
+    setEditing(null);
+    // The failure view remounts after the editor closes: return focus to its Edit step button.
+    requestAnimationFrame(() => document.querySelector<HTMLElement>('.wf-investigation .run-dock .btn')?.focus());
+  };
+  if (editing) return <div className="wf-investigation">
+    <Button variant="link" className="wf-back" onClick={close}>‹ Run {run.slice(0, 8)}</Button>
+    <StepSettings revision={editing} stepId={event.stepId} onCancel={close} onReload={close}
+      onSaved={saved => {
+        const next = new URLSearchParams(params);
+        for (const key of ['run', 'finding', 'visit', 'screen', 'state']) next.delete(key);
+        next.set('view', 'workflow');
+        next.set('revision', String(saved.revision));
+        next.set('step', event.stepId);
+        setParams(next);
+      }} />
+  </div>;
+  const number = (result.steps?.findIndex(s => s.id === event.stepId) ?? -1) + 1;
+  const failedHere = confirmed || event.outcome === 'failed' || !!comparison;
+  const others = (result.state.branches ?? []).filter(b => b.id !== event.branchId);
   return <div className="wf-investigation">
-    <header className="wf-tools">
-      <div><h1>{title(event)}</h1><span>{event.screenId}   /   <span style={confirmed ? { color: 'var(--danger-text)' } : undefined}>{event.stepId}</span>   /   Run {run}</span></div>
-      <Button variant="secondary" onClick={() => navigate('workflow')}>View workflow</Button>
-      <Button onClick={() => navigate('workflow', event.stepId)}>Inspect step</Button>
+    <Button variant="link" className="wf-back" onClick={() => navigate('map')}>‹ {workflowTitle || 'Workflow'}</Button>
+    <header className="run-head">
+      <h2>Run {run.slice(0, 8)}</h2>
+      <span className={'badge badge-' + (failedHere ? 'danger' : 'neutral')}>{failedHere ? 'Failed' : event.outcome[0].toUpperCase() + event.outcome.slice(1)}</span>
+      <small>{number ? 'Stopped at step ' + number + ' of ' + result.steps!.length : event.stepId}</small>
     </header>
-    {matrix}
     {result.items.length > 1 && <select aria-label="Finding" value={keyOf(event)}
       onChange={e => { params.set('finding', e.target.value); setParams(params); }}>
       {result.items.map(item => <option key={keyOf(item)} value={keyOf(item)}>
         {item.seq} · {title(item)}
       </option>)}
     </select>}
+    {matrix}
+    <small className="wf-after">{number ? 'After step ' + number + '  /  ' : ''}{step?.target ?? title(event)}</small>
+    <button className="wf-open-frame" aria-label="Open original evidence" onClick={() => setOpen(true)}>
+      <Frame project={projectId} visit={visit} after title={'After ' + event.intent} />
+    </button>
+    <dl className="wf-outcome">
+      <dt>Expected</dt>
+      <dd>{comparison ? prefix + comparison.expected : step?.outcome.expected.join(' ') || 'No expected result recorded.'}</dd>
+      <dt>Observed</dt>
+      <dd>{comparison ? prefix + comparison.observed : event.observed || [event.outcome, ...event.errors].join(' · ')}</dd>
+      <dt>Other branches</dt>
+      <dd>{others.length ? others.map(b => b.status).join(', ') : 'None in this run'}</dd>
+    </dl>
+    <small>{event.action} · {event.stepId} · {event.outcome}
+      {comparison ? ' · ' + comparison.elapsedMs + ' ms of ' + comparison.deadlineMs + ' ms'
+        : event.at ? ' · ' + new Date(event.at).toLocaleString() : ''}
+    </small>
+    <nav className="run-links" aria-label="Failure actions">
+      <Button variant="link" onClick={() => navigate('workflow', event.stepId)}>Inspect step</Button>
+      <Button variant="link" onClick={() => navigate('workflow')}>View workflow</Button>
+    </nav>
     <div className="wf-comparison">
-      <section>
-        <div className="wf-results">
-          <div><small>Expected</small>
-            <p>{comparison ? prefix + comparison.expected : step?.outcome.expected.join(' ') || 'No expected result recorded.'}</p>
-          </div>
-          <div><small>Actual</small>
-            <p>{comparison ? prefix + comparison.observed : event.observed || [event.outcome, ...event.errors].join(' · ')}</p>
-          </div>
-        </div>
-        <p>{event.action} · {event.stepId} · {event.outcome}
-          {comparison ? ' · ' + comparison.elapsedMs + ' ms of ' + comparison.deadlineMs + ' ms'
-            : event.at ? ' · ' + new Date(event.at).toLocaleString() : ''}
-        </p>
-        <button className="wf-open-frame" aria-label="Open original evidence" onClick={() => setOpen(true)}>
-          <Frame project={projectId} visit={visit} after title={'After ' + event.intent} />
-        </button>
-      </section>
       <aside>
         {verdict && <strong>{verdicts[verdict]}</strong>}
         {result.pin && <p>Expected failure at {result.pin.stepId} · {result.pin.errorCode} {result.pin.observedValue}</p>}
@@ -122,6 +174,11 @@ export function Investigation({ projectId }: { projectId: string }) {
         </footer>
         </> : <p>Inspect the step to check the expected result before replaying.</p>}
       </aside>
+    </div>
+    <ErrorAlert>{editError}</ErrorAlert>
+    <div className="run-dock">
+      <Button onClick={edit}>Edit step</Button>
+      <Button variant="secondary" onClick={() => navigate('live')}>Run again</Button>
     </div>
     <Modal open={open} title="Evidence" onClose={() => setOpen(false)}>
       <p>Revision {result.state.revision ?? result.state.revisionId} · Step {event.stepId} · Event {event.seq}</p>

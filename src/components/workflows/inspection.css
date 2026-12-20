@@ -1,19 +1,8 @@
-.wf-body[hidden] { display: none; }
-.wf-inspection:not([hidden]) { display: flex; align-items: stretch; min-height: calc(100dvh - var(--wf-header)); }
-.wf-inspection .wf-tools { padding: 26px 38px 0 36px; gap: 16px; }
-.wf-inspection .wf-tools > div { padding: 0; }
-.wf-inspection .wf-tools small { font-size: var(--type-body); color: var(--text-soft); font-weight: 400; }
-.wf-inspection .wf-tools .btn:nth-child(3) { width: 149px; margin-right: 5px; }
-.wf-inspection .wf-tools .btn:last-child { width: 135px; background: transparent; }
-.wf-review-change { position: absolute; left: 748px; width: 250px; }
-.wf-review-change .btn { width: 100%; margin: 0; white-space: normal; }
 .wf-forks { overflow: auto; }
 .wf-actions { position: absolute; top: 513px; left: 40px; display: grid; max-width: 260px; }
 .wf-actions small, .wf-actions .btn[aria-current=true], .wf-inspector section:first-of-type small { color: var(--link); }
 .wf-actions small { margin-bottom: 12px; }
 .wf-actions .btn { justify-content: start; padding: 0; color: var(--text-soft); font: inherit; font-weight: 400; }
-.wf-inspection .wf-actions .btn[aria-current=true] { background: transparent; }
-.wf-inspection .wf-node small:first-child { color: var(--text-soft); bottom: calc(100% + 13px); }
 .wf-inspector {
   flex: 0 0 376px;
   padding: 46px 34px 32px 32px;
@@ -46,21 +35,12 @@
 .wf-frame i { position: absolute; transform: translate(-50%, -50%); width: 22px; height: 22px; border: 2px solid var(--accent-contrast); border-radius: 50%; background: var(--accent); pointer-events: none; }
 .wf-evidence { overflow: auto; max-height: 50dvh; }
 .wf-evidence img { max-width: none; width: auto; height: auto; }
-@media (max-width: 80em) {
-  .wf-inspection .wf-tools { padding-inline: 16px; gap: 8px; }
-  .wf-inspection .wf-tools .btn:nth-child(n) { width: 112px; }
-}
 @media (max-width: 63.99em) {
-  .wf-inspection:not([hidden]) { display: block; }
-  .wf-inspection .wf-tools { gap: 10px; padding-block: 19px; }
-  .wf-inspection .wf-tools .btn:nth-child(n) { width: 100%; margin: 0; background: var(--bg-control); min-height: var(--touch-target); }
-  .wf-inspection .wf-map { background-position: 0 166px; }
-  .wf-inspection .wf-tools .btn:last-child { background: var(--bg-control); }
   .wf-inline { display: flex; gap: 12px; padding: 0 16px; background: var(--bg-page); }
   .wf-inline .btn { flex: 1; margin: 0; }
   .wf-inline .btn + .btn { flex-grow: 1.1; }
   .wf-inspector { background: var(--bg-page); padding: 40px 16px 32px; }
-  .wf-inspection .btn, .wf-inspector summary { min-height: var(--touch-target); }
+  .wf-inspector summary { min-height: var(--touch-target); }
   .wf-inspector footer { gap: 10px; }
   .wf-inspector section:nth-of-type(3) { padding-bottom: 51px; }
 }
