@@ -51,13 +51,14 @@ it('keeps independent entries and their children apart', () => {
 
 it('highlights shared screens with only the selected steps', () => {
   const groups = ['a','b'].map(workflowId => ({ workflowId, title: workflowId, module: '', revision: 1, entryId: 'shared' }));
-  const states = ['shared','other'].map(id => ({
+  const states = ['shared','other','isolated'].map(id => ({
     id, title: id, screenId: id, coverage: 'fresh' as const,
     members: groups.slice(id === 'shared' ? 0 : 1).map(({ workflowId }) => ({ workflowId, screenId: id, stepIds: ['one'] })),
   }));
   const props = { map: { groups, states, edges: [{ from: 'shared', to: 'other', workflowIds: ['b'], count: 1, label: '', authored: true }] },
     group: groups[0], mobile: false, projectId: 'p', inspect: () => {}, impact: { report: undefined, status: null, revision: undefined } };
   const { container, rerender } = render(<SystemMap {...props} selected="a" />);
+  expect(container.querySelectorAll('[data-muted=true]')).toHaveLength(2);
   expect(container.querySelector('[data-muted=true]')).toHaveTextContent('other');
   expect(container.querySelector('[data-muted=false]')).toHaveTextContent('Passed · 1 step');
   rerender(<SystemMap {...props} />);

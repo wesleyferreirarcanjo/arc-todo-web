@@ -225,7 +225,6 @@
   .wf-page .wf-head h1 { font-size: var(--type-page); }
   .wf-page .wf-head .page-subtitle { font-size: var(--type-meta); }
   .wf-panel { margin-block: -12px -8px; }
-  .wf-search { margin-top: -16px; }
   .wf-selected { margin-bottom: var(--wf-gutter); padding: 14px; gap: 16px; }
   .wf-head select { width: 8rem; }
   .wf-tools .btn, .wf-tools .wf-filter { width: 120px; }
@@ -242,7 +241,7 @@
   .wf-head { flex-wrap: wrap; padding-right: 3rem; }
   .wf-head > div { flex-basis: 100%; }
   .wf-head select { flex: 1 1 0; min-width: 0; max-width: none; min-height: var(--touch-target); }
-  .wf-canvas { display: block; margin-inline: -1.5rem; }
+  .wf-canvas { display: block; margin-inline: -1rem; }
   .wf-panel { --wf-panel-pad: 16px; padding: 20px var(--wf-panel-pad) var(--wf-panel-pad); border-radius: var(--radius-md) var(--radius-md) 0 0; overflow: visible; }
   .wf-page[data-panel=path] { gap: 0; margin-top: -8px; }
   .wf-page[data-panel=path] :is(.wf-canvas, .wf-map, .wf-head) { display: contents; }

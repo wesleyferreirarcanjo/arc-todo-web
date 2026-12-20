@@ -92,8 +92,8 @@ export function SystemMap({ projectId, impact, map, group, selected, onShowAll, 
   })), [map, selected]);
   const warnings = useMemo(() => new Map(map.states.map(s => [s.id, changeFor(impact.report, members.get(s.id) ?? s)])), [map.states, impact.report, members]);
   const entries = useMemo(() => new Set([group.entryId, ...map.groups.map(g => g.entryId)]), [group, map]);
-  const points = useMemo(() => layoutMap([...entries], map.edges, false, mobile), [entries, map, mobile]);
-  const stops = [...points].filter(([id, point]) => entries.has(id) || point.children.length > 0);
+  const points = useMemo(() => layoutMap([...entries, ...states.keys()], map.edges, false, mobile), [entries, states, map, mobile]);
+  const stops = [...points].filter(([id, point]) => entries.has(id) || !point.incoming || point.children.length > 0);
   const [entry, start] = stops[branch % stops.length];
   const width = 120;
   const top = mobile ? 345 : 150;
