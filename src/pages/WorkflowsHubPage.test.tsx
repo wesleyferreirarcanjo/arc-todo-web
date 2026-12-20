@@ -26,11 +26,13 @@ const entry = (workflowId: string, name: string, projects: string[]) => ({
 });
 const renderHub = () => render(<MemoryRouter><WorkflowsHubPage /></MemoryRouter>);
 
-it('shows a shared workflow once with only the links the member can open', async () => {
+it('shows only accessible projects under the organization and opens the complete map', async () => {
   request.mockResolvedValue({ workflows: [entry('w', 'Shared checkout', ['a'])], canManage: false });
   renderHub();
-  expect(await screen.findByRole('link', { name: 'Shared checkout' })).toHaveAttribute(
-    'href', '/organizations/org/projects/a/workflows?view=map&workflow=w&revision=2');
+  expect(await screen.findByRole('heading', { name: 'Studio' })).toBeInTheDocument();
+  expect(screen.queryByText('Shared checkout')).toBeNull();
+  expect(screen.getByRole('link', { name: 'Alpha' })).toHaveAttribute(
+    'href', '/organizations/org/projects/a/workflows');
   expect(screen.getByText('1 workflow')).toBeInTheDocument();
   expect(screen.queryByText('Beta')).toBeNull();
   expect(screen.queryByRole('button', { name: /New workflow|Projects for/ })).toBeNull();
@@ -48,20 +50,23 @@ it('lets the owner see unlinked workflows, open each linked project and replace 
   });
   const user = userEvent.setup();
   renderHub();
-  expect(await screen.findByText('Not linked to a project')).toBeInTheDocument();
+  await screen.findByRole('link', { name: 'Alpha' });
+  expect(screen.queryByText('Draft journey')).toBeNull();
   for (const [id, name] of [['a', 'Alpha'], ['b', 'Beta']]) {
     const project = screen.getByRole('link', { name });
     const path = '/organizations/org/projects/' + id + '/workflows';
     expect(project).toHaveAttribute('href', path);
-    expect(within(project.closest('li')!).getByRole('link', { name: 'Shared checkout' }))
-      .toHaveAttribute('href', path + '?view=map&workflow=w&revision=2');
+    expect(within(project.closest('li')!).getByText('1 workflow')).toBeInTheDocument();
   }
-  expect(screen.getByText('2 workflows')).toBeInTheDocument();
+  expect(screen.getByText('2 projects')).toBeInTheDocument();
+  expect(screen.queryByText('Shared checkout')).toBeNull();
+  await user.click(screen.getByRole('button', { name: 'Manage links' }));
+  expect(screen.getByText('Not linked to a project')).toBeInTheDocument();
   await user.click(screen.getByRole('button', { name: 'Projects for Draft journey' }));
   await user.click(await screen.findByRole('checkbox', { name: 'Beta' }));
   await user.click(screen.getByRole('button', { name: 'Save projects' }));
   const beta = screen.getByRole('link', { name: 'Beta' }).closest('li')!;
-  expect(await within(beta).findByRole('link', { name: 'Draft journey' })).toBeInTheDocument();
+  expect(await within(beta).findByText('2 workflows')).toBeInTheDocument();
   expect(screen.getAllByRole('heading', { name: 'Beta' })).toHaveLength(1);
   expect(screen.queryByText('Not linked to a project')).toBeNull();
 });
@@ -73,7 +78,8 @@ it('keeps the dialog and picks when the server rejects new links', async () => {
   });
   const user = userEvent.setup();
   renderHub();
-  await user.click(await screen.findByRole('button', { name: 'Projects for Shared checkout' }));
+  await user.click(await screen.findByRole('button', { name: 'Manage links' }));
+  await user.click(screen.getByRole('button', { name: 'Projects for Shared checkout' }));
   await user.click(await screen.findByRole('checkbox', { name: 'Beta' }));
   await user.click(screen.getByRole('button', { name: 'Save projects' }));
   expect(await screen.findByRole('alert')).toBeInTheDocument();
@@ -99,6 +105,7 @@ it('creates a standalone workflow with no project selected', async () => {
   await user.type(screen.getByRole('textbox', { name: 'Name' }), 'Guest checkout');
   await user.type(screen.getByRole('textbox', { name: 'Module' }), 'Orders');
   await user.click(screen.getByRole('button', { name: 'Create workflow' }));
-  expect(await screen.findByText('Guest checkout')).toBeInTheDocument();
+  await user.click(await screen.findByRole('button', { name: 'Manage links' }));
+  expect(screen.getByText('Guest checkout')).toBeInTheDocument();
   expect(screen.getByText('Not linked to a project')).toBeInTheDocument();
 });
