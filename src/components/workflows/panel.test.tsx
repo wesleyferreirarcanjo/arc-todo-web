@@ -34,7 +34,7 @@ it('lists failing workflows first and opens the one picked', async () => {
     nextCursor: null,
   });
   const selectWorkflow = vi.fn();
-  render(<MemoryRouter><ListPanel projectId="forma" projectName="Forma" selectWorkflow={selectWorkflow} /></MemoryRouter>);
+  render(<MemoryRouter><ListPanel projectId="forma" selectWorkflow={selectWorkflow} /></MemoryRouter>);
   const attention = (await screen.findByRole('heading', { name: /Needs attention/ })).closest('section')!;
   const guest = within(attention).getByRole('button', { name: /Guest checkout/ });
   expect(guest.textContent).toContain('Failed');

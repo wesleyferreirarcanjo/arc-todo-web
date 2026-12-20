@@ -8,43 +8,27 @@ import { EmptyState } from '../EmptyState';
 import { ErrorAlert } from '../ErrorAlert';
 import { coverageLabels, layoutMap } from './SystemMap';
 
-export interface LibraryProps {
+interface ListProps {
   projectId: string;
-  projectName: string;
   selectedId?: string;
   selectWorkflow: (id: string, revision: number) => void;
-  active?: boolean;
-  refreshKey?: number;
 }
-export function useLibrary(
-  projectId: string,
-  query: string,
-  module: string,
-  limit: number,
-  refreshKey = 0,
-  order = 'recent',
-  result = '',
-) {
+function useLibrary(projectId: string, query: string) {
   const [page, setPage] = useState<LibraryPage>();
   const [busy, setBusy] = useState(true);
   const [error, setError] = useState('');
   const [retry, setRetry] = useState(0);
-  const [cursor, setCursor] = useState<string>();
+  // A cursor belongs to one search: a new query starts again from the first page.
+  const key = `${projectId}\n${query}`;
+  const [next, setNext] = useState<{ key: string; cursor: string }>();
+  const cursor = next?.key === key ? next.cursor : undefined;
   useEffect(() => {
     const controller = new AbortController();
     const signal = controller.signal;
     setBusy(true);
     setError('');
     if (!cursor) setPage(undefined);
-    listWorkflows(projectId, {
-      query,
-      module,
-      limit,
-      order,
-      result,
-      cursor,
-      signal,
-    })
+    listWorkflows(projectId, { query, limit: 50, order: 'recent', cursor, signal })
       .then((data) => {
         if (signal.aborted) return;
         setPage((prev) =>
@@ -75,19 +59,7 @@ export function useLibrary(
         if (!signal.aborted) setBusy(false);
       });
     return () => controller.abort();
-  }, [
-    projectId,
-    query,
-    module,
-    limit,
-    refreshKey,
-    order,
-    result,
-    retry,
-    cursor,
-  ]);
-  const counts = page?.moduleCounts ?? [];
-  const total = counts.reduce((n, m) => n + m.count, 0);
+  }, [projectId, query, retry, cursor]);
   const status = error ? (
     <ErrorAlert>
       {error}{' '}
@@ -102,12 +74,10 @@ export function useLibrary(
   ) : null;
   return {
     page,
-    total,
-    counts,
     status,
     busy,
     error,
-    more: () => setCursor(page?.nextCursor ?? undefined),
+    more: () => page?.nextCursor && setNext({ key, cursor: page.nextCursor }),
   };
 }
 
@@ -121,9 +91,9 @@ export const resultOf = (row?: Pick<WorkflowSummary, 'lastResult'>) =>
   results[row?.lastResult ?? ''] ?? ['Not run', 'neutral'];
 
 
-export function ListPanel({ projectId, selectedId, selectWorkflow }: LibraryProps) {
+export function ListPanel({ projectId, selectedId, selectWorkflow }: ListProps) {
   const [query, setQuery] = useState('');
-  const { page, status, busy, error, more } = useLibrary(projectId, query, '', 50, 0, 'recent', '');
+  const { page, status, busy, error, more } = useLibrary(projectId, query);
   const rows = page?.summaries ?? [];
   const groups = [
     ['Needs attention', rows.filter(r => r.lastResult !== 'passed')],

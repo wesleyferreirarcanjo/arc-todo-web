@@ -104,7 +104,7 @@
 .wf-result[data-tone=warning] { color: var(--warning-text); }
 .wf-result[data-tone=info] { color: var(--info-text); }
 
-.wf-tools, .wf-body { display: flex; align-items: center; }
+.wf-tools { display: flex; align-items: center; }
 .wf-page .wf-tools .btn, .wf-page .wf-review .btn, .wf-filter {
   display: grid;
   place-content: center;

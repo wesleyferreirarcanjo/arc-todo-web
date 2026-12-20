@@ -50,7 +50,7 @@ function Start({ projectId, workflow, revision }: Props) {
         if (!c.signal.aborted) setLast((item as { lastRunId?: string })?.lastRunId);
       })
       .catch(() => {
-        if (!c.signal.aborted) setError('Could not load run details. Open the workflow library and retry.');
+        if (!c.signal.aborted) setError('Could not load run details. Pick the workflow again and retry.');
       });
     return () => c.abort();
   }, [workflow, revision, projectId]);
@@ -63,13 +63,13 @@ function Start({ projectId, workflow, revision }: Props) {
       next.set('workflow', data.workflowId);
       next.set('revision', String(data.revision));
       next.set('run', run);
-    } else next.set('view', 'library');
+    } else next.set('view', 'map');
     setParams(next);
   }
   const draft = data?.draft;
   return (
     <section className="run-start">
-      <h1>{draft?.journey || 'Live runs'}</h1>
+      <h2>{draft?.journey || 'Live runs'}</h2>
       <ErrorAlert>{error}</ErrorAlert>
       {last && <Button onClick={() => open(last)}>Watch latest run</Button>}
       <Button variant="secondary" aria-pressed={schedule} disabled={busy} onClick={() => setSchedule(!schedule)}>
@@ -167,7 +167,7 @@ function Start({ projectId, workflow, revision }: Props) {
         </form>
       )}
       <Button variant="secondary" onClick={() => open()}>
-        Open library
+        Cancel
       </Button>
     </section>
   );
@@ -726,7 +726,7 @@ function Viewer({ projectId, run, mobile, onEnvironment, onProgress }: Props & {
         stepId={editing}
         onCancel={closeEditor}
         onReload={() =>
-          change({ view: 'library', revision: '', step: '', state: '', run: '', player: '', visit: '' })
+          change({ view: 'map', revision: '', step: '', state: '', run: '', player: '', visit: '' })
         }
         onSaved={(saved) =>
           change({

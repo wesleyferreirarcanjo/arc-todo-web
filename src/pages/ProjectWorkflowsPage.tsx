@@ -197,7 +197,7 @@ function Workspace({ projectId, orgId }: { projectId: string; orgId: string }) {
         <aside className="wf-panel" ref={panelRef} tabIndex={-1} aria-label={panelLabels[panel]}>
           <div className="wf-panel-body" key={panel + (detail ? ':detail' : '') + (panel === 'path' ? selectedId : '')}>
             <Suspense fallback={loading('panel')}>
-            {panel === 'list' && <ListPanel {...{ projectId, projectName, selectedId, selectWorkflow }} />}
+            {panel === 'list' && <ListPanel {...{ projectId, selectedId, selectWorkflow }} />}
             {panel === 'path' && pathPanel()}
             {panel === 'run' && <LiveRun key={params.get('run') || selectedId + ':' + revision} projectId={projectId} mobile={mobile}
               onEnvironment={setRunEnvironment} onProgress={setProgress} workflow={selectedId} revision={Number(revision) || group?.revision} />}
