@@ -19,13 +19,21 @@ import type { Project } from '../types/project';
 
 const title = (entry: LibraryEntry) => entry.name || 'Untitled workflow';
 
-function openPath(entry: LibraryEntry, project: LibraryEntry['projects'][number]) {
-  const search = new URLSearchParams({
-    view: 'workflow',
-    workflow: entry.workflowId,
-    revision: String(entry.revision),
-  });
-  return `/organizations/${project.organizationId}/projects/${project.id}/workflows?${search}`;
+type WorkflowProject = LibraryEntry['projects'][number];
+
+function byProject(workflows: LibraryEntry[]) {
+  const groups = new Map<string, { project: WorkflowProject; entries: LibraryEntry[] }>();
+  const unlinked: LibraryEntry[] = [];
+  for (const entry of workflows) {
+    if (!entry.projects.length) unlinked.push(entry);
+    for (const project of entry.projects) {
+      const group = groups.get(project.id);
+      if (group) group.entries.push(entry);
+      else groups.set(project.id, { project, entries: [entry] });
+    }
+  }
+  const sorted = [...groups.values()].sort((a, b) => a.project.name.localeCompare(b.project.name));
+  return unlinked.length ? [...sorted, { project: null, entries: unlinked }] : sorted;
 }
 
 // ponytail: a minimal valid draft so a standalone workflow can exist; agents author the real steps over MCP.
@@ -187,43 +195,38 @@ export function WorkflowsHubPage() {
       ) : workflows.length === 0 ? (
         <p className="status-message">No workflows yet.</p>
       ) : (
-        <ul className="diagrams-grid">
-          {workflows.map(entry => {
-            const only = entry.projects.length === 1 ? entry.projects[0] : undefined;
-            const first = entry.projects[0];
+        <ul className="diagrams-grid workflow-groups">
+          {byProject(workflows).map(({ project, entries }) => {
+            const path = project && `/organizations/${project.organizationId}/projects/${project.id}/workflows`;
             return (
-              <li key={entry.workflowId} className="diagram-card entity-card"
-                style={first ? { '--entity-accent': getProjectColor(first) } as CSSProperties : undefined}>
+              <li key={project?.id ?? 'unlinked'} className="diagram-card entity-card"
+                style={project ? { '--entity-accent': getProjectColor(project) } as CSSProperties : undefined}>
                 <div className="diagram-card-body">
                   <h2 className="diagram-card-title">
-                    {only ? <Link to={openPath(entry, only)}>{title(entry)}</Link> : title(entry)}
+                    {project && path ? <Link to={path}>{project.name}</Link> : 'Not linked to a project'}
                   </h2>
-                  <p className="diagram-card-meta">
-                    {[entry.module, entry.revision ? 'Revision ' + entry.revision : null].filter(Boolean).join(' · ')}
-                  </p>
-                  <div className="diagram-card-actions">
-                    {only ? (
-                      <span className="diagram-card-meta">{only.name}</span>
-                    ) : entry.projects.length ? (
-                      <ul className="workflow-card-projects" aria-label="Linked projects">
-                        {entry.projects.map(project => (
-                          <li key={project.id}>
-                            <Link to={openPath(entry, project)} aria-label={`Open ${title(entry)} in ${project.name}`}>
-                              {project.name}
-                            </Link>
-                          </li>
-                        ))}
-                      </ul>
-                    ) : (
-                      <span className="diagram-card-meta">Not linked to a project</span>
-                    )}
-                    {library.canManage && (
-                      <button type="button" className="btn btn-quiet btn-sm"
-                        aria-label={`Projects for ${title(entry)}`} onClick={() => open(entry)}>
-                        Projects
-                      </button>
-                    )}
-                  </div>
+                  <ul className="workflow-entries">
+                    {entries.map(entry => (
+                      <li key={entry.workflowId} className="diagram-card-actions">
+                        <div>
+                          {path ? (
+                            <Link to={{ pathname: path, search: '?' + new URLSearchParams({
+                              view: 'map', workflow: entry.workflowId, revision: String(entry.revision),
+                            }) }}>{title(entry)}</Link>
+                          ) : title(entry)}
+                          <p className="diagram-card-meta">
+                            {[entry.module, entry.revision ? 'Revision ' + entry.revision : null].filter(Boolean).join(' · ')}
+                          </p>
+                        </div>
+                        {library.canManage && (
+                          <button type="button" className="btn btn-quiet btn-sm"
+                            aria-label={`Projects for ${title(entry)}`} onClick={() => open(entry)}>
+                            Projects
+                          </button>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
                 </div>
               </li>
             );

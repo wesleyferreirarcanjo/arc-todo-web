@@ -30,7 +30,7 @@ it('shows a shared workflow once with only the links the member can open', async
   request.mockResolvedValue({ workflows: [entry('w', 'Shared checkout', ['a'])], canManage: false });
   renderHub();
   expect(await screen.findByRole('link', { name: 'Shared checkout' })).toHaveAttribute(
-    'href', '/organizations/org/projects/a/workflows?view=workflow&workflow=w&revision=2');
+    'href', '/organizations/org/projects/a/workflows?view=map&workflow=w&revision=2');
   expect(screen.getByText('1 workflow')).toBeInTheDocument();
   expect(screen.queryByText('Beta')).toBeNull();
   expect(screen.queryByRole('button', { name: /New workflow|Projects for/ })).toBeNull();
@@ -49,12 +49,20 @@ it('lets the owner see unlinked workflows, open each linked project and replace 
   const user = userEvent.setup();
   renderHub();
   expect(await screen.findByText('Not linked to a project')).toBeInTheDocument();
-  const links = within(screen.getByRole('list', { name: 'Linked projects' })).getAllByRole('link');
-  expect(links.map(l => l.getAttribute('aria-label'))).toEqual(['Open Shared checkout in Alpha', 'Open Shared checkout in Beta']);
+  for (const [id, name] of [['a', 'Alpha'], ['b', 'Beta']]) {
+    const project = screen.getByRole('link', { name });
+    const path = '/organizations/org/projects/' + id + '/workflows';
+    expect(project).toHaveAttribute('href', path);
+    expect(within(project.closest('li')!).getByRole('link', { name: 'Shared checkout' }))
+      .toHaveAttribute('href', path + '?view=map&workflow=w&revision=2');
+  }
+  expect(screen.getByText('2 workflows')).toBeInTheDocument();
   await user.click(screen.getByRole('button', { name: 'Projects for Draft journey' }));
   await user.click(await screen.findByRole('checkbox', { name: 'Beta' }));
   await user.click(screen.getByRole('button', { name: 'Save projects' }));
-  expect(await screen.findByRole('link', { name: 'Draft journey' })).toBeInTheDocument();
+  const beta = screen.getByRole('link', { name: 'Beta' }).closest('li')!;
+  expect(await within(beta).findByRole('link', { name: 'Draft journey' })).toBeInTheDocument();
+  expect(screen.getAllByRole('heading', { name: 'Beta' })).toHaveLength(1);
   expect(screen.queryByText('Not linked to a project')).toBeNull();
 });
 
