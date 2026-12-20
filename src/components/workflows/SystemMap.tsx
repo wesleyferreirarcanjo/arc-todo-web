@@ -63,9 +63,15 @@ type Props = {
   group: WorkflowMap['groups'][number];
   mobile: boolean;
   inspect: (state?: string, screen?: string, step?: string) => void;
+  /** The screen a run is on, or where it failed: gets the selected outline. */
+  activeState?: string;
+  /** Screens a run reached; every other screen is muted while it is set. */
+  reached?: ReadonlySet<string>;
+  /** The active screen is where the run failed, not where it is running. */
+  failed?: boolean;
 };
 
-export function SystemMap({ projectId, impact, map, group, mobile, inspect }: Props) {
+export function SystemMap({ projectId, impact, map, group, mobile, inspect, activeState, reached, failed }: Props) {
   const viewport = useRef<HTMLDivElement>(null);
   const drag = useRef<{x:number; y:number} | null>(null);
   const [zoom, setZoom] = useState(1);
@@ -95,12 +101,13 @@ export function SystemMap({ projectId, impact, map, group, mobile, inspect }: Pr
         result.push({
           x: p.x + width + (mobile ? 7 : 9), y: p.y - top,
           width: mobile ? 72 : 152, dy: child.y - p.y,
-          muted: !!filter && states.get(edge.to)?.coverage !== filter && !(filter === 'changed' && warnings.get(edge.to)) || follow && !edge.count,
+          muted: !!filter && states.get(edge.to)?.coverage !== filter && !(filter === 'changed' && warnings.get(edge.to)) || follow && !edge.count
+            || !!reached && !reached.has(edge.to),
         });
       }
     }
     return result;
-  }, [scene, mobile, width, top, filter, states, follow, warnings]);
+  }, [scene, mobile, width, top, filter, states, follow, warnings, reached]);
 
   const positionKey = ['workflow-map', group.workflowId, group.revision, mobile, 'panel'].join('/');
   useLayoutEffect(() => {
@@ -161,7 +168,7 @@ export function SystemMap({ projectId, impact, map, group, mobile, inspect }: Pr
     <option value="list">{list ? 'Show map' : 'Ordered steps'}</option>
     <option value="inspect">Inspect workflow</option>
   </select>;
-  return <section className="wf-map" aria-label="System map">
+  return <section className="wf-map" aria-label="System map" data-run={!!activeState || undefined}>
     <div className="wf-tools">
       {mobile ? <Button variant="secondary" onClick={() => {
         setList(false);
@@ -206,15 +213,20 @@ export function SystemMap({ projectId, impact, map, group, mobile, inspect }: Pr
             const warning = warnings.get(id);
             const summary = warning && !(state.coverage === 'changed' && state.summary)
               ? warning.change.ref + ' changed' : state.summary || coverageText(state.coverage);
-            const dim = !!filter && state.coverage !== filter && !(filter === 'changed' && warning) || follow && edge?.count === 0;
-            return <button key={id} className="wf-node" data-entry={first} data-fork={p.children.length > 1} data-muted={dim} data-status={warning && state.coverage !== 'failed' ? 'changed' : state.coverage}
+            const dim = !!filter && state.coverage !== filter && !(filter === 'changed' && warning) || follow && edge?.count === 0
+              || !!reached && !reached.has(id);
+            const run = !reached ? undefined : id === activeState ? (failed ? 'Failed here' : 'Running')
+              : reached.has(id) ? 'Passed' : 'Not in this run';
+            const status = run ? (run === 'Passed' ? 'fresh' : run === 'Failed here' ? 'failed' : 'untested')
+              : warning && state.coverage !== 'failed' ? 'changed' : state.coverage;
+            return <button key={id} className="wf-node" data-entry={first} data-active={id === activeState} data-fork={p.children.length > 1} data-muted={dim} data-status={status}
               onClick={() => inspect(id,state.screenId,warning?.step.id)}
               style={{left:p.x,top:p.y-top-width*5/16,width}}>
               <small>{first ? 'Start here' : edge?.label}</small>
               <Thumbnail project={projectId} state={state}
                 maskedImageRef={impact.revision?.draft.screens.find(s => s.id === state.screenId)?.maskedImageRef} />
               <strong>{state.title}</strong>
-              <small>{edge?.error || (state.coverage === 'failed' ? 'Failed' : summary)}</small>
+              <small>{run || edge?.error || (state.coverage === 'failed' ? 'Failed' : summary)}</small>
               {(zoom > 1 || follow) && <small>{edge?.count ? edge.count + ' visits' : 'Possible'} · {coverageText(state.coverage)}</small>}
               {zoom >= 1.5 && <small>{[...state.actions ?? [], ...state.assertions ?? []].join(' · ')}</small>}
             </button>;

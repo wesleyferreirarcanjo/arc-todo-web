@@ -24,7 +24,8 @@
   min-width: 0;
   overflow: auto;
   overscroll-behavior: contain;
-  padding: 24px;
+  --wf-panel-pad: 24px;
+  padding: var(--wf-panel-pad);
   border-radius: var(--radius-md);
   background: var(--bg-shell);
   overflow-wrap: anywhere;
@@ -40,7 +41,28 @@
 @keyframes wf-panel-in { from { opacity: 0; transform: translateX(12px); } }
 @keyframes wf-panel-fade { from { opacity: 0; } }
 .wf-panel h2 { margin: 0; font: 700 var(--type-card)/1.5 var(--font-body); }
-.wf-back { justify-self: start; padding-inline: 0; }
+.wf-back { justify-self: start; align-self: flex-start; padding-inline: 0; }
+/* Run and failure panels share the header, link row and bottom dock. */
+.run-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; align-items: center; }
+.run-head h2:focus { outline: none; }
+.run-head small { grid-column: 1 / -1; font-weight: 400; white-space: pre-wrap; }
+.run-links { display: flex; flex-wrap: wrap; gap: 0 16px; }
+.wf-panel .run-links .btn { width: auto; padding-inline: 0; min-height: var(--touch-target); }
+.run-persona { overflow-wrap: anywhere; }
+.run-dock {
+  position: sticky;
+  /* Flush with the panel edge so nothing scrolls visibly beneath the dock. */
+  bottom: calc(-1 * var(--wf-panel-pad, 0px));
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: auto;
+  margin-bottom: calc(-1 * var(--wf-panel-pad, 0px));
+  padding-block: 12px var(--wf-panel-pad, 0px);
+  background: var(--bg-shell);
+}
+.run-dock .btn { margin: 0; width: auto; }
+.wf-panel .run-dock .btn.run-stop { color: var(--danger-text); background: var(--danger-bg); }
 .wf-panel-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; align-items: center; }
 .wf-panel-head small { grid-column: 1 / -1; color: var(--text-soft); font: 400 var(--type-meta)/1.5 var(--font-body); white-space: pre-wrap; }
 .wf-panel-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
@@ -167,6 +189,9 @@
 .wf-node strong + small { margin-top: 0; white-space: pre-wrap; }
 .wf-node[data-entry=true] :first-child, .wf-progress { color: var(--link); }
 .wf-node[data-entry=true] :nth-child(2) { outline: 2px solid var(--link); outline-offset: 4px; }
+.wf-node[data-active=true] :nth-child(2) { outline: 2px solid var(--link); outline-offset: 4px; transition: outline-color var(--transition-fast); }
+.wf-node[data-active=true] :first-child { color: var(--link); }
+.wf-map[data-run] .wf-node[data-entry=true]:not([data-active=true]) :nth-child(2) { outline: none; }
 .wf-node[data-status=fresh] strong + small { color: var(--success-text); }
 .wf-node[data-status=changed] strong + small { color: var(--warning-text); }
 .wf-node[data-status=failed] strong + small { color: var(--danger-text); }
@@ -198,7 +223,7 @@
   .wf-head > div { flex-basis: 100%; }
   .wf-head select { flex: 1 1 0; min-width: 0; max-width: none; min-height: var(--touch-target); }
   .wf-canvas { display: block; margin-inline: -1.5rem; }
-  .wf-panel { padding: 20px 16px; border-radius: var(--radius-md) var(--radius-md) 0 0; overflow: visible; }
+  .wf-panel { --wf-panel-pad: 16px; padding: 20px var(--wf-panel-pad) var(--wf-panel-pad); border-radius: var(--radius-md) var(--radius-md) 0 0; overflow: visible; }
   .wf-tools { padding: 0 16px; }
   .wf-tools .btn { width: auto; flex: 1; min-height: var(--touch-target); }
   .wf-filter option { min-height: var(--touch-target); }

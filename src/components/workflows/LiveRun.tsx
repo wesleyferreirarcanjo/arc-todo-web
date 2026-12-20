@@ -16,12 +16,15 @@ import { MiniPlayer, Path } from './MiniPlayer';
 import './inspection.css';
 import './live.css';
 
+export type RunProgress = { activeStepId?: string; passedStepIds: string[]; failedStepId?: string };
 type Props = {
   projectId: string;
   mobile: boolean;
   workflow?: string;
   revision?: number;
   onEnvironment?: (value?: string) => void;
+  /** Where the run is, for the map beside the panel. Called with nothing when the viewer closes. */
+  onProgress?: (progress?: RunProgress) => void;
 };
 function Start({ projectId, workflow, revision }: Props) {
   const [params, setParams] = useSearchParams();
@@ -176,7 +179,7 @@ export function LiveRun(props: Props) {
   return run ? <Viewer key={props.projectId + run} {...props} run={run} /> : <Start {...props} />;
 }
 
-function Viewer({ projectId, run, mobile, onEnvironment }: Props & { run: string }) {
+function Viewer({ projectId, run, mobile, onEnvironment, onProgress }: Props & { run: string }) {
   const [params, setParams] = useSearchParams();
   const path = runsPath(projectId) + '/' + encodeURIComponent(run);
   const [batch, setBatch] = useState<Batch>();
@@ -189,7 +192,6 @@ function Viewer({ projectId, run, mobile, onEnvironment }: Props & { run: string
   const [instruction, setInstruction] = useState('');
   const [confirm, setConfirm] = useState(false);
   const [history, setHistory] = useState(false);
-  const [split, setSplit] = useState(61.8);
   const lease = useRef<string | undefined>(undefined);
   const heading = useRef<HTMLHeadingElement>(null);
   const state = batch?.state;
@@ -304,6 +306,17 @@ function Viewer({ projectId, run, mobile, onEnvironment }: Props & { run: string
     return () => onEnvironment?.();
   }, [onEnvironment, state?.environmentRef]);
 
+  const activeStepId = done ? undefined : (branch?.stepId ?? last?.stepId);
+  const passedKey = [...new Set(events.filter((e) => e.outcome === 'passed').map((e) => e.stepId))].join('\n');
+  useEffect(() => {
+    onProgress?.({
+      activeStepId,
+      passedStepIds: passedKey ? passedKey.split('\n') : [],
+      failedStepId: failure?.stepId,
+    });
+  }, [onProgress, activeStepId, passedKey, failure?.stepId]);
+  useEffect(() => () => onProgress?.(), [onProgress]);
+
   async function command(command: string) {
     if (!live || pending || failed) return;
     setPending(command);
@@ -358,7 +371,7 @@ function Viewer({ projectId, run, mobile, onEnvironment }: Props & { run: string
         disabled={!!pending || failed}
         onClick={() => setConfirm(true)}
       >
-        Stop
+        Stop run
       </Button>
     </>
   );
@@ -371,9 +384,9 @@ function Viewer({ projectId, run, mobile, onEnvironment }: Props & { run: string
   const header = (
     <header className="wf-tools">
       <div>
-        <h1 tabIndex={-1} ref={heading}>
+        <h2 tabIndex={-1} ref={mini ? heading : undefined}>
           {draft?.journey || 'Run viewer'}
-        </h1>
+        </h2>
         <small>
           {seq ? 'Recorded' : mode}  /  Run {run.slice(0, 8)}  /  {mini ? progress : state?.environmentRef}
         </small>
@@ -442,11 +455,11 @@ function Viewer({ projectId, run, mobile, onEnvironment }: Props & { run: string
       : calls + ' Clef calls · ' + responses + ' responses';
   const info = (
     <>
-      <h2>
+      <h3>
         {number}
         {mini || mobile ? '  ' : '　'}
         {action}
-      </h2>
+      </h3>
       {original && (
         <>
           <small role="status">
@@ -527,12 +540,7 @@ function Viewer({ projectId, run, mobile, onEnvironment }: Props & { run: string
           <div className="wf-inline">
             <Button
               variant="secondary"
-              onClick={() => {
-                setEditing(step.id);
-                requestAnimationFrame(() =>
-                  document.querySelector<HTMLInputElement>('.wf-settings input')?.focus(),
-                );
-              }}
+              onClick={() => edit(step.id)}
             >
               Edit step
             </Button>
@@ -552,137 +560,165 @@ function Viewer({ projectId, run, mobile, onEnvironment }: Props & { run: string
     ) : (
       <p>{live?.owner ? 'Waiting for workflow steps...' : 'Only the owner can inspect recorded steps.'}</p>
     );
+  const ended = branch?.status || last?.outcome;
+  const [statusLabel, tone] = !done
+    ? ['Running', 'info']
+    : ended === 'passed'
+      ? ['Passed', 'success']
+      : ended === 'failed'
+        ? ['Failed', 'danger']
+        : [ended ? ended[0].toUpperCase() + ended.slice(1) : 'Finished', 'neutral'];
+  const edit = (id: string) => {
+    setEditing(id);
+    requestAnimationFrame(() => document.querySelector<HTMLInputElement>('.wf-settings input')?.focus());
+  };
+  const at = step && draft ? draft.steps.indexOf(step) : -1;
+  const nearby = at < 0 || !draft ? [] : draft.steps.slice(Math.max(0, at - 1), at + 2);
+  const later = at < 0 || !draft ? 0 : Math.max(0, draft.steps.length - (at + 2));
+  const stepStatus = (id: string) => {
+    if (id === stepId) return done ? statusLabel : selected?.outcome || 'Running';
+    const outcome = [...events].reverse().find((e) => e.stepId === id)?.outcome;
+    return outcome ? outcome[0].toUpperCase() + outcome.slice(1) : 'Next';
+  };
   const full = (
     <>
-      {header}
-      <div className="run-split" style={{ gridTemplateColumns: split + '% minmax(0,1fr)' }}>
-        <section className="run-browser">
-          <small>
-            {browser}  /  {seq || original ? 'Recorded' : mode}
-          </small>
-          {frame}
-          <div className="run-meta">
-            <div>{info}</div>
-            <div className="run-buttons">
-              {canControl && (
-                <Button
-                  variant="secondary"
-                  disabled={blocked || !!seq || state?.browser === 'local'}
-                  onClick={() => command(taking ? 'release' : paused ? 'take' : 'pause')}
-                >
-                  {taking ? 'Release control' : 'Take control'}
-                </Button>
-              )}
-              <Button variant="secondary" aria-pressed={!seq} onClick={follow}>
-                Follow live
-              </Button>
-            </div>
-          </div>
-          {canControl && paused && <p role="status">Paused. Select Take control to claim this browser.</p>}
-          {taking && lease.current && (
-            <Button disabled={blocked || !!seq} onClick={() => command('input')}>
-              Run {live.action} · {live.target}
-            </Button>
-          )}
-          {canControl && paused && state?.mode === 'assisted' && (
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                command('amend');
-              }}
-            >
-              <label>
-                Instructions{' '}
-                <textarea
-                  placeholder={live.instruction}
-                  maxLength={1000}
-                  required
-                  value={instruction}
-                  onChange={(e) => setInstruction(e.target.value)}
-                />
-              </label>
-              <Button type="submit" disabled={blocked}>
-                Update instructions
-              </Button>
-            </form>
-          )}
-          {canControl && !seq && (live.challenge || branch?.status === 'manual') && (
-            <section>
-              <h2>Approve {live.action}</h2>
-              <p>{live.challenge?.target || live.target}</p>
-              <p>
-                {live.challenge?.consequence ||
-                  step?.sideEffects.join(', ') ||
-                  'Continue beyond the manual checkpoint'}
-              </p>
-              <Button disabled={blocked} onClick={() => command('approve')}>
-                Approve
-              </Button>
-              <Button variant="secondary" disabled={blocked} onClick={() => command('deny')}>
-                {live.challenge ? 'Deny' : 'Deny and stop'}
-              </Button>
-            </section>
-          )}
-        </section>
-        <section className="run-path">
-          <div>
-            <h2>Execution path</h2>
-            {review && (
-              <Button
-                variant="link"
-                onClick={() =>
-                  change({
-                    view: 'findings',
-                    finding: '',
-                    visit: String(review.seq),
-                  })
-                }
-              >
-                Review result
-              </Button>
-            )}
-            <Button variant="link" onClick={() => inspect(stepId || '')}>
-              Workflow
-            </Button>
-          </div>
-          {canvas}
-          <small>
-            {cutoff ? 'Recorded action' : 'Current action'}  /  {action}
-          </small>
-          {live?.owner && (
-            <Button variant="secondary" onClick={() => setHistory(true)}>
-              Recorded actions
-            </Button>
-          )}
-        </section>
-      </div>
-      <footer>
-        {selected?.persona ?? branch?.persona} · {state?.strategy} · {state?.mode}
-        {!mobile && (
-          <label>
-            Browser width{' '}
-            <input
-              type="range"
-              min={40}
-              max={70}
-              step={0.1}
-              value={split}
-              onChange={(e) => setSplit(e.target.valueAsNumber)}
-            />
-          </label>
+      <header className="run-head">
+        <h2 tabIndex={-1} ref={heading}>
+          Run {run.slice(0, 8)}
+        </h2>
+        <span className={'badge badge-' + tone}>{statusLabel}</span>
+        <small>
+          {[draft?.journey, seq || original ? 'Recorded' : mode, time].filter(Boolean).join('  /  ')}
+        </small>
+      </header>
+      <section className="run-browser">
+        <small>{browser}</small>
+        {frame}
+        <div className="run-meta">{info}</div>
+        {nearby.length > 0 && (
+          <ol className="run-steps">
+            {nearby.map((s) => (
+              <li key={s.id} aria-current={s.id === stepId ? 'step' : undefined}>
+                <span>
+                  <strong>
+                    {draft!.steps.indexOf(s) + 1}  {s.target}
+                  </strong>
+                  <small>
+                    {[s.action && s.action[0].toUpperCase() + s.action.slice(1), s.screenId].filter(Boolean).join(' · ')}
+                  </small>
+                </span>
+                <span className="wf-result" data-tone={/passed/i.test(stepStatus(s.id)) ? 'success'
+                  : /failed/i.test(stepStatus(s.id)) ? 'danger' : s.id === stepId ? 'info' : undefined}>
+                  {stepStatus(s.id)}
+                </span>
+              </li>
+            ))}
+          </ol>
         )}
-        <Button variant="quiet" onClick={() => change({ run: '', visit: '', player: '' })}>
+        {later > 0 && <small className="run-more">{later} more steps</small>}
+        {canControl && paused && <p role="status">Paused. Select Take control to claim this browser.</p>}
+        {taking && lease.current && (
+          <Button disabled={blocked || !!seq} onClick={() => command('input')}>
+            Run {live.action} · {live.target}
+          </Button>
+        )}
+        {canControl && paused && state?.mode === 'assisted' && (
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              command('amend');
+            }}
+          >
+            <label>
+              Instructions{' '}
+              <textarea
+                placeholder={live.instruction}
+                maxLength={1000}
+                required
+                value={instruction}
+                onChange={(e) => setInstruction(e.target.value)}
+              />
+            </label>
+            <Button type="submit" disabled={blocked}>
+              Update instructions
+            </Button>
+          </form>
+        )}
+        {canControl && !seq && (live.challenge || branch?.status === 'manual') && (
+          <section>
+            <h3>Approve {live.action}</h3>
+            <p>{live.challenge?.target || live.target}</p>
+            <p>
+              {live.challenge?.consequence ||
+                step?.sideEffects.join(', ') ||
+                'Continue beyond the manual checkpoint'}
+            </p>
+            <Button disabled={blocked} onClick={() => command('approve')}>
+              Approve
+            </Button>
+            <Button variant="secondary" disabled={blocked} onClick={() => command('deny')}>
+              {live.challenge ? 'Deny' : 'Deny and stop'}
+            </Button>
+          </section>
+        )}
+      </section>
+      <nav className="run-links" aria-label="Run actions">
+        {canControl && (
+          <Button variant="link" disabled={blocked || taking} onClick={() => command(paused ? 'resume' : 'pause')}>
+            {paused ? 'Resume' : 'Pause'}
+          </Button>
+        )}
+        <Button variant="link" aria-pressed={!seq} onClick={follow}>
+          Follow live
+        </Button>
+        {review && (
+          <Button variant="link" onClick={() => change({ view: 'findings', finding: '', visit: String(review.seq) })}>
+            Review result
+          </Button>
+        )}
+        <Button variant="link" onClick={() => inspect(stepId || '')}>
+          Workflow
+        </Button>
+        {step && revision && (
+          <Button variant="link" onClick={() => edit(step.id)}>
+            Edit step
+          </Button>
+        )}
+        {live?.owner && (
+          <Button variant="link" onClick={() => setHistory(true)}>
+            Recorded actions
+          </Button>
+        )}
+        <Button variant="link" onClick={() => change({ player: 'mini' })}>
+          Mini player
+        </Button>
+        <Button variant="link" onClick={() => change({ run: '', visit: '', player: '' })}>
           New run
         </Button>
-      </footer>
+      </nav>
+      <small className="run-persona">
+        {selected?.persona ?? branch?.persona} · {state?.strategy} · {state?.mode} · {usage}
+      </small>
+      {canControl && (
+        <div className="run-dock">
+          <Button
+            variant="secondary"
+            disabled={blocked || !!seq || state?.browser === 'local'}
+            onClick={() => command(taking ? 'release' : paused ? 'take' : 'pause')}
+          >
+            {taking ? 'Release control' : 'Take control'}
+          </Button>
+          <Button className="run-stop" variant="secondary" disabled={!!pending || failed} onClick={() => setConfirm(true)}>
+            Stop run
+          </Button>
+        </div>
+      )}
     </>
   );
   if (editing && revision) {
     const closeEditor = () => {
       setEditing(undefined);
-      requestAnimationFrame(() =>
-        document.querySelector<HTMLButtonElement>('.run-mini .wf-inline button')?.focus(),
-      );
+      requestAnimationFrame(() => heading.current?.focus());
     };
     return (
       <StepSettings

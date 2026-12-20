@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { EvidenceSettings } from '../components/workflows/EvidenceSettings';
 import { useWorkspace } from '../context/WorkspaceContext';
@@ -9,6 +9,7 @@ import { useImpact } from '../components/workflows/Impact';
 import { ListPanel, PathPanel } from '../components/workflows/Panel';
 import { SystemMap } from '../components/workflows/SystemMap';
 import { readMap, type WorkflowMap } from '../lib/workflows/map';
+import type { RunProgress } from '../components/workflows/LiveRun';
 import '../components/workflows/workflows.css';
 
 const LiveRun = lazy(() => import('../components/workflows/LiveRun').then(m => ({ default: m.LiveRun })));
@@ -86,6 +87,15 @@ function Workspace({ projectId, orgId }: { projectId: string; orgId: string }) {
   const query = mapQuery.toString();
   const showRun = view === 'live' && !!params.get('run');
   const [runEnvironment, setRunEnvironment] = useState<string>();
+  const [progress, setProgress] = useState<RunProgress>();
+  const runPanel = panel === 'run' || panel === 'failure';
+  const run = useMemo(() => {
+    if (!runPanel || !progress || !map) return {};
+    const stateOf = (step?: string) => step ? map.states.find(s => s.stepIds?.includes(step))?.id : undefined;
+    const activeState = stateOf(progress.failedStepId ?? progress.activeStepId);
+    const reached = new Set([...progress.passedStepIds.map(stateOf), activeState].filter((id): id is string => !!id));
+    return { activeState, reached, failed: !!progress.failedStepId };
+  }, [runPanel, progress, map]);
   const environment = showRun ? runEnvironment : map?.environment;
   const impact = useImpact(projectId, group?.workflowId ?? '', group?.revision ?? 0, params.get('buildRef'), !!group);
   useEffect(() => {
@@ -182,7 +192,7 @@ function Workspace({ projectId, orgId }: { projectId: string; orgId: string }) {
         <div className="wf-canvas">
           {failed ? <ErrorAlert>Could not load the map. {retryButton}</ErrorAlert>
             : !map ? loading('map')
-            : group && <SystemMap impact={impact} key={group.workflowId + group.revision} {...{ map, group, projectId, mobile, inspect }} />}
+            : group && <SystemMap impact={impact} key={group.workflowId + group.revision} {...{ map, group, projectId, mobile, inspect }} {...run} />}
         </div>
         <aside className="wf-panel" ref={panelRef} tabIndex={-1} aria-label={panelLabels[panel]}>
           <div className="wf-panel-body" key={panel + (detail ? ':detail' : '') + (panel === 'path' ? selectedId : '')}>
@@ -190,8 +200,9 @@ function Workspace({ projectId, orgId }: { projectId: string; orgId: string }) {
             {panel === 'list' && <ListPanel {...{ projectId, projectName, selectedId, selectWorkflow }} />}
             {panel === 'path' && pathPanel()}
             {panel === 'run' && <LiveRun key={params.get('run') || selectedId + ':' + revision} projectId={projectId} mobile={mobile}
-              onEnvironment={setRunEnvironment} workflow={selectedId} revision={Number(revision) || group?.revision} />}
-            {panel === 'failure' && <Investigation key={projectId + ':' + params.get('run')} projectId={projectId} />}
+              onEnvironment={setRunEnvironment} onProgress={setProgress} workflow={selectedId} revision={Number(revision) || group?.revision} />}
+            {panel === 'failure' && <Investigation key={projectId + ':' + params.get('run')} projectId={projectId}
+              workflowTitle={group?.title} onProgress={setProgress} />}
             </Suspense>
           </div>
         </aside>

@@ -65,3 +65,19 @@
   .wf-comparison footer { gap: 20px; }
   .wf-comparison footer > * { min-height: var(--touch-target); }
 }
+
+/* Failure panel beside the map (#arc-1139). */
+.wf-panel .wf-investigation { display: flex; flex-direction: column; gap: 12px; padding: 0; min-height: 100%; }
+.wf-panel .wf-comparison { display: block; }
+.wf-panel .wf-comparison aside { padding: 16px 0 0; background: transparent; }
+.wf-panel .wf-comparison h2 { margin: 16px 0 8px; }
+.wf-panel .wf-comparison p { margin: 4px 0 16px; }
+.wf-panel .wf-comparison footer { margin-top: 16px; gap: 8px; }
+.wf-after { color: var(--danger-text); font: 600 var(--type-meta)/1.5 var(--font-body); }
+.wf-outcome { display: grid; gap: 12px; margin: 0; }
+.wf-outcome dt { font: 600 var(--type-meta)/1.5 var(--font-body); color: var(--success-text); }
+.wf-outcome dt:nth-of-type(2) { color: var(--danger-text); }
+.wf-outcome dt:nth-of-type(3) { color: var(--text-soft); }
+.wf-outcome dd { margin: 0; color: var(--text); font-weight: 600; }
+.wf-panel .wf-open-frame { margin: 0; }
+.wf-panel .wf-investigation select { margin: 0; }
