@@ -19,7 +19,7 @@
 .run-live .wf-tools small, .run-live p { color:var(--text-soft); font:400 var(--type-body)/1.5 var(--font-body); }
 .run-live .wf-tools .btn { width:152px; }
 .run-live .wf-tools .btn:nth-child(n+3) { width:100px; }
-.wf-shell .run-live .wf-tools .btn.run-stop, .run-live .btn.run-stop { color:var(--danger-text); background:transparent; }
+.wf-page .run-live .wf-tools .btn.run-stop, .run-live .btn.run-stop { color:var(--danger-text); background:transparent; }
 .run-split { display:grid; min-height:684px; }
 .run-browser { padding:10px 52px 0 38px; min-width:0; }
 .run-live small { color:var(--link); font-size:var(--type-meta); }
@@ -53,7 +53,7 @@
 .run-mini .wf-tools { height:86px; padding:26px 42px 0 36px; }
 .run-mini .wf-tools .btn:nth-child(n) { width:135px; }
 .run-mini .wf-tools .btn:nth-child(3) { width:149px; }
-.wf-shell .run-mini .wf-tools .btn:nth-child(3) { background:var(--gradient-accent); }
+.wf-page .run-mini .wf-tools .btn:nth-child(3) { background:var(--gradient-accent); }
 .run-mini .wf-tools .btn-quiet:last-child { background:transparent; }
 .run-mini aside { flex:0 0 376px; padding:46px 34px 32px 32px; background:var(--bg-shell); min-width:0; }
 .run-mini .run-image { margin:28px 0 49px; }

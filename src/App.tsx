@@ -103,16 +103,6 @@ export default function App() {
                 }
               />
               <Route
-                path="/organizations/:orgId/projects/:projectId/workflows"
-                element={
-                  <WorkspaceProvider>
-                    <Suspense fallback={<p className="status-message">Loading workflows...</p>}>
-                      <ProjectWorkflowsPage />
-                    </Suspense>
-                  </WorkspaceProvider>
-                }
-              />
-              <Route
                 path="/organizations/:orgId/projects/:projectId/design"
                 element={
                   <WorkspaceProvider>
@@ -144,6 +134,14 @@ export default function App() {
                 <Route path="/designs" element={<DesignsHubPage />} />
                 <Route path="/product" element={<ProductHubPage />} />
                 <Route path="/workflows" element={<WorkflowsHubPage />} />
+                <Route
+                  path="/organizations/:orgId/projects/:projectId/workflows"
+                  element={
+                    <Suspense fallback={<p className="status-message">Loading workflows...</p>}>
+                      <ProjectWorkflowsPage />
+                    </Suspense>
+                  }
+                />
                 <Route path="/videos" element={<VideosHubPage />} />
                 <Route path="/names" element={<NamesHubPage />} />
                 <Route path="/seo" element={<SeoHubPage />} />

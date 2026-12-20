@@ -32,7 +32,7 @@ it('isolates ZIP changes and requests advice without saving the draft', async ()
   expect(zip.expected).toEqual(['Invalid ZIP code']);
 });
 
-it('keeps the branch visible and returns to the original action after inspection', () => {
+it('offers a change on the next screen and returns to the original action after inspection', () => {
   const group = { workflowId: 'guest', revision: 4, entryId: 'delivery', title: 'Checkout', module: 'Bag' };
   const steps = ['Delivery', 'ZIP warning'].map(target => ({
     target, id: target.toLowerCase(), screenId: target, action: 'click', preconditions: [],
@@ -48,13 +48,12 @@ it('keeps the branch visible and returns to the original action after inspection
   vi.mocked(apiRequest).mockClear().mockReturnValue(new Promise(() => {}));
   function Preview() {
     const [, setParams] = useSearchParams();
-    return <Workflow mobile group={group} map={{ groups: [group], states, edges }} revision={revision}
-      projectId="p" projectName="Forma" impact={{ report, status: false, revision }}
+    return <Workflow group={group} map={{ groups: [group], states, edges }} revision={revision}
+      projectId="p" impact={{ report, status: false, revision }}
       navigate={(view, step) => setParams({ view, step: step! })} />;
   }
   render(<MemoryRouter initialEntries={['/?view=workflow&step=delivery']}><Preview /></MemoryRouter>);
   fireEvent.click(screen.getAllByText('Inspect change')[0]);
-  screen.getByText('Short ZIP');
   screen.getByRole('heading', { name: 'ZIP warning' });
   fireEvent.click(screen.getAllByText('View workflow')[0]);
   screen.getByRole('heading', { name: 'Delivery' });

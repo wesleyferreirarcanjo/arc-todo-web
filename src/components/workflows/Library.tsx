@@ -6,7 +6,7 @@ import {
 } from '../../lib/workflows/library';
 import { Button } from '../Button';
 import { Select } from '../Select';
-import { useLibrary, type LibraryProps } from './Explorer';
+import { useLibrary, type LibraryProps } from './Panel';
 import { readMap } from '../../lib/workflows/map';
 import type { InspectionState } from '../../lib/workflows/openPreview';
 import { Thumbnail } from './VisitInspector';
