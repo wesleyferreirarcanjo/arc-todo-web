@@ -177,6 +177,12 @@
 .wf-tools small, .wf-progress { white-space: pre-wrap; font-size: var(--type-meta); color: var(--text-muted); }
 .wf-tools .btn { width: 134px; flex-shrink: 0; }
 .wf-filter { width: 136px; }
+.wf-navigation { display: flex; align-items: center; justify-content: center; gap: 8px; padding-block: 8px; font-variant-numeric: tabular-nums; }
+.wf-navigation .btn { min-width: var(--touch-target); min-height: var(--touch-target); padding-inline: 8px; }
+.wf-navigation output { min-width: 5ch; text-align: center; }
+.wf-pan-space { display: grid; place-items: center; }
+.wf-viewport[data-pan=true] { touch-action: none; user-select: none; -webkit-user-select: none; }
+.wf-viewport[data-pan=true] .wf-scene { pointer-events: none; }
 .wf-viewport { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; cursor: grab; }
 .wf-viewport:active { cursor: grabbing; }
 .wf-scene { position: relative; transform-origin: top left; transition: transform var(--transition-base); }
