@@ -106,13 +106,12 @@ export function useRegisterBoardMobileActions(
   const actionsRef = useRef(actions);
   actionsRef.current = actions;
 
-  const onCreated = actions?.onCreated;
-  const openFilters = actions?.openFilters;
+  const hasActions = Boolean(actions);
   const scopeOrg = actions?.scope?.organizationId;
   const scopeProject = actions?.scope?.projectId;
 
   useEffect(() => {
-    if (!onCreated || !openFilters) {
+    if (!hasActions) {
       registerActions(null);
       return () => registerActions(null);
     }
@@ -127,7 +126,8 @@ export function useRegisterBoardMobileActions(
     });
 
     return () => registerActions(null);
-  }, [onCreated, openFilters, scopeOrg, scopeProject, registerActions]);
+    // callbacks may be new every render; actionsRef always calls the latest.
+  }, [hasActions, scopeOrg, scopeProject, registerActions]);
 }
 
 /** Tabbed board registers status steps for the Bottom App Bar toolbar. */

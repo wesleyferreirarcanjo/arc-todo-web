@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import {
   BoardMobileShellProvider,
   useBoardMobileShell,
+  useRegisterBoardMobileActions,
   useRegisterBoardMobileStatusTabs,
 } from './BoardMobileShellContext';
 
@@ -36,5 +37,37 @@ describe('useRegisterBoardMobileStatusTabs', () => {
       expect.stringContaining('Maximum update depth'),
     );
     consoleError.mockRestore();
+  });
+});
+
+describe('useRegisterBoardMobileActions', () => {
+  it('settles with inline callbacks and calls the latest ones', () => {
+    let renders = 0;
+    const openFilters = vi.fn();
+
+    function Hub({ label }: { label: string }) {
+      renders += 1;
+      // A passive effect loop never ends on its own, so stop it here.
+      if (renders > 50) throw new Error('Render loop');
+      // Fresh callbacks every render, as the Wireframes and SEO hubs pass.
+      useRegisterBoardMobileActions({
+        onCreated: async () => undefined,
+        openFilters: () => openFilters(label),
+      });
+      const { actions } = useBoardMobileShell();
+      return <button onClick={() => actions?.openFilters()}>Filters</button>;
+    }
+
+    const view = (label: string) => (
+      <BoardMobileShellProvider>
+        <Hub label={label} />
+      </BoardMobileShellProvider>
+    );
+    const { rerender } = render(view('first'));
+    rerender(view('second'));
+    screen.getByRole('button', { name: 'Filters' }).click();
+
+    expect(renders).toBeLessThan(10);
+    expect(openFilters).toHaveBeenCalledExactlyOnceWith('second');
   });
 });
