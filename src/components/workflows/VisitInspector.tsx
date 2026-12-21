@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { apiDownload, apiRequest } from '../../lib/api/client';
+import { apiDownload } from '../../lib/api/client';
+import { finished, timeline } from '../../lib/workflows/runStream';
 import type { InspectionState, Visit } from '../../lib/workflows/openPreview';
 import { Button } from '../Button';
 import { ErrorAlert } from '../ErrorAlert';
@@ -61,36 +62,39 @@ export function Frame({ project, visit, after = false, title, thumbnail }: {
   </span>;
 }
 
-type Snapshot = { state: { revisionId: string; runId: string; active: boolean }; events: Visit[]; reload: boolean };
 export function VisitInspector({ project, revisionId, visit, live, close }: {
   project: string; revisionId: string; visit: Visit; live?: boolean; close: () => void;
 }) {
-  const [snapshot, setSnapshot] = useState<Snapshot>();
+  const [recorded, setRecorded] = useState<Visit>();
+  const [status, setStatus] = useState('Loading run...');
   const [failed, setFailed] = useState(false);
   const [refresh, setRefresh] = useState(0);
   useEffect(() => {
     if (!live) return;
     const controller = new AbortController();
     const { signal } = controller;
-    apiRequest<Snapshot>(runPath(project, visit.runId) + '/snapshot', { signal })
-      .then(data => {
-        if (signal.aborted) return;
-        if (data.reload || !data.state.active || data.state.runId !== visit.runId || data.state.revisionId !== revisionId) throw new Error('Snapshot unavailable');
-        setSnapshot(data);
-      }).catch(() => { if (!signal.aborted) setFailed(true); });
+    timeline(runPath(project, visit.runId), signal, ({ state, events }) => {
+      if (signal.aborted) return;
+      if (state?.runId !== visit.runId || state.revisionId !== revisionId) throw new Error('Run mismatch');
+      const match = events.slice().reverse().find(e => e.runId === visit.runId && e.stepId === visit.stepId);
+      if (match) setRecorded({ ...match, order: match.seq });
+      const ended = !state.active || finished(state);
+      setStatus(ended ? 'Run ended without recording this step.' : 'Waiting for this step.');
+      if (ended) controller.abort();
+    }).catch(() => { if (!signal.aborted) setFailed(true); });
     return () => controller.abort();
-  }, [project, revisionId, visit.runId, live, refresh]);
-  const frame = live ? snapshot?.events.slice().reverse().find(e => e.runId === visit.runId && e.stepId === visit.stepId) : visit;
+  }, [project, revisionId, visit.runId, visit.stepId, live, refresh]);
+  const frame = live ? recorded : visit;
   return <Modal open title={live ? 'Live inspection' : 'Recorded checkpoint'} onClose={close}>
-    {failed ? <ErrorAlert>Check that this run is active and you have access to it.</ErrorAlert>
-      : !frame ? <p role="status">{snapshot ? 'Waiting for this step.' : 'Loading run...'}</p>
+    {failed ? <ErrorAlert>Could not load run updates. Check your access and retry.</ErrorAlert>
+      : !frame ? <p role="status">{status}</p>
       : <>
         <h3>Before action</h3>
         <div className="wf-evidence"><Frame project={project} visit={frame} title="Before action" /></div>
         <h3>Outcome</h3>
-        <p>{frame.outcome}</p>
+        <p role="status">{frame.outcome}</p>
         <div className="wf-evidence"><Frame project={project} visit={frame} after title="After action" /></div>
       </>}
-    {live && <Button onClick={() => { setFailed(false); setSnapshot(undefined); setRefresh(refresh + 1); }}>Refresh</Button>}
+    {failed && <Button onClick={() => { setFailed(false); setStatus('Loading run...'); setRefresh(refresh + 1); }}>Retry</Button>}
   </Modal>;
 }

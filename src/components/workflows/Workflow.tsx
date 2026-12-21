@@ -50,7 +50,7 @@ export function Workflow({ revision, impact, projectId, group, map, navigate }: 
   const selected = requestedStep && map.states.find((s: InspectionState) => s.stepIds?.includes(requestedStep));
   const current = states.get(params.get('state') || (selected && selected.id) || group.entryId);
   const steps = draft.steps.filter(s => current?.stepIds?.includes(s.id) ?? s.screenId === current?.screenId);
-  const step = steps.find(s => s.id === params.get('step')) ?? steps[steps.length - 1];
+  const step = steps.find(s => s.id === requestedStep) ?? steps[0];
   if (!current || !step || (reviewing && step.id !== requestedStep)) return <ErrorAlert>Step unavailable. <Button onClick={() => navigate('map')}>System map</Button></ErrorAlert>;
   const number = draft.steps.indexOf(step) + 1;
   const visits = current.visits?.filter(v => v.stepId === step.id) ?? [];
@@ -141,13 +141,17 @@ export function Workflow({ revision, impact, projectId, group, map, navigate }: 
         {otherSteps.map(s => <Button key={s.id} variant="link" onClick={() => navigate('impact', s.id)}>
           {draft.steps.indexOf(s) + 1}　{s.target}</Button>)}
       </details>}
-      <footer>{inspectChange()}{editButton}
+      <footer>{liveRunId && <Button onClick={() => open({ ...active, liveRunId })}>Inspect live</Button>}
+        {inspectChange()}{editButton}
         <Button variant="secondary" onClick={() => open(active)}>Open screen</Button>
-        {liveRunId && <Button onClick={() => open({ ...active, liveRunId })}>Inspect live</Button>}
         <ErrorAlert>{reason}</ErrorAlert>
       </footer>
-      <details><summary>Actions and assertions</summary>
-        {steps.map(s => <Button key={s.id} variant="link" onClick={() => select(current.id, s.id)}>{s.action} {s.target}</Button>)}
+      {steps.length > 1 && <details key={current.id} open={steps.length <= 5} className="wf-screen-steps">
+        <summary>Steps on this screen ({steps.length})</summary>
+        {steps.map(s => <Button key={s.id} variant="link" aria-current={s === step ? 'step' : undefined}
+          onClick={() => select(current.id, s.id)}>{draft.steps.indexOf(s) + 1}　{s.action} {s.target}</Button>)}
+      </details>}
+      <details><summary>Assertions</summary>
         {latest && <p>Actual　{latest.outcome}</p>}
         <p>Forbidden　{step.outcome.forbidden.join(' · ') || 'None'}</p>
         <p>Deadline　{step.outcome.deadlineMs} ms</p>

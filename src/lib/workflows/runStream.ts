@@ -36,6 +36,7 @@ export type Recorded = Omit<Visit, 'order'> & {
   resultState?: string;
 };
 export type RunState = {
+  runId?: string;
   viewportPlan?: ViewportPreset & { skipped: { width?: number; reason: string }[] };
   workflowId?: string;
   revision?: number;
