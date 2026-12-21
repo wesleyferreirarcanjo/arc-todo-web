@@ -10,7 +10,7 @@ const patterns: Record<string, Pattern> = JSON.parse(data);
 export type Curve = { x: number; y: number; width: number; dy: number; muted: boolean };
 
 export function phase(elapsed: number, reduced: boolean) {
-  return reduced || elapsed >= 4500 ? 0 : elapsed % 1500 / 1500;
+  return reduced ? 0 : elapsed % 1500 / 1500;
 }
 
 function sample(track: Track, t: number, axis = 1, shift?: number) {
@@ -25,7 +25,7 @@ function sample(track: Track, t: number, axis = 1, shift?: number) {
   return channel(track[track.length - 1][axis]);
 }
 
-export function Branch({ curves }: { curves: Curve[] }) {
+export function Branch({ curves, loop = false, paused = false }: { curves: Curve[]; loop?: boolean; paused?: boolean }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const reduced = useMediaQuery('(prefers-reduced-motion: reduce)');
   useEffect(() => {
@@ -46,7 +46,7 @@ export function Branch({ curves }: { curves: Curve[] }) {
     let frame = 0;
     function draw(now: number) {
       const elapsed = Math.max(0, now - start);
-      const t = phase(elapsed, reduced);
+      const t = phase(elapsed, reduced || paused);
       const { clientWidth: w, clientHeight: h } = canvas;
       if (canvas.width !== Math.round(w * ratio)) canvas.width = Math.round(w * ratio);
       if (canvas.height !== Math.round(h * ratio)) canvas.height = Math.round(h * ratio);
@@ -63,9 +63,16 @@ export function Branch({ curves }: { curves: Curve[] }) {
           ctx!.strokeStyle = '#805FD0';
           ctx!.lineWidth = 3;
           ctx!.setLineDash([8, 6]);
+          ctx!.lineDashOffset = -42 * t;
           ctx!.beginPath();
           ctx!.moveTo(0, 0);
           ctx!.bezierCurveTo(48, dy / 2, width - 48, dy / 2, width, dy);
+          ctx!.stroke();
+          ctx!.setLineDash([]);
+          ctx!.beginPath();
+          ctx!.moveTo(width - 8, dy - 6);
+          ctx!.lineTo(width, dy);
+          ctx!.lineTo(width - 8, dy + 6);
           ctx!.stroke();
           ctx!.restore();
           continue;
@@ -87,7 +94,7 @@ export function Branch({ curves }: { curves: Curve[] }) {
         }
         ctx!.restore();
       }
-      if (!reduced && elapsed < 4500) frame = requestAnimationFrame(draw);
+      if (paths.length && !reduced && !paused && (loop || elapsed < 4500)) frame = requestAnimationFrame(draw);
     }
     const observer = new ResizeObserver(() => {
       cancelAnimationFrame(frame);
@@ -95,6 +102,6 @@ export function Branch({ curves }: { curves: Curve[] }) {
     });
     observer.observe(canvas);
     return () => { observer.disconnect(); cancelAnimationFrame(frame); };
-  }, [curves, reduced]);
+  }, [curves, reduced, loop, paused]);
   return <canvas ref={ref} aria-hidden="true" />;
 }

@@ -84,10 +84,11 @@ function Workspace({ projectId, orgId }: { projectId: string; orgId: string }) {
       return;
     }
     const frame = requestAnimationFrame(() => {
+      if (panelRef.current) panelRef.current.scrollTop = 0;
       const heading = panelRef.current?.querySelector<HTMLElement>('.wf-selected h3')
         ?? panelRef.current?.querySelector<HTMLElement>('h2, h1');
       heading?.setAttribute('tabindex', '-1');
-      (heading ?? panelRef.current)?.focus({ preventScroll: true });
+      (heading ?? panelRef.current)?.focus({ preventScroll: !mobile });
     });
     return () => cancelAnimationFrame(frame);
   }, [focusKey, detail]);
@@ -169,8 +170,8 @@ function Workspace({ projectId, orgId }: { projectId: string; orgId: string }) {
   function pathPanel() {
     if (panel === 'list' || (!detail && group && !failed)) return <ListPanel
       {...{ projectId, selectedId, selectWorkflow, map }} group={selected}
-      onRun={() => go('live')} onOffline={() => go('offline')}
-      onOpenRun={(run, failure) => go(failure ? 'findings' : 'live', { run })} />;
+      onRun={(workflow, revision) => go('live', { workflow, revision: String(revision) })} onOffline={() => go('offline')}
+      onOpenRun={(run, failure, workflow, revision) => go(failure ? 'findings' : 'live', { run, workflow, revision: String(revision) })} />;
     if (failed) return <ErrorAlert>Could not load the workflow. {retryButton}</ErrorAlert>;
     if (!map) return loading('workflow');
     if (!inspectedGroup) return <>
@@ -197,8 +198,24 @@ function Workspace({ projectId, orgId }: { projectId: string; orgId: string }) {
   const anchor = selected ?? map?.groups[0];
   const count = mobile && selected && map?.states.filter(s => s.members?.some(m => m.workflowId === selected.workflowId)).length;
   const meta = mobile && selected ? selected.title + (count ? ' · ' + count + ' of ' + map?.states.length + ' screens' : '')
-    : [projectName, map && map.states.length + ' screens', map && map.groups.length + ' workflows', !mobile && environment]
+    : [selected?.title, map && (map.states.length === 1 ? '1 screen' : map.states.length + ' screens'),
+      map && (map.groups.length === 1 ? '1 workflow' : map.groups.length + ' workflows'), !mobile && environment]
     .filter(Boolean).join('  /  ');
+  const inlineHeader = !mobile && panel !== 'offline' && !failed && !!anchor;
+  const header = (
+    <header className="page-header wf-head">
+      <div>
+        <h1>Workflows</h1>
+        {meta && <p className="page-subtitle">{meta}</p>}
+        <ErrorAlert>{projectsError}</ErrorAlert>
+      </div>
+      <select name="project" aria-label="Project" value={projectId}
+        onChange={e => navigate('/organizations/' + orgId + '/projects/' + e.target.value + '/workflows')}>
+        {projects.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
+      </select>
+      <EvidenceSettings project={projectId} />
+    </header>
+  );
   const body = panel === 'offline'
     ? <section className="wf-offline-page">
         <Button variant="link" className="wf-back" onClick={() => go('map')}>‹ {group?.title ?? 'Workflows'}</Button>
@@ -214,7 +231,7 @@ function Workspace({ projectId, orgId }: { projectId: string; orgId: string }) {
         <div className="wf-canvas">
           {failed ? <ErrorAlert>Could not load the map. {retryButton}</ErrorAlert>
             : !map ? loading('map')
-            : anchor && <SystemMap impact={impact} group={anchor} selected={selected?.workflowId} onShowAll={showList} {...{ map, projectId, mobile, inspect }} {...run} />}
+            : anchor && <SystemMap header={inlineHeader && header} impact={impact} group={anchor} selected={selected?.workflowId} onShowAll={showList} {...{ map, projectId, mobile, inspect }} {...run} />}
         </div>
         <aside className="wf-panel" ref={panelRef} tabIndex={-1} aria-label={panelLabels[panel]}>
           <div className="wf-panel-body" key={panel === 'path' && !detail ? 'list' : panel}>
@@ -228,20 +245,9 @@ function Workspace({ projectId, orgId }: { projectId: string; orgId: string }) {
           </div>
         </aside>
       </>;
-  return <div className="wf-page" data-panel={panel}>
+  return <div className="wf-page" data-panel={panel} data-inline={inlineHeader || undefined}>
     {mobile && selected && panel !== 'offline' && <Button className="wf-show-all" variant="link" onClick={showList}>Show all</Button>}
-    <header className="page-header wf-head">
-      <div>
-        <h1>Workflows</h1>
-        {meta && <p className="page-subtitle">{meta}</p>}
-        <ErrorAlert>{projectsError}</ErrorAlert>
-      </div>
-      <select name="project" aria-label="Project" value={projectId}
-        onChange={e => navigate('/organizations/' + orgId + '/projects/' + e.target.value + '/workflows')}>
-        {projects.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
-      </select>
-      <EvidenceSettings project={projectId} />
-    </header>
+    {!inlineHeader && header}
     {body}
   </div>;
 }

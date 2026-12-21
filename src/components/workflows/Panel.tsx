@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Play } from '@phosphor-icons/react';
 import { Link } from 'react-router-dom';
 import { ApiError } from '../../lib/api/client';
 import { listWorkflows, type LibraryPage, type WorkflowSummary } from '../../lib/workflows/library';
@@ -13,9 +14,9 @@ interface ListProps {
   selectedId?: string;
   map?: WorkflowMap;
   group?: WorkflowMap['groups'][number];
-  onRun: () => void;
+  onRun: (id: string, revision: number) => void;
   onOffline: () => void;
-  onOpenRun: (run: string, failed: boolean) => void;
+  onOpenRun: (run: string, failed: boolean, id: string, revision: number) => void;
   selectWorkflow: (id: string, revision: number) => void;
 }
 function useLibrary(projectId: string, query: string) {
@@ -100,14 +101,26 @@ export function ListPanel({ projectId, selectedId, selectWorkflow, map, group, o
   const [query, setQuery] = useState('');
   const { page, status, busy, error, more } = useLibrary(projectId, query);
   const rows = page?.summaries ?? [];
+  const others = rows.filter(row => row.workflowId !== group?.workflowId);
   const groups = [
-    ['Needs attention', rows.filter(r => r.lastResult !== 'passed')],
-    ['Passing', rows.filter(r => r.lastResult === 'passed')],
+    ['Needs attention', others.filter(r => r.lastResult === 'failed' || r.lastResult === 'blocked')],
+    ['In progress', others.filter(r => r.lastResult === 'running')],
+    ['Not run yet', others.filter(r => !r.lastResult)],
+    ['Passing', others.filter(r => r.lastResult === 'passed')],
   ] as const;
-  const selected = rows.find(row => row.workflowId === selectedId);
+  const selected = rows.find(row => row.workflowId === selectedId && row.revision === group?.revision);
   const [label, tone] = resultOf(selected);
   const members = map?.states.flatMap(state => state.members?.filter(m => m.workflowId === selectedId) ?? []) ?? [];
   const steps = new Set(members.flatMap(m => m.stepIds)).size;
+  function resultLink(row: WorkflowSummary, expanded: boolean) {
+    const running = row.lastResult === 'running';
+    const action = running ? 'Watch run' : 'View result';
+    return row.lastRunId && <Button variant="link" className="wf-last"
+      aria-label={expanded ? action : action + ' for ' + row.name}
+      onClick={() => onOpenRun(row.lastRunId!, row.lastResult === 'failed', row.workflowId, row.revision)}>
+      {action}
+    </Button>;
+  }
   const card = group && <section key={group.workflowId} className="wf-row wf-selected" aria-current="true">
     <header className="wf-panel-head">
       <h3>{selected?.name ?? group.title}</h3>
@@ -115,19 +128,18 @@ export function ListPanel({ projectId, selectedId, selectWorkflow, map, group, o
       <small>{selected?.module ?? group.module}{members.length > 0 && <>  /  {members.length} screens  /  {steps} steps</>}</small>
     </header>
     <div className="wf-panel-actions">
-      <Button onClick={onRun}>Run workflow</Button>
+      <Button onClick={() => onRun(group.workflowId, group.revision)}><Play weight="fill" aria-hidden />Run workflow</Button>
       <Button variant="secondary" onClick={onOffline}>Run offline</Button>
     </div>
-    {selected && (selected.lastRunId
-      ? <button type="button" className="wf-row wf-last" onClick={() => onOpenRun(selected.lastRunId!, selected.lastResult === 'failed')}>
-          <span><strong>Last run {selected.lastRunId.slice(0, 8)}</strong><small>Revision {selected.revision}</small></span>
-          <span className="wf-result" data-tone={tone}>{label}</span>
-        </button>
-      : <span className="wf-last">Not run yet</span>)}
+    {selected && resultLink(selected, true)}
   </section>;
   const empty = !busy && !error && !rows.length && !query;
   return <>
-    <h2 className="sr-only">Workflow list</h2>
+    <div className="wf-list-heading">
+      <h2>Workflow list</h2>
+      {!group && !empty && <p>Select a workflow to see its path.</p>}
+    </div>
+    {card}
     <label className="wf-search">
       Search workflows
       <input type="search" value={query} placeholder="Name or module" onChange={e => setQuery(e.target.value)} />
@@ -135,18 +147,25 @@ export function ListPanel({ projectId, selectedId, selectWorkflow, map, group, o
     {empty ? <EmptyState title="No workflows yet" body="Record one from the Arc extension."
       action={<Link to="/workflows">Open the Workflows hub</Link>} /> : status}
     <div aria-busy={busy}>
-      {!selected && card}
       {groups.map(([title, list]) => list.length > 0 && <section key={title} className="wf-group">
         <h3>{title}<span>{list.length}</span></h3>
         {list.map(row => {
-          if (card && row === selected) return card;
           const [label, tone] = resultOf(row);
-          return <button key={row.workflowId} type="button" className="wf-row"
-            aria-current={row.workflowId === selectedId ? 'true' : undefined}
-            onClick={() => selectWorkflow(row.workflowId, row.revision)}>
-            <span><strong>{row.name}</strong><small>{row.module}</small></span>
-            <span className="wf-result" data-tone={tone}>{label}</span>
-          </button>;
+          return <div key={row.workflowId} className="wf-choice">
+            <button type="button" className="wf-row"
+              aria-current={row.workflowId === selectedId ? 'true' : undefined}
+              onClick={() => selectWorkflow(row.workflowId, row.revision)}>
+              <strong>{row.name}</strong>
+              <small>{row.module}</small>
+              <span className="wf-result" data-tone={tone}>{label}</span>
+            </button>
+            <div className="wf-choice-actions">
+              <Button variant="secondary" size="sm" aria-label={'Run ' + row.name} onClick={() => onRun(row.workflowId, row.revision)}>
+                <Play weight="fill" aria-hidden />Run
+              </Button>
+              {resultLink(row, false)}
+            </div>
+          </div>;
         })}
       </section>)}
     </div>

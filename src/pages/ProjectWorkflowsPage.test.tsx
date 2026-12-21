@@ -37,14 +37,14 @@ it('opens an old library link on the map with the workflow list beside it', asyn
   open('?view=library&workflow=guest&revision=4');
   expect(screen.getByRole('heading', { level: 1, name: 'Workflows' })).toBeInTheDocument();
   expect(screen.getByRole('heading', { name: 'Workflow list' })).toBeInTheDocument();
-  expect(await screen.findByRole('button', { name: /Guest checkout/ })).toHaveAttribute('aria-current', 'true');
+  expect(await screen.findByRole('button', { name: /^Guest checkout/ })).toHaveAttribute('aria-current', 'true');
   expect(screen.queryByText(/Explorer|Open library/)).toBeNull();
 });
 
 it('moves focus to the selected heading when a workflow is picked', async () => {
   vi.mocked(apiRequest).mockClear();
   open('');
-  await userEvent.click(await screen.findByRole('button', { name: /Guest checkout/ }));
+  await userEvent.click(await screen.findByRole('button', { name: /^Guest checkout/ }));
   const heading = await screen.findByRole('heading', { level: 3, name: 'Guest checkout' });
   await waitFor(() => expect(document.activeElement).toBe(heading));
   expect(screen.getByRole('button', { name: 'Run workflow' })).toBeInTheDocument();
@@ -62,7 +62,7 @@ it('loads a scoped map only for a historical revision', async () => {
   await waitFor(() => expect(vi.mocked(apiRequest).mock.calls.some(([path]) =>
     path.endsWith('/map?workflowId=guest&revision=2'))).toBe(true));
   await userEvent.click(await screen.findByRole('button', { name: 'Show all' }));
-  expect(await screen.findByRole('button', { name: /Guest checkout/ })).toBeInTheDocument();
+  expect(await screen.findByRole('button', { name: /^Guest checkout/ })).toBeInTheDocument();
 });
 
 it('joins shared screens and connections across project pages', async () => {

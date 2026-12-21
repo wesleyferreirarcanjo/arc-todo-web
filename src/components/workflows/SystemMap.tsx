@@ -2,6 +2,7 @@ import { useMemo, useRef, useState, useLayoutEffect } from 'react';
 import type { WorkflowMap } from '../../lib/workflows/map';
 import { changeFor, type useImpact } from './Impact';
 import { Button } from '../Button';
+import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { HandPalm, Minus, Plus } from '@phosphor-icons/react';
 import { Branch, type Curve } from './Branch';
 import { Thumbnail } from './VisitInspector';
@@ -61,7 +62,26 @@ export function mobileFork(entry: string, start: Point) {
   return layoutMap([entry], start.children, false, true);
 }
 
+// Keep linked paths together and use the space below them for standalone screens.
+export function projectScene(points: Map<string, Point>) {
+  const linked = [...points].filter(([, p]) => p.children.length || p.incoming);
+  const singleRow = new Set(linked.map(([, p]) => p.x)).size === linked.length;
+  const minY = Math.min(...linked.map(([, p]) => p.y));
+  const scene = new Map(linked.map(([id, p]) => [id, { ...p, y: singleRow ? 88 : p.y - minY + 88 }]));
+  const base = linked.length ? Math.max(...[...scene.values()].map(p => p.y)) + 264 : 88;
+  const columns = Math.max(1, Math.ceil(Math.sqrt((points.size - linked.length) * 4)),
+    ...linked.map(([, p]) => 1 + Math.round((p.x - 14) / 204)));
+  let i = 0;
+  for (const [id, point] of points) {
+    if (scene.has(id)) continue;
+    scene.set(id, { ...point, x: 14 + i % columns * 204, y: base + Math.floor(i / columns) * 264 });
+    i++;
+  }
+  return scene;
+}
+
 type Props = {
+  header?: React.ReactNode;
   projectId: string;
   impact: ReturnType<typeof useImpact>;
   map: WorkflowMap;
@@ -78,11 +98,14 @@ type Props = {
   failed?: boolean;
 };
 
-export function SystemMap({ projectId, impact, map, group, selected, onShowAll, mobile, inspect, activeState, reached, failed }: Props) {
+export function SystemMap({ header, projectId, impact, map, group, selected, onShowAll, mobile, inspect, activeState, reached, failed }: Props) {
   const viewport = useRef<HTMLDivElement>(null);
   const drag = useRef<{id:number; x:number; y:number} | null>(null);
   const [pan, setPan] = useState(false);
+  const [paused, setPaused] = useState(false);
+  const reduced = useMediaQuery('(prefers-reduced-motion: reduce)');
   const [zoom, setZoom] = useState(1);
+  const nextBranch = useRef(false);
   const [branch, setBranch] = useState(0);
   const [filter, setFilter] = useState('');
   const [list, setList] = useState(false);
@@ -96,13 +119,16 @@ export function SystemMap({ projectId, impact, map, group, selected, onShowAll, 
   const entries = useMemo(() => new Set([group.entryId, ...map.groups.map(g => g.entryId)]), [group, map]);
   const points = useMemo(() => layoutMap([...entries, ...states.keys()], map.edges, false, mobile), [entries, states, map, mobile]);
   const stops = [...points].filter(([id, point]) => entries.has(id) || !point.incoming || point.children.length > 0);
-  const [entry, start] = stops[branch % stops.length];
+  const activeBranch = mobile && activeState ? stops.findIndex(([id, p]) =>
+    id === activeState || p.children.some(edge => edge.to === activeState)) : -1;
+  const currentBranch = activeBranch >= 0 ? activeBranch : branch % stops.length;
+  const [entry, start] = stops[currentBranch];
   const width = 120;
-  const top = mobile ? 345 : 150;
-  const scene = useMemo(() => mobile ? mobileFork(entry,start) : points, [mobile,entry,start,points]);
+  const scene = useMemo(() => mobile ? mobileFork(entry,start) : projectScene(points), [mobile,entry,start,points]);
   const visible = [...scene];
+  const top = mobile ? Math.min(...visible.map(([,p]) => p.y)) - 88 : 0;
   const sizeX = Math.max(0, ...visible.map(([,p]) => p.x + width + 14));
-  const footer = zoom >= 1.5 ? 140 : zoom > 1 || follow ? 90 : 70;
+  const footer = 156;
   const sizeY = Math.max(0, ...visible.map(([,p]) => p.y - top + width * 5/16 + footer));
   const curves = useMemo(() => {
     const result: Curve[] = [];
@@ -121,101 +147,108 @@ export function SystemMap({ projectId, impact, map, group, selected, onShowAll, 
     return result;
   }, [scene, width, top, filter, states, follow, warnings, reached, selected]);
 
-  const positionKey = ['workflow-map', projectId, mobile, 'panel'].join('/');
+  const positionKey = ['workflow-map', projectId, mobile, 'compact', selected ?? 'all'].join('/');
+  const target = useRef<{x: number; y: number; scale: number} | null>(null);
+  function frameMap(focus: boolean) {
+    const el = viewport.current!;
+    const subset = focus && selected ? visible.filter(([id]) => members.has(id)) : [];
+    const nodes = subset.length ? subset : visible;
+    const left = Math.min(...nodes.map(([,p]) => p.x)) - 14;
+    const right = Math.max(...nodes.map(([,p]) => p.x)) + width + 14;
+    const first = Math.min(...nodes.map(([,p]) => p.y)) - top - 88;
+    const last = Math.max(...nodes.map(([,p]) => p.y)) - top + width * 5/16 + footer;
+    const fit = !el.clientWidth ? 1 : Math.min(1.5, el.clientWidth/(right-left), el.clientHeight/(last-first));
+    moveTo(Math.max(.2, fit), (left+right)/2, (first+last)/2);
+  }
+  function moveTo(next: number, x: number, y: number) {
+    const el = viewport.current!;
+    if (next === zoom && !list) {
+      target.current = null;
+      el.scrollLeft = x*zoom;
+      el.scrollTop = y*zoom;
+    } else {
+      target.current = { x, y, scale: next };
+      setZoom(next);
+    }
+  }
   useLayoutEffect(() => {
     const el = viewport.current!;
+    if (list) return;
     const saved = sessionStorage.getItem(positionKey)?.split(',').map(Number);
-    // The panel leaves the map about half the old width: start fitted, never above 1.
-    const fit = !el.clientWidth ? 1 : Math.max(.2, Math.min(1, el.clientWidth/sizeX, mobile ? 1 : el.clientHeight/sizeY));
-    setZoom(saved?.[0] || fit);
-    let restored = false;
-    const restore = requestAnimationFrame(() => {
-      el.scrollLeft = saved ? saved[1] + el.clientWidth/2 : sizeX*fit/2;
-      el.scrollTop = saved ? saved[2] + el.clientHeight/2 : sizeY*fit/2;
-      restored = true;
-    });
-    setBranch(saved?.[3] || 0);
+    if (saved?.length === 4 && saved.every(Number.isFinite)) {
+      setBranch(saved[3]);
+      moveTo(saved[0], saved[1], saved[2]);
+    } else {
+      setBranch(0);
+      frameMap(true);
+    }
     return () => {
-      cancelAnimationFrame(restore);
-      // A mount torn down before its first frame never showed a position worth keeping.
-      if (restored && el.dataset.zoom) sessionStorage.setItem(positionKey, [el.dataset.zoom,el.scrollLeft-el.clientWidth/2,el.scrollTop-el.clientHeight/2,el.dataset.branch].join(','));
+      const scale = Number(el.dataset.zoom);
+      if (!target.current && scale && el.clientWidth) sessionStorage.setItem(positionKey,
+        [scale,el.scrollLeft/scale,el.scrollTop/scale,el.dataset.branch].join(','));
     };
-  }, [positionKey]); // Fit once per project open, not on every size change.
-
+  }, [positionKey, list]);
+  useLayoutEffect(() => {
+    const el = viewport.current!;
+    if (target.current?.scale === zoom && !list) {
+      el.scrollLeft = target.current.x*zoom;
+      el.scrollTop = target.current.y*zoom;
+      target.current = null;
+    }
+  }, [zoom, list, positionKey]);
+  useLayoutEffect(() => {
+    if (list) return;
+    const point = activeState && scene.get(activeState);
+    if (point) moveTo(Math.max(1, zoom), point.x + width/2, point.y - top + 40);
+    else if (nextBranch.current) frameMap(false);
+    nextBranch.current = false;
+  }, [activeState, branch, list]);
   function scale(value: number) {
     const el = viewport.current!;
-    const next = Math.min(2, Math.max(.2, value));
-    // The half-viewport gutters make scroll offsets the map point at the center.
-    const x = el.scrollLeft * next/zoom;
-    const y = el.scrollTop * next/zoom;
-    setZoom(next);
-    requestAnimationFrame(() => {
-      el.scrollLeft = x;
-      el.scrollTop = y;
-    });
+    moveTo(Math.min(2, Math.max(.2, value)), el.scrollLeft/zoom, el.scrollTop/zoom);
   }
   function command(value: string) {
     switch (value) {
       case 'in': scale(zoom + .25); break;
       case 'out': scale(zoom - .25); break;
-      case 'trace': setFollow(!follow); break;
-      case 'list':
-        if (list) command('fit');
-        else setList(true);
-        break;
-      case 'inspect': inspect(); break;
-      case 'fit': {
-        const el = viewport.current!;
-        setList(false);
-        const fit = Math.max(.2, Math.min(1, el.clientWidth/sizeX, el.clientHeight/sizeY));
-        setZoom(fit);
-        requestAnimationFrame(() => {
-          el.scrollLeft = (el.scrollWidth - el.clientWidth)/2;
-          el.scrollTop = (el.scrollHeight - el.clientHeight)/2;
-        });
-        break;
-      }
-      default: setFilter(value);
+      case 'fit': setList(false); frameMap(false); break;
     }
   }
   const changed = [...points.keys()].map(id => states.get(id)).find(s => s && warnings.get(s.id));
-  const controls = <select name="screens" className="wf-filter" aria-label="Screens and map controls" value={filter} onChange={e => command(e.target.value)}>
-    <option value="">Screens</option>
-    {['fresh','failed','changed','blocked','untested','unknown'].map(v => <option key={v} value={v}>{v}</option>)}
-    <option value="fit">Fit canvas</option>
-    <option value="trace">{follow ? 'All paths' : 'Follow visits'}</option>
-    <option value="list">{list ? 'Show map' : 'Ordered steps'}</option>
-    <option value="inspect">Inspect workflow</option>
-  </select>;
   return <section className="wf-map" aria-label="System map" data-run={!!activeState || undefined}>
-    <div className="wf-tools">
-      {selected && !mobile && <>
-        <div><small>{group.title}{members.size > 0 && <>  /  {members.size} of {map.states.length} screens</>}</small></div>
-        <Button className="wf-show-all" variant="link" onClick={onShowAll}>Show all</Button>
-      </>}
-      {mobile ? <Button variant="secondary" onClick={() => {
-        setList(false);
-        setBranch((branch+1)%stops.length);
-        requestAnimationFrame(() => {
-          const el = viewport.current;
-          if (el) {
-            el.scrollLeft = el.clientWidth/2;
-            el.scrollTop = el.clientHeight/2;
-          }
-        });
-      }}>Next branch</Button> : <>
-        {controls}
-        <Button variant="secondary" onClick={() => command('fit')}>Fit canvas</Button>
-      </>}
+    <div className="wf-map-bar">
+      {header}
+      <div className="wf-tools">
+        {selected && !mobile && <Button className="wf-show-all" variant="link" onClick={onShowAll}>Show all</Button>}
+        {!list && <select name="screens" className="wf-filter" aria-label="Highlight screens by status" value={filter} onChange={e => setFilter(e.target.value)}>
+          <option value="">All screens</option>
+          {Object.entries(coverageLabels).map(([value, [label]]) => <option key={value} value={value}>{label}</option>)}
+        </select>}
+        <Button variant="secondary" onClick={() => setList(!list)}>{list ? 'Show map' : 'Ordered steps'}</Button>
+        {!list && map.edges.length > 0 && <Button variant="quiet" aria-pressed={follow} onClick={() => setFollow(!follow)}>Follow visits</Button>}
+        {selected && <Button variant="secondary" onClick={() => inspect()}>Inspect workflow</Button>}
+        {mobile && !list && stops.length > 1 && activeBranch < 0 && <Button variant="secondary" onClick={() => {
+          nextBranch.current = true;
+          setBranch((branch+1)%stops.length);
+        }}>Next branch {currentBranch+1}/{stops.length}</Button>}
+        {!reduced && !list && curves.length > 0 && <Button variant="quiet" onClick={() => setPaused(!paused)}
+          aria-label={paused ? 'Resume arrows' : 'Pause arrows'}>
+          {paused ? 'Resume' : 'Pause'}{!mobile && ' arrows'}
+        </Button>}
+        {!mobile && changed && <Button variant="secondary" onClick={() =>
+          inspect(changed.id,members.get(changed.id)?.screenId ?? changed.screenId,warnings.get(changed.id)?.step.id)}>
+          Review {warnings.get(changed.id)?.change.ref} change
+        </Button>}
+      </div>
+      {!list && <div className="wf-navigation" role="group" aria-label="Map navigation">
+        <Button variant="secondary" aria-pressed={pan} onClick={() => setPan(!pan)}><HandPalm aria-hidden />Pan</Button>
+        <Button variant="secondary" aria-label="Zoom out" disabled={zoom <= .2} onClick={() => command('out')}><Minus aria-hidden /></Button>
+        <output aria-label="Zoom">{Math.round(zoom*100)}%</output>
+        <Button variant="secondary" aria-label="Zoom in" disabled={zoom >= 2} onClick={() => command('in')}><Plus aria-hidden /></Button>
+        <Button variant="secondary" onClick={() => command('fit')}>{mobile ? 'Fit' : 'Fit canvas'}</Button>
+      </div>}
     </div>
     {!impact.report && impact.status}
-    {!list && <div className="wf-navigation" role="group" aria-label="Map navigation">
-      <Button variant="secondary" aria-pressed={pan} onClick={() => setPan(!pan)}><HandPalm aria-hidden />Pan</Button>
-      <Button variant="secondary" aria-label="Zoom out" disabled={zoom <= .2} onClick={() => command('out')}><Minus aria-hidden /></Button>
-      <output aria-label="Zoom">{Math.round(zoom*100)}%</output>
-      <Button variant="secondary" aria-label="Zoom in" disabled={zoom >= 2} onClick={() => command('in')}><Plus aria-hidden /></Button>
-      {mobile && <Button variant="secondary" onClick={() => command('fit')}>Fit</Button>}
-    </div>}
     <div className="wf-viewport" ref={viewport} tabIndex={0} data-pan={pan && !list} data-zoom={list ? undefined : zoom} data-branch={branch}
       onKeyDown={e => {
         if (list) return;
@@ -236,7 +269,7 @@ export function SystemMap({ projectId, impact, map, group, selected, onShowAll, 
         e.currentTarget.scrollLeft = drag.current.x - e.clientX;
         e.currentTarget.scrollTop = drag.current.y - e.clientY;
       }}>
-      {list ? <ol>{map.edges.map((e,i) => <li key={i}>
+      {list && !map.edges.length ? <p>No connections between screens.</p> : list ? <ol>{map.edges.map((e,i) => <li key={i}>
         <Button variant="link" onClick={() => inspect(e.to,members.get(e.to)?.screenId ?? states.get(e.to)?.screenId)}>
           {states.get(e.from)?.title} → {e.label} → {states.get(e.to)?.title}
         </Button> {e.count ? e.count + ' visits' : 'Possible'} {e.error}
@@ -244,7 +277,7 @@ export function SystemMap({ projectId, impact, map, group, selected, onShowAll, 
       <div className="wf-pan-space" style={{width:`calc(100% + ${sizeX*zoom}px)`,height:`calc(100% + ${sizeY*zoom}px)`}}>
       <div style={{width:sizeX*zoom,height:sizeY*zoom,overflow:'hidden'}}>
         <div className="wf-scene" style={{width:sizeX,height:sizeY,transform:'scale(' + zoom + ')'}}>
-          <Branch curves={curves} />
+          <Branch curves={curves} loop paused={paused} />
           {visible.map(([id,p]) => {
             const state = states.get(id);
             if (!state) return null;
@@ -274,15 +307,11 @@ export function SystemMap({ projectId, impact, map, group, selected, onShowAll, 
               {zoom >= 1.5 && <small>{[...state.actions ?? [], ...state.assertions ?? []].join(' · ')}</small>}
             </button>;
           })}
-          {!mobile && changed && <div className="wf-review" style={{width,right:57,top:548}}>
-            <Button variant="secondary" onClick={() => inspect(changed.id,members.get(changed.id)?.screenId ?? changed.screenId,warnings.get(changed.id)?.step.id)}>Review {warnings.get(changed.id)?.change.ref} change</Button>
-          </div>}
         </div>
       </div></div>}
     </div>
-    {mobile && <div className="wf-map-controls">
-      <small className="wf-progress" aria-live="polite">Branch {branch%stops.length+1} of {stops.length}   /   {states.get(entry)?.title}</small>
-      {controls}
+    {mobile && <div className="sr-only">
+      <small className="wf-progress" aria-live="polite">Branch {currentBranch+1} of {stops.length}   /   {states.get(entry)?.title}</small>
     </div>}
   </section>;
 }

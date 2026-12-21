@@ -1,6 +1,7 @@
+import { StrictMode } from 'react';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
-import { layoutMap, mobileFork, SystemMap } from './SystemMap';
+import { layoutMap, mobileFork, projectScene, SystemMap } from './SystemMap';
 import { phase } from './Branch';
 
 it('keeps one entry and seven forks when a recorded visit loops back', () => {
@@ -21,8 +22,8 @@ it('keeps one entry and seven forks when a recorded visit loops back', () => {
   }
 });
 
-it('cycles three times and rests under reduced motion', () => {
-  expect([0,750,1500,4500,5000].map(t=>phase(t,false))).toEqual([0,.5,0,0,0]);
+it('loops arrows until paused or reduced motion is requested', () => {
+  expect([0,750,1500,4500,5250].map(t=>phase(t,false))).toEqual([0,.5,0,0,.5]);
   expect(phase(750,true)).toBe(0);
 });
 
@@ -67,7 +68,9 @@ it('highlights shared screens with only the selected steps', () => {
 
 it.each([false, true])('exposes zoom and hand panning (mobile=%s)', mobile => {
   const group = { workflowId: 'w', title: 'Shop', module: '', revision: 1, entryId: 's' };
-  const map = { groups: [group], states: [{ id: 's', title: 'Cart', screenId: 's', coverage: 'fresh' as const }], edges: [] };
+  const map = { groups: [group], states: ['s','next'].map(id => ({
+    id, title: id === 's' ? 'Cart' : 'Payment', screenId: id, coverage: 'fresh' as const })),
+    edges: [{ from: 's', to: 'next', label: 'Next', count: 1, authored: true }] };
   const inspect = vi.fn();
   const { container } = render(<SystemMap projectId="pan" impact={{ report: undefined, status: null, revision: undefined }}
     map={map} group={group} mobile={mobile} inspect={inspect} />);
@@ -77,9 +80,12 @@ it.each([false, true])('exposes zoom and hand panning (mobile=%s)', mobile => {
   expect(viewport.dataset.zoom).toBe('1.25');
   fireEvent.click(screen.getByRole('button', { name: 'Zoom out' }));
   expect(viewport.dataset.zoom).toBe('1');
+  fireEvent.click(screen.getByRole('button', { name: 'Pause arrows' }));
+  expect(screen.getByRole('button', { name: 'Resume arrows' })).toBeInTheDocument();
   const hand = screen.getByRole('button', { name: 'Pan' });
   fireEvent.click(hand);
   expect(hand).toHaveAttribute('aria-pressed', 'true');
+  const left = viewport.scrollLeft, top = viewport.scrollTop;
   viewport.setPointerCapture = vi.fn();
   const node = screen.getByText('Cart');
   // jsdom lacks PointerEvent. Supply coordinates and pointer identity explicitly.
@@ -87,12 +93,45 @@ it.each([false, true])('exposes zoom and hand panning (mobile=%s)', mobile => {
     new MouseEvent(type, { bubbles: true, clientX: x, clientY: y }), { pointerId: 1, pointerType: mobile ? 'touch' : 'mouse' });
   fireEvent(node, pointer('pointerdown', 80, 90));
   fireEvent(viewport, pointer('pointermove', 50, 50));
-  expect([viewport.scrollLeft, viewport.scrollTop]).toEqual([30, 40]);
+  expect([viewport.scrollLeft, viewport.scrollTop]).toEqual([left + 30, top + 40]);
   fireEvent(viewport, pointer('lostpointercapture', 50, 50));
   fireEvent(viewport, pointer('pointermove', 10, 10));
-  expect([viewport.scrollLeft, viewport.scrollTop]).toEqual([30, 40]);
+  expect([viewport.scrollLeft, viewport.scrollTop]).toEqual([left + 30, top + 40]);
   expect(inspect).not.toHaveBeenCalled();
   fireEvent.click(hand);
   fireEvent.click(node);
   expect(inspect).toHaveBeenCalledOnce();
+  const filter = screen.getByRole('combobox', { name: 'Highlight screens by status' });
+  fireEvent.change(filter, { target: { value: 'failed' } });
+  expect(filter).toHaveValue('failed');
+  fireEvent.click(screen.getByRole('button', { name: 'Ordered steps' }));
+  expect(screen.queryByRole('group', { name: 'Map navigation' })).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'Show map' }));
+  expect(screen.getByRole('combobox')).toHaveValue('failed');
+});
+
+it('packs independent screens under the connected path without a blank lead-in', () => {
+  const scene = projectScene(layoutMap(['a','b','c','d'], [
+    { from: 'a', to: 'b', label: '', count: 1, authored: true },
+  ], false, false));
+  expect(scene.get('a')?.y).toBe(88);
+  expect(scene.get('c')?.y).toBe(scene.get('d')?.y);
+  expect(scene.get('c')?.x).not.toBe(scene.get('d')?.x);
+  expect(scene.get('c')!.y).toBeGreaterThan(scene.get('b')!.y + 200);
+});
+
+it('centers on the fitted dimensions on first paint', () => {
+  const group = { workflowId: 'w', revision: 1, title: 'Shop', module: '', entryId: 'cart' };
+  const map = { groups: [group], edges: [], states: [{ id: 'cart', title: 'Bag', screenId: 'cart', coverage: 'fresh' as const }] };
+  const width = vi.spyOn(Element.prototype, 'clientWidth', 'get').mockReturnValue(320);
+  const height = vi.spyOn(Element.prototype, 'clientHeight', 'get').mockReturnValue(200);
+  try {
+    const { container } = render(<StrictMode><SystemMap projectId="first-fit" group={group} map={map}
+      mobile={false} inspect={() => {}} impact={{ report: undefined, status: null, revision: undefined }} /></StrictMode>);
+    const viewport = container.querySelector<HTMLElement>('.wf-viewport')!;
+    expect(viewport.scrollTop).toBeCloseTo(100);
+  } finally {
+    width.mockRestore();
+    height.mockRestore();
+  }
 });

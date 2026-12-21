@@ -42,7 +42,7 @@ const revision = {
 const renderList = () =>
   render(<MemoryRouter><ListPanel projectId="forma" selectWorkflow={vi.fn()} /></MemoryRouter>);
 
-it('shows never-run workflows as Not run under Needs attention', async () => {
+it('separates never-run workflows from failures', async () => {
   request.mockResolvedValue({
     summaries: [{ workflowId: 'guest', revision: 4, module: 'Checkout', name: 'Guest checkout' }],
     moduleCounts: [],
@@ -50,7 +50,8 @@ it('shows never-run workflows as Not run under Needs attention', async () => {
   });
   renderList();
   expect(await screen.findByText('Not run')).toBeTruthy();
-  expect(screen.getByRole('heading', { name: /Needs attention/ })).toBeTruthy();
+  expect(screen.getByRole('heading', { name: /Not run yet/ })).toBeTruthy();
+  expect(screen.queryByRole('heading', { name: /Needs attention/ })).toBeNull();
 });
 
 it('pins edits to the original revision and keeps typed values on a stale write', async () => {
