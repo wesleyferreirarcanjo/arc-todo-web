@@ -548,6 +548,13 @@ button.design-layer-caret {
   box-sizing: border-box;
 }
 
+/* The shared field styles would stretch a drawn checkbox or radio past its own box. */
+.design-node > input:is([type='checkbox'], [type='radio']) {
+  min-height: 0;
+  padding: 0;
+  border: 0;
+}
+
 .design-group {
   top: 0;
   left: 0;

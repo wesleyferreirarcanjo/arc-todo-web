@@ -3,6 +3,8 @@ import type { DesignNode, DesignNodeType, DesignText } from '../../types/design'
 export const FONT_FAMILIES = [
   { value: 'Figtree', label: 'Figtree', stack: "'Figtree', system-ui, sans-serif" },
   { value: 'Newsreader', label: 'Newsreader', stack: "'Newsreader', Georgia, serif" },
+  { value: 'Switzer', label: 'Switzer', stack: "'Switzer', system-ui, sans-serif" },
+  { value: 'IBM Plex Mono', label: 'IBM Plex Mono', stack: "'IBM Plex Mono', Consolas, monospace" },
   { value: 'System UI', label: 'System UI', stack: 'system-ui, sans-serif' },
   { value: 'Serif', label: 'Serif', stack: 'Georgia, serif' },
   { value: 'Monospace', label: 'Monospace', stack: 'ui-monospace, Consolas, monospace' },
