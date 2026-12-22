@@ -25,22 +25,66 @@ export interface DesignStroke {
 
 export type DesignRadius = number | [number, number, number, number];
 
-export interface DesignText {
+/** Optional text styling, on a whole layer or on part of it. Null clears a field through the API. */
+export interface DesignRunStyle {
+  italic?: boolean | null;
+  decoration?: {
+    line: 'underline' | 'line-through' | 'overline';
+    color?: string;
+    style?: 'solid' | 'double' | 'dotted' | 'dashed' | 'wavy';
+    thickness?: number;
+    offset?: number;
+  } | null;
+  shadow?: string | null;
+  outline?: { color: string; width: number } | null;
+  /** OpenType features, such as `"ss01" 1`. */
+  features?: string | null;
+  /** Variable font axes, such as `"SOFT" 50`. */
+  variation?: string | null;
+}
+
+export interface DesignTextRun extends DesignRunStyle {
+  text: string;
+  color?: string;
+  background?: string;
+  gradient?: string;
+  fontFamily?: string;
+  fontSize?: number;
+  fontWeight?: number;
+  letterSpacing?: number;
+  script?: 'sub' | 'super';
+}
+
+/** A font file of the project, usable in text by its family name. */
+export interface DesignFont {
+  id: string;
+  mime: string;
+  family: string;
+  weight: string;
+  style: 'normal' | 'italic';
+  unicode_range?: string;
+}
+
+export interface DesignText extends DesignRunStyle {
   content: string;
   fontFamily: string;
   fontSize: number;
   fontWeight: number;
   lineHeight: number;
   letterSpacing: number;
-  align: 'left' | 'center' | 'right';
+  align: 'left' | 'center' | 'right' | 'justify';
   color: string;
   autoSize: 'width' | 'height' | 'fixed';
   tabular?: boolean;
+  /** Restyles parts of `content`; together they hold the same characters. */
+  runs?: DesignTextRun[] | null;
 }
 
 export interface DesignImage {
   assetId: string;
   fit: 'fill' | 'contain' | 'cover';
+  /** Which part a cropped picture shows, such as `50% 20%`. */
+  position?: string;
 }
 
 export interface DesignPath {
@@ -218,8 +262,18 @@ export interface DesignNode {
   visible: boolean;
   locked: boolean;
   fill: DesignFill | null;
+  /** On text this paints the letters. */
   gradient?: string;
   boxShadow?: string;
+  blend?: 'multiply' | 'screen' | 'overlay' | 'darken' | 'lighten' | 'color-dodge' | 'color-burn' | 'hard-light' | 'soft-light'
+    | 'difference' | 'exclusion' | 'hue' | 'saturation' | 'color' | 'luminosity' | 'plus-lighter' | null;
+  filter?: string | null;
+  backdropFilter?: string | null;
+  clipPath?: string | null;
+  /** 2D transform a, b, c, d around the centre; replaces `rotation`. */
+  matrix?: [number, number, number, number] | null;
+  /** Layers inside blend only with each other. */
+  isolate?: boolean | null;
   control?: { type: 'checkbox' | 'radio'; checked: boolean; accent: string; scheme: string };
   disclosure?: { open: boolean; color: string; size: number; lineHeight: number; y: number };
   stroke: DesignStroke | null;
@@ -288,6 +342,7 @@ export interface Design {
   id: string;
   project_id: string;
   title: string;
+  fonts?: DesignFont[];
   created_at: string;
   updated_at: string;
 }

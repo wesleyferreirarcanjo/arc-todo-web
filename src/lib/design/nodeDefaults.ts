@@ -10,8 +10,15 @@ export const FONT_FAMILIES = [
   { value: 'Monospace', label: 'Monospace', stack: 'ui-monospace, Consolas, monospace' },
 ] as const;
 
+const plainName = (family: string) => family.replace(/["'\\;{}]/g, '');
+
+/** Project fonts are registered under this name, apart from the fonts of the app itself. */
+export const designFamily = (family: string) => `design ${plainName(family)}`;
+
+/** The project's own file first, then a font of this app or this computer, then Figtree. */
 export function fontStack(family: string): string {
-  return FONT_FAMILIES.find((f) => f.value === family)?.stack ?? FONT_FAMILIES[0].stack;
+  const known = FONT_FAMILIES.find((f) => f.value === family)?.stack;
+  return `'${designFamily(family)}', ${known ?? `'${plainName(family)}', ${FONT_FAMILIES[0].stack}`}`;
 }
 
 export const BOARD_PRESETS = [375, 768, 1280, 1440] as const;

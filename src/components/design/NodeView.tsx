@@ -12,6 +12,7 @@ import { isInFlow, layoutItemToCss, layoutToCss } from '../../lib/design/layout'
 import { fetchDesignAssetUrl } from '../../lib/api/design';
 import { fontStack } from '../../lib/design/nodeDefaults';
 import { safePaint } from '../../lib/design/inspect';
+import { backdropCss, effectCss, richTextCss, runCss, runsOf, transformCss } from '../../lib/design/effects';
 import { PreviewControl, PreviewContext } from './PreviewControl';
 
 export interface DesignViewContextValue {
@@ -48,7 +49,8 @@ function frameStyle(node: DesignNode): CSSProperties {
     width: node.w,
     height: node.h,
     opacity: node.opacity,
-    transform: node.rotation ? `rotate(${node.rotation}deg)` : undefined,
+    transform: transformCss(node),
+    ...effectCss(node),
   };
 }
 
@@ -62,7 +64,8 @@ function flowStyle(node: DesignNode, parent: DesignLayout): CSSProperties {
   return {
     position: 'relative',
     opacity: node.opacity,
-    transform: node.rotation ? `rotate(${node.rotation}deg)` : undefined,
+    transform: transformCss(node),
+    ...effectCss(node),
     ...layoutItemToCss(item, parent, size),
   };
 }
@@ -80,6 +83,7 @@ function paintStyle(node: DesignNode): CSSProperties {
     backgroundColor: node.fill ? hexToRgba(node.fill.color, node.fill.opacity) : undefined,
     backgroundImage: safePaint(node.gradient),
     boxShadow: safePaint(node.boxShadow),
+    ...backdropCss(node),
     border: node.stroke
       ? `${node.stroke.width}px ${node.stroke.style} ${node.stroke.color}`
       : undefined,
@@ -127,7 +131,11 @@ function ImageNode({
           src={url}
           alt={node.name}
           draggable={false}
-          style={{ objectFit: node.image?.fit ?? 'fill', borderRadius: 'inherit' }}
+          style={{
+            objectFit: node.image?.fit ?? 'fill',
+            objectPosition: /^[-\d.]+(px|%)? [-\d.]+(px|%)?$/.test(node.image?.position ?? '') ? node.image!.position : undefined,
+            borderRadius: 'inherit',
+          }}
         />
       ) : null}
     </div>
@@ -170,9 +178,10 @@ function TextNode({ node, className, style }: { node: DesignNode; className: str
     height: flow ? (style.height ?? (t.autoSize === 'fixed' ? node.h : 'auto')) : t.autoSize === 'fixed' ? node.h : 'auto',
     overflow: t.autoSize === 'fixed' ? 'hidden' : undefined,
     minWidth: editing ? '1ch' : undefined,
-    background: undefined,
     border: undefined,
+    ...richTextCss(t, node.gradient),
   };
+  const runs = editing ? null : runsOf(t);
 
   if (editing) {
     return (
@@ -205,7 +214,7 @@ function TextNode({ node, className, style }: { node: DesignNode; className: str
       data-autosize={t.autoSize !== 'fixed' ? t.autoSize : undefined}
       data-measure={flow ? 'flow' : undefined}
     >
-      {t.content}
+      {runs ? runs.map((r, i) => <span key={i} style={runCss(r)}>{r.text}</span>) : t.content}
     </div>
   );
 }
@@ -308,7 +317,7 @@ function NodeViewBase({ node, parentLocked = false, parentLayout = null }: NodeV
       return (
         <div
           className={`${className} design-group`}
-          style={{ opacity: node.opacity, pointerEvents: locked ? 'none' : undefined }}
+          style={{ opacity: node.opacity, ...effectCss(node), pointerEvents: locked ? 'none' : undefined }}
           data-node-id={node.id}
         >
           {node.children?.map((c) => <NodeView key={c.id} node={c} parentLocked={locked} />)}

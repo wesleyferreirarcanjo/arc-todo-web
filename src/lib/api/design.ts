@@ -17,6 +17,7 @@ import type {
   DesignPresentation,
   DesignPresentationBuild,
   DesignPresentationLink,
+  DesignFont,
   DesignPresentationLinkSecret,
   DesignPresentationSlide,
   DesignPresentationSummary,
@@ -285,6 +286,24 @@ export function uploadDesignAsset(
   const form = new FormData();
   form.append('file', file);
   return apiUpload<DesignAsset>(`${basePath(orgId, projectId)}/assets`, form);
+}
+
+export async function uploadDesignFont(
+  orgId: string,
+  projectId: string,
+  file: File,
+  face: Pick<DesignFont, 'family' | 'weight' | 'style'>,
+): Promise<DesignFont> {
+  const url = await new Promise<string>((done, fail) => {
+    const reader = new FileReader();
+    reader.onload = () => done(reader.result as string);
+    reader.onerror = () => fail(reader.error);
+    reader.readAsDataURL(file);
+  });
+  return apiRequest<DesignFont>(`${basePath(orgId, projectId)}/fonts`, {
+    method: 'POST',
+    body: { ...face, data_base64: url.slice(url.indexOf(',') + 1) },
+  });
 }
 
 const assetUrls = new Map<string, Promise<string>>();

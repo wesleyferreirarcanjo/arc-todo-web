@@ -54,6 +54,7 @@ import {
   updateDesignComponent,
   updateDesignPage,
   uploadDesignAsset,
+  uploadDesignFont,
   upsertDesign,
 } from '../lib/api/design';
 import {
@@ -76,6 +77,8 @@ import {
   type EditorAction,
   type NodePatch,
 } from '../lib/design/editorReducer';
+import { withContent } from '../lib/design/effects';
+import { fontFromFileName, useDesignFonts } from '../lib/design/fonts';
 import { unionRect } from '../lib/design/geometry';
 import { defaultFlex } from '../lib/design/layout';
 import { createNode, newId } from '../lib/design/nodeDefaults';
@@ -104,6 +107,7 @@ export function ProjectDesignEditorPage() {
   const edit = !readOnly && urlMode === 'edit';
   const [trayOpen, setTrayOpen] = useTrayOpen();
   const [design, setDesign] = useState<Design | null>(null);
+  const fontsReady = useDesignFonts(orgId, projectId, design?.fonts);
   const [pages, setPages] = useState<DesignPageSummary[]>([]);
   const [organization, setOrganization] = useState<DesignOrganization>({ folders: [], tags: [] });
   const [tasks, setTasks] = useState<Awaited<ReturnType<typeof fetchProjectTasks>>>([]);
@@ -471,7 +475,7 @@ export function ProjectDesignEditorPage() {
     focusCanvas();
     if (id.includes('/')) {
       setEditingId(null);
-      update([id], (n) => (n.text ? { text: { ...n.text, content } } : {}));
+      update([id], (n) => (n.text ? { text: withContent(n.text, content) } : {}));
       return;
     }
     const isNew = newTextId.current === id;
@@ -486,7 +490,7 @@ export function ProjectDesignEditorPage() {
       type: 'update',
       id,
       amend: isNew,
-      patch: (n) => (n.text ? { text: { ...n.text, content } } : {}),
+      patch: (n) => (n.text ? { text: withContent(n.text, content) } : {}),
     });
   }, [focusCanvas, update]);
 
@@ -520,6 +524,12 @@ export function ProjectDesignEditorPage() {
     } catch (err) {
       setImageMessage(err instanceof Error ? err.message : IMAGE_ERROR);
     }
+  }
+
+  async function addFont(file: File): Promise<string> {
+    const font = await uploadDesignFont(orgId!, projectId!, file, fontFromFileName(file.name));
+    setDesign((d) => d && { ...d, fonts: [...(d.fonts ?? []).filter((f) => f.id !== font.id), font] });
+    return font.family;
   }
 
   const createComponent = () => {
@@ -756,6 +766,7 @@ export function ProjectDesignEditorPage() {
         tool={tool}
         onToolChange={setTool}
         readOnly={!edit || previewing || reviewDraft}
+        fontsReady={fontsReady}
         commentsMode={commentsMode}
         onCommentPoint={(pin) => {
           setThreadId(null);
@@ -922,6 +933,8 @@ export function ProjectDesignEditorPage() {
                 parent: index.get(node.id)?.parentId ? (index.get(index.get(node.id)!.parentId!)?.node ?? null) : null,
               }))}
               onUpdate={update}
+              fonts={design?.fonts}
+              onAddFont={addFont}
               onBooleanOp={(id, op) => dispatch({ type: 'setBooleanOp', id, op })}
               onFlatten={(id) => dispatch({ type: 'flatten', id })}
               onDuplicateAtSize={(id, width) => dispatch({ type: 'duplicateBoardAtSize', boardId: id, width })}

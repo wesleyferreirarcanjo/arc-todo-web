@@ -1,9 +1,11 @@
 import { useId, useState, type KeyboardEvent } from 'react';
 import type { NodePatch } from '../../lib/design/editorReducer';
-import { BOARD_PRESETS, FONT_FAMILIES } from '../../lib/design/nodeDefaults';
+import { BOARD_PRESETS } from '../../lib/design/nodeDefaults';
+import { withTextStyle } from '../../lib/design/effects';
 import type {
   DesignBoolOp,
   DesignConstraints,
+  DesignFont,
   DesignLayout,
   DesignLayoutItem,
   DesignNode,
@@ -17,6 +19,7 @@ import { isInFlow } from '../../lib/design/layout';
 import { ConstraintsSection, LayoutItemSection, LayoutSection } from './LayoutPanels';
 import { InspectTab, type InspectItem } from './InspectTab';
 import { InteractionFields } from './DesignPreview';
+import { AddFont, EffectFields, fontOptions, TextStyleFields } from './StyleFields';
 
 const MIXED = Symbol('mixed');
 type Maybe<T> = T | typeof MIXED;
@@ -148,6 +151,8 @@ interface PropertiesPanelProps {
   onSetLayoutItem: (id: string, patch: Partial<DesignLayoutItem>) => void;
   onSetConstraints: (id: string, constraints: DesignConstraints) => void;
   component?: ComponentPanelProps;
+  fonts?: DesignFont[];
+  onAddFont?: (file: File) => Promise<string>;
 }
 
 const OVERRIDE_LABEL: Record<string, string> = {
@@ -269,6 +274,8 @@ export function PropertiesPanel({
   onSetLayoutItem,
   onSetConstraints,
   component,
+  fonts,
+  onAddFont,
 }: PropertiesPanelProps) {
   const [tab, setTab] = useState<'design' | 'inspect'>('design');
   const [cloneWidth, setCloneWidth] = useState('375');
@@ -306,7 +313,7 @@ export function PropertiesPanel({
   const textOf = <K extends keyof DesignText>(key: K): Maybe<DesignText[K]> =>
     shared(nodes, (n) => n.text![key]);
   const setText = (patch: Partial<DesignText>) =>
-    set((n) => (n.text ? { text: { ...n.text, ...patch } } : {}));
+    set((n) => (n.text ? { text: withTextStyle(n.text, patch) } : {}));
   const setSize = (key: 'w' | 'h', v: number) =>
     set((n) =>
       n.type === 'text' && n.text
@@ -475,9 +482,10 @@ export function PropertiesPanel({
                 value={textOf('fontFamily') === MIXED ? '' : (textOf('fontFamily') as string)}
                 placeholder="Mixed"
                 onChange={(v) => setText({ fontFamily: v })}
-                options={FONT_FAMILIES.map((f) => ({ value: f.value, label: f.label }))}
+                options={fontOptions(fonts, nodes)}
               />
             </div>
+            {onAddFont && <AddFont onAdd={async (file) => setText({ fontFamily: await onAddFont(file) })} />}
             <div className="design-grid-2">
               <NumField label="Size" value={textOf('fontSize')} min={1} onCommit={(v) => setText({ fontSize: v })} />
               <div className="design-field">
@@ -487,7 +495,7 @@ export function PropertiesPanel({
                   value={textOf('fontWeight') === MIXED ? '' : String(textOf('fontWeight'))}
                   placeholder="Mixed"
                   onChange={(v) => setText({ fontWeight: Number(v) })}
-                  options={[300, 400, 500, 600, 700].map((w) => ({ value: String(w), label: String(w) }))}
+                  options={[100, 200, 300, 400, 500, 600, 700, 800, 900].map((w) => ({ value: String(w), label: String(w) }))}
                 />
               </div>
               <NumField label="Line" value={textOf('lineHeight')} min={0.1} onCommit={(v) => setText({ lineHeight: v })} />
@@ -505,10 +513,12 @@ export function PropertiesPanel({
                 { value: 'left', label: 'Left' },
                 { value: 'center', label: 'Center' },
                 { value: 'right', label: 'Right' },
+                { value: 'justify', label: 'Justify' },
               ]}
               onChange={(v) => setText({ align: v as DesignText['align'] })}
             />
             <ColorField label="Color" value={textOf('color')} onChange={(v) => setText({ color: v })} />
+            <TextStyleFields nodes={nodes} onChange={setText} />
             <ChoiceGroup
               name="design-text-size"
               label="Text size mode"
@@ -522,6 +532,8 @@ export function PropertiesPanel({
             />
           </section>
         )}
+
+        {!viaMain && <EffectFields nodes={nodes} onChange={set} />}
 
         {allSame('image') && (
           <section className="design-section" aria-label="Image">

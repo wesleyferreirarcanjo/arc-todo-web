@@ -64,6 +64,8 @@ interface CanvasProps {
   tool: DesignTool;
   onToolChange: (tool: DesignTool) => void;
   readOnly: boolean;
+  /** Text is measured only once the design's fonts are in. */
+  fontsReady?: boolean;
   orgId: string;
   projectId: string;
   editingId: string | null;
@@ -179,6 +181,7 @@ export const Canvas = forwardRef<CanvasHandle, CanvasProps>(function Canvas(
     tool,
     onToolChange,
     readOnly,
+    fontsReady = true,
     orgId,
     projectId,
     editingId,
@@ -404,7 +407,7 @@ export const Canvas = forwardRef<CanvasHandle, CanvasProps>(function Canvas(
 
   // Measure auto-sized text after layout and fonts load.
   useLayoutEffect(() => {
-    if (readOnly) return;
+    if (readOnly || !fontsReady) return;
     const measure = () => {
       const sizes: Record<string, { w: number; h: number }> = {};
       wrapRef.current?.querySelectorAll<HTMLElement>('[data-autosize]').forEach((el) => {
@@ -415,12 +418,12 @@ export const Canvas = forwardRef<CanvasHandle, CanvasProps>(function Canvas(
     };
     measure();
     void document.fonts?.ready.then(measure);
-  }, [editor.doc, dispatch, readOnly]);
+  }, [editor.doc, dispatch, readOnly, fontsReady]);
 
   // Layout boards place their in-flow children with CSS; store the real boxes back in the tree.
   // ponytail: offset* values are whole pixels; use getBoundingClientRect / zoom for sub-pixel fidelity.
   useLayoutEffect(() => {
-    if (readOnly) return;
+    if (readOnly || !fontsReady) return;
     const run = () => {
       const boxes: Record<string, Partial<Rect>> = {};
       wrapRef.current?.querySelectorAll<HTMLElement>('[data-measure]').forEach((el) => {
@@ -433,7 +436,7 @@ export const Canvas = forwardRef<CanvasHandle, CanvasProps>(function Canvas(
     };
     run();
     void document.fonts?.ready.then(run);
-  }, [editor.doc, dispatch, readOnly]);
+  }, [editor.doc, dispatch, readOnly, fontsReady]);
 
   // Track geometry of the grid board in focus, for the cell overlay and cell drops.
   const gridBoardId = useMemo(() => {

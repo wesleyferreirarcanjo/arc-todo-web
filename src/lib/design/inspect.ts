@@ -92,7 +92,7 @@ export function nodeToCss(n: DesignNode, p: DesignNode | null): string {
   } else if (n.fill && n.type !== 'image') {
     lines.push(`background: ${rgba(n.fill.color, n.fill.opacity)};`);
   }
-  if (safePaint(n.gradient)) lines.push(`background-image: ${n.gradient};`);
+  if (safePaint(n.gradient)) lines.push(`background-image: ${n.gradient};`, ...(n.type === 'text' ? ['background-clip: text;', 'color: transparent;'] : []));
   if (safePaint(n.boxShadow)) lines.push(`box-shadow: ${n.boxShadow};`);
   if (n.type === 'image' && n.image) lines.push(`object-fit: ${n.image.fit === 'fill' ? 'fill' : n.image.fit};`);
 
@@ -103,8 +103,22 @@ export function nodeToCss(n: DesignNode, p: DesignNode | null): string {
   else if (Array.isArray(n.radius)) lines.push(`border-radius: ${n.radius.map(px).join(' ')};`);
   else if (n.radius > 0) lines.push(`border-radius: ${px(n.radius)};`);
 
+  if (n.type === 'text' && n.text) {
+    const d = n.text.decoration;
+    if (n.text.italic) lines.push('font-style: italic;');
+    if (d) lines.push(`text-decoration: ${[d.line, d.style, d.color, d.thickness && px(d.thickness)].filter(Boolean).join(' ')};`);
+    if (safePaint(n.text.shadow)) lines.push(`text-shadow: ${n.text.shadow};`);
+    if (n.text.features) lines.push(`font-feature-settings: ${n.text.features};`);
+    if (n.text.variation) lines.push(`font-variation-settings: ${n.text.variation};`);
+  }
+  if (n.blend) lines.push(`mix-blend-mode: ${n.blend};`);
+  if (n.filter) lines.push(`filter: ${n.filter};`);
+  if (n.backdropFilter) lines.push(`backdrop-filter: ${n.backdropFilter};`);
+  if (n.clipPath) lines.push(`clip-path: ${n.clipPath};`);
+  if (n.isolate) lines.push('isolation: isolate;');
   if (n.opacity !== 1) lines.push(`opacity: ${Math.round(n.opacity * 100) / 100};`);
-  if (n.rotation) lines.push(`transform: rotate(${Math.round(n.rotation * 100) / 100}deg);`);
+  if (n.matrix) lines.push(`transform: matrix(${n.matrix.join(', ')}, 0, 0);`);
+  else if (n.rotation) lines.push(`transform: rotate(${Math.round(n.rotation * 100) / 100}deg);`);
   if (n.type === 'board' && n.clip) lines.push('overflow: hidden;');
   if (n.layout) lines.push(...layoutLines(n.layout));
   return lines.join('\n');

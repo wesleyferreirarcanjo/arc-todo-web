@@ -212,7 +212,7 @@ export function variantTree(tree: DesignNode, name?: string): DesignNode {
     const next = { ...node };
     if (patch && typeof patch === 'object') {
       for (const key of ['x', 'y', 'w', 'h', 'opacity', 'visible', 'radius', 'fill', 'stroke', 'gradient',
-        'boxShadow', 'layout', 'layoutItem', 'sizing', 'clip', 'control', 'disclosure', 'variant', 'interaction'] as const) {
+        'boxShadow', 'blend', 'filter', 'backdropFilter', 'clipPath', 'matrix', 'isolate', 'layout', 'layoutItem', 'sizing', 'clip', 'control', 'disclosure', 'variant', 'interaction'] as const) {
         if (Object.prototype.hasOwnProperty.call(patch, key)) Object.assign(next, { [key]: patch[key] ?? undefined });
       }
       if (patch.text && node.text) next.text = { ...node.text, ...patch.text, content: node.text.content };

@@ -2,7 +2,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { collectMains } from '../../lib/design/components';
 import { diagnose, groupFindings, type Box, type FindingGroup } from '../../lib/design/diagnostics';
 import { findNode, previewRoot, projectState, type PreviewStateRequest } from '../../lib/design/preview';
-import type { DesignComponent, DesignDoc, DesignNode } from '../../types/design';
+import { addDesignFonts } from '../../lib/design/fonts';
+import type { DesignComponent, DesignDoc, DesignFont, DesignNode } from '../../types/design';
 import { DesignViewContext, NodeView } from './NodeView';
 import { PreviewContext } from './PreviewControl';
 import '../../styles/design-preview.css';
@@ -17,6 +18,8 @@ export interface RenderJob {
   state?: PreviewStateRequest;
   /** Image data URLs by asset id; ids absent here render as missing images. */
   assets: Record<string, string>;
+  /** Project fonts the board uses, as data URLs. */
+  fonts?: (Omit<DesignFont, 'id' | 'mime'> & { src: string })[];
   /** Layers whose resolved properties are returned. */
   nodeIds?: string[];
 }
@@ -121,7 +124,12 @@ export function DesignRenderSurface() {
   const [pending, setPending] = useState<Pending | null>(null);
   const stage = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    window.arcDesignRender = (job) => new Promise((done, fail) => setPending({ job, done, fail }));
+    let faces: FontFace[] = [];
+    window.arcDesignRender = async (job) => {
+      faces.forEach((f) => document.fonts.delete(f));
+      faces = await addDesignFonts(job.fonts ?? []);
+      return new Promise((done, fail) => setPending({ job, done, fail }));
+    };
     return () => { delete window.arcDesignRender; };
   }, []);
   const view = useMemo(() => {
