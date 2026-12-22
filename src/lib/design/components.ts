@@ -169,7 +169,14 @@ function buildInner(node: DesignNode, scopeId: string, ovr: DesignOverrides, ctx
   return out;
 }
 
-function scaleTree(node: DesignNode, ox: number, oy: number, bx: number, by: number, sx: number, sy: number): DesignNode {
+/** Scales a copy's layers to its box. A fixed-size layer inside an auto layout keeps its own size, like in the editor. */
+function scaleTree(
+  node: DesignNode, ox: number, oy: number, bx: number, by: number, boxSx: number, boxSy: number, inLayout: boolean,
+): DesignNode {
+  const item = node.layoutItem;
+  const flows = inLayout && !item?.absolute;
+  const sx = flows && (item?.sizingH ?? 'fixed') === 'fixed' ? 1 : boxSx;
+  const sy = flows && (item?.sizingV ?? 'fixed') === 'fixed' ? 1 : boxSy;
   const scaled: DesignNode = {
     ...node,
     x: bx + (node.x - ox) * sx,
@@ -179,7 +186,9 @@ function scaleTree(node: DesignNode, ox: number, oy: number, bx: number, by: num
   if (node.children) {
     // Boards open their own frame; groups share the frame of the nearest board.
     scaled.children = node.children.map((c) =>
-      node.type === 'board' ? scaleTree(c, 0, 0, 0, 0, sx, sy) : scaleTree(c, ox, oy, bx, by, sx, sy),
+      node.type === 'board'
+        ? scaleTree(c, 0, 0, 0, 0, sx, sy, Boolean(node.layout))
+        : scaleTree(c, ox, oy, bx, by, sx, sy, false),
     );
   }
   return scaled;
@@ -241,7 +250,7 @@ function expandInstance(inst: DesignNode, ctx: Ctx, ovr: DesignOverrides, depth:
   const frame = main.type === 'group' ? { ox: main.x, oy: main.y, bx: inst.x, by: inst.y } : { ox: 0, oy: 0, bx: 0, by: 0 };
   const children =
     kids && (sx !== 1 || sy !== 1 || main.type === 'group')
-      ? kids.map((k) => scaleTree(k, frame.ox, frame.oy, frame.bx, frame.by, sx, sy))
+      ? kids.map((k) => scaleTree(k, frame.ox, frame.oy, frame.bx, frame.by, sx, sy, Boolean(main.layout)))
       : kids;
   const out: DesignNode = {
     ...root,

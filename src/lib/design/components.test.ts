@@ -106,6 +106,29 @@ describe('components', () => {
     expect(r.w).toBe(200);
   });
 
+  it('keeps fixed layers in an auto layout at their own size when a copy is resized', () => {
+    const iconComp = comp('i', createNode('board', { id: 'mi', w: 16, h: 16, mainComponentId: 'i', children: [createNode('rect', { id: 'p', w: 16, h: 16 })] }));
+    const icon = { ...createInstanceNode(iconComp, { x: 0, y: 0 }), id: 'icon' };
+    const item = (sizingH: 'fixed' | 'fill', absolute = false) => ({ sizingH, sizingV: 'fixed' as const, absolute });
+    const main = createNode('board', {
+      id: 'mb', w: 100, h: 40, mainComponentId: 'b',
+      layout: { type: 'flex', direction: 'row', wrap: false, gap: { row: 8, column: 8 }, padding: [0, 0, 0, 0], alignItems: 'center', alignContent: 'start', justifyContent: 'start' },
+      children: [
+        { ...icon, layoutItem: item('fixed') },
+        createNode('rect', { id: 'bar', w: 50, h: 10, layoutItem: item('fill') }),
+        createNode('rect', { id: 'badge', w: 10, h: 10, layoutItem: item('fixed', true) }),
+      ],
+    });
+    const map = mapOf(iconComp, comp('b', main));
+    const inst = { ...createInstanceNode(comp('b', main), { x: 0, y: 0 }), w: 200 };
+    const [fixed, fill, absolute] = resolveInstance(inst, map, none).children!;
+    expect([fixed.w, fixed.children![0].w]).toEqual([16, 16]);
+    expect(fill.w).toBe(100);
+    expect(absolute.w).toBe(20);
+    const free = resolveInstance({ ...inst, componentId: 'f' }, mapOf(iconComp, comp('f', { ...main, layout: undefined })), none);
+    expect(free.children![0].w).toBe(32);
+  });
+
   it('flags self containment and A to B to A as cycles', () => {
     const a = createNode('board', { id: 'ma', name: 'A', mainComponentId: 'A', children: [] });
     const b = createNode('board', { id: 'mb', name: 'B', mainComponentId: 'B', children: [createInstanceNode(comp('A', a), { x: 0, y: 0 })] });
