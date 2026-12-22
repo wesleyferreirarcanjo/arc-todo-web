@@ -54,6 +54,16 @@ it('moves focus to the workflow heading when a screen is picked and back when it
   await waitFor(() => expect(screen.getByRole('heading', { level: 1, name: 'Workflows' })).toHaveFocus());
 });
 
+it('opens on page pictures and keeps the Areas view while moving between workflows', async () => {
+  open('');
+  await screenCard(/Delivery/);
+  expect(screen.getByRole('button', { name: 'Pages' })).toHaveAttribute('aria-pressed', 'true');
+  await userEvent.click(screen.getByRole('button', { name: 'Areas' }));
+  await userEvent.click(await screenCard(/Delivery/));
+  await userEvent.click(await screen.findByRole('button', { name: /Show all/ }));
+  expect(screen.getByRole('button', { name: 'Areas' })).toHaveAttribute('aria-pressed', 'true');
+});
+
 it('loads a scoped map only for a historical revision', async () => {
   vi.mocked(apiRequest).mockClear();
   vi.mocked(apiRequest).mockImplementation(async (path: string) =>

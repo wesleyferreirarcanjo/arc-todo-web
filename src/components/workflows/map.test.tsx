@@ -18,7 +18,7 @@ const map = {
   states: [state('Catalog page', { look: ['l1'], buy: ['b0'] }), state('Checkout bag', { buy: ['b1'] }), state('Checkout payment', { buy: ['b2'] })],
   edges: [{ from: 'Checkout bag', to: 'Checkout payment', label: 'success', count: 0, authored: true, workflowIds: ['buy'] }],
 };
-const props = { map, summaries: new Map(), mobile: false, onShowAll: () => {}, onOpen: () => {} };
+const props = { projectId: 'p', look: 'areas' as const, onLook: () => {}, map, summaries: new Map(), mobile: false, onShowAll: () => {}, onOpen: () => {} };
 const card = (title: string) => screen.getByText(title, { selector: '.wm-card strong' }).closest('button')!;
 
 it('settles the mini player dots and holds them still for reduced motion', () => {
@@ -81,4 +81,22 @@ it('keeps areas closed on phones unless a run needs attention', () => {
   expect(card('Checkout bag')).toHaveTextContent('Stopped here');
   expect(screen.getByRole('button', { name: /^Catalog/ })).toHaveAttribute('aria-expanded', 'false');
   expect(screen.queryByRole('group', { name: 'Map zoom' })).toBeNull();
+});
+
+it('shows page pictures as one path for the selected workflow', () => {
+  const onLook = vi.fn(), onOpen = vi.fn();
+  const pictured = { ...map, states: map.states.map(s => s.id === 'Checkout bag' ? { ...s, thumbnailUrl: '/bag.png' } : s) };
+  const { container, rerender } = render(<SystemMap {...props} map={pictured} look="pages" onLook={onLook} onOpen={onOpen} />);
+  const page = (title: string) => screen.getByText(title, { selector: '.wm-page strong' }).closest('button')!;
+  expect(page('Checkout bag').querySelector('img')).toHaveAttribute('src', '/bag.png');
+  expect(page('Catalog page').querySelector('img')).toBeNull();
+  expect(container.querySelectorAll('.wm-page-path g')).toHaveLength(1);
+  fireEvent.click(page('Checkout payment'));
+  expect(onOpen).toHaveBeenCalledWith('buy', 2, 'b2');
+  fireEvent.click(screen.getByRole('button', { name: 'Areas' }));
+  expect(onLook).toHaveBeenCalledWith('areas');
+
+  rerender(<SystemMap {...props} look="pages" selected="look" step="l1" />);
+  expect(container.querySelectorAll('.wm-page')).toHaveLength(1);
+  expect(page('Catalog page')).toHaveAttribute('aria-current', 'step');
 });

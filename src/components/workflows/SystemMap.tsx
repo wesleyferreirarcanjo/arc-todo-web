@@ -7,11 +7,13 @@ import {
   type MapArea, type MapCard, type Placed, type Tone,
 } from '../../lib/workflows/areas';
 import { Button } from '../Button';
+import { PAGE, PageArea, PagePicture } from './PageCards';
 import './map.css';
 
 // Card geometry in px at a 16px root; rendered in rem so it follows the user's text size.
 const CARD = { w: 176, h: 84, x: 216, y: 108 };
-const TREE = { indent: 32, h: 64, y: 76 };
+const LIST = { indent: 32, h: 64, y: 76 };
+const PICTURES = { indent: 20, h: 76, y: 88 };
 const OPEN_BY_DEFAULT = 6;
 const rem = (px: number) => px / 16 + 'rem';
 
@@ -35,16 +37,19 @@ function rowLink(from: Placed, to: Placed) {
   return `M ${x + 7} ${y} L ${trunk - 8} ${y} Q ${trunk} ${y} ${trunk} ${y + 8} L ${trunk} ${y2 - 8} Q ${trunk} ${y2} ${trunk + 8} ${y2} L ${x2 - 7} ${y2} ${arrowHead(x2 - 7, y2)}`;
 }
 
-type CardView = {
+export type CardView = {
   action: string; numbers: string; muted: boolean; onPath: boolean; current: boolean; status?: [string, Tone];
 };
 type AreaProps = {
   area: MapArea; links: ReturnType<typeof buildAreas>['links']; columns: number; tree: boolean;
   view: (card: MapCard) => CardView; open: boolean; path: boolean; toggle: () => void;
   status: [string, Tone]; muted: boolean; selected?: string; pick: (card: MapCard) => void;
+  /** Set to show each page's picture beside its name. */
+  project?: string;
 };
 
-function Area({ area, links, columns, tree, view, open, path, toggle, status, muted, selected, pick }: AreaProps) {
+function Area({ area, links, columns, tree, view, open, path, toggle, status, muted, selected, pick, project }: AreaProps) {
+  const TREE = project ? PICTURES : LIST;
   const layout = useMemo(() => layoutArea(area.cards, links, tree ? Infinity : columns), [area, links, columns, tree]);
   const at = new Map(layout.placed.map(p => [p.card.id, p]));
   const lit = (p: Placed) => !!selected && !!p.workflowIds?.includes(selected);
@@ -57,7 +62,7 @@ function Area({ area, links, columns, tree, view, open, path, toggle, status, mu
     const x = indent(p), y = i * TREE.y + TREE.h / 2;
     let above = i - 1;
     while (above > 0 && indent(layout.placed[above]) >= x) above--;
-    const trunk = x - 20;
+    const trunk = x - TREE.indent * 5 / 8;
     return [{ d: `M ${trunk} ${above * TREE.y + TREE.h} L ${trunk} ${y - 8} Q ${trunk} ${y} ${trunk + 8} ${y} L ${x - 4} ${y} ${arrowHead(x - 4, y)}`, p }];
   });
   // Highlighted arrows paint last so a shared trunk keeps their colour.
@@ -76,11 +81,12 @@ function Area({ area, links, columns, tree, view, open, path, toggle, status, mu
       {layout.placed.map((p, i) => {
         const v = view(p.card);
         const left = tree ? indent(p) : p.col * CARD.x;
-        return <button key={p.card.id} type="button" className="wm-card" title={p.card.title}
+        return <button key={p.card.id} type="button" className="wm-card" title={p.card.title} data-picture={!!project}
           data-path={v.onPath} data-muted={v.muted} data-tone={v.status?.[1]}
           aria-current={v.current ? 'step' : undefined} data-card={p.card.id}
           style={{ left: rem(left), top: rem(tree ? i * TREE.y : p.row * CARD.y), width: tree ? `calc(100% - ${rem(left)})` : rem(CARD.w), height: rem(tree ? TREE.h : CARD.h) }}
           onClick={() => pick(p.card)}>
+          {project && <PagePicture project={project} card={p.card} />}
           <small>{v.numbers && <b>{v.numbers}</b>}{v.action}</small>
           <strong>{p.card.title}</strong>
           {v.status && <small className="wm-card-status">{v.status[0]}</small>}
@@ -90,8 +96,15 @@ function Area({ area, links, columns, tree, view, open, path, toggle, status, mu
   </section>;
 }
 
+export type MapLook = 'pages' | 'areas';
+const looks: [MapLook, string][] = [['pages', 'Pages'], ['areas', 'Areas']];
+
 type Props = {
   header?: ReactNode;
+  projectId: string;
+  /** Page pictures joined by lines, or text cards grouped in area panels. */
+  look: MapLook;
+  onLook: (look: MapLook) => void;
   map: WorkflowMap;
   summaries: Map<string, WorkflowSummary>;
   mobile: boolean;
@@ -109,7 +122,7 @@ type Props = {
   failed?: boolean;
 };
 
-export function SystemMap({ header, map, summaries, mobile, selected, draft, step, onShowAll, onOpen, activeState, reached, failed }: Props) {
+export function SystemMap({ header, projectId, look, onLook, map, summaries, mobile, selected, draft, step, onShowAll, onOpen, activeState, reached, failed }: Props) {
   const viewport = useRef<HTMLDivElement>(null);
   const scene = useRef<HTMLDivElement>(null);
   const drag = useRef<{ id: number; x: number; y: number }>(undefined);
@@ -130,7 +143,8 @@ export function SystemMap({ header, map, summaries, mobile, selected, draft, ste
     const el = viewport.current, inner = scene.current;
     if (!el || !inner || typeof ResizeObserver === 'undefined') return;
     const measure = () => setSize({
-      width: el.clientWidth, height: inner.offsetHeight,
+      // clientWidth rounds up on fractional layouts, which would add a sideways scrollbar.
+      width: Math.max(0, el.clientWidth - 1), height: inner.offsetHeight,
       unit: parseFloat(getComputedStyle(document.documentElement).fontSize) / 16 || 1,
     });
     const observer = new ResizeObserver(measure);
@@ -139,13 +153,12 @@ export function SystemMap({ header, map, summaries, mobile, selected, draft, ste
     return () => observer.disconnect();
   }, []);
 
-  // Follow the run, and bring a newly selected workflow's first area into view.
+  useEffect(() => { setToggled({}); viewport.current?.scrollTo?.({ top: 0, left: 0 }); }, [selected, look]);
+  // Follow the run, and the step the panel shows. On phones only a run may move the page.
   useEffect(() => {
-    if (!active) return;
-    const card = [...scene.current!.querySelectorAll<HTMLElement>('[data-card]')].find(el => el.dataset.card === active);
-    card?.scrollIntoView?.({ block: 'center', inline: 'nearest' });
-  }, [active]);
-  useEffect(() => { setToggled({}); viewport.current?.scrollTo?.({ top: 0 }); }, [selected]);
+    if (!active && (mobile || !step)) return;
+    scene.current!.querySelector('[aria-current]')?.scrollIntoView?.({ block: active ? 'center' : 'nearest', inline: 'nearest' });
+  }, [active, step, mobile, look, draft]);
 
   const text = selected ? '' : query.trim().toLowerCase();
   const filtering = !selected && !!(text || result);
@@ -202,12 +215,31 @@ export function SystemMap({ header, map, summaries, mobile, selected, draft, ste
   }
 
   const canZoom = !mobile;
+  const pages = look === 'pages';
+  const minZoom = pages ? .25 : .5;
+  // Zooming out of the picture map makes room for more paths side by side, so the canvas stays full.
+  const sceneWidth = pages ? size.width / Math.min(zoom, 1) : size.width;
+  const pageColumns = Math.floor((sceneWidth / size.unit - 2 * PAGE.gutter + PAGE.x - PAGE.w) / PAGE.x);
+  const tree = mobile || (pages ? size.width / size.unit < 2 * PAGE.x : size.width / size.unit < 2 * CARD.x);
+  const canvas = pages && !tree;
+  if (canvas) {
+    // Workflows without a page of their own have no picture; their pages are on the map already.
+    const withPages = (area: MapArea) => ({ ...area, cards: area.cards.filter(c => c.states.length > 0) });
+    if (selected) {
+      const cards = areas.flatMap(a => a.cards).filter(onPath).sort((a, b) => (numbersOf(a)[0] ?? 0) - (numbersOf(b)[0] ?? 0));
+      shown = [{ name: 'Path', cards, workflowIds: [selected] }];
+    } else shown = shown.map(withPages).filter(a => a.cards.length > 0);
+  }
+  const canvasLinks = useMemo(() => selected ? links.filter(l => l.workflowIds?.includes(selected)) : links, [links, selected]);
   const fit = () => {
     const el = viewport.current!;
-    setZoom(Math.max(.5, Math.min(1, el.clientHeight / (scene.current!.offsetHeight || 1))));
+    if (canvas) {
+      const area = scene.current!.offsetWidth * scene.current!.offsetHeight || 1;
+      setZoom(Math.max(minZoom, Math.min(1, Math.floor(Math.sqrt(el.clientWidth * el.clientHeight / area) * 90) / 100)));
+    } else setZoom(Math.max(.5, Math.min(1, el.clientHeight / (scene.current!.offsetHeight || 1))));
     el.scrollTo?.({ top: 0, left: 0 });
   };
-  const step25 = (by: number) => setZoom(z => Math.min(2, Math.max(.5, Math.round((z + by) * 4) / 4)));
+  const step25 = (by: number) => setZoom(z => Math.min(2, Math.max(minZoom, Math.round((z + by) * 4) / 4)));
   const columns = Math.max(1, Math.floor(size.width / size.unit / CARD.x));
   const pathStatus = (area: MapArea): [string, Tone] => {
     const n = areaSteps(area);
@@ -219,6 +251,11 @@ export function SystemMap({ header, map, summaries, mobile, selected, draft, ste
   return <section className="wm" aria-label="Workflow map">
     {header}
     <div className="wm-bar">
+      <div className="board-view-toggle" role="group" aria-label="Map view">
+        {looks.map(([key, label]) => <button key={key} type="button" aria-pressed={look === key}
+          className={'board-view-toggle-btn' + (look === key ? ' is-active' : '')}
+          onClick={() => { setZoom(1); onLook(key); }}>{label}</button>)}
+      </div>
       {selected ? !mobile && <Button variant="secondary" className="wm-all" onClick={onShowAll}>← Show all</Button> : <>
         <label className="wm-search">Find a workflow or screen
           <input type="search" value={query} placeholder="Name or area" onChange={e => { setQuery(e.target.value); setToggled({}); }} />
@@ -229,14 +266,14 @@ export function SystemMap({ header, map, summaries, mobile, selected, draft, ste
         </select>
       </>}
       {canZoom && <div className="wm-zoom" role="group" aria-label="Map zoom">
-        <Button variant="secondary" aria-label="Zoom out" disabled={zoom <= .5} onClick={() => step25(-.25)}><Minus aria-hidden /></Button>
+        <Button variant="secondary" aria-label="Zoom out" disabled={zoom <= minZoom} onClick={() => step25(-.25)}><Minus aria-hidden /></Button>
         <output aria-label="Zoom">{Math.round(zoom * 100)}%</output>
         <Button variant="secondary" aria-label="Zoom in" disabled={zoom >= 2} onClick={() => step25(.25)}><Plus aria-hidden /></Button>
         <Button variant="secondary" aria-label="Fit map" title="Fit map" onClick={fit}><ArrowsOut aria-hidden /></Button>
       </div>}
     </div>
     <div className="wm-viewport" ref={viewport} tabIndex={canZoom ? 0 : undefined} role={canZoom ? 'region' : undefined}
-      aria-label={canZoom ? 'Map' : undefined} data-zoom={zoom}
+      aria-label={canZoom ? 'Map' : undefined} data-zoom={zoom} data-canvas={canvas || undefined}
       onKeyDown={e => {
         if (!canZoom || e.ctrlKey || e.metaKey) return;
         if (e.key === '+' || e.key === '=') step25(.25);
@@ -254,9 +291,9 @@ export function SystemMap({ header, map, summaries, mobile, selected, draft, ste
         e.currentTarget.scrollLeft = drag.current.x - e.clientX;
         e.currentTarget.scrollTop = drag.current.y - e.clientY;
       }}>
-      <div style={zoom === 1 ? undefined : { width: size.width * zoom, height: size.height * zoom, overflow: 'hidden' }}>
+      <div style={zoom === 1 ? undefined : { width: sceneWidth * zoom, height: size.height * zoom, overflow: 'hidden' }}>
         <div className="wm-scene" ref={scene}
-          style={zoom === 1 ? undefined : { width: size.width, transform: `scale(${zoom})` } as CSSProperties}>
+          style={zoom === 1 ? undefined : { width: sceneWidth, transform: `scale(${zoom})` } as CSSProperties}>
           {found.length > 0 && <ul className="wm-found" aria-label="Matching workflows">{found.map(g => {
             const [label, tone] = resultLabels[resultKey(summaries.get(g.workflowId))] ?? resultLabels.none;
             return <li key={g.workflowId}><button type="button" onClick={() => onOpen(g.workflowId, g.revision)}>
@@ -265,11 +302,14 @@ export function SystemMap({ header, map, summaries, mobile, selected, draft, ste
           })}</ul>}
           {filtering && !shown.length && !found.length && <p role="status" className="wm-none">No matches.{' '}
             <Button variant="link" onClick={() => { setQuery(''); setResult(''); }}>Clear search</Button></p>}
-          {shown.map((area, i) => {
+          {canvas && shown.map(area => <PageArea key={selected ?? area.name} {...{ area, view }} links={canvasLinks} project={projectId}
+            columns={Math.max(2, pageColumns)} lit={!!selected} pick={card => pick(area, card)}
+            status={selected ? [area.cards.length === 1 ? '1 page' : area.cards.length + ' pages', 'neutral'] : areaStatus(area.workflowIds, summaries)} />)}
+          {!canvas && shown.map((area, i) => {
             const open = isOpen(area, i);
             const path = selected ? i < pathCount : false;
             return <Fragment key={area.name}>
-              <Area {...{ area, links, columns, view, open, path, selected }} tree={mobile || columns < 2}
+              <Area {...{ area, links, columns, view, open, path, selected, tree }} project={pages ? projectId : undefined}
                 muted={!!selected && !path} pick={card => pick(area, card)}
                 status={path ? pathStatus(area) : areaStatus(area.workflowIds, summaries)}
                 toggle={() => setToggled({ ...toggled, [area.name]: !open })} />

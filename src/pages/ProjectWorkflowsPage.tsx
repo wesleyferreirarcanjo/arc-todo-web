@@ -8,7 +8,7 @@ import { Button } from '../components/Button';
 import { EmptyState } from '../components/EmptyState';
 import { useImpact } from '../components/workflows/Impact';
 import { StepPanel, useSummaries, WorkflowHead } from '../components/workflows/Panel';
-import { SystemMap } from '../components/workflows/SystemMap';
+import { SystemMap, type MapLook } from '../components/workflows/SystemMap';
 import { readMap, type WorkflowMap } from '../lib/workflows/map';
 import { listLibrary } from '../lib/workflows/library';
 import type { RunProgress } from '../components/workflows/LiveRun';
@@ -52,6 +52,7 @@ function Workspace({ projectId, orgId }: { projectId: string; orgId: string }) {
   const workflow = params.get('workflow');
   const revision = params.get('revision');
   const panel = panelFor(view, workflow);
+  const look: MapLook = params.get('map') === 'areas' ? 'areas' : 'pages';
   const detail = view === 'workflow' || view === 'impact';
   const [projectMap, setProjectMap] = useState<WorkflowMap>();
   const [historical, setHistorical] = useState<{ key: string; map: WorkflowMap }>();
@@ -161,7 +162,13 @@ function Workspace({ projectId, orgId }: { projectId: string; orgId: string }) {
     const search = new URLSearchParams({ view: 'map' });
     const buildRef = params.get('buildRef');
     if (buildRef) search.set('buildRef', buildRef);
+    if (look === 'areas') search.set('map', look);
     setParams(search);
+  }
+  function showLook(next: MapLook) {
+    const search = new URLSearchParams(params);
+    if (next === 'areas') search.set('map', next); else search.delete('map');
+    setParams(search, { replace: true });
   }
   function showDetails(step: string) {
     mapTrigger.current = document.activeElement as HTMLElement;
@@ -245,7 +252,7 @@ function Workspace({ projectId, orgId }: { projectId: string; orgId: string }) {
           {failed ? <ErrorAlert>Could not load the map. {retryButton}</ErrorAlert>
             : !map ? loading('map')
             : anchor ? <SystemMap header={inlineHeader && header} summaries={summaries.rows} selected={selected?.workflowId} draft={impact.revision?.draft}
-                step={params.get('step') ?? (selected && impact.revision?.draft.entry)} onShowAll={showList} onOpen={openWorkflow} {...{ map, mobile }} {...run} />
+                step={params.get('step') ?? (selected && impact.revision?.draft.entry)} onShowAll={showList} onOpen={openWorkflow} onLook={showLook} {...{ map, mobile, projectId, look }} {...run} />
             : <EmptyState title="No workflows yet" body="Record one from the Arc extension." action={<Link to="/workflows">Open the Workflows hub</Link>} />}
         </div>
         {panel !== 'list' && <aside className="wf-panel" ref={panelRef} tabIndex={-1} aria-label={panelLabels[panel]}>

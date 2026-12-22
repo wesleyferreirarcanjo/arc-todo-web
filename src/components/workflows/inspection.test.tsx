@@ -1,6 +1,6 @@
 import { expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
-import { VisitInspector } from './VisitInspector';
+import { Thumbnail, VisitInspector } from './VisitInspector';
 import { openPreview, branches, type InspectionState } from '../../lib/workflows/openPreview';
 
 const delivery: InspectionState = {
@@ -40,5 +40,20 @@ it('opens a result-only checkpoint and rejects links carrying credentials or que
   expect(openPreview('Delivery', 'address', state)).toEqual({kind: 'checkpoint', visit: resultVisit});
   for (const approvedPage of ['https://user@forma.test/', 'https://forma.test/?secret=value', 'https://forma.test/#token']) {
     expect(openPreview('Delivery', 'address', {...delivery, visits: [], approvedPage}).kind).toBe('unavailable');
+  }
+});
+it.each([
+  ['the page a step reached', { visits: [{ ...delivery.visits![0], action: 'click', before: 'previous', after: 'reached' }] }, 'reached'],
+  ['the page a recorded state started on', { visits: [{ ...delivery.visits![0], action: 'click', sourceState: 'digest', before: 'source', after: 'next' }] }, 'source'],
+  ['the page an earlier step left behind', { visits: [], resultVisit: { runId: 'r', order: 1, outcome: 'passed', after: 'result' } }, 'result'],
+])('pictures %s', async (_name, state, ref) => {
+  const fetch = vi.fn(async (_url: string) => new Response(null, { status: 404 }));
+  vi.stubGlobal('fetch', fetch);
+  try {
+    render(<Thumbnail project="p" states={[{ ...delivery, ...state }]} />);
+    await vi.waitFor(() => expect(fetch).toHaveBeenCalled());
+    expect(fetch.mock.calls[0][0]).toMatch(new RegExp('/artifacts/' + ref + '$'));
+  } finally {
+    vi.unstubAllGlobals();
   }
 });

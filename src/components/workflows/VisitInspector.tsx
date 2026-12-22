@@ -17,16 +17,17 @@ const omissions = new Map(Object.entries({
   production: 'Capture disabled in production', 'storage-full': 'Storage limit reached', 'invalid-frame': 'Invalid image',
 }));
 
-export function Thumbnail({ project, state, maskedImageRef }: {
-  project: string; state: InspectionState; maskedImageRef?: string;
-}) {
-  const visit = state.visits?.slice().reverse().find(v => v.before || (v.action === 'navigate' && v.after));
-  if (visit) return <Frame project={project} visit={visit} after={visit.action === 'navigate' && !!visit.after}
-    title={state.title} thumbnail />;
-  if (state.resultVisit?.after)
-    return <Frame project={project} visit={state.resultVisit} after title={state.title} thumbnail />;
-  const src = state.thumbnailUrl || (maskedImageRef && '/' + maskedImageRef);
-  return src ? <img loading="lazy" src={src} alt="" /> : <span>No image recorded</span>;
+/** The latest recorded picture of a page. Draws nothing until there is one, so the caller's stand-in shows. */
+export function Thumbnail({ project, states }: { project: string; states: InspectionState[] }) {
+  // A step without a recorded source page is named after the page it reaches, so its picture is the one taken after.
+  const pictures = states.flatMap(s => [
+    ...s.resultVisit?.after ? [{ visit: s.resultVisit, after: true }] : [],
+    ...(s.visits ?? []).map(visit => ({ visit, after: visit.action === 'navigate' || !visit.sourceState })),
+  ]).filter(({ visit, after }) => after ? visit.after : visit.before);
+  const picture = pictures[pictures.length - 1];
+  if (picture) return <Frame project={project} {...picture} title="" thumbnail />;
+  const src = states.find(s => s.thumbnailUrl)?.thumbnailUrl;
+  return src ? <img loading="lazy" src={src} alt="" /> : null;
 }
 
 export function Frame({ project, visit, after = false, title, thumbnail }: {
@@ -50,10 +51,10 @@ export function Frame({ project, visit, after = false, title, thumbnail }: {
       if (url) URL.revokeObjectURL(url);
     };
   }, [path, ref]);
+  if (thumbnail) return image?.path === path && image.url ? <img src={image.url} alt="" /> : null;
   if (!ref) return <span role="status">{omissions.get(visit.captureReason ?? '') ?? 'No image recorded'}</span>;
   if (image?.path !== path) return <span role="status">Loading image...</span>;
   if (!image.url) return <span role="status">Image expired or unavailable. Check run access.</span>;
-  if (thumbnail) return <img src={image.url} alt="" />;
   const g = visit.geometry;
   return <span className="wf-frame">
     <img src={image.url} alt={title} width={g?.width} height={g?.height} />

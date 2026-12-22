@@ -3,6 +3,7 @@ import type { MapState, WorkflowMap } from './map';
 export type Visit = NonNullable<MapState['visits']>[number] & {
   action?: string;
   stepId?: string;
+  sourceState?: string;
   before?: string;
   after?: string;
   geometry?: { width: number; height: number; x?: number; y?: number };

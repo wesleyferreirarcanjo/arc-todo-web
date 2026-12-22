@@ -43,7 +43,10 @@ export function actionLabel(action: string, target: string) {
 
 function cardAction(states: MapState[]) {
   const all = states.flatMap(s => s.actions ?? []);
-  const first = all.find(a => a.startsWith('navigate ')) ?? all[0];
+  const opens = all.filter(a => a.startsWith('navigate '));
+  // A shared screen also lists where its workflows go next, so prefer the address its own title names.
+  const title = words(states[0]?.title ?? '');
+  const first = opens.find(a => words(a).some(w => title.includes(w))) ?? opens[0] ?? all[0];
   if (!first) return '';
   const space = first.indexOf(' ');
   return actionLabel(first.slice(0, space), first.slice(space + 1));
