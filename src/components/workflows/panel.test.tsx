@@ -1,10 +1,10 @@
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { cleanup, render, renderHook, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter } from 'react-router-dom';
 import { afterEach, expect, it, vi } from 'vitest';
 import { apiRequest } from '../../lib/api/client';
 import { panelFor } from '../../pages/ProjectWorkflowsPage';
-import { ListPanel } from './Panel';
+import type { WorkflowRevision } from '../../lib/workflows/library';
+import { StepPanel, useSummaries, WorkflowHead } from './Panel';
 
 vi.mock('../../lib/api/client', async (original) => ({
   ...(await original<object>()),
@@ -24,41 +24,51 @@ it('maps every saved view to one panel state', () => {
   expect(panelFor('unknown', null)).toBe('list');
 });
 
-it('lists failing workflows first and opens the one picked', async () => {
-  vi.mocked(apiRequest).mockResolvedValue({
-    summaries: [
-      { workflowId: 'new', revision: 1, name: 'Save cart', module: 'Shop' },
-      { workflowId: 'live', revision: 1, name: 'Pay', module: 'Shop', lastResult: 'running' },
-      { workflowId: 'browse', revision: 2, name: 'Browse catalog', module: 'Shop', lastResult: 'passed' },
-      { workflowId: 'guest', revision: 4, name: 'Guest checkout', module: 'Checkout', lastResult: 'failed', lastRunId: 'run-4' },
+const revision = {
+  id: 'r', projectId: 'forma', workflowId: 'guest', revision: 4, createdAt: '', authorId: null,
+  draft: {
+    journey: 'Guest checkout', module: 'Checkout', entry: 'bag', screens: [], edges: [],
+    steps: [
+      { id: 'bag', action: 'navigate', target: 'https://shop.test/bag', screenId: 'bag', preconditions: [], outcome: { expected: ['Your bag'], forbidden: ['Server error'], deadlineMs: 1 } },
+      { id: 'pay', action: 'click', target: 'Pay', screenId: 'pay', preconditions: [], outcome: { expected: ['Card number'], forbidden: [], deadlineMs: 1 } },
+      { id: 'done', action: 'pass', target: 'Paid', screenId: 'pay', preconditions: [], outcome: { expected: [], forbidden: [], deadlineMs: 1 } },
     ],
-    moduleCounts: [],
-    nextCursor: null,
-  });
-  const selectWorkflow = vi.fn();
-  const actions = { onRun: vi.fn(), onOffline: vi.fn(), onOpenRun: vi.fn() };
-  const { rerender } = render(<MemoryRouter><ListPanel {...actions} projectId="forma" selectWorkflow={selectWorkflow} /></MemoryRouter>);
-  const attention = (await screen.findByRole('heading', { name: /Needs attention/ })).closest('section')!;
-  expect(within(attention).getAllByRole('button')).toHaveLength(3);
-  expect(screen.getByRole('heading', { name: /In progress/ })).toBeInTheDocument();
-  expect(screen.getByRole('heading', { name: /Not run yet/ })).toBeInTheDocument();
-  const guest = within(attention).getByRole('button', { name: /^Guest checkout/ });
-  expect(guest.textContent).toContain('Failed');
-  const passing = screen.getByRole('heading', { name: /Passing/ }).closest('section')!;
-  expect(within(passing).getByRole('button', { name: /^Browse catalog/ })).toBeTruthy();
-  await userEvent.click(screen.getByRole('button', { name: 'Run Guest checkout' }));
-  expect(actions.onRun).toHaveBeenCalledWith('guest', 4);
-  await userEvent.click(screen.getByRole('button', { name: 'View result for Guest checkout' }));
-  expect(actions.onOpenRun).toHaveBeenCalledWith('run-4', true, 'guest', 4);
-  await userEvent.click(guest);
-  expect(selectWorkflow).toHaveBeenCalledWith('guest', 4);
-  const group = { workflowId: 'guest', title: 'Guest checkout', revision: 4, module: 'Checkout', entryId: 'bag' };
-  rerender(<MemoryRouter><ListPanel {...actions} projectId="forma" selectWorkflow={selectWorkflow} selectedId="guest" group={group} /></MemoryRouter>);
+  },
+} as unknown as WorkflowRevision;
+const group = { workflowId: 'guest', title: 'Guest checkout', revision: 4, module: 'Checkout', entryId: 'bag' };
+
+it('heads a workflow with its size, last result and actions', async () => {
+  const actions = { onRun: vi.fn(), onOffline: vi.fn(), onOpenRun: vi.fn(), onClose: vi.fn() };
+  const summary = { workflowId: 'guest', revisionId: 'r', revision: 4, publishedRevision: null, name: 'Guest checkout', module: 'Checkout', lastResult: 'failed' as const, lastRunId: 'run-4' };
+  render(<WorkflowHead {...actions} group={group} revision={revision} summary={summary} />);
+  expect(screen.getByText('2 steps, revision 4, failed')).toBeInTheDocument();
   await userEvent.click(screen.getByRole('button', { name: 'Run workflow' }));
-  expect(actions.onRun).toHaveBeenCalledTimes(2);
   await userEvent.click(screen.getByRole('button', { name: 'View result' }));
-  expect(actions.onOpenRun).toHaveBeenCalledTimes(2);
-  expect(screen.getByRole('button', { name: 'Run offline' })).toBeInTheDocument();
-  await userEvent.click(screen.getByRole('button', { name: /^Browse catalog/ }));
-  expect(selectWorkflow).toHaveBeenLastCalledWith('browse', 2);
+  expect(actions.onRun).toHaveBeenCalledOnce();
+  expect(actions.onOpenRun).toHaveBeenCalledWith('run-4', true);
+});
+
+it('shows the checks of a step and where else its screen is used', async () => {
+  const onStep = vi.fn(), onOpen = vi.fn();
+  const other = { ...group, workflowId: 'gift', title: 'Send a gift', revision: 1 };
+  const map = { groups: [group, other], edges: [], states: [{ id: 's', screenId: 'bag', title: 'Bag', coverage: 'untested' as const,
+    members: [{ workflowId: 'guest', screenId: 'bag', stepIds: ['bag'] }, { workflowId: 'gift', screenId: 'bag', stepIds: ['g1'] }] }] };
+  render(<StepPanel revision={revision} map={map} onStep={onStep} onOpen={onOpen} onDetails={vi.fn()} onSaved={vi.fn()} onReload={vi.fn()} />);
+  expect(screen.getByRole('heading', { name: '1. Open /bag' })).toBeInTheDocument();
+  expect(screen.getByText('Your bag')).toBeInTheDocument();
+  expect(screen.getByText('Server error')).toBeInTheDocument();
+  await userEvent.click(screen.getByRole('button', { name: 'Next step' }));
+  expect(onStep).toHaveBeenCalledWith('pay');
+  await userEvent.click(screen.getByRole('button', { name: /^Send a gift/ }));
+  expect(onOpen).toHaveBeenCalledWith('gift', 1, 'g1');
+  await userEvent.click(screen.getByRole('button', { name: 'Edit step' }));
+  expect(screen.getByLabelText('Target')).toBeInTheDocument();
+});
+
+it('reads every page of results', async () => {
+  const row = (workflowId: string) => ({ workflowId, revision: 1, name: workflowId, module: '' });
+  vi.mocked(apiRequest).mockImplementation(async (path: string) => path.includes('cursor=second')
+    ? { summaries: [row('b')], moduleCounts: [], nextCursor: null } : { summaries: [row('a')], moduleCounts: [], nextCursor: 'second' });
+  const { result } = renderHook(() => useSummaries('forma', 0));
+  await waitFor(() => expect([...result.current.rows.keys()]).toEqual(['a', 'b']));
 });

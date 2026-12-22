@@ -33,24 +33,25 @@ const open = (search: string) => render(
     <Routes><Route path="/organizations/:orgId/projects/:projectId/workflows" element={<ProjectWorkflowsPage />} /></Routes>
   </MemoryRouter>);
 
-it('opens an old library link on the map with the workflow list beside it', async () => {
+const screenCard = (name: RegExp) => screen.findByRole('button', { name });
+
+it('opens an old library link on the full-width map', async () => {
   open('?view=library&workflow=guest&revision=4');
   expect(screen.getByRole('heading', { level: 1, name: 'Workflows' })).toBeInTheDocument();
-  expect(screen.getByRole('heading', { name: 'Workflow list' })).toBeInTheDocument();
-  expect(await screen.findByRole('button', { name: /^Guest checkout/ })).toHaveAttribute('aria-current', 'true');
-  expect(screen.queryByText(/Explorer|Open library/)).toBeNull();
+  expect(await screenCard(/Shopping bag/)).toBeInTheDocument();
+  expect(screen.queryByRole('complementary')).toBeNull();
 });
 
-it('moves focus to the selected heading when a workflow is picked', async () => {
+it('moves focus to the workflow heading when a screen is picked and back when it closes', async () => {
   vi.mocked(apiRequest).mockClear();
   open('');
-  await userEvent.click(await screen.findByRole('button', { name: /^Guest checkout/ }));
-  const heading = await screen.findByRole('heading', { level: 3, name: 'Guest checkout' });
-  await waitFor(() => expect(document.activeElement).toBe(heading));
+  await userEvent.click(await screenCard(/Delivery/));
+  const heading = await screen.findByRole('heading', { level: 2, name: 'Guest checkout' });
+  await waitFor(() => expect(heading).toHaveFocus());
   expect(screen.getByRole('button', { name: 'Run workflow' })).toBeInTheDocument();
   expect(vi.mocked(apiRequest).mock.calls.filter(([url]) => url.includes('/workflows/map'))).toHaveLength(1);
-  await userEvent.click(screen.getByRole('button', { name: 'Show all' }));
-  await waitFor(() => expect(screen.getByRole('heading', { name: 'Workflow list' })).toHaveFocus());
+  await userEvent.click(screen.getByRole('button', { name: /Show all/ }));
+  await waitFor(() => expect(screen.getByRole('heading', { level: 1, name: 'Workflows' })).toHaveFocus());
 });
 
 it('loads a scoped map only for a historical revision', async () => {
@@ -61,8 +62,8 @@ it('loads a scoped map only for a historical revision', async () => {
   open('?view=map&workflow=guest&revision=2');
   await waitFor(() => expect(vi.mocked(apiRequest).mock.calls.some(([path]) =>
     path.endsWith('/map?workflowId=guest&revision=2'))).toBe(true));
-  await userEvent.click(await screen.findByRole('button', { name: 'Show all' }));
-  expect(await screen.findByRole('button', { name: /^Guest checkout/ })).toBeInTheDocument();
+  await userEvent.click(await screen.findByRole('button', { name: /Show all/ }));
+  expect(await screen.findByRole('searchbox')).toBeInTheDocument();
 });
 
 it('joins shared screens and connections across project pages', async () => {

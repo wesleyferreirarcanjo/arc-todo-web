@@ -25,7 +25,7 @@ function sample(track: Track, t: number, axis = 1, shift?: number) {
   return channel(track[track.length - 1][axis]);
 }
 
-export function Branch({ curves, loop = false, paused = false }: { curves: Curve[]; loop?: boolean; paused?: boolean }) {
+export function Branch({ curves }: { curves: Curve[] }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const reduced = useMediaQuery('(prefers-reduced-motion: reduce)');
   useEffect(() => {
@@ -46,7 +46,7 @@ export function Branch({ curves, loop = false, paused = false }: { curves: Curve
     let frame = 0;
     function draw(now: number) {
       const elapsed = Math.max(0, now - start);
-      const t = phase(elapsed, reduced || paused);
+      const t = phase(elapsed, reduced);
       const { clientWidth: w, clientHeight: h } = canvas;
       if (canvas.width !== Math.round(w * ratio)) canvas.width = Math.round(w * ratio);
       if (canvas.height !== Math.round(h * ratio)) canvas.height = Math.round(h * ratio);
@@ -94,7 +94,7 @@ export function Branch({ curves, loop = false, paused = false }: { curves: Curve
         }
         ctx!.restore();
       }
-      if (paths.length && !reduced && !paused && (loop || elapsed < 4500)) frame = requestAnimationFrame(draw);
+      if (paths.length && !reduced && elapsed < 4500) frame = requestAnimationFrame(draw);
     }
     const observer = new ResizeObserver(() => {
       cancelAnimationFrame(frame);
@@ -102,6 +102,6 @@ export function Branch({ curves, loop = false, paused = false }: { curves: Curve
     });
     observer.observe(canvas);
     return () => { observer.disconnect(); cancelAnimationFrame(frame); };
-  }, [curves, reduced, loop, paused]);
+  }, [curves, reduced]);
   return <canvas ref={ref} aria-hidden="true" />;
 }

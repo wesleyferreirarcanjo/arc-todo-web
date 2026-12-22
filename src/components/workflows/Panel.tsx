@@ -1,174 +1,120 @@
 import { useEffect, useState } from 'react';
-import { Play } from '@phosphor-icons/react';
-import { Link } from 'react-router-dom';
+import { CaretLeft, CaretRight, Check, X } from '@phosphor-icons/react';
 import { ApiError } from '../../lib/api/client';
-import { listWorkflows, type LibraryPage, type WorkflowSummary } from '../../lib/workflows/library';
+import { listWorkflows, type WorkflowRevision, type WorkflowSummary } from '../../lib/workflows/library';
 import type { WorkflowMap } from '../../lib/workflows/map';
+import { actionLabel, resultKey, resultLabels } from '../../lib/workflows/areas';
 import { Button } from '../Button';
-import { EmptyState } from '../EmptyState';
-import { ErrorAlert } from '../ErrorAlert';
+import { StepSettings } from './StepSettings';
+import { numberedSteps } from './SystemMap';
 
+type Group = WorkflowMap['groups'][number];
 
-interface ListProps {
-  projectId: string;
-  selectedId?: string;
-  map?: WorkflowMap;
-  group?: WorkflowMap['groups'][number];
-  onRun: (id: string, revision: number) => void;
-  onOffline: () => void;
-  onOpenRun: (run: string, failed: boolean, id: string, revision: number) => void;
-  selectWorkflow: (id: string, revision: number) => void;
-}
-function useLibrary(projectId: string, query: string) {
-  const [page, setPage] = useState<LibraryPage>();
-  const [busy, setBusy] = useState(true);
+/** Latest result of every workflow in the project, keyed by workflow. */
+export function useSummaries(projectId: string, reload: unknown) {
+  const [rows, setRows] = useState(() => new Map<string, WorkflowSummary>());
   const [error, setError] = useState('');
-  const [retry, setRetry] = useState(0);
-  // A cursor belongs to one search: a new query starts again from the first page.
-  const key = `${projectId}\n${query}`;
-  const [next, setNext] = useState<{ key: string; cursor: string }>();
-  const cursor = next?.key === key ? next.cursor : undefined;
   useEffect(() => {
     const controller = new AbortController();
-    const signal = controller.signal;
-    setBusy(true);
-    setError('');
-    if (!cursor) setPage(undefined);
-    listWorkflows(projectId, { query, limit: 50, order: 'recent', cursor, signal })
-      .then((data) => {
-        if (signal.aborted) return;
-        setPage((prev) =>
-          cursor && prev
-            ? {
-                ...data,
-                summaries: [
-                  ...new Map(
-                    [...prev.summaries, ...data.summaries].map((row) => [
-                      row.workflowId,
-                      row,
-                    ]),
-                  ).values(),
-                ],
-              }
-            : data,
-        );
-      })
-      .catch((err) => {
-        if (!signal.aborted)
-          setError(
-            err instanceof ApiError && err.status === 403
-              ? 'Ask a project owner for access.'
-              : 'Workflows could not load. Try again.',
-          );
-      })
-      .finally(() => {
-        if (!signal.aborted) setBusy(false);
-      });
+    const { signal } = controller;
+    async function load() {
+      const all = new Map<string, WorkflowSummary>();
+      let cursor: string | undefined;
+      do {
+        const page = await listWorkflows(projectId, { limit: 50, order: 'recent', cursor, signal });
+        for (const row of page.summaries) all.set(row.workflowId, row);
+        cursor = page.nextCursor ?? undefined;
+      } while (cursor);
+      if (signal.aborted) return;
+      setRows(all);
+      setError('');
+    }
+    load().catch(err => {
+      if (!signal.aborted) setError(err instanceof ApiError && err.status === 403
+        ? 'Ask a project owner for access.' : 'Results could not load.');
+    });
     return () => controller.abort();
-  }, [projectId, query, retry, cursor]);
-  const status = error ? (
-    <ErrorAlert>
-      {error}{' '}
-      <Button variant="link" onClick={() => setRetry((n) => n + 1)}>
-        Retry
-      </Button>
-    </ErrorAlert>
-  ) : busy ? (
-    <span role="status">Loading workflows…</span>
-  ) : !page?.summaries.length ? (
-    <p>No workflows found.</p>
-  ) : null;
-  return {
-    page,
-    status,
-    busy,
-    error,
-    more: () => page?.nextCursor && setNext({ key, cursor: page.nextCursor }),
-  };
+  }, [projectId, reload]);
+  return { rows, error };
 }
 
-const results: Record<string, [label: string, tone: string]> = {
-  passed: ['Passed', 'success'],
-  failed: ['Failed', 'danger'],
-  running: ['Running', 'info'],
-  blocked: ['Blocked', 'warning'],
-};
-export const resultOf = (row?: Pick<WorkflowSummary, 'lastResult'>) =>
-  results[row?.lastResult ?? ''] ?? ['Not run', 'neutral'];
-
-
-export function ListPanel({ projectId, selectedId, selectWorkflow, map, group, onRun, onOffline, onOpenRun }: ListProps) {
-  const [query, setQuery] = useState('');
-  const { page, status, busy, error, more } = useLibrary(projectId, query);
-  const rows = page?.summaries ?? [];
-  const others = rows.filter(row => row.workflowId !== group?.workflowId);
-  const groups = [
-    ['Needs attention', others.filter(r => r.lastResult === 'failed' || r.lastResult === 'blocked')],
-    ['In progress', others.filter(r => r.lastResult === 'running')],
-    ['Not run yet', others.filter(r => !r.lastResult)],
-    ['Passing', others.filter(r => r.lastResult === 'passed')],
-  ] as const;
-  const selected = rows.find(row => row.workflowId === selectedId && row.revision === group?.revision);
-  const [label, tone] = resultOf(selected);
-  const members = map?.states.flatMap(state => state.members?.filter(m => m.workflowId === selectedId) ?? []) ?? [];
-  const steps = new Set(members.flatMap(m => m.stepIds)).size;
-  function resultLink(row: WorkflowSummary, expanded: boolean) {
-    const running = row.lastResult === 'running';
-    const action = running ? 'Watch run' : 'View result';
-    return row.lastRunId && <Button variant="link" className="wf-last"
-      aria-label={expanded ? action : action + ' for ' + row.name}
-      onClick={() => onOpenRun(row.lastRunId!, row.lastResult === 'failed', row.workflowId, row.revision)}>
-      {action}
-    </Button>;
-  }
-  const card = group && <section key={group.workflowId} className="wf-row wf-selected" aria-current="true">
-    <header className="wf-panel-head">
-      <h3>{selected?.name ?? group.title}</h3>
-      {selected && <span className={'badge badge-' + tone}>{label}</span>}
-      <small>{selected?.module ?? group.module}{members.length > 0 && <>  /  {members.length} screens  /  {steps} steps</>}</small>
-    </header>
-    <div className="wf-panel-actions">
-      <Button onClick={() => onRun(group.workflowId, group.revision)}><Play weight="fill" aria-hidden />Run workflow</Button>
+export function WorkflowHead({ group, revision, summary, page, onRun, onOffline, onOpenRun, onClose }: {
+  group: Group;
+  revision?: WorkflowRevision;
+  summary?: WorkflowSummary;
+  /** On phones this is the page heading, above the map. */
+  page?: boolean;
+  onRun: () => void;
+  onOffline: () => void;
+  onOpenRun: (run: string, failed: boolean) => void;
+  onClose?: () => void;
+}) {
+  const Heading = page ? 'h1' : 'h2';
+  const current = summary?.revision === group.revision ? summary : undefined;
+  const [label] = resultLabels[resultKey(current)] ?? resultLabels.none;
+  const count = numberedSteps(revision?.draft).length;
+  return <header className="wm-head">
+    <Heading>{group.title}</Heading>
+    {onClose && <Button variant="quiet" className="wm-close" aria-label="Close workflow" onClick={onClose}><X aria-hidden /></Button>}
+    <p>{[count && (count === 1 ? '1 step' : count + ' steps'), 'revision ' + group.revision, label.toLowerCase()].filter(Boolean).join(', ')}</p>
+    <div className="wm-actions">
+      <Button onClick={onRun}>Run workflow</Button>
       <Button variant="secondary" onClick={onOffline}>Run offline</Button>
     </div>
-    {selected && resultLink(selected, true)}
-  </section>;
-  const empty = !busy && !error && !rows.length && !query;
-  return <>
-    <div className="wf-list-heading">
-      <h2>Workflow list</h2>
-      {!group && !empty && <p>Select a workflow to see its path.</p>}
-    </div>
-    {card}
-    <label className="wf-search">
-      Search workflows
-      <input type="search" value={query} placeholder="Name or module" onChange={e => setQuery(e.target.value)} />
-    </label>
-    {empty ? <EmptyState title="No workflows yet" body="Record one from the Arc extension."
-      action={<Link to="/workflows">Open the Workflows hub</Link>} /> : status}
-    <div aria-busy={busy}>
-      {groups.map(([title, list]) => list.length > 0 && <section key={title} className="wf-group">
-        <h3>{title}<span>{list.length}</span></h3>
-        {list.map(row => {
-          const [label, tone] = resultOf(row);
-          return <div key={row.workflowId} className="wf-choice">
-            <button type="button" className="wf-row"
-              aria-current={row.workflowId === selectedId ? 'true' : undefined}
-              onClick={() => selectWorkflow(row.workflowId, row.revision)}>
-              <strong>{row.name}</strong>
-              <small>{row.module}</small>
-              <span className="wf-result" data-tone={tone}>{label}</span>
-            </button>
-            <div className="wf-choice-actions">
-              <Button variant="secondary" size="sm" aria-label={'Run ' + row.name} onClick={() => onRun(row.workflowId, row.revision)}>
-                <Play weight="fill" aria-hidden />Run
-              </Button>
-              {resultLink(row, false)}
-            </div>
-          </div>;
-        })}
-      </section>)}
-    </div>
-    {page?.nextCursor && <Button variant="secondary" disabled={busy} onClick={more}>Show more</Button>}
+    {current?.lastRunId && <Button variant="link" className="wm-last"
+      onClick={() => onOpenRun(current.lastRunId!, current.lastResult === 'failed')}>
+      {current.lastResult === 'running' ? 'Watch run' : 'View result'}
+    </Button>}
+  </header>;
+}
+
+export function StepPanel({ revision, map, stepId, onStep, onOpen, onDetails, onSaved, onReload }: {
+  revision: WorkflowRevision;
+  map: WorkflowMap;
+  stepId?: string | null;
+  onStep: (id: string) => void;
+  onOpen: (workflowId: string, revision: number, step?: string) => void;
+  onDetails: (step: string) => void;
+  onSaved: (value: WorkflowRevision) => void;
+  onReload: () => void;
+}) {
+  const [editing, setEditing] = useState(false);
+  const { draft } = revision;
+  const steps = numberedSteps(draft);
+  const step = steps.find(s => s.id === stepId) ?? steps.find(s => s.id === draft.entry) ?? steps[0];
+  useEffect(() => setEditing(false), [step?.id]);
+  if (!step) return <p>No steps yet.</p>;
+  if (editing) return <StepSettings revision={revision} stepId={step.id} onSaved={onSaved} onReload={onReload}
+    onCancel={() => { setEditing(false); requestAnimationFrame(() => document.querySelector<HTMLElement>('.wm-edit')?.focus()); }} />;
+  const index = steps.indexOf(step);
+  const state = map.states.find(s => (s.members ?? []).some(m => m.workflowId === revision.workflowId && m.stepIds.includes(step.id)));
+  const others = map.groups.flatMap(g => {
+    const member = g.workflowId !== revision.workflowId && state?.members?.find(m => m.workflowId === g.workflowId);
+    return member ? [{ group: g, step: member.stepIds[0] }] : [];
+  });
+  const checks = (title: string, items: string[], Icon: typeof Check) => items.length > 0 && <>
+    <h4>{title}</h4>
+    <ul className="wm-checks">{items.map(item => <li key={item}><Icon aria-hidden />{item}</li>)}</ul>
   </>;
+  return <section className="wm-step" key={step.id}>
+    <header>
+      <h3 aria-live="polite">{index + 1}. {actionLabel(step.action, step.target)}</h3>
+      <Button variant="secondary" className="wm-edit" onClick={() => setEditing(true)}>Edit step</Button>
+    </header>
+    {checks('Should appear', step.outcome.expected, Check)}
+    {checks('Must not appear', step.outcome.forbidden, X)}
+    {others.length > 0 && <>
+      <h4>This screen is also in</h4>
+      <ul className="wm-others">{others.map(({ group, step }) => <li key={group.workflowId}>
+        <button type="button" onClick={() => onOpen(group.workflowId, group.revision, step)}>
+          <strong>{group.title}</strong><small>{group.module}</small>
+        </button>
+      </li>)}</ul>
+    </>}
+    <footer>
+      <Button variant="secondary" aria-label="Previous step" disabled={!index} onClick={() => onStep(steps[index - 1].id)}><CaretLeft aria-hidden /></Button>
+      <Button variant="secondary" aria-label="Next step" disabled={index === steps.length - 1} onClick={() => onStep(steps[index + 1].id)}><CaretRight aria-hidden /></Button>
+      <Button variant="link" onClick={() => onDetails(step.id)}>Evidence and changes</Button>
+    </footer>
+  </section>;
 }

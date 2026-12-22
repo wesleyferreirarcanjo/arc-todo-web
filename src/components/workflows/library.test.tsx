@@ -1,9 +1,7 @@
 import { cleanup, render, screen, fireEvent } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
 import { afterEach, expect, it, vi } from 'vitest';
 import { apiRequest, ApiError } from '../../lib/api/client';
 import type { WorkflowRevision } from '../../lib/workflows/library';
-import { ListPanel } from './Panel';
 import { StepSettings } from './StepSettings';
 
 vi.mock('../../lib/api/client', async (original) => ({
@@ -39,20 +37,6 @@ const revision = {
     edges: [],
   },
 } as unknown as WorkflowRevision;
-const renderList = () =>
-  render(<MemoryRouter><ListPanel projectId="forma" selectWorkflow={vi.fn()} /></MemoryRouter>);
-
-it('separates never-run workflows from failures', async () => {
-  request.mockResolvedValue({
-    summaries: [{ workflowId: 'guest', revision: 4, module: 'Checkout', name: 'Guest checkout' }],
-    moduleCounts: [],
-    nextCursor: null,
-  });
-  renderList();
-  expect(await screen.findByText('Not run')).toBeTruthy();
-  expect(screen.getByRole('heading', { name: /Not run yet/ })).toBeTruthy();
-  expect(screen.queryByRole('heading', { name: /Needs attention/ })).toBeNull();
-});
 
 it('pins edits to the original revision and keeps typed values on a stale write', async () => {
   const onCancel = vi.fn(),
@@ -98,27 +82,4 @@ it('pins edits to the original revision and keeps typed values on a stale write'
     }),
   );
   expect(onSaved).not.toHaveBeenCalled();
-});
-
-it('appends the next page once, and a new search starts from the first page', async () => {
-  const guest = { workflowId: 'guest', revision: 4, module: 'Checkout', name: 'Guest checkout' };
-  const zip = { ...guest, workflowId: 'zip', name: 'ZIP validation' };
-  request.mockImplementation(async (path) => {
-    const next = path.includes('cursor=second');
-    return {
-      summaries: next ? [guest, zip] : [guest],
-      moduleCounts: [],
-      nextCursor: next ? null : 'second',
-    };
-  });
-  renderList();
-  fireEvent.change(screen.getByLabelText('Search workflows'), { target: { value: 'Checkout' } });
-  fireEvent.click(await screen.findByText('Show more'));
-  expect(await screen.findByText('ZIP validation')).toBeTruthy();
-  expect(screen.getByText('Guest checkout')).toBeTruthy();
-  expect(screen.queryByText('Show more')).toBeNull();
-  expect(screen.getByDisplayValue('Checkout')).toBeTruthy();
-  fireEvent.change(screen.getByLabelText('Search workflows'), { target: { value: 'Guest' } });
-  expect(await screen.findByText('Show more')).toBeTruthy();
-  expect(request.mock.calls.at(-1)?.[0]).not.toContain('cursor=');
 });

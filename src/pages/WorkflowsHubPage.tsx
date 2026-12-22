@@ -1,5 +1,5 @@
 import { useEffect, useState, type CSSProperties } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { ErrorAlert } from '../components/ErrorAlert';
 import { Modal } from '../components/Modal';
 import { useWorkspace } from '../context/WorkspaceContext';
@@ -124,6 +124,7 @@ export function WorkflowsHubPage() {
   const [managing, setManaging] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string>();
+  const [params, setParams] = useSearchParams();
 
   useEffect(() => {
     document.title = 'Workflows';
@@ -135,6 +136,15 @@ export function WorkflowsHubPage() {
       });
     return () => controller.abort();
   }, [reload]);
+
+  // A project's map links here with ?new=<project> to start a workflow in that project.
+  const newFor = params.get('new');
+  useEffect(() => {
+    if (!newFor || !library?.canManage) return;
+    open(null);
+    setSelected([newFor]);
+    setParams({}, { replace: true });
+  }, [newFor, library?.canManage]);
 
   // Only the owner picks projects, so only the owner loads the full list.
   useEffect(() => {
