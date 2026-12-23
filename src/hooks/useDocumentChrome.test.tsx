@@ -97,8 +97,7 @@ describe('useDocumentChrome favicon', () => {
     expect(href.startsWith('data:image/svg+xml,')).toBe(true);
     const svg = decodeURIComponent(href);
     expect(svg).toContain('fill="#c45c26"');
-    expect(svg).toContain('stroke="#000000"');
-    expect(svg).toContain('M9.5 16.4 12 8.6l2.5 7.8');
+    expect(svg).toContain('mask="url(#arc-brand-hole-todo)"');
   });
 });
 

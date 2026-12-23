@@ -1,40 +1,22 @@
 import { describe, expect, it } from 'vitest';
-import { brandMarkFaviconHref, contrastInk } from './brandMark';
+import { brandMarkFaviconHref } from './brandMark';
 
-describe('contrastInk', () => {
-  it('uses black on light fills and white on dark fills', () => {
-    expect(contrastInk('#ffffff')).toBe('#000000');
-    expect(contrastInk('#f3f5f9')).toBe('#000000');
-    expect(contrastInk('#000000')).toBe('#ffffff');
-    expect(contrastInk('#0d1119')).toBe('#ffffff');
-  });
-
-  it('uses white on dark fills and black on mid-light orange', () => {
-    expect(contrastInk('#c45c26')).toBe('#000000');
-    expect(contrastInk('#1b2230')).toBe('#ffffff');
-    expect(contrastInk('#4a5d9c')).toBe('#ffffff');
-  });
-
-  it('falls back to black for invalid hex', () => {
-    expect(contrastInk('red')).toBe('#000000');
-  });
-});
+const svgOf = (fill: string) =>
+  decodeURIComponent(brandMarkFaviconHref(fill).slice('data:image/svg+xml,'.length));
 
 describe('brandMarkFaviconHref', () => {
-  it('paints the entity square and contrasting mark', () => {
-    const href = brandMarkFaviconHref('#c45c26');
-    expect(href.startsWith('data:image/svg+xml,')).toBe(true);
-    const svg = decodeURIComponent(href.slice('data:image/svg+xml,'.length));
-    expect(svg).toContain('fill="#c45c26"');
-    expect(svg).toContain('stroke="#000000"');
-    expect(svg).toContain('M9.5 16.4 12 8.6l2.5 7.8');
+  it('paints the tile in the entity color', () => {
+    expect(brandMarkFaviconHref('#4a5d9c').startsWith('data:image/svg+xml,')).toBe(true);
+    expect(svgOf('#4a5d9c')).toContain('<path fill="#4a5d9c"');
   });
 
-  it('uses white ink on a dark square', () => {
-    const svg = decodeURIComponent(
-      brandMarkFaviconHref('#1b2230').slice('data:image/svg+xml,'.length),
-    );
-    expect(svg).toContain('fill="#1b2230"');
-    expect(svg).toContain('stroke="#ffffff"');
+  it('switches the mark between light and dark ink', () => {
+    const ink = (fill: string) => svgOf(fill).match(/<path fill="(#\w+)" fill-rule/)?.[1];
+    expect(ink('#1b2230')).toBe('#eef1fa');
+    expect(ink('#f3f5f9')).toBe('#17204a');
+  });
+
+  it('keeps the navy tile for an invalid color', () => {
+    expect(svgOf('red')).toContain('<path fill="#17204a"');
   });
 });
