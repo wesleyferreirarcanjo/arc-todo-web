@@ -797,7 +797,12 @@ export const Canvas = forwardRef<CanvasHandle, CanvasProps>(function Canvas(
 
   function onDoubleClick(e: ReactPointerEvent<HTMLDivElement> | React.MouseEvent<HTMLDivElement>) {
     if (readOnly || commentsMode || tool !== 'select') return;
-    const hitId = (e.target as HTMLElement).closest<HTMLElement>('[data-node-id]')?.dataset.nodeId;
+    // Pointer capture makes the canvas the event target, and the first click may put a resize
+    // handle over a small layer, so look for the topmost layer under the pointer.
+    const hitId = document
+      .elementsFromPoint(e.clientX, e.clientY)
+      .map((el) => el.closest<HTMLElement>('[data-node-id]')?.dataset.nodeId)
+      .find(Boolean);
     const info = hitId ? baseIndex.get(hitId) : undefined;
     if (!hitId || !info) return;
     if (info.node.type === 'text') {

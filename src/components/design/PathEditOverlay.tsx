@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
+import { useEffect, useRef, useState, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from 'react';
 import type { EditorAction } from '../../lib/design/editorReducer';
 import {
   insertPoint,
@@ -50,6 +50,8 @@ export function PathEditOverlay({ node, abs, zoom, toWorld, onDraft, onCommit, o
   const d = node.path?.d ?? '';
   const [selected, setSelected] = useState<number | null>(null);
   const grab = useRef<Grab | null>(null);
+  /** Points hit by the last two presses; null when the press was on a segment or a handle. */
+  const presses = useRef<[number | null, number | null]>([null, null]);
   const live = useRef({ d, selected, id: node.id, onCommit, onExit });
   live.current = { d, selected, id: node.id, onCommit, onExit };
 
@@ -81,10 +83,11 @@ export function PathEditOverlay({ node, abs, zoom, toWorld, onDraft, onCommit, o
     return () => window.removeEventListener('keydown', onKey, true);
   }, []);
 
-  function begin(e: ReactPointerEvent<SVGElement>, kind: Grab['kind'], index: number, baseD: string) {
+  function begin(e: ReactPointerEvent<SVGElement>, kind: Grab['kind'], index: number, baseD: string, onPoint = false) {
     e.stopPropagation();
     e.currentTarget.ownerSVGElement?.setPointerCapture(e.pointerId);
     setSelected(index);
+    presses.current = [presses.current[1], onPoint ? index : null];
     grab.current = { kind, index, baseD, base: { ...abs }, orig: listPoints(baseD)[index], moved: false, lastD: baseD };
   }
 
@@ -153,6 +156,13 @@ export function PathEditOverlay({ node, abs, zoom, toWorld, onDraft, onCommit, o
     if (g.moved) onCommit({ type: 'updatePath', id: node.id, d: g.lastD });
   }
 
+  // Pointer capture sends the double-click to the svg, not to the point that was pressed.
+  function onDoubleClick(e: ReactMouseEvent<SVGSVGElement>) {
+    e.stopPropagation();
+    const [first, second] = presses.current;
+    if (second !== null && first === second) onCommit({ type: 'updatePath', id: node.id, d: togglePointType(d, second) });
+  }
+
   const neighbours = new Set<number>();
   if (selected !== null) {
     neighbours.add(selected);
@@ -163,7 +173,7 @@ export function PathEditOverlay({ node, abs, zoom, toWorld, onDraft, onCommit, o
   }
 
   return (
-    <svg className="design-path-edit" onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}>
+    <svg className="design-path-edit" onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp} onDoubleClick={onDoubleClick}>
       <g transform={`translate(${abs.x} ${abs.y})`}>
         <path d={d} className="design-path-edit-outline" strokeWidth={1.5 * px} />
         {segments.map((s, i) => (
@@ -203,11 +213,7 @@ export function PathEditOverlay({ node, abs, zoom, toWorld, onDraft, onCommit, o
             width={9 * px}
             height={9 * px}
             strokeWidth={1.5 * px}
-            onPointerDown={(e) => begin(e, 'point', i, d)}
-            onDoubleClick={(e) => {
-              e.stopPropagation();
-              onCommit({ type: 'updatePath', id: node.id, d: togglePointType(d, i) });
-            }}
+            onPointerDown={(e) => begin(e, 'point', i, d, true)}
           />
         ))}
       </g>
