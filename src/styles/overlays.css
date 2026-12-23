@@ -622,7 +622,3 @@
   grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
   gap: 1.25rem;
 }
-
-.entity-list > .alert {
-  grid-column: 1 / -1;
-}

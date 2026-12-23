@@ -121,21 +121,6 @@ a.hub-card-open:focus-visible::after {
   box-shadow: var(--shadow-lift);
 }
 
-.entity-scope-badge {
-  display: inline-flex;
-  align-self: flex-start;
-  margin-bottom: 0.65rem;
-  padding: 0.2rem 0.65rem;
-  border-radius: var(--radius-pill);
-  border: 1px solid var(--border);
-  background: var(--bg-elevated);
-  color: var(--text-muted);
-  font-size: 0.65rem;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-
 .entity-card-header {
   display: flex;
   justify-content: space-between;

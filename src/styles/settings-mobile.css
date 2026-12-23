@@ -77,10 +77,6 @@
     min-width: 0;
   }
 
-  nav.names-desk-tabs.names-session-mode-nav {
-    display: none;
-  }
-
   .page-header-with-actions {
     flex-direction: column;
     align-items: stretch;

@@ -4,7 +4,7 @@ import { useDraggable } from '@dnd-kit/core';
 import { CSS } from '@dnd-kit/utilities';
 import { motion } from 'framer-motion';
 import type { CSSProperties, MouseEvent as ReactMouseEvent, PointerEvent as ReactPointerEvent, ReactNode } from 'react';
-import { Button, Field, Icon, IconButton, MenuRow, Popover, Pressable, Select, Toast } from 'arc-frontend/react';
+import { Button, Field, Icon, IconButton, MenuRow, Popover, Pressable, Select } from 'arc-frontend/react';
 import type { CreateTaskInput, Task, TaskCategory, TaskCriticity, TaskStatus, TaskWithContext, UpdateTaskInput } from '../types/todo';
 import { mergeSubtaskProgress, listParentCandidates, splitSubtasksByParentStatus } from '../lib/tasks/taskTree';
 import {
@@ -51,6 +51,7 @@ import { TaskForm } from './TaskForm';
 import { AssigneeSelect } from './AssigneeSelect';
 import { UNASSIGNED_VALUE } from '../lib/users/assigneeDisplay';
 import { TaskQaChecklistModal } from './TaskQaChecklistModal';
+import { UndoToast } from './UndoToast';
 
 function formatDueDateForInput(dueDate: string | null): string {
   if (!dueDate) return '';
@@ -1448,15 +1449,12 @@ export function TaskCard({
         onCancel={deferredDelete.cancel}
       />
 
-      {deferredDelete.toastOpen ? (
-        <Toast
-          open
-          message="Task deleted"
-          actionLabel="Undo"
-          onAction={deferredDelete.undo}
-          onDismiss={deferredDelete.dismiss}
-        />
-      ) : null}
+      <UndoToast
+        open={deferredDelete.toastOpen}
+        message="Task deleted"
+        onUndo={deferredDelete.undo}
+        onDismiss={deferredDelete.dismiss}
+      />
     </>
   );
 }
