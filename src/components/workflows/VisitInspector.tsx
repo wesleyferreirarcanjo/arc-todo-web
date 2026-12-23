@@ -2,9 +2,7 @@ import { useEffect, useState } from 'react';
 import { apiDownload } from '../../lib/api/client';
 import { finished, timeline } from '../../lib/workflows/runStream';
 import type { InspectionState, Visit } from '../../lib/workflows/openPreview';
-import { Button } from 'arc-frontend/react';
-import { ErrorAlert } from '../ErrorAlert';
-import { Modal } from '../Modal';
+import { Button, Dialog, Notice } from 'arc-frontend/react';
 
 function runPath(project: string, run: string) {
   return '/projects/' + encodeURIComponent(project) + '/qa-runs/' + encodeURIComponent(run);
@@ -86,8 +84,9 @@ export function VisitInspector({ project, revisionId, visit, live, close }: {
     return () => controller.abort();
   }, [project, revisionId, visit.runId, visit.stepId, live, refresh]);
   const frame = live ? recorded : visit;
-  return <Modal open title={live ? 'Live inspection' : 'Recorded checkpoint'} onClose={close}>
-    {failed ? <ErrorAlert>Could not load run updates. Check your access and retry.</ErrorAlert>
+  return <Dialog open title={live ? 'Live inspection' : 'Recorded checkpoint'} onClose={close}>
+    {failed ? <Notice tone="danger" title="Could not load run updates. Check your access and retry."
+        actions={<Button variant="primary" onClick={() => { setFailed(false); setStatus('Loading run...'); setRefresh(refresh + 1); }}>Retry</Button>} />
       : !frame ? <p role="status">{status}</p>
       : <>
         <h3>Before action</h3>
@@ -96,6 +95,5 @@ export function VisitInspector({ project, revisionId, visit, live, close }: {
         <p role="status">{frame.outcome}</p>
         <div className="wf-evidence"><Frame project={project} visit={frame} after title="After action" /></div>
       </>}
-    {failed && <Button variant="primary" onClick={() => { setFailed(false); setStatus('Loading run...'); setRefresh(refresh + 1); }}>Retry</Button>}
-  </Modal>;
+  </Dialog>;
 }

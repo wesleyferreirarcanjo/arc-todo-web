@@ -5,9 +5,7 @@ import {
   type WorkflowRevision,
   type WorkflowStep,
 } from '../../lib/workflows/library';
-import { Button } from 'arc-frontend/react';
-import { Select } from '../Select';
-import { ErrorAlert } from '../ErrorAlert';
+import { Button, Checkbox, Field, Notice, Select } from 'arc-frontend/react';
 import './settings.css';
 
 interface Props {
@@ -30,9 +28,11 @@ export function StepSettings(props: Props) {
       step={step}
     />
   ) : (
-    <ErrorAlert>
-      Step unavailable. <Button variant="primary" onClick={props.onCancel}>Go back</Button>
-    </ErrorAlert>
+    <Notice
+      tone="danger"
+      title="Step unavailable."
+      actions={<Button variant="primary" onClick={props.onCancel}>Go back</Button>}
+    />
   );
 }
 function Editor({
@@ -147,98 +147,74 @@ function Editor({
           }}
         >
           <h2>Step settings</h2>
-          <label>
-            Target
-            <input
-              required
-              disabled={busy}
-              value={target}
-              onChange={(e) => setTarget(e.target.value)}
-            />
-          </label>
-          <label>
-            Expected state
-            <textarea
-              required
-              rows={Math.max(1, expected.split('\n').length)}
-              disabled={busy}
-              value={expected}
-              onChange={(e) => setExpected(e.target.value)}
-            />
-          </label>
-          <div>
-            When the target changes
-            <Select
-              disabled={busy}
-              aria-label="When the target changes"
-              value={policy}
-              onChange={(v) => setPolicy(v === 'manual' ? 'manual' : 'stop')}
-              options={[
-                { value: 'stop', label: 'Stop this branch' },
-                { value: 'manual', label: 'Request manual review' },
-              ]}
-            />
-          </div>
-          <label className="wf-clef">
-            <input
-              type="checkbox"
-              disabled={busy}
-              checked={clef}
-              onChange={(e) => setClef(e.target.checked)}
-            />
-            Include in Clef evaluation
-          </label>
-          <p>
-            Use the saved page description only when Clef is enabled for the
-            run.
-          </p>
+          <Field
+            label="Target"
+            required
+            disabled={busy}
+            value={target}
+            onChange={(e) => setTarget(e.target.value)}
+          />
+          <Field
+            as="textarea"
+            label="Expected state"
+            required
+            rows={Math.max(1, expected.split('\n').length)}
+            disabled={busy}
+            value={expected}
+            onChange={(e) => setExpected(e.target.value)}
+          />
+          <Select
+            label="When the target changes"
+            disabled={busy}
+            value={policy}
+            onSelect={(v) => setPolicy(v === 'manual' ? 'manual' : 'stop')}
+            options={[
+              { value: 'stop', label: 'Stop this branch' },
+              { value: 'manual', label: 'Request manual review' },
+            ]}
+          />
+          <Checkbox
+            label="Include in Clef evaluation"
+            detail="Use the saved page description only when Clef is enabled for the run."
+            disabled={busy}
+            checked={clef}
+            onChange={(e) => setClef(e.target.checked)}
+          />
           {step.action !== 'fail' && step.action !== 'manual' && <>
-            <label className="wf-clef">
-              <input type="checkbox" checked={control} disabled={busy}
-                onChange={(e) => setControl(e.target.checked)} />
-              Expect failure at {step.id}
-            </label>
-            {pin && !pinned && <p>Enabling this replaces the expected failure at {pin.stepId}.</p>}
+            <Checkbox label={`Expect failure at ${step.id}`} checked={control} disabled={busy}
+              detail={pin && !pinned ? `Enabling this replaces the expected failure at ${pin.stepId}.` : undefined}
+              onChange={(e) => setControl(e.target.checked)} />
             {control && <>
-              <div>
-                Failure condition
-                <Select aria-label="Failure condition" disabled={busy} value={condition}
-                  onChange={(value) => {
-                    setCondition(value === 'missing' || value === 'text' ? value : 'api-check');
-                    setObserved('');
-                  }}
-                  options={[
-                    { value: 'api-check', label: 'HTTP status' },
-                    { value: 'text', label: 'Text mismatch' },
-                    { value: 'missing', label: 'Missing target' },
-                  ]}
-                />
-              </div>
-              {condition !== 'missing' && <label>
-                {condition === 'api-check' ? 'Expected failure status' : 'Expected failure text'}
-                <input required disabled={busy} value={observed} autoComplete="off"
-                  inputMode={condition === 'api-check' ? 'numeric' : 'text'}
-                  maxLength={condition === 'api-check' ? 3 : 120}
-                  pattern={condition === 'api-check' ? '[1-5][0-9]{2}' : undefined}
-                  onChange={(e) => setObserved(e.target.value)} />
-              </label>}
+              <Select label="Failure condition" disabled={busy} value={condition}
+                onSelect={(value) => {
+                  setCondition(value === 'missing' || value === 'text' ? value : 'api-check');
+                  setObserved('');
+                }}
+                options={[
+                  { value: 'api-check', label: 'HTTP status' },
+                  { value: 'text', label: 'Text mismatch' },
+                  { value: 'missing', label: 'Missing target' },
+                ]}
+              />
+              {condition !== 'missing' && <Field
+                label={condition === 'api-check' ? 'Expected failure status' : 'Expected failure text'}
+                required disabled={busy} value={observed} autoComplete="off"
+                inputMode={condition === 'api-check' ? 'numeric' : 'text'}
+                maxLength={condition === 'api-check' ? 3 : 120}
+                pattern={condition === 'api-check' ? '[1-5][0-9]{2}' : undefined}
+                onChange={(e) => setObserved(e.target.value)} />}
             </>}
           </>}
           <p className="wf-note">
             Changes create a draft for replay verification.
           </p>
-          <ErrorAlert>
-            {error && (
-              <>
-                {error}{' '}
-                {conflict && (
-                  <Button variant="link" onClick={onReload}>
-                    Reload
-                  </Button>
-                )}
-              </>
-            )}
-          </ErrorAlert>
+          {error && (
+            <Notice
+              tone="danger"
+              title={error}
+              actions={conflict && <Button variant="link" onClick={onReload}>Reload</Button>}
+            />
+          )}
           <footer>
             <Button variant="quiet" disabled={busy} onClick={onCancel}>
               Cancel

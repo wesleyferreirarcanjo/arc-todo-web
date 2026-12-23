@@ -41,7 +41,8 @@ it('pins a clipped step, shows missing widths and rejects stale approvals', asyn
     fireEvent.click(screen.getByLabelText('Pay, 768 px, Missing'));
     screen.getByText(/No result/);
     fireEvent.click(screen.getByLabelText('Cart, 768 px, failed'));
-    fireEvent.change(screen.getByLabelText('Width'), { target: { value: '769' } });
+    fireEvent.click(screen.getByRole('combobox', { name: 'Width' }));
+    fireEvent.click(screen.getByRole('option', { name: '769 px', hidden: true }));
     screen.getByText(/run=r&step=Cart&width=769/);
     fireEvent.click(screen.getByText('Replace reference'));
     await screen.findByText(/Reference changed/);

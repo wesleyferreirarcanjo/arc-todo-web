@@ -4,9 +4,7 @@ import { useSearchParams } from 'react-router-dom';
 import { apiRequest } from '../../lib/api/client';
 import { getRevision, listWorkflows, type WorkflowRevision } from '../../lib/workflows/library';
 import { finished, runsPath, timeline, type Batch, type Live } from '../../lib/workflows/runStream';
-import { Button } from 'arc-frontend/react';
-import { ErrorAlert } from '../ErrorAlert';
-import { ConfirmDialog } from '../ConfirmDialog';
+import { Badge, Button, Checkbox, ConfirmDialog, Field, Notice, Select } from 'arc-frontend/react';
 import { Frame } from './VisitInspector';
 import { changeFor, useImpact } from './Impact';
 import { StepSettings } from './StepSettings';
@@ -26,6 +24,8 @@ type Props = {
   /** Where the run is, for the map beside the panel. Called with nothing when the viewer closes. */
   onProgress?: (progress?: RunProgress) => void;
 };
+const same = (values: string[]) => values.map((value) => ({ value, label: value }));
+
 function Start({ projectId, workflow, revision }: Props) {
   const [params, setParams] = useSearchParams();
   const [data, setData] = useState<WorkflowRevision>();
@@ -33,6 +33,7 @@ function Start({ projectId, workflow, revision }: Props) {
   const [last, setLast] = useState<string>();
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [picked, setPicked] = useState<Record<string, string>>({});
   const request = useRef({ key: '', id: '' });
   useEffect(() => {
     if (!workflow || !revision) return;
@@ -67,12 +68,33 @@ function Start({ projectId, workflow, revision }: Props) {
     setParams(next);
   }
   const draft = data?.draft;
+  const choices: { name: string; label: string; options: { value: string; label: string }[]; initial?: string }[] = draft
+    ? [
+        { name: 'persona', label: 'Persona', options: same(draft.personaRefs) },
+        {
+          name: 'browser',
+          label: 'Browser',
+          options: [
+            { value: 'remote', label: 'Remote Chrome' },
+            { value: 'local', label: 'Local Chrome' },
+          ],
+        },
+        { name: 'strategy', label: 'Strategy', options: same(['strict', 'adaptive', 'exploratory']) },
+        {
+          name: 'mode',
+          label: 'Mode',
+          options: same(['offline', 'assisted']),
+          initial: draft.mode === 'offline' ? 'offline' : 'assisted',
+        },
+        { name: 'supervision', label: 'Supervision', options: same(['supervised', 'autonomous']) },
+      ]
+    : [];
   return (
     <section className="run-start">
       <h2>{draft?.journey || 'Live runs'}</h2>
-      <ErrorAlert>{error}</ErrorAlert>
+      {error && <Notice tone="danger" title={error} />}
       {last && <Button variant="primary" onClick={() => open(last)}>Watch latest run</Button>}
-      <Button aria-pressed={schedule} disabled={busy} onClick={() => setSchedule(!schedule)}>
+      <Button pressed={schedule} disabled={busy} onClick={() => setSchedule(!schedule)}>
         {schedule ? 'Run now' : 'Schedule run'}
       </Button>
       {schedule && <Schedules project={projectId} revision={data} />}
@@ -120,46 +142,17 @@ function Start({ projectId, workflow, revision }: Props) {
           <p>
             Revision {revision} · {draft.environmentRef}
           </p>
-          <label>
-            Persona{' '}
-            <select required name="persona">
-              {draft.personaRefs.map((p) => (
-                <option key={p}>{p}</option>
-              ))}
-            </select>
-          </label>
-          <label>
-            Browser{' '}
-            <select name="browser">
-              <option value="remote">Remote Chrome</option>
-              <option value="local">Local Chrome</option>
-            </select>
-          </label>
-          <label>
-            Strategy{' '}
-            <select name="strategy">
-              <option>strict</option>
-              <option>adaptive</option>
-              <option>exploratory</option>
-            </select>
-          </label>
-          <label>
-            Mode{' '}
-            <select name="mode" defaultValue={draft.mode === 'offline' ? 'offline' : 'assisted'}>
-              <option>offline</option>
-              <option>assisted</option>
-            </select>
-          </label>
-          <label>
-            Supervision{' '}
-            <select name="supervision">
-              <option>supervised</option>
-              <option>autonomous</option>
-            </select>
-          </label>
-          <label>
-            <input type="checkbox" name="clef" /> Clef review
-          </label>
+          {choices.map(({ name, label, options, initial }) => (
+            <Select
+              key={name}
+              name={name}
+              label={label}
+              options={options}
+              value={picked[name] ?? initial ?? options[0]?.value ?? ''}
+              onSelect={(value) => setPicked({ ...picked, [name]: value })}
+            />
+          ))}
+          <Checkbox label="Clef review" name="clef" />
           <ViewportSettings project={projectId} draft={draft} />
           <Button variant="primary" type="submit" disabled={busy}>
             {busy ? 'Starting...' : 'Start run'}
@@ -365,8 +358,7 @@ function Viewer({ projectId, run, mobile, onEnvironment, onProgress }: Props & {
         {paused ? 'Resume' : 'Pause'}
       </Button>
       <Button
-        className="run-stop"
-        variant="quiet"
+        variant="quiet-danger"
         disabled={!!pending || failed}
         onClick={() => setConfirm(true)}
       >
@@ -555,7 +547,7 @@ function Viewer({ projectId, run, mobile, onEnvironment, onProgress }: Props & {
       <p>{live?.owner ? 'Waiting for workflow steps...' : 'Only the owner can inspect recorded steps.'}</p>
     );
   const ended = branch?.status || last?.outcome;
-  const [statusLabel, tone] = !done
+  const [statusLabel, tone]: [string, 'info' | 'success' | 'danger' | 'neutral'] = !done
     ? ['Running', 'info']
     : ended === 'passed'
       ? ['Passed', 'success']
@@ -580,7 +572,7 @@ function Viewer({ projectId, run, mobile, onEnvironment, onProgress }: Props & {
         <h2 tabIndex={-1} ref={heading}>
           Run {run.slice(0, 8)}
         </h2>
-        <span className={'badge badge-' + tone}>{statusLabel}</span>
+        <Badge tone={tone}>{statusLabel}</Badge>
         <small>
           {[draft?.journey, seq || original ? 'Recorded' : mode, time].filter(Boolean).join('  /  ')}
         </small>
@@ -623,16 +615,15 @@ function Viewer({ projectId, run, mobile, onEnvironment, onProgress }: Props & {
               command('amend');
             }}
           >
-            <label>
-              Instructions{' '}
-              <textarea
-                placeholder={live.instruction}
-                maxLength={1000}
-                required
-                value={instruction}
-                onChange={(e) => setInstruction(e.target.value)}
-              />
-            </label>
+            <Field
+              as="textarea"
+              label="Instructions"
+              placeholder={live.instruction}
+              maxLength={1000}
+              required
+              value={instruction}
+              onChange={(e) => setInstruction(e.target.value)}
+            />
             <Button variant="primary" type="submit" disabled={blocked}>
               Update instructions
             </Button>
@@ -701,7 +692,7 @@ function Viewer({ projectId, run, mobile, onEnvironment, onProgress }: Props & {
           >
             {taking ? 'Release control' : 'Take control'}
           </Button>
-          <Button className="run-stop" disabled={!!pending || failed} onClick={() => setConfirm(true)}>
+          <Button variant="danger" disabled={!!pending || failed} onClick={() => setConfirm(true)}>
             Stop run
           </Button>
         </div>
@@ -738,14 +729,14 @@ function Viewer({ projectId, run, mobile, onEnvironment, onProgress }: Props & {
   }
   return (
     <div className="run-live" aria-busy={!!pending}>
-      <ErrorAlert>
-        {failed && (
-          <>
-            Disconnected. <Button variant="primary" onClick={() => setRetry(retry + 1)}>Reconnect</Button>
-          </>
-        )}
-      </ErrorAlert>
-      <ErrorAlert>{error}</ErrorAlert>
+      {failed && (
+        <Notice
+          tone="danger"
+          title="Disconnected."
+          actions={<Button variant="primary" onClick={() => setRetry(retry + 1)}>Reconnect</Button>}
+        />
+      )}
+      {error && <Notice tone="danger" title={error} />}
       {pending && <p role="status">Sending command...</p>}
       {mini ? (
         <MiniPlayer
@@ -783,8 +774,8 @@ function Viewer({ projectId, run, mobile, onEnvironment, onProgress }: Props & {
         title="Stop run?"
         description={'Stop ' + (draft?.journey || run) + ' for all personas. This run cannot resume.'}
         confirmLabel="Stop run"
-        variant="danger"
-        loading={!!pending}
+        danger
+        busy={!!pending}
         onConfirm={() => command('stop')}
         onCancel={() => setConfirm(false)}
       />

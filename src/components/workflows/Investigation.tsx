@@ -2,9 +2,8 @@ import { ViewportMatrix } from './ViewportMatrix';
 import { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { findings, routeFinding, scores, type Decision, type Finding } from '../../lib/workflows/findings';
-import { Button } from 'arc-frontend/react';
-import { ErrorAlert } from '../ErrorAlert';
-import { Modal } from '../Modal';
+import { Badge, Button, Dialog, Notice, Pressable, Select } from 'arc-frontend/react';
+import { useExitContent } from '../../lib/ui/useExitContent';
 import { Frame } from './VisitInspector';
 import { StepSettings } from './StepSettings';
 import { getRevision, type WorkflowRevision } from '../../lib/workflows/library';
@@ -35,6 +34,7 @@ export function Investigation({ projectId, workflowTitle, onProgress }: {
   const [failed, setFailed] = useState(false);
   const [retry, setRetry] = useState(0);
   const [open, setOpen] = useState(false);
+  const evidence = useExitContent(open, true);
   const [editing, setEditing] = useState<WorkflowRevision | null>(null);
   const [editError, setEditError] = useState('');
   useEffect(() => {
@@ -67,7 +67,8 @@ export function Investigation({ projectId, workflowTitle, onProgress }: {
     setParams(next);
   }
   if (!run) return <section><h1>Choose a run</h1><Button variant="primary" onClick={() => navigate('live')}>Open runs</Button></section>;
-  if (failed) return <ErrorAlert>Could not load findings. <Button variant="primary" onClick={() => setRetry(retry + 1)}>Retry</Button></ErrorAlert>;
+  if (failed) return <Notice tone="danger" title="Could not load findings."
+    actions={<Button variant="primary" onClick={() => setRetry(retry + 1)}>Retry</Button>} />;
   if (!result) return <p role="status">Loading findings...</p>;
   const matrix = result.state.viewportPlan && <ViewportMatrix project={projectId} events={result.events}
     plan={result.state.viewportPlan} steps={result.steps?.map(s => s.id) ?? []} />;
@@ -117,20 +118,17 @@ export function Investigation({ projectId, workflowTitle, onProgress }: {
     <Button variant="link" className="wf-back" onClick={() => navigate('map')}>‹ {workflowTitle || 'Workflow'}</Button>
     <header className="run-head">
       <h2>Run {run.slice(0, 8)}</h2>
-      <span className={'badge badge-' + (failedHere ? 'danger' : 'neutral')}>{failedHere ? 'Failed' : event.outcome[0].toUpperCase() + event.outcome.slice(1)}</span>
+      <Badge tone={failedHere ? 'danger' : 'neutral'}>{failedHere ? 'Failed' : event.outcome[0].toUpperCase() + event.outcome.slice(1)}</Badge>
       <small>{number ? 'Stopped at step ' + number + ' of ' + result.steps!.length : event.stepId}</small>
     </header>
-    {result.items.length > 1 && <select aria-label="Finding" value={keyOf(event)}
-      onChange={e => { params.set('finding', e.target.value); setParams(params); }}>
-      {result.items.map(item => <option key={keyOf(item)} value={keyOf(item)}>
-        {item.seq} · {title(item)}
-      </option>)}
-    </select>}
+    {result.items.length > 1 && <Select aria-label="Finding" value={keyOf(event)}
+      onSelect={value => { params.set('finding', value); setParams(params); }}
+      options={result.items.map(item => ({ value: keyOf(item), label: item.seq + ' · ' + title(item) }))} />}
     {matrix}
     <small className="wf-after">{number ? 'After step ' + number + '  /  ' : ''}{step?.target ?? title(event)}</small>
-    <button className="wf-open-frame" aria-label="Open original evidence" onClick={() => setOpen(true)}>
+    <Pressable className="wf-open-frame" aria-label="Open original evidence" onClick={() => setOpen(true)}>
       <Frame project={projectId} visit={visit} after title={'After ' + event.intent} />
-    </button>
+    </Pressable>
     <dl className="wf-outcome">
       <dt>Expected</dt>
       <dd>{comparison ? prefix + comparison.expected : step?.outcome.expected.join(' ') || 'No expected result recorded.'}</dd>
@@ -175,12 +173,13 @@ export function Investigation({ projectId, workflowTitle, onProgress }: {
         </> : <p>Inspect the step to check the expected result before replaying.</p>}
       </aside>
     </div>
-    <ErrorAlert>{editError}</ErrorAlert>
+    {editError && <Notice tone="danger" title={editError} />}
     <div className="run-dock">
       <Button variant="primary" onClick={edit}>Edit step</Button>
       <Button onClick={() => navigate('live')}>Run again</Button>
     </div>
-    <Modal open={open} title="Evidence" onClose={() => setOpen(false)}>
+    <Dialog open={open} title="Evidence" onClose={() => setOpen(false)}>
+      {evidence && <>
       <p>Revision {result.state.revision ?? result.state.revisionId} · Step {event.stepId} · Event {event.seq}</p>
       <h3>{event.action} · {event.intent}</h3>
       <div className="wf-evidence"><Frame project={projectId} visit={visit} title="Before action" /></div>
@@ -200,7 +199,8 @@ export function Investigation({ projectId, workflowTitle, onProgress }: {
           const route = await routeFinding(projectId, run, diagnosis.findingId, decision);
           setResult(previous => previous && ({ ...previous, routes: [route, ...previous.routes] }));
         }} />}
-    </Modal>
+      </>}
+    </Dialog>
   </div>;
 }
 
@@ -222,7 +222,7 @@ function Routing({ initial, reportable, submit }: {
     finally { setBusy(false); }
   }
   return <section aria-busy={busy}>
-    <ErrorAlert>{failed ? 'Could not save the decision. Check project access and retry.' : ''}</ErrorAlert>
+    {failed && <Notice tone="danger" title="Could not save the decision. Check project access and retry." />}
     <p role="status" ref={status} tabIndex={-1}>{busy ? 'Saving...' : initial?.status === 'deferred' && initial.reportId
       ? 'Evidence upload pending. Retry the report.' : initial && 'Report ' + initial.status}</p>
     {(!initial || initial.status === 'deferred') && <>

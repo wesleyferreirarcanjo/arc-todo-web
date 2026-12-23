@@ -1,8 +1,9 @@
 .wf-forks { overflow: auto; }
 .wf-actions { position: absolute; top: 513px; left: 40px; display: grid; max-width: 260px; }
-.wf-actions small, .wf-actions .btn[aria-current=true], .wf-inspector section:first-of-type small { color: var(--link); }
+.wf-actions small, .wf-inspector section:first-of-type small { color: var(--link); }
 .wf-actions small { margin-bottom: 12px; }
-.wf-actions .btn { justify-content: start; padding: 0; color: var(--text-soft); font: inherit; font-weight: 400; }
+.wf-actions button, .wf-inspector details button { justify-self: start; text-align: start; white-space: normal; }
+
 .wf-inspector {
   flex: 0 0 376px;
   padding: var(--wf-gutter);
@@ -20,12 +21,10 @@
 .wf-inspector .wf-question { margin-top: var(--wf-gutter); color: var(--link); }
 .wf-inspector section:nth-of-type(3) > p { margin-top: var(--wf-gutter); }
 .wf-inspector footer { display: grid; gap: calc(var(--wf-gutter) / 2); }
-.wf-inspector footer .btn { width: 100%; margin: 0; }
+
 .wf-inspector details { margin-top: 16px; }
 .wf-inspector summary { cursor: pointer; min-height: var(--control-height); }
-.wf-inspector details .btn { display: flex; }
-.wf-screen-steps .btn { width: 100%; justify-content: start; text-align: start; white-space: normal; }
-.wf-screen-steps .btn[aria-current=step] { background: var(--bg-page); font-weight: 700; text-decoration: underline; }
+
 .wf-frame { position: relative; display: inline-block; line-height: 0; }
 .wf-node .wf-frame { display: block; aspect-ratio: auto; }
 .wf-node .wf-frame img { height: auto; aspect-ratio: auto; }
@@ -36,13 +35,12 @@
 .wf-evidence img { max-width: none; width: auto; height: auto; }
 @media (max-width: 63.99em) {
   .wf-inline { display: flex; gap: 12px; padding: 0 16px; background: var(--bg-page); }
-  .wf-inline .btn { flex: 1; margin: 0; }
-  .wf-inline .btn + .btn { flex-grow: 1.1; }
+
   .wf-inspector { background: var(--bg-page); }
   .wf-inspector summary { min-height: var(--touch-target); }
   .wf-inspector footer { gap: 10px; }
 }
-.wf-impact .btn { white-space: normal; }
+
 @media (prefers-reduced-motion: no-preference) {
   .wf-impact, .wf-impact p[role=status]:not(:empty) { animation: wf-impact-in var(--transition-fast); }
 }

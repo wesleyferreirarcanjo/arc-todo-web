@@ -4,8 +4,7 @@ import { changeFor, Impact, type useImpact } from './Impact';
 import { listWorkflows, type WorkflowRevision, type WorkflowSummary } from '../../lib/workflows/library';
 import type { WorkflowMap } from '../../lib/workflows/map';
 import { branches, openPreview, type InspectionState, type Visit } from '../../lib/workflows/openPreview';
-import { Button } from 'arc-frontend/react';
-import { ErrorAlert } from '../ErrorAlert';
+import { Button, Notice } from 'arc-frontend/react';
 import { StepSettings } from './StepSettings';
 import { VisitInspector } from './VisitInspector';
 import './inspection.css';
@@ -42,7 +41,8 @@ export function Workflow({ revision, impact, projectId, group, map, navigate }: 
     return () => controller.abort();
   }, [projectId, workflowId, version, retry, group.title, group.module]);
 
-  const alert = <ErrorAlert>{error && <>{error} <Button variant="primary" onClick={() => setRetry(retry + 1)}>Retry</Button></>}</ErrorAlert>;
+  const alert = error && <Notice tone="danger" title={error}
+    actions={<Button variant="primary" onClick={() => setRetry(retry + 1)}>Retry</Button>} />;
 
   const { draft } = revision;
   const states = new Map<string, InspectionState>(map.states.map(s => [s.id, s]));
@@ -51,7 +51,8 @@ export function Workflow({ revision, impact, projectId, group, map, navigate }: 
   const current = states.get(params.get('state') || (selected && selected.id) || group.entryId);
   const steps = draft.steps.filter(s => current?.stepIds?.includes(s.id) ?? s.screenId === current?.screenId);
   const step = steps.find(s => s.id === requestedStep) ?? steps[0];
-  if (!current || !step || (reviewing && step.id !== requestedStep)) return <ErrorAlert>Step unavailable. <Button variant="primary" onClick={() => navigate('map')}>System map</Button></ErrorAlert>;
+  if (!current || !step || (reviewing && step.id !== requestedStep)) return <Notice tone="danger" title="Step unavailable."
+    actions={<Button variant="primary" onClick={() => navigate('map')}>System map</Button>} />;
   const number = draft.steps.indexOf(step) + 1;
   const visits = current.visits?.filter(v => v.stepId === step.id) ?? [];
   const latest = visits[visits.length - 1];
@@ -144,7 +145,7 @@ export function Workflow({ revision, impact, projectId, group, map, navigate }: 
       <footer>{liveRunId && <Button variant="primary" onClick={() => open({ ...active, liveRunId })}>Inspect live</Button>}
         {inspectChange()}{editButton}
         <Button onClick={() => open(active)}>Open screen</Button>
-        <ErrorAlert>{reason}</ErrorAlert>
+        {reason && <Notice tone="danger" title={reason} />}
       </footer>
       {steps.length > 1 && <details key={current.id} open={steps.length <= 5} className="wf-screen-steps">
         <summary>Steps on this screen ({steps.length})</summary>
