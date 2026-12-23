@@ -120,7 +120,7 @@
 
 @media (hover: none) {
   .metrics-page .board-filter-search input,
-  .metrics-table-toolbar .btn {
+  .metrics-table-toolbar button {
     min-height: 2.75rem;
   }
 }

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Button } from 'arc-frontend/react';
 import { PageFiltersToolbar } from '../PageFiltersToolbar';
 import { Select } from '../Select';
 import { ANALYTICS_PERIOD_OPTIONS } from '../../lib/api/analytics';
@@ -148,10 +149,9 @@ export function AnalyticsToolbar({
         chips={
           <div className="analytics-period-toggle" role="group" aria-label="Time window">
             {ANALYTICS_PERIOD_OPTIONS.map((option) => (
-              <button
+              <Button
                 key={option.value}
-                type="button"
-                className="btn btn-quiet"
+                variant="quiet"
                 aria-pressed={filters.period === option.value}
                 onClick={() =>
                   onChange({
@@ -162,7 +162,7 @@ export function AnalyticsToolbar({
                 }
               >
                 {option.label}
-              </button>
+              </Button>
             ))}
           </div>
         }

@@ -1,6 +1,6 @@
 import { useEffect, useId, useState } from 'react';
 import type { Box } from '../../lib/design/diagnostics';
-import { Button } from '../Button';
+import { Button } from 'arc-frontend/react';
 import type { DesignChecks } from './useDesignChecks';
 
 /**
@@ -26,7 +26,7 @@ export function ChecksList({ checks, onPick }: { checks: DesignChecks; onPick: (
         {status === 'error' && (
           <>
             <p className="design-panel-error" role="alert">Could not run the checks. Try again.</p>
-            <Button size="sm" variant="secondary" onClick={run}>Try again</Button>
+            <Button size="sm" onClick={run}>Try again</Button>
           </>
         )}
         {status === 'ready' && total === 0 && <p className="design-hint">No layout problems found.</p>}

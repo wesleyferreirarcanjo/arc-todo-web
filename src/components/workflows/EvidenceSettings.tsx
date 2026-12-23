@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { apiRequest } from '../../lib/api/client';
 import { runsPath } from '../../lib/workflows/runStream';
-import { Button } from '../Button';
+import { Button } from 'arc-frontend/react';
 import { ErrorAlert } from '../ErrorAlert';
 import { Modal } from '../Modal';
 
@@ -120,7 +120,7 @@ function Settings({ path }: { path: string }) {
       <ErrorAlert>{error}</ErrorAlert>
       <span role="status">{status}</span>
       {isAdmin ? (
-        <Button type="submit" aria-disabled={busy}>
+        <Button variant="primary" type="submit" aria-disabled={busy}>
           Save settings
         </Button>
       ) : (

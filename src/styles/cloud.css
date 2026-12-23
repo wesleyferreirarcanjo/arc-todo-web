@@ -45,7 +45,7 @@
   white-space: nowrap;
 }
 
-.cloud-page .cloud-server-actions .btn + .btn {
+.cloud-page .cloud-server-actions :is(a, button) + :is(a, button) {
   margin-inline-start: 0.4rem;
 }
 
@@ -90,10 +90,6 @@
   display: flex;
   gap: 0.5rem;
   margin-bottom: 0.75rem;
-}
-
-.cloud-page .cloud-apps-toolbar .btn-primary {
-  margin-top: 0;
 }
 
 .cloud-page .cloud-app-status-running {
@@ -184,7 +180,7 @@
     display: none;
   }
 
-  .cloud-page .analytics-table td.cloud-server-actions .btn + .btn {
+  .cloud-page .analytics-table td.cloud-server-actions :is(a, button) + :is(a, button) {
     margin-inline-start: 0;
   }
 

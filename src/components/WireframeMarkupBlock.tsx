@@ -2,6 +2,7 @@ import { ErrorAlert } from './ErrorAlert';
 import { userMessage, catalogMessage, WEB_ERROR } from '../lib/errors/messages';
 import { useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { Button } from 'arc-frontend/react';
 import { ConfirmDialog } from './ConfirmDialog';
 import { Modal } from './Modal';
 import { UndoToast } from './UndoToast';
@@ -24,7 +25,8 @@ interface WireframeMarkupBlockProps {
   diagrams: ProjectDiagramSummary[];
   disabled?: boolean;
   onDiagramsChange: () => void;
-  markUpClassName?: string;
+  /** The page's main action, instead of a small tool beside the frame. */
+  markUpPrimary?: boolean;
   showButton?: boolean;
   showList?: boolean;
 }
@@ -40,7 +42,7 @@ export function WireframeMarkupBlock({
   diagrams,
   disabled = false,
   onDiagramsChange,
-  markUpClassName = 'btn btn-secondary btn-sm',
+  markUpPrimary = false,
   showButton = true,
   showList = true,
 }: WireframeMarkupBlockProps) {
@@ -188,14 +190,14 @@ export function WireframeMarkupBlock({
     <div className="wireframe-markup">
       {showButton && (
         <div className="wireframe-markup-toolbar">
-          <button
-            type="button"
-            className={markUpClassName}
+          <Button
+            variant={markUpPrimary ? 'primary' : 'secondary'}
+            size={markUpPrimary ? undefined : 'sm'}
             disabled={disabled || capturing}
             onClick={openMarkupName}
           >
             {capturing ? 'Capturing...' : 'Mark up'}
-          </button>
+          </Button>
         </div>
       )}
       {error && <ErrorAlert code={errorCode}>{error}</ErrorAlert>}
@@ -215,20 +217,18 @@ export function WireframeMarkupBlock({
                 )}
                 <span className="wireframe-markup-title">{diagram.title}</span>
               </Link>
-              <button
-                type="button"
-                className="btn btn-secondary btn-sm"
+              <Button
+                size="sm"
                 onClick={() => openRename(diagram)}
               >
                 Rename
-              </button>
-              <button
-                type="button"
-                className="btn btn-danger btn-sm"
+              </Button>
+              <Button
+                variant="danger" size="sm"
                 onClick={() => requestMarkupDelete(diagram)}
               >
                 Delete
-              </button>
+              </Button>
             </li>
           ))}
         </ul>
@@ -237,7 +237,6 @@ export function WireframeMarkupBlock({
         open={Boolean(nameMode)}
         onClose={closeNameModal}
         title={nameMode === 'rename' ? 'Rename markup' : 'New markup'}
-        titleId="markup-name-title"
       >
         <label className="form-field">
           <span>Name</span>
@@ -246,7 +245,7 @@ export function WireframeMarkupBlock({
             value={nameValue}
             onChange={(event) => setNameValue(event.target.value)}
             placeholder="e.g. Checkout markup"
-            autoFocus
+            data-autofocus
             onKeyDown={(event) => {
               if (event.key === 'Enter') {
                 event.preventDefault();
@@ -257,9 +256,8 @@ export function WireframeMarkupBlock({
         </label>
         {nameError && <ErrorAlert code={nameErrorCode}>{nameError}</ErrorAlert>}
         <div className="hub-actions">
-          <button
-            type="button"
-            className="btn btn-primary"
+          <Button
+            variant="primary"
             disabled={nameBusy}
             onClick={() => void handleConfirmName()}
           >
@@ -270,15 +268,13 @@ export function WireframeMarkupBlock({
               : capturing
                 ? 'Capturing...'
                 : 'Create'}
-          </button>
-          <button
-            type="button"
-            className="btn btn-secondary"
+          </Button>
+          <Button
             disabled={nameBusy}
             onClick={closeNameModal}
           >
             Cancel
-          </button>
+          </Button>
         </div>
       </Modal>
       <ConfirmDialog

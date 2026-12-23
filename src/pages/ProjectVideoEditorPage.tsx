@@ -3,6 +3,7 @@ import { ErrorAlert } from '../components/ErrorAlert';
 import { catalogMessage, userMessage, WEB_ERROR } from '../lib/errors/messages';
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { Link, Navigate, useParams } from 'react-router-dom';
+import { Button } from 'arc-frontend/react';
 import { RecordPanel } from '../components/videos/RecordPanel';
 import { VideoPreview } from '../components/videos/VideoPreview';
 import { VideoTimeline } from '../components/videos/VideoTimeline';
@@ -605,26 +606,22 @@ export function ProjectVideoEditorPage({
             </span>
           )}
           {video?.hasRecording && !rerecording && (
-            <button
-              type="button"
-              className="btn btn-secondary"
+            <Button
               onClick={() => setRerecordConfirmOpen(true)}
             >
               Re-record
-            </button>
+            </Button>
           )}
           {renderExport ? (
             renderExport(editorState)
           ) : (
             <>
-              <button
-                type="button"
-                className="btn btn-secondary"
+              <Button
                 disabled={!editState || !sourceSize || loading}
                 onClick={() => setExportOpen(true)}
               >
                 Export
-              </button>
+              </Button>
               {editState && recordingUrl && sourceSize && (
                 <ExportDialog
                   open={exportOpen}

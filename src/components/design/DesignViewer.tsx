@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type MouseEvent, type ReactNode, type RefObject } from 'react';
-import { Button } from '../Button';
+import { Button } from 'arc-frontend/react';
 import { ChoiceGroup } from '../ChoiceGroup';
 import type { CanvasHandle } from './Canvas';
 import type { DesignMode } from './useDesignLocation';
@@ -40,16 +40,16 @@ export function ModeSwitch({ value, onChange }: { value: DesignMode; onChange: (
 export function ZoomControls({ canvas, zoom }: { canvas: RefObject<CanvasHandle | null>; zoom: number }) {
   return (
     <div className="design-header-group" role="group" aria-label="Zoom">
-      <Button size="sm" variant="secondary" onClick={() => canvas.current?.zoomBy(1 / 1.25)}>
+      <Button size="sm" onClick={() => canvas.current?.zoomBy(1 / 1.25)}>
         −<span className="sr-only">Zoom out</span>
       </Button>
       <button type="button" className="design-zoom-value" onClick={() => canvas.current?.zoomTo100()} title="Zoom to 100% (Shift+0)">
         {Math.round(zoom * 100)}%
       </button>
-      <Button size="sm" variant="secondary" onClick={() => canvas.current?.zoomBy(1.25)}>
+      <Button size="sm" onClick={() => canvas.current?.zoomBy(1.25)}>
         +<span className="sr-only">Zoom in</span>
       </Button>
-      <Button size="sm" variant="secondary" onClick={() => canvas.current?.fit()} title="Zoom to fit (Shift+1)">
+      <Button size="sm" onClick={() => canvas.current?.fit()} title="Zoom to fit (Shift+1)">
         Fit
       </Button>
     </div>
@@ -126,7 +126,7 @@ export function DesignViewer({ header, banner, rail, canvas, tray, trayOpen, onT
         {/* The tray stays mounted so it can slide out; closed it is inert and hidden by CSS. */}
         {tray && <aside className="design-viewer-tray" data-state={trayOpen ? 'open' : 'closed'} inert={!trayOpen}>{tray}</aside>}
         {tray && !trayOpen && (
-          <Button size="sm" variant="secondary" className="design-viewer-tray-open" onClick={() => onTrayOpen(true)}>Ask AI</Button>
+          <Button size="sm" className="design-viewer-tray-open" onClick={() => onTrayOpen(true)}>Ask AI</Button>
         )}
       </div>
     </div>

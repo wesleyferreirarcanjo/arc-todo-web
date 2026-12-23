@@ -342,8 +342,6 @@ textarea {
     min-height: var(--touch-target);
   }
 
-  .btn,
-  .btn-sm,
   .board-chrome-toggle,
   .board-view-toggle-btn,
   .quick-create-trigger,
@@ -352,8 +350,8 @@ textarea {
   .sidebar-settings-menu-item,
   .names-stepper button,
   .names-card-more > summary,
-  .names-funnel-actions .btn-sm,
-  .names-session-row-actions .btn-sm {
+  .names-funnel-actions button,
+  .names-session-row-actions button {
     min-height: 2.75rem;
   }
 
@@ -442,238 +440,9 @@ textarea {
   cursor: not-allowed;
 }
 
-.select-field {
-  position: relative;
-  width: 100%;
-}
-
-.select-trigger {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-  width: 100%;
-  min-height: 2.75rem;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-pill);
-  padding: 0.65rem 0.9rem 0.65rem 1rem;
-  background: var(--bg-elevated);
-  color: var(--text-primary);
-  text-align: left;
-  cursor: pointer;
-  transition: border-color var(--transition-fast), box-shadow var(--transition-fast),
-    background var(--transition-fast), transform var(--transition-fast);
-}
-
-.select-trigger:hover:not(:disabled) {
-  border-color: var(--border-strong);
-  background: color-mix(in srgb, var(--bg-elevated) 88%, var(--accent) 12%);
-  box-shadow: var(--shadow-soft);
-}
-
-.select-trigger:active:not(:disabled) {
-  transform: scale(0.99);
-}
-
-.select-trigger:focus-visible {
-  border-color: var(--accent);
-  box-shadow: 0 0 0 2px var(--ring);
-  outline: none;
-}
-
-.select-field.is-open .select-trigger {
-  border-color: var(--accent);
-  box-shadow: 0 0 0 2px var(--ring);
-}
-
-.select-field.is-disabled .select-trigger {
-  opacity: 0.6;
-  cursor: not-allowed;
-}
-
-.select-value {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-weight: 500;
-}
-
-.select-value.is-placeholder {
-  color: var(--text-muted);
-}
-
-.select-chevron {
-  flex-shrink: 0;
-  width: 0.55rem;
-  height: 0.55rem;
-  border-right: 2px solid var(--accent);
-  border-bottom: 2px solid var(--accent);
-  transform: rotate(45deg) translateY(-1px);
-  transition: transform var(--transition-fast), border-color var(--transition-fast);
-}
-
-.select-field.is-open .select-chevron {
-  transform: rotate(-135deg) translateY(1px);
-}
-
-.select-menu {
-  margin: 0;
-  padding: 0.35rem;
-  list-style: none;
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-md);
-  background: var(--bg-elevated);
-  box-shadow: var(--shadow-lift);
-  overflow-y: auto;
-}
-
-.select-option {
-  display: block;
-  width: 100%;
-  border: none;
-  border-radius: calc(var(--radius-md) - 4px);
-  padding: 0.6rem 0.75rem;
-  background: transparent;
-  color: var(--text-primary);
-  text-align: left;
-  font-weight: 500;
-  cursor: pointer;
-  transition: background var(--transition-fast), color var(--transition-fast);
-}
-
-.select-option:hover,
-.select-option:focus-visible {
-  background: color-mix(in srgb, var(--accent) 10%, var(--bg-surface));
-  outline: none;
-}
-
-.select-option:active {
-  background: color-mix(in srgb, var(--accent) 16%, var(--bg-surface));
-}
-
-.select-option.is-selected {
-  background: color-mix(in srgb, var(--accent) 14%, var(--bg-elevated));
-  color: var(--text-primary);
-  box-shadow: inset 3px 0 0 var(--accent);
-}
-
-/* Button primitive (New / Button): Button.tsx renders these classes. */
-.btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  min-height: var(--control-height);
-  border: 1px solid transparent;
-  border-radius: var(--radius-control);
-  padding: 0.4rem 1.5rem;
-  background: transparent;
-  color: var(--text-primary);
-  cursor: pointer;
-  font-size: var(--type-label);
-  font-weight: 600;
-  line-height: 1.4;
-  letter-spacing: 0;
-  text-align: center;
-  text-decoration: none;
-  user-select: none;
-  transition: background-color var(--duration-micro) var(--ease-out),
-    color var(--duration-micro) var(--ease-out),
-    border-radius var(--duration-micro) var(--ease-out),
-    transform var(--duration-micro) var(--ease-out),
-    opacity var(--duration-micro) var(--ease-out);
-}
-
-.btn:active:not(:disabled) {
-  transform: scale(0.98);
-}
-
-.btn:focus-visible {
-  outline: 2px solid var(--ring);
-  outline-offset: 2px;
-}
-
-.btn:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-  transform: none;
-}
-
-.btn[aria-busy='true']:disabled {
-  opacity: 0.78;
-  cursor: wait;
-}
-
-.btn-primary {
-  background: var(--gradient-accent);
-  color: var(--accent-contrast);
+/* A submit stacked under its fields keeps a gap (#arc-266). A row of actions owns its spacing. */
+:where(.entity-form, .task-form, .login-card, form:not([class])) > button[data-variant='primary'] {
   margin-top: 1.25rem;
-}
-
-/* That top margin spaces a submit stacked under form fields (#arc-266). In a row of
-   actions the row owns the spacing, so toolbars, headers and *-actions rows reset it. */
-:is([role='toolbar'], [class*='-toolbar'], [class*='-actions']) > .btn-primary {
-  margin-top: 0;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .btn-primary:hover:not(:disabled) {
-    background: linear-gradient(
-      135deg,
-      color-mix(in srgb, var(--accent) 88%, white) 0%,
-      color-mix(in srgb, var(--accent-secondary) 88%, white) 100%
-    );
-  }
-}
-
-.btn-secondary {
-  background: var(--bg-control);
-  color: var(--text-primary);
-}
-
-.btn-quiet {
-  color: var(--text-soft);
-}
-
-.btn-link {
-  padding-inline: 0.25rem;
-  color: var(--link-strong);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .btn-secondary:hover:not(:disabled) {
-    background: color-mix(in srgb, var(--bg-control) 82%, var(--accent));
-  }
-
-  .btn-quiet:hover:not(:disabled) {
-    background: var(--bg-control);
-    color: var(--text-primary);
-  }
-
-  .btn-link:hover:not(:disabled) {
-    text-decoration: underline;
-  }
-}
-
-/* Destructive confirm (New / Button "Destructive"). */
-.btn-danger {
-  background: var(--destructive-bg);
-  color: var(--destructive-text);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .btn-danger:hover:not(:disabled) {
-    background: color-mix(in srgb, var(--destructive-bg) 80%, var(--destructive-text));
-  }
-}
-
-/* Selected segment/tab (New / Button "Selected"): set aria-pressed, aria-selected or aria-current. */
-.btn:is([aria-pressed='true'], [aria-selected='true'], [aria-current='page'], [aria-current='true']) {
-  background: var(--bg-selected);
-  color: var(--text-primary);
-  border-radius: var(--radius-control-alt);
 }
 
 /* Icon button primitive (New / Icon button): always pass aria-label. */
@@ -931,12 +700,10 @@ textarea {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .btn,
   .icon-btn {
     transition-property: background-color, color, opacity;
   }
 
-  .btn:active:not(:disabled),
   .icon-btn:active:not(:disabled) {
     transform: none;
   }

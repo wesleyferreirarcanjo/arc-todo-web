@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Button } from 'arc-frontend/react';
 import { ErrorAlert } from '../ErrorAlert';
 import { Modal } from '../Modal';
 import { RatingScale } from '../RatingScale';
@@ -412,23 +413,21 @@ export function ShortlistMode(props: {
         </button>
       </nav>
       <div className="names-decision-actions">
-        <button
-          type="button"
-          className="btn btn-secondary btn-sm"
+        <Button
+          size="sm"
           onClick={() => setWorkbench((open) => !open)}
         >
           {workbench ? 'Back to shortlist' : 'Open table and inspector'}
-        </button>
+        </Button>
         {!workbench && listTab !== 'rejected' && visible.length > 0 ? (
-          <button
-            type="button"
-            className="btn btn-secondary btn-sm"
+          <Button
+            size="sm"
             onClick={() => void handleCheckAll()}
           >
             {listTab === 'favorites'
               ? 'Check personal favorites'
               : 'Check shortlist'}
-          </button>
+          </Button>
         ) : null}
       </div>
       {workbench ? (
@@ -499,26 +498,23 @@ export function ShortlistMode(props: {
         <div className="names-inline">
           {isTeam && session.canManageFeedback && !props.openRound ? (
             <>
-              <button
-                type="button"
-                className="btn btn-primary"
+              <Button
+                variant="primary"
                 disabled={!roundReady || roundBusy}
                 onClick={() => void startTeamRound()}
               >
                 Open team round
-              </button>
+              </Button>
               {!roundReady ? (
                 <p className="names-feedback-hint">{roundHint}</p>
               ) : null}
             </>
           ) : null}
-          <button
-            type="button"
-            className="btn btn-secondary"
+          <Button
             onClick={props.onGoToDecision}
           >
             Go to Decision
-          </button>
+          </Button>
         </div>
         {!isTeam && !props.openRound ? (
           <p className="names-meta">
@@ -537,7 +533,6 @@ export function ShortlistMode(props: {
             ? `Your score for ${ratingCandidate.name}`
             : 'Your score'
         }
-        titleId="names-score-title"
         className="names-score-modal"
       >
         {ratingCandidate ? (
@@ -567,16 +562,14 @@ export function ShortlistMode(props: {
               />
             </label>
             <div className="names-quick-brief-actions">
-              <button type="submit" className="btn btn-primary">
+              <Button type="submit" variant="primary">
                 Save score
-              </button>
-              <button
-                type="button"
-                className="btn btn-secondary"
+              </Button>
+              <Button
                 onClick={() => setRatingId(null)}
               >
                 Cancel
-              </button>
+              </Button>
             </div>
           </form>
         ) : null}

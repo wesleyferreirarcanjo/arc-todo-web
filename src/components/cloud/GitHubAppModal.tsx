@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Button } from 'arc-frontend/react';
 import { ErrorAlert } from '../ErrorAlert';
 import { Modal } from '../Modal';
 import { userMessage, WEB_ERROR } from '../../lib/errors/messages';
@@ -138,13 +139,13 @@ export function GitHubAppModal({ open, onClose }: Props) {
             />
           </label>
           <div className="hub-actions">
-            <button
+            <Button
               type="submit"
-              className="btn btn-primary"
+              variant="primary"
               disabled={ghBusy}
             >
               {ghBusy ? 'Saving…' : 'Save GitHub App'}
-            </button>
+            </Button>
           </div>
         </form>
       ) : null}

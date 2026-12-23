@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { Button } from 'arc-frontend/react';
 import { Modal } from '../Modal';
 import type { EvidenceStatus, ProductBody, ProductIndexItem, ProductSource } from '../../types/product';
 
@@ -188,7 +189,6 @@ export function ReferenceDialog({
       open={stack.length > 0}
       onClose={onClose}
       title={record?.title ?? lastTitle}
-      titleId="product-reference-title"
       className="product-reference-modal"
       accentColor={accentColor}
       eyebrow={record ? (record.kind === 'rule' ? 'Business rule' : 'OKF') : undefined}
@@ -196,9 +196,9 @@ export function ReferenceDialog({
       {record ? (
         <div className="product-reference" key={record.id} ref={contentRef}>
           {stack.length > 1 ? (
-            <button type="button" className="btn btn-secondary btn-sm" ref={backRef} onClick={onBack}>
+            <Button size="sm" ref={backRef} onClick={onBack}>
               Back to {records.get(stack[stack.length - 2])?.title ?? 'previous'}
-            </button>
+            </Button>
           ) : null}
           {body?.ref ? <p className="product-meta">{body.ref}</p> : null}
           {body === undefined ? (

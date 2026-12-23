@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { Button } from 'arc-frontend/react';
 import { ErrorAlert } from '../components/ErrorAlert';
 import { WorkspaceEyebrowShell } from '../components/WorkspaceChrome';
 import { userMessage, WEB_ERROR } from '../lib/errors/messages';
@@ -122,14 +123,13 @@ export function ExtensionLabPage() {
       ) : null}
 
       <div className="extension-lab-toolbar">
-        <button
-          type="button"
-          className="btn btn-primary"
+        <Button
+          variant="primary"
           onClick={() => void run('all')}
           disabled={busyId !== null}
         >
           Fire all failures
-        </button>
+        </Button>
         <p className="extension-lab-toolbar-note">
           Does not fire the HTTP 200 control. Uses raw fetch, so a 401 here will
           not log you out.
@@ -154,15 +154,13 @@ export function ExtensionLabPage() {
                   <p className="extension-lab-probe-label">{probe.label}</p>
                   <p className="extension-lab-probe-expected">{probe.expected}</p>
                 </div>
-                <button
-                  type="button"
-                  className="btn btn-secondary"
+                <Button
                   onClick={() => void run(probe.id)}
                   disabled={busyId !== null}
                   aria-label={`Fire ${probe.label}`}
                 >
                   Fire
-                </button>
+                </Button>
               </li>
             ))}
           </ol>

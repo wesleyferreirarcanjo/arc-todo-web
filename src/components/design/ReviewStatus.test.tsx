@@ -11,7 +11,7 @@ it('approves once while the save is pending and keeps the old state when it fail
   render(<ReviewStatus page={page} onChange={onChange} />);
   expect(screen.getByText('Not reviewed')).toBeTruthy();
   const approve = screen.getByRole('button', { name: 'Approve' });
-  expect(approve.className).toContain('btn-secondary');
+  expect(approve.dataset.variant).toBeUndefined();
   fireEvent.click(approve);
   expect(approve.getAttribute('aria-busy')).toBe('true');
   fireEvent.click(approve);

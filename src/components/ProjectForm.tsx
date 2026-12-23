@@ -1,6 +1,7 @@
 import { ErrorAlert } from './ErrorAlert';
 import { userMessage, WEB_ERROR } from '../lib/errors/messages';
 import { FormEvent, useEffect, useState } from 'react';
+import { Button } from 'arc-frontend/react';
 import { DEFAULT_PROJECT_COLOR } from '../lib/color/entityColor';
 import { fetchUsers } from '../lib/api/users';
 import {
@@ -116,9 +117,9 @@ export function ProjectForm({ onSubmit }: ProjectFormProps) {
         />
       </label>
 
-      <button type="submit" className="btn btn-primary" disabled={loading}>
+      <Button type="submit" variant="primary" disabled={loading}>
         {loading ? 'Creating...' : 'Create project'}
-      </button>
+      </Button>
     </form>
   );
 }

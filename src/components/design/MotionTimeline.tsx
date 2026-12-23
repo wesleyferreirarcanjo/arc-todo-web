@@ -5,7 +5,7 @@ import { newId } from '../../lib/design/nodeDefaults';
 import type {
   DesignMotion, DesignMotionPreset, DesignNode, MotionCurve, MotionKeyframe, MotionProperty, MotionTrack, MotionTriggerKind, MotionValue,
 } from '../../types/design';
-import { Button } from '../Button';
+import { Button } from 'arc-frontend/react';
 import { Select } from '../Select';
 import { NumField } from './PropertiesPanel';
 import { useMotionPlayer } from './useMotionPlayer';
@@ -161,12 +161,12 @@ export function MotionTimeline({ board, selection, presets = [], onChange, onSel
             setMotionId(m.id);
           }} />
         {motion && <>
-          <Button size="sm" variant="secondary" onClick={() => {
+          <Button size="sm" onClick={() => {
             if (player.state === 'playing') player.pause();
             else if (player.state === 'paused' && time < total) player.resume();
             else player.fire({ motionId: motion.id });
           }}>{player.state === 'playing' ? 'Pause' : 'Play'}</Button>
-          <Button size="sm" variant="secondary" onClick={() => player.fire({ motionId: motion.id })}>Replay</Button>
+          <Button size="sm" onClick={() => player.fire({ motionId: motion.id })}>Replay</Button>
           <label className="design-timeline-time">
             <span className="sr-only">Playhead</span>
             <input type="range" min={0} max={Math.max(1, total)} step={10} value={Math.min(time, total)}
@@ -199,7 +199,7 @@ export function MotionTimeline({ board, selection, presets = [], onChange, onSel
                 <span className="design-timeline-playhead" aria-hidden="true"
                   style={{ left: `${Math.min(1, Math.max(0, (time - timing.delay) / timing.duration)) * 100}%` }} />
               </div>
-              <Button size="sm" variant="secondary" onClick={() => addKeyAtPlayhead(track)}>Add key</Button>
+              <Button size="sm" onClick={() => addKeyAtPlayhead(track)}>Add key</Button>
             </div>
           ))}
         </div>
@@ -234,7 +234,7 @@ export function MotionTimeline({ board, selection, presets = [], onChange, onSel
               onCommit={(t) => moveKey(selectedTrack.id, keyRef!.index, t / timing.duration)} />
             <KeyValue track={selectedTrack} keyframe={selectedKey}
               onCommit={(value) => writeTrack(selectedTrack.id, (t) => ({ ...t, keyframes: t.keyframes.map((k, i) => (i === keyRef!.index ? { ...k, value } : k)) }))} />
-            <Button size="sm" variant="secondary" disabled={selectedTrack.keyframes.length < 2} onClick={() => {
+            <Button size="sm" disabled={selectedTrack.keyframes.length < 2} onClick={() => {
               writeTrack(selectedTrack.id, (t) => ({ ...t, keyframes: t.keyframes.filter((_, i) => i !== keyRef!.index) }));
               setKeyRef(null);
             }}>Delete key</Button>
@@ -247,7 +247,7 @@ export function MotionTimeline({ board, selection, presets = [], onChange, onSel
               <Select aria-label="Export format" value={format} options={[{ value: 'css', label: 'CSS' }, { value: 'waapi', label: 'Web Animations' }]}
                 onChange={(f) => setFormat(f as MotionExportFormat)} />
             </div>
-            <Button size="sm" variant="secondary" onClick={() => {
+            <Button size="sm" onClick={() => {
               void navigator.clipboard?.writeText(exported.code).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1500); },
                 (err: unknown) => console.warn('Motion export: copy failed', err));
             }}>{copied ? 'Copied' : 'Copy code'}</Button>

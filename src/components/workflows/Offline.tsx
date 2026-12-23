@@ -3,7 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import { apiRequest } from '../../lib/api/client';
 import { loadOffline } from '../../lib/workflows/readiness';
 import type { WorkflowMap } from '../../lib/workflows/map';
-import { Button } from '../Button';
+import { Button } from 'arc-frontend/react';
 import { ErrorAlert } from '../ErrorAlert';
 import { Frame } from './VisitInspector';
 import './inspection.css';
@@ -64,14 +64,14 @@ export default function Offline({ project, group, environment }: {
     else next.delete('finding');
     setParams(next);
   }
-  const alert = <ErrorAlert>{error && <>{error} <Button onClick={() => {
+  const alert = <ErrorAlert>{error && <>{error} <Button variant="primary" onClick={() => {
     setError(''); setRetry(retry + 1);
   }}>Retry</Button></>}</ErrorAlert>;
   if (data === undefined) return error ? alert : <p role="status">Loading readiness...</p>;
   const row = data?.rows.find(r => r.branch.branchId === selected) ?? data?.rows[0];
   if (!data || !row) return <div className="wf-offline"><h1>Offline mode</h1>
     <p>Open a guided run for this revision to check readiness.</p>
-    <Button onClick={() => navigate('workflow')}>View workflow</Button></div>;
+    <Button variant="primary" onClick={() => navigate('workflow')}>View workflow</Button></div>;
 
   const { rows, revision, url } = data;
   const { branch, events, replay } = row;
@@ -109,8 +109,8 @@ export default function Offline({ project, group, environment }: {
   return <div className="wf-offline">
     <header className="wf-tools">
       <div><h1>Offline mode</h1><small>{group.title}   /   Revision {group.revision}   /   {environment?.split('/')[0].trim() || draft.environmentRef}</small></div>
-      <Button variant="secondary" onClick={() => navigate('workflow', row)}>View workflow</Button>
-      <Button disabled={!replay} onClick={() => navigate('live', row)}>Watch replay</Button>
+      <Button onClick={() => navigate('workflow', row)}>View workflow</Button>
+      <Button variant="primary" disabled={!replay} onClick={() => navigate('live', row)}>Watch replay</Button>
     </header>
     {alert}
     <div className="wf-replay">
@@ -150,7 +150,7 @@ export default function Offline({ project, group, environment }: {
           }}>{r.branch.persona}<span data-status={r.status}>{r.status}</span></Button>
           <p>{result(r)}</p>
         </div>)}
-        <Button variant="secondary" disabled={!issue} onClick={() => navigate('findings', issue, issue?.finding?.findingId)}>Inspect finding</Button>
+        <Button disabled={!issue} onClick={() => navigate('findings', issue, issue?.finding?.findingId)}>Inspect finding</Button>
         <label><input type="checkbox" checked={clef} disabled={busy} onChange={e => {
           request.current = ''; setClef(e.target.checked);
         }} />Use Clef for visual checks</label>
@@ -158,8 +158,8 @@ export default function Offline({ project, group, environment }: {
         <small>Local model   /   {model ?? 'No offline replay'}</small>
         <small>Browser   /   {browser === 'remote' ? 'Remote Chrome' : 'Local extension'}</small>
         {(row.status !== 'Verified' || clef) && !branch.blockers.length &&
-          <Button aria-busy={busy} disabled={busy} onClick={start}>{busy ? 'Saving...' : learned ? 'Start replay' : 'Learn path'}</Button>}
-        <Button variant="secondary" disabled={!verified} onClick={() => navigate('workflow', verified)}>View verified branch</Button>
+          <Button variant="primary" busy={busy} disabled={busy} onClick={start}>{busy ? 'Saving...' : learned ? 'Start replay' : 'Learn path'}</Button>}
+        <Button disabled={!verified} onClick={() => navigate('workflow', verified)}>View verified branch</Button>
       </aside>
     </div>
   </div>;

@@ -6,7 +6,7 @@ import {
   actionLabel, areaStatus, buildAreas, layoutArea, resultKey, resultLabels, runMarks,
   type MapArea, type MapCard, type Placed, type Tone,
 } from '../../lib/workflows/areas';
-import { Button } from '../Button';
+import { Button } from 'arc-frontend/react';
 import { PAGE, PageArea, PagePicture } from './PageCards';
 import './map.css';
 
@@ -256,7 +256,7 @@ export function SystemMap({ header, projectId, look, onLook, map, summaries, mob
           className={'board-view-toggle-btn' + (look === key ? ' is-active' : '')}
           onClick={() => { setZoom(1); onLook(key); }}>{label}</button>)}
       </div>
-      {selected ? !mobile && <Button variant="secondary" className="wm-all" onClick={onShowAll}>← Show all</Button> : <>
+      {selected ? !mobile && <Button className="wm-all" onClick={onShowAll}>← Show all</Button> : <>
         <label className="wm-search">Find a workflow or screen
           <input type="search" value={query} placeholder="Name or area" onChange={e => { setQuery(e.target.value); setToggled({}); }} />
         </label>
@@ -266,10 +266,10 @@ export function SystemMap({ header, projectId, look, onLook, map, summaries, mob
         </select>
       </>}
       {canZoom && <div className="wm-zoom" role="group" aria-label="Map zoom">
-        <Button variant="secondary" aria-label="Zoom out" disabled={zoom <= minZoom} onClick={() => step25(-.25)}><Minus aria-hidden /></Button>
+        <Button aria-label="Zoom out" disabled={zoom <= minZoom} onClick={() => step25(-.25)}><Minus aria-hidden /></Button>
         <output aria-label="Zoom">{Math.round(zoom * 100)}%</output>
-        <Button variant="secondary" aria-label="Zoom in" disabled={zoom >= 2} onClick={() => step25(.25)}><Plus aria-hidden /></Button>
-        <Button variant="secondary" aria-label="Fit map" title="Fit map" onClick={fit}><ArrowsOut aria-hidden /></Button>
+        <Button aria-label="Zoom in" disabled={zoom >= 2} onClick={() => step25(.25)}><Plus aria-hidden /></Button>
+        <Button aria-label="Fit map" title="Fit map" onClick={fit}><ArrowsOut aria-hidden /></Button>
       </div>}
     </div>
     <div className="wm-viewport" ref={viewport} tabIndex={canZoom ? 0 : undefined} role={canZoom ? 'region' : undefined}

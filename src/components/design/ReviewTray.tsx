@@ -5,7 +5,7 @@ import { acceptChanges, buildSelectionContext, CONNECT_PROMPT, formatRequest, mi
 import type { DesignDoc } from '../../types/design';
 import { useAgentRuns } from '../../hooks/useAgentRuns';
 import { AgentRunPopover } from '../AgentRunPopover';
-import { Button } from '../Button';
+import { Button } from 'arc-frontend/react';
 import { CloseIcon } from '../icons';
 import { ReviewPanel } from './ReviewPanel';
 import type { DesignReviewApi } from './useDesignReview';
@@ -236,7 +236,7 @@ export const ReviewTray = forwardRef<ReviewTrayHandle, ReviewTrayProps>(function
         variant={hasDraft ? 'secondary' : 'primary'}
         disabled={!hasNotes}
         aria-describedby={noNotes}
-        aria-busy={busy || undefined}
+        busy={busy || undefined}
         onClick={() => void sendRequest()}
       >
         Send to agent
@@ -255,7 +255,7 @@ export const ReviewTray = forwardRef<ReviewTrayHandle, ReviewTrayProps>(function
               {count}
             </button>
             {hasDraft ? (
-              <Button size="sm" onClick={accept}>Accept {enabled.length}</Button>
+              <Button variant="primary" size="sm" onClick={accept}>Accept {enabled.length}</Button>
             ) : primary}
           </>
         ) : (
@@ -315,7 +315,7 @@ export const ReviewTray = forwardRef<ReviewTrayHandle, ReviewTrayProps>(function
                       {lost ? 'Layer removed' : node?.node.name}
                     </button>
                     {lost && (
-                      <Button size="sm" variant="secondary" disabled={selection.length !== 1}
+                      <Button size="sm" disabled={selection.length !== 1}
                         onClick={() => dispatch({ type: 'retarget', n: pin.n, nodeId: selection[0] })}>
                         Use selection
                       </Button>
@@ -380,7 +380,7 @@ export const ReviewTray = forwardRef<ReviewTrayHandle, ReviewTrayProps>(function
                 <p className="design-hint">Works once, until {new Date(invite.expires_at).toLocaleTimeString()}.</p>
               )}
               {invite && (
-                <Button size="sm" variant="secondary"
+                <Button size="sm"
                   onClick={() => void copy(CONNECT_PROMPT(invite.code, review.orgId, review.projectId))}>
                   Copy prompt
                 </Button>
@@ -395,12 +395,13 @@ export const ReviewTray = forwardRef<ReviewTrayHandle, ReviewTrayProps>(function
           )}
           {hasDraft && (
             <div className="design-tabs" role="group" aria-label="Canvas shows">
-              {(['original', 'draft'] as const).map((shown) => (
-                <button key={shown} type="button" className={view ? 'btn btn-quiet btn-sm' : 'design-tab'}
-                  aria-pressed={state.view === shown} onClick={() => dispatch({ type: 'setView', view: shown })}>
-                  {shown === 'original' ? 'Original' : 'Draft'}
-                </button>
-              ))}
+              {(['original', 'draft'] as const).map((shown) => {
+                const label = shown === 'original' ? 'Original' : 'Draft';
+                const toggle = { 'aria-pressed': state.view === shown, onClick: () => dispatch({ type: 'setView', view: shown }) };
+                return view
+                  ? <Button key={shown} variant="quiet" size="sm" {...toggle}>{label}</Button>
+                  : <button key={shown} type="button" className="design-tab" {...toggle}>{label}</button>;
+              })}
             </div>
           )}
         </section>
@@ -412,7 +413,7 @@ export const ReviewTray = forwardRef<ReviewTrayHandle, ReviewTrayProps>(function
           </summary>
           <ReviewPanel review={review} version={version} base={base} resolved={resolved} selection={selection} />
           {pairing.status !== 'none' && (
-            <Button size="sm" variant="secondary" onClick={() => void review.disconnect()}>
+            <Button size="sm" onClick={() => void review.disconnect()}>
               Disconnect
             </Button>
           )}
@@ -435,7 +436,7 @@ export const ReviewTray = forwardRef<ReviewTrayHandle, ReviewTrayProps>(function
             {acceptError.stale && (
               <>
                 {' '}
-                <Button size="sm" variant="secondary"
+                <Button size="sm"
                   onClick={() => {
                     dispatch({ type: 'markCurrent', changeIds: enabled.map((c) => c.id), version });
                     setAcceptError(null);
@@ -454,7 +455,7 @@ export const ReviewTray = forwardRef<ReviewTrayHandle, ReviewTrayProps>(function
           </Button>
         </div>
         {hasDraft && (
-          <Button className="review-tray-accept" onClick={accept}>
+          <Button variant="primary" className="review-tray-accept" onClick={accept}>
             Accept {enabled.length}
           </Button>
         )}

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { apiRequest } from '../../lib/api/client';
 import type { WorkflowDraft } from '../../lib/workflows/library';
 import { runsPath, type ViewportPreset } from '../../lib/workflows/runStream';
-import { Button } from '../Button';
+import { Button } from 'arc-frontend/react';
 import { ErrorAlert } from '../ErrorAlert';
 import './viewport.css';
 
@@ -73,7 +73,7 @@ export function ViewportSettings({ project, draft }: { project: string; draft: W
         {plan.widths.length > limit && ' · ' + (plan.widths.length - limit) + ' over budget'}</p>
         : !status && <p>Enter up to 32 widths from 1 to 4096, separated by commas.</p>}
       {repeated && effects.length > 0 && <p role="alert">{unsafe ? 'Choose an isolated reset before repeating' : 'Requires an approved reset for'} {effects.map(s => s.id).join(', ')}</p>}
-      <Button variant="secondary" disabled={!plan || status.endsWith('...')} onClick={save}>Save project preset</Button>
+      <Button disabled={!plan || status.endsWith('...')} onClick={save}>Save project preset</Button>
     </div>}
   </>;
 }

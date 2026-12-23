@@ -1,3 +1,4 @@
+import { Button } from 'arc-frontend/react';
 import { useTheme } from '../context/ThemeContext';
 import { IosHapticHit } from './IosHapticHit';
 import { MoonIcon, SunIcon } from './icons';
@@ -32,15 +33,14 @@ export function ThemeToggle({ variant = 'header' }: ThemeToggleProps) {
   }
 
   return (
-    <button
-      type="button"
-      className="btn btn-secondary theme-toggle-btn ios-haptic-host"
+    <Button
+      className="theme-toggle-btn ios-haptic-host"
       onClick={toggleTheme}
       aria-label={label}
       title={label}
     >
       {isDark ? <SunIcon className="theme-icon" /> : <MoonIcon className="theme-icon" />}
       <IosHapticHit />
-    </button>
+    </Button>
   );
 }

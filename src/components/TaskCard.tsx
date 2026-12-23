@@ -4,6 +4,7 @@ import { useDraggable } from '@dnd-kit/core';
 import { CSS } from '@dnd-kit/utilities';
 import { motion } from 'framer-motion';
 import type { CSSProperties, MouseEvent as ReactMouseEvent, PointerEvent as ReactPointerEvent, ReactNode } from 'react';
+import { Button } from 'arc-frontend/react';
 import type { CreateTaskInput, Task, TaskCategory, TaskCriticity, TaskStatus, TaskWithContext, UpdateTaskInput } from '../types/todo';
 import { mergeSubtaskProgress, listParentCandidates, splitSubtasksByParentStatus } from '../lib/tasks/taskTree';
 import {
@@ -1405,7 +1406,6 @@ export function TaskCard({
           open={subtaskModalOpen}
           onClose={() => setSubtaskModalOpen(false)}
           title={`Add subtask to ${task.title}`}
-          titleId={`subtask-modal-${task.id}`}
           className="task-create-modal"
           accentColor={accentColor}
         >
@@ -1430,7 +1430,6 @@ export function TaskCard({
           open={setParentModalOpen}
           onClose={() => setSetParentModalOpen(false)}
           title={`Set parent for ${task.title}`}
-          titleId={`set-parent-modal-${task.id}`}
           className="task-create-modal"
           accentColor={accentColor}
         >
@@ -1456,13 +1455,13 @@ export function TaskCard({
                 }))}
               />
             </label>
-            <button
+            <Button
               type="submit"
-              className="btn btn-primary"
+              variant="primary"
               disabled={!selectedParentId}
             >
               Set parent
-            </button>
+            </Button>
           </form>
         </Modal>
       )}
@@ -1471,7 +1470,6 @@ export function TaskCard({
         open={editModalOpen}
         onClose={handleCancelEdit}
         title="Edit task"
-        titleId={`edit-task-modal-${task.id}`}
         className="task-edit-modal"
         accentColor={accentColor}
       >
@@ -1566,21 +1564,19 @@ export function TaskCard({
           )}
 
           <div className="task-edit-form-actions">
-            <button
+            <Button
               type="submit"
-              className="btn btn-primary"
+              variant="primary"
               disabled={saving || !title.trim()}
             >
               {saving ? 'Saving...' : 'Save'}
-            </button>
-            <button
-              type="button"
-              className="btn btn-secondary"
+            </Button>
+            <Button
               disabled={saving}
               onClick={handleCancelEdit}
             >
               Cancel
-            </button>
+            </Button>
           </div>
         </form>
       </Modal>

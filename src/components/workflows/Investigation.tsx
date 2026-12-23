@@ -2,7 +2,7 @@ import { ViewportMatrix } from './ViewportMatrix';
 import { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { findings, routeFinding, scores, type Decision, type Finding } from '../../lib/workflows/findings';
-import { Button } from '../Button';
+import { Button } from 'arc-frontend/react';
 import { ErrorAlert } from '../ErrorAlert';
 import { Modal } from '../Modal';
 import { Frame } from './VisitInspector';
@@ -66,14 +66,14 @@ export function Investigation({ projectId, workflowTitle, onProgress }: {
     if (result?.state.revision) next.set('revision', String(result.state.revision));
     setParams(next);
   }
-  if (!run) return <section><h1>Choose a run</h1><Button onClick={() => navigate('live')}>Open runs</Button></section>;
-  if (failed) return <ErrorAlert>Could not load findings. <Button onClick={() => setRetry(retry + 1)}>Retry</Button></ErrorAlert>;
+  if (!run) return <section><h1>Choose a run</h1><Button variant="primary" onClick={() => navigate('live')}>Open runs</Button></section>;
+  if (failed) return <ErrorAlert>Could not load findings. <Button variant="primary" onClick={() => setRetry(retry + 1)}>Retry</Button></ErrorAlert>;
   if (!result) return <p role="status">Loading findings...</p>;
   const matrix = result.state.viewportPlan && <ViewportMatrix project={projectId} events={result.events}
     plan={result.state.viewportPlan} steps={result.steps?.map(s => s.id) ?? []} />;
   if (!event && matrix) return <div className="wf-investigation"><h1>Responsive results</h1>{matrix}</div>;
   if (!event) return <section><h1>{id ? 'Finding unavailable' : 'No findings recorded'}</h1>
-    <Button onClick={() => navigate('live')}>View run</Button></section>;
+    <Button variant="primary" onClick={() => navigate('live')}>View run</Button></section>;
   const step = result.steps?.find(s => s.id === event.stepId);
   const { diagnosis, status, evaluation, comparison, verdict } = event;
   const route = result.routes.find(r => r.findingId === diagnosis?.findingId);
@@ -96,7 +96,7 @@ export function Investigation({ projectId, workflowTitle, onProgress }: {
   const close = () => {
     setEditing(null);
     // The failure view remounts after the editor closes: return focus to its Edit step button.
-    requestAnimationFrame(() => document.querySelector<HTMLElement>('.wf-investigation .run-dock .btn')?.focus());
+    requestAnimationFrame(() => document.querySelector<HTMLElement>('.wf-investigation .run-dock button')?.focus());
   };
   if (editing) return <div className="wf-investigation">
     <Button variant="link" className="wf-back" onClick={close}>‹ Run {run.slice(0, 8)}</Button>
@@ -169,16 +169,16 @@ export function Investigation({ projectId, workflowTitle, onProgress }: {
           : status === 'decision' ? 'Waiting for a diagnosis.' : 'Inspect the step to verify the cause.'}</p>
         <footer>
           {pending ? <span>Pending diagnosis</span> : <span>{diagnosis.classification}</span>}
-          <Button variant="secondary" onClick={() => navigate('offline')}>View offline readiness</Button>
-          <Button variant="secondary" onClick={() => setOpen(true)}>Evidence</Button>
+          <Button onClick={() => navigate('offline')}>View offline readiness</Button>
+          <Button onClick={() => setOpen(true)}>Evidence</Button>
         </footer>
         </> : <p>Inspect the step to check the expected result before replaying.</p>}
       </aside>
     </div>
     <ErrorAlert>{editError}</ErrorAlert>
     <div className="run-dock">
-      <Button onClick={edit}>Edit step</Button>
-      <Button variant="secondary" onClick={() => navigate('live')}>Run again</Button>
+      <Button variant="primary" onClick={edit}>Edit step</Button>
+      <Button onClick={() => navigate('live')}>Run again</Button>
     </div>
     <Modal open={open} title="Evidence" onClose={() => setOpen(false)}>
       <p>Revision {result.state.revision ?? result.state.revisionId} · Step {event.stepId} · Event {event.seq}</p>
@@ -226,10 +226,10 @@ function Routing({ initial, reportable, submit }: {
     <p role="status" ref={status} tabIndex={-1}>{busy ? 'Saving...' : initial?.status === 'deferred' && initial.reportId
       ? 'Evidence upload pending. Retry the report.' : initial && 'Report ' + initial.status}</p>
     {(!initial || initial.status === 'deferred') && <>
-      {(reportable || initial?.reportId) && <Button disabled={busy} onClick={() => apply('report')}>Report</Button>}
+      {(reportable || initial?.reportId) && <Button variant="primary" disabled={busy} onClick={() => apply('report')}>Report</Button>}
       {!initial?.reportId && <>
-        <Button variant="secondary" disabled={busy} onClick={() => apply('defer')}>Defer</Button>
-        <Button variant="secondary" disabled={busy} onClick={() => apply('dismiss')}>Dismiss</Button>
+        <Button disabled={busy} onClick={() => apply('defer')}>Defer</Button>
+        <Button disabled={busy} onClick={() => apply('dismiss')}>Dismiss</Button>
       </>}
     </>}
   </section>;

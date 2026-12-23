@@ -2,6 +2,7 @@ import { ErrorAlert } from '../ErrorAlert';
 import { userMessage, WEB_ERROR } from '../../lib/errors/messages';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { Button } from 'arc-frontend/react';
 import { createNameSession } from '../../lib/api/names';
 import { fetchSeoOfferings, saveSeoOfferings } from '../../lib/api/seo';
 import {
@@ -141,31 +142,26 @@ export function SeoKeywordsResearch({
         </label>
       ))}
       {offerings.length < MAX_OFFERINGS && (
-        <button
-          type="button"
-          className="btn btn-secondary"
+        <Button
           onClick={addOffering}
         >
           Add offering
-        </button>
+        </Button>
       )}
       <div className="seo-research-actions">
-        <button
-          type="button"
-          className="btn btn-secondary"
+        <Button
           disabled={saving}
           onClick={() => void handleFindKeywords()}
         >
           {saving ? 'Saving...' : 'Find keywords'}
-        </button>
-        <button
-          type="button"
-          className="btn btn-primary"
+        </Button>
+        <Button
+          variant="primary"
           disabled={saving}
           onClick={() => void handleNameThisOffering()}
         >
           {saving ? 'Creating...' : 'Name this offering'}
-        </button>
+        </Button>
       </div>
     </div>
   );

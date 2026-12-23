@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { formatAnalyticsRelativeTime } from '../../lib/analytics/formatRelative';
 import type { DesignPresentationLinkSecret } from '../../types/design';
-import { Button } from '../Button';
+import { Button } from 'arc-frontend/react';
 import { BackIcon } from '../icons';
 import { Modal } from '../Modal';
 import { LinkCreatedPanel, PresentationLinks } from './PresentationLinks';
@@ -62,7 +62,7 @@ export function PresentDialog({ open, onClose, orgId, projectId, pages }: Presen
   const status = deck.save.status;
 
   return (
-    <Modal open={open} onClose={() => void close()} title={title} titleId="present-dialog-title" className="present-dialog">
+    <Modal open={open} onClose={() => void close()} title={title} className="present-dialog">
       <div key={view} className="present-view">
         {view === 'created' && <LinkCreatedPanel secret={secret!} onDone={() => setSecret(null)} />}
 
@@ -99,7 +99,7 @@ export function PresentDialog({ open, onClose, orgId, projectId, pages }: Presen
             {error && <p className="alert alert-error" role="alert">{error}</p>}
             {deck.list && (
               <div className="present-actions">
-                <Button disabled={busy === 'create'} aria-busy={busy === 'create'}
+                <Button variant="primary" disabled={busy === 'create'} busy={busy === 'create'}
                   onClick={() => void run('create', () => deck.create('Untitled presentation'), 'The presentation could not be created.')}>
                   New presentation
                 </Button>
@@ -145,7 +145,7 @@ export function PresentDialog({ open, onClose, orgId, projectId, pages }: Presen
                   <SlidePicker catalog={catalog} error={catalogError} slides={current.slides} onCancel={() => setPicking(false)}
                     onAdd={(added) => { deck.edit({ slides: [...current.slides, ...added] }); setPicking(false); }} />
                 ) : (
-                  <Button variant="secondary" size="sm" onClick={() => setPicking(true)}>Add slides</Button>
+                  <Button size="sm" onClick={() => setPicking(true)}>Add slides</Button>
                 )}
               </div>
               <div className="present-preview" aria-label="Selected slide">
@@ -165,8 +165,8 @@ export function PresentDialog({ open, onClose, orgId, projectId, pages }: Presen
 
             <div className="present-actions">
               {!fresh && (
-                <Button className="present-busy" disabled={deck.building || current.slides.length === 0}
-                  aria-busy={deck.building} onClick={() => void deck.build()}>
+                <Button variant="primary" className="present-busy" disabled={deck.building || current.slides.length === 0}
+                  busy={deck.building} onClick={() => void deck.build()}>
                   <span>{deck.building ? 'Updating…' : 'Update presentation'}</span>
                   <span aria-hidden="true">Update presentation</span>
                 </Button>
@@ -174,8 +174,8 @@ export function PresentDialog({ open, onClose, orgId, projectId, pages }: Presen
               {current.built_at && (
                 <Button variant={fresh ? 'primary' : 'secondary'} onClick={() => setLinkForm(true)}>Create link</Button>
               )}
-              <Button variant="secondary" className="present-busy" disabled={!current.built_at || busy === 'pdf'}
-                aria-busy={busy === 'pdf'} aria-describedby={current.built_at ? undefined : 'present-pdf-hint'}
+              <Button className="present-busy" disabled={!current.built_at || busy === 'pdf'}
+                busy={busy === 'pdf'} aria-describedby={current.built_at ? undefined : 'present-pdf-hint'}
                 onClick={() => void run('pdf', deck.downloadPdf, 'The PDF could not be downloaded.')}>
                 <span>{busy === 'pdf' ? 'Downloading…' : 'Download PDF'}</span>
                 <span aria-hidden="true">Downloading…</span>

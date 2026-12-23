@@ -56,6 +56,6 @@ describe('logs observer density and phone rows', () => {
   it('enlarges logs controls on coarse pointers', () => {
     const coarse = mediaBlock('(hover: none)');
     expect(coarse).toContain('min-height: 2.75rem');
-    expect(coarse).toContain('.logs-filters .btn');
+    expect(coarse).toContain('.logs-filters button');
   });
 });

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Modal } from '../Modal';
-import { Button } from '../Button';
+import { Button } from 'arc-frontend/react';
 import { ErrorAlert } from '../ErrorAlert';
 import { Frame } from './VisitInspector';
 import { exportBranch, type Recorded } from '../../lib/workflows/runStream';
@@ -59,7 +59,7 @@ export function History({
     if (e.geometry?.x != null) counts.set(e.stepId, (counts.get(e.stepId) ?? 0) + 1);
   }
   return (
-    <Modal open title="Recorded actions" onClose={close} titleId="live-history">
+    <Modal open title="Recorded actions" onClose={close}>
       <div className="run-history">
         {filter(
           'Persona',
@@ -134,13 +134,13 @@ export function History({
                 />
               </div>
             ))}
-            <Button variant="secondary" disabled={busy} onClick={() => download(selected.branchId)}>
+            <Button disabled={busy} onClick={() => download(selected.branchId)}>
               Export regression
             </Button>
             <ErrorAlert>{message}</ErrorAlert>
           </section>
         )}
-        <Button onClick={close}>Close history</Button>
+        <Button variant="primary" onClick={close}>Close history</Button>
       </div>
     </Modal>
   );

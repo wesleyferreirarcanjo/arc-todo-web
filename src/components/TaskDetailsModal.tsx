@@ -1,5 +1,6 @@
 import { userMessage, WEB_ERROR } from '../lib/errors/messages';
 import { useEffect, useState } from 'react';
+import { Button } from 'arc-frontend/react';
 import { useAuth } from '../context/AuthContext';
 import type { CodingTaskMetadata } from '../lib/tasks/taskCategory';
 import { formatTaskCategoryLabel } from '../lib/tasks/taskCategory';
@@ -460,7 +461,6 @@ export function TaskDetailsModal({
       open={open}
       onClose={onClose}
       title="Task details"
-      titleId={`task-details-modal-${task.id}`}
       className="task-details-modal"
       accentColor={identity.accentColor}
       eyebrow={
@@ -493,21 +493,20 @@ export function TaskDetailsModal({
               />
             </label>
             <div className="task-details-title-edit-actions">
-              <button
+              <Button
                 type="submit"
-                className="btn btn-primary btn-sm"
+                variant="primary" size="sm"
                 disabled={savingTitle || !titleDraft.trim()}
               >
                 {savingTitle ? 'Saving...' : 'Save title'}
-              </button>
-              <button
-                type="button"
-                className="btn btn-secondary btn-sm"
+              </Button>
+              <Button
+                size="sm"
                 disabled={savingTitle}
                 onClick={handleCancelTitleEdit}
               >
                 Cancel
-              </button>
+              </Button>
             </div>
           </form>
         ) : (
@@ -535,17 +534,15 @@ export function TaskDetailsModal({
           </div>
           <div className="task-details-actions">
             {isSmartCopyStatus(task.status) && (
-              <button
-                type="button"
-                className="btn btn-secondary btn-sm task-details-smart-copy-btn"
+              <Button
+                size="sm" className="task-details-smart-copy-btn"
                 onClick={() => void handleSmartCopy()}
               >
                 Smart copy
-              </button>
+              </Button>
             )}
-            <button
-              type="button"
-              className="btn btn-secondary btn-sm"
+            <Button
+              size="sm"
               onClick={() => {
                 setEditingTitle(true);
                 setTitleDraft(task.title);
@@ -553,11 +550,11 @@ export function TaskDetailsModal({
               disabled={editingTitle}
             >
               Rename
-            </button>
+            </Button>
             {onEdit && (
-              <button type="button" className="btn btn-secondary btn-sm" onClick={onEdit}>
+              <Button size="sm" onClick={onEdit}>
                 Edit
-              </button>
+              </Button>
             )}
           </div>
         </div>
@@ -606,25 +603,23 @@ export function TaskDetailsModal({
             />
           </div>
           {descriptionFields.businessDescription && (
-            <button
-              type="button"
-              className="btn btn-secondary btn-sm"
+            <Button
+              size="sm"
               onClick={() => setBusinessExpanded((open) => !open)}
             >
               {businessExpanded ? 'Show less' : 'Show more'}
-            </button>
+            </Button>
           )}
         </section>
 
         {hasPlanCode && (
           <div className="task-details-plan-code-actions">
-            <button
-              type="button"
-              className="btn btn-secondary btn-sm"
+            <Button
+              size="sm"
               onClick={() => setPlanCodeOpen(true)}
             >
               Ver plano / código
-            </button>
+            </Button>
           </div>
         )}
 
@@ -661,22 +656,20 @@ export function TaskDetailsModal({
                           aria-label="Edit comment"
                         />
                         <div className="task-comment-actions">
-                          <button
-                            type="button"
-                            className="btn btn-primary btn-sm"
+                          <Button
+                            variant="primary" size="sm"
                             disabled={savingComment || !editDraft.trim()}
                             onClick={() => void handleSaveComment(comment)}
                           >
                             {savingComment ? 'Saving...' : 'Save'}
-                          </button>
-                          <button
-                            type="button"
-                            className="btn btn-secondary btn-sm"
+                          </Button>
+                          <Button
+                            size="sm"
                             disabled={savingComment}
                             onClick={handleCancelEditComment}
                           >
                             Cancel
-                          </button>
+                          </Button>
                         </div>
                       </div>
                     ) : (
@@ -737,25 +730,24 @@ export function TaskDetailsModal({
                 {evidencePasteCueMessage(commentPasteCue)}
               </p>
             )}
-            <button
+            <Button
               type="submit"
-              className="btn btn-primary btn-sm"
+              variant="primary" size="sm"
               disabled={postingComment || !commentBody.trim()}
             >
               {postingComment ? 'Posting...' : 'Post comment'}
-            </button>
+            </Button>
           </form>
         </section>
 
         <details className="task-details-more">
           <summary>More details</summary>
-          <button
-            type="button"
-            className="btn btn-secondary btn-sm"
+          <Button
+            size="sm"
             onClick={() => void handleCopy()}
           >
             Copy title + description
-          </button>
+          </Button>
           <dl className="task-details-meta-grid">
             <div>
               <dt>Category</dt>
@@ -908,7 +900,6 @@ export function TaskDetailsModal({
           open={planCodeOpen}
           onClose={() => setPlanCodeOpen(false)}
           title="Plan / code description"
-          titleId={`task-plan-code-modal-${task.id}`}
           className="task-plan-code-modal"
           accentColor={identity.accentColor}
         >

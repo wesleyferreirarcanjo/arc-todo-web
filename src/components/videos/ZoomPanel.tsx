@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { Button } from 'arc-frontend/react';
 import type { VideoEditorState } from '../../pages/ProjectVideoEditorPage';
 import {
   MIN_ZOOM_MS,
@@ -130,21 +131,17 @@ export function ZoomPanel({ editor }: ZoomPanelProps) {
   return (
     <div className="video-panel">
       <div className="video-panel-actions">
-        <button
-          type="button"
-          className="btn btn-secondary"
+        <Button
           disabled={!hasClipAt(editState, editor.playheadMs)}
           onClick={handleAddZoom}
         >
           Add zoom
-        </button>
-        <button
-          type="button"
-          className="btn btn-secondary"
+        </Button>
+        <Button
           onClick={handleSuggest}
         >
           Suggest zooms
-        </button>
+        </Button>
       </div>
       {message && <p className="status-message">{message}</p>}
 
@@ -217,9 +214,7 @@ export function ZoomPanel({ editor }: ZoomPanelProps) {
             </p>
           )}
 
-          <button
-            type="button"
-            className="btn btn-secondary"
+          <Button
             onClick={() => {
               editor.setEditState({
                 ...editState,
@@ -231,7 +226,7 @@ export function ZoomPanel({ editor }: ZoomPanelProps) {
             }}
           >
             Delete zoom
-          </button>
+          </Button>
         </div>
       )}
     </div>

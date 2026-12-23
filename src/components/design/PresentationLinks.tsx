@@ -1,7 +1,7 @@
 import { useEffect, useId, useState, type FormEvent } from 'react';
 import { linkLabel, presentUrl } from '../../lib/design/presentation';
 import type { DesignPresentationLink, DesignPresentationLinkSecret } from '../../types/design';
-import { Button } from '../Button';
+import { Button } from 'arc-frontend/react';
 import { ConfirmDialog } from '../ConfirmDialog';
 import { CopyIcon } from '../icons';
 import { Select } from '../Select';
@@ -96,7 +96,7 @@ export function PresentationLinks({ links, formOpen, onFormOpenChange, onCreate,
           </label>
           {createError && <p className="alert alert-error" role="alert">{createError}</p>}
           <div className="present-actions">
-            <Button type="submit" size="sm" className="present-busy" disabled={creating} aria-busy={creating}>
+            <Button variant="primary" type="submit" size="sm" className="present-busy" disabled={creating} busy={creating}>
               <span>{creating ? 'Creating…' : 'Create'}</span>
               <span aria-hidden="true">Creating…</span>
             </Button>
@@ -161,7 +161,7 @@ export function LinkCreatedPanel({ secret, onDone }: { secret: DesignPresentatio
       <CopyField label="Password" value={secret.password} />
       <p className="present-note">The password is shown only now.</p>
       <div className="present-actions">
-        <Button onClick={onDone}>Done</Button>
+        <Button variant="primary" onClick={onDone}>Done</Button>
       </div>
     </div>
   );

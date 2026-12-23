@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { Button } from 'arc-frontend/react';
 import type { TaskStatus } from '../types/todo';
 import {
   TASK_STATUS_OPTIONS,
@@ -56,9 +57,8 @@ export function BoardColumnVisibilityMenu({
 
   return (
     <div className="board-column-visibility" ref={menuRef}>
-      <button
-        type="button"
-        className="btn btn-secondary board-column-visibility-trigger"
+      <Button
+        className="board-column-visibility-trigger"
         aria-expanded={open}
         aria-haspopup="menu"
         onClick={() => setOpen((current) => !current)}
@@ -69,7 +69,7 @@ export function BoardColumnVisibilityMenu({
             {hiddenColumns.length}
           </span>
         )}
-      </button>
+      </Button>
 
       {open && (
         <div

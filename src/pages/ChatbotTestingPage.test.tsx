@@ -134,12 +134,12 @@ describe('ChatbotTestingPage', () => {
 
     expect(document.querySelector('select')).toBeNull();
     // The Settings nav adds its own phone picker; count only this page's pickers.
-    expect(document.querySelectorAll('.settings-fields-grid .select-trigger')).toHaveLength(2);
-    expect(screen.getByRole('button', { name: 'Scenario' })).toHaveTextContent(
+    expect(document.querySelectorAll('.settings-fields-grid [role="combobox"]')).toHaveLength(2);
+    expect(screen.getByRole('combobox', { name: /^Scenario/ })).toHaveTextContent(
       'Follow-up reference',
     );
     expect(
-      screen.getByRole('button', { name: 'Existing conversation' }),
+      screen.getByRole('combobox', { name: /^Existing conversation/ }),
     ).toHaveTextContent('Use scenario history only');
   });
 

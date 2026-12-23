@@ -1,3 +1,4 @@
+import { Button } from 'arc-frontend/react';
 import type { CloudApp, CloudAppStats, CloudServer } from '../../types/cloud';
 
 /** Bytes → "12.3 MiB" (IEC). */
@@ -75,14 +76,13 @@ export function AppDetailOverview({
             </dl>
           ) : null}
           <div className="hub-actions">
-            <button
-              type="button"
-              className="btn btn-primary"
+            <Button
+              variant="primary"
               disabled={busy !== null}
               onClick={onConfirmImport}
             >
               {busy === 'confirm' ? 'Confirming…' : 'Confirm import'}
-            </button>
+            </Button>
           </div>
         </div>
       ) : null}
@@ -157,9 +157,8 @@ export function AppDetailOverview({
       ) : null}
 
       <div className="hub-actions cloud-app-actions">
-        <button
-          type="button"
-          className="btn btn-primary"
+        <Button
+          variant="primary"
           disabled={busy !== null || isDraft}
           title={isDraft ? 'Confirm the import first' : undefined}
           onClick={onDeploy}
@@ -169,58 +168,46 @@ export function AppDetailOverview({
             : app.gitProvider
               ? 'Build & deploy'
               : 'Deploy'}
-        </button>
-        <button
-          type="button"
-          className="btn btn-secondary"
+        </Button>
+        <Button
           disabled={busy !== null || isDraft || app.status !== 'running'}
           onClick={() => onLifecycle('restart')}
         >
           Restart
-        </button>
+        </Button>
         {app.status === 'stopped' || isDraft ? (
-          <button
-            type="button"
-            className="btn btn-secondary"
+          <Button
             disabled={busy !== null || isDraft}
             onClick={() => onLifecycle('start')}
           >
             Start
-          </button>
+          </Button>
         ) : (
-          <button
-            type="button"
-            className="btn btn-secondary"
+          <Button
             disabled={busy !== null || isDraft || app.status !== 'running'}
             onClick={() => onLifecycle('stop')}
           >
             Stop
-          </button>
+          </Button>
         )}
-        <button
-          type="button"
-          className="btn btn-secondary"
+        <Button
           disabled={busy !== null || isDraft}
           onClick={onRollback}
         >
           {busy === 'rollback' ? 'Rolling back…' : 'Rollback'}
-        </button>
-        <button
-          type="button"
-          className="btn btn-secondary"
+        </Button>
+        <Button
           disabled={busy !== null}
           onClick={onDelete}
         >
           Delete
-        </button>
-        <button
-          type="button"
-          className="btn btn-secondary"
+        </Button>
+        <Button
           disabled={busy !== null}
           onClick={onRefresh}
         >
           {busy === 'refresh' ? 'Refreshing…' : 'Refresh'}
-        </button>
+        </Button>
       </div>
     </div>
   );

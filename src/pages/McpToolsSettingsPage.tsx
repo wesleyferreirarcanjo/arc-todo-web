@@ -1,5 +1,6 @@
 import { userMessage, WEB_ERROR } from '../lib/errors/messages';
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Button } from 'arc-frontend/react';
 import { ChatbotSettingsNav } from '../components/ChatbotSettingsNav';
 import { ErrorAlert } from '../components/ErrorAlert';
 import { McpIcon } from '../components/icons';
@@ -220,13 +221,11 @@ export function McpToolsSettingsPage() {
 
       {error ? <ErrorAlert>{error}</ErrorAlert> : null}
       {!loading && error && groups.length === 0 ? (
-        <button
-          type="button"
-          className="btn btn-secondary"
+        <Button
           onClick={() => void loadSettings()}
         >
           Try again
-        </button>
+        </Button>
       ) : null}
       {saved ? (
         <p className="status-message" role="status">

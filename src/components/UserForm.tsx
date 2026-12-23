@@ -1,6 +1,7 @@
 import { ErrorAlert } from './ErrorAlert';
 import { userMessage, WEB_ERROR } from '../lib/errors/messages';
 import { FormEvent, useState } from 'react';
+import { Button } from 'arc-frontend/react';
 import { PasswordInput } from './PasswordInput';
 import { ApiError } from '../lib/api/client';
 import type { CreateUserInput, ProjectOption } from '../types/user';
@@ -159,9 +160,9 @@ export function UserForm({ projectOptions, onSubmit }: UserFormProps) {
       )}
 
       <div className="user-form-actions">
-        <button type="submit" className="btn btn-primary" disabled={loading}>
+        <Button type="submit" variant="primary" disabled={loading}>
           {loading ? 'Creating...' : 'Create user'}
-        </button>
+        </Button>
       </div>
     </form>
   );

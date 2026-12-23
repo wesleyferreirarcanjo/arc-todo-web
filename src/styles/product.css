@@ -52,8 +52,8 @@
   gap: 0.25rem;
 }
 
-.product-page .btn[aria-pressed='true'],
-.product-page .btn[aria-pressed='true']:hover:not(:disabled) {
+.product-page button[aria-pressed='true'],
+.product-page button[aria-pressed='true']:hover:not(:disabled) {
   background: var(--accent);
   border-color: var(--accent);
   color: var(--accent-contrast);

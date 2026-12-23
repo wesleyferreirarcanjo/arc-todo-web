@@ -5,7 +5,7 @@ import {
   type WorkflowRevision,
   type WorkflowStep,
 } from '../../lib/workflows/library';
-import { Button } from '../Button';
+import { Button } from 'arc-frontend/react';
 import { Select } from '../Select';
 import { ErrorAlert } from '../ErrorAlert';
 import './settings.css';
@@ -31,7 +31,7 @@ export function StepSettings(props: Props) {
     />
   ) : (
     <ErrorAlert>
-      Step unavailable. <Button onClick={props.onCancel}>Go back</Button>
+      Step unavailable. <Button variant="primary" onClick={props.onCancel}>Go back</Button>
     </ErrorAlert>
   );
 }
@@ -243,7 +243,7 @@ function Editor({
             <Button variant="quiet" disabled={busy} onClick={onCancel}>
               Cancel
             </Button>
-            <Button disabled={busy} type="submit">
+            <Button variant="primary" disabled={busy} type="submit">
               {busy ? 'Saving…' : 'Save draft'}
             </Button>
           </footer>

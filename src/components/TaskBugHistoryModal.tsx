@@ -106,7 +106,6 @@ export function TaskBugHistoryModal({
       open={open}
       onClose={onClose}
       title="Histórico de bug"
-      titleId={`task-bug-history-${task.id}`}
       className="task-bug-history-modal"
       accentColor={accentColor}
     >

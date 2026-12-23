@@ -29,7 +29,7 @@ describe('Names shortlist CSS', () => {
     const page = ruleBlock('.names-session-page');
     expect(page).toContain('width: 100%');
     expect(page).not.toContain('96rem');
-    const inspector = ruleBlock('.names-inspector-modal');
+    const inspector = ruleBlock('  .names-inspector-modal');
     expect(inspector).toContain('56rem');
     expect(css).not.toContain('.names-shortlist-aside');
     const explore = ruleBlock('.names-explore-layout');

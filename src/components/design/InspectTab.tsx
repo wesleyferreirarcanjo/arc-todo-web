@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { nodeToCss, nodeToSvg } from '../../lib/design/inspect';
 import type { DesignNode } from '../../types/design';
-import { Button } from '../Button';
+import { Button } from 'arc-frontend/react';
 
 const MAX_NODES = 10;
 const COPIED_MS = 1500;
@@ -31,7 +31,7 @@ function CodeBlock({ title, code }: { title: string; code: string }) {
     <section className="design-section" aria-label={title}>
       <div className="design-section-head">
         <h3>{title}</h3>
-        <Button size="sm" variant="secondary" onClick={() => void copy()} aria-label={`Copy ${title}`}>
+        <Button size="sm" onClick={() => void copy()} aria-label={`Copy ${title}`}>
           {copied ? 'Copied' : 'Copy'}
         </Button>
       </div>

@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import type { DesignCommentThread } from '../../types/design';
-import { Button } from '../Button';
+import { Button } from 'arc-frontend/react';
 import { CommentThread } from './CommentThread';
 
 interface CommentsPanelProps {
@@ -70,10 +70,10 @@ export function CommentsPanel(props: CommentsPanelProps) {
             <label htmlFor={fieldId}>New comment</label>
             <textarea id={fieldId} ref={field} rows={3} value={draft} onChange={(e) => setDraft(e.target.value)} />
             <div className="design-comment-actions">
-              <Button size="sm" type="submit" disabled={busy || !draft.trim()}>
+              <Button variant="primary" size="sm" type="submit" disabled={busy || !draft.trim()}>
                 Post
               </Button>
-              <Button size="sm" variant="secondary" onClick={props.onCancelDraft}>
+              <Button size="sm" onClick={props.onCancelDraft}>
                 Cancel
               </Button>
             </div>
@@ -81,7 +81,7 @@ export function CommentsPanel(props: CommentsPanelProps) {
         )}
         {selected ? (
           <section className="design-section" aria-label="Thread">
-            <Button size="sm" variant="secondary" onClick={() => onSelect(null)}>
+            <Button size="sm" onClick={() => onSelect(null)}>
               All comments
             </Button>
             <CommentThread

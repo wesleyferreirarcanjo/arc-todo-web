@@ -4,7 +4,7 @@ import {
   recordingSession,
   setRecordingSessionNavigate,
 } from '../../lib/videos/recordingSession';
-import { Button } from '../Button';
+import { Button } from 'arc-frontend/react';
 
 function formatElapsed(ms: number): string {
   const totalSeconds = Math.max(0, Math.floor(ms / 1000));
@@ -66,14 +66,12 @@ export function RecordingIndicator() {
       {state.status === 'error' && (
         <>
           <Button
-            variant="secondary"
             size="sm"
             onClick={() => recordingSession.downloadFailedRecording()}
           >
             Download recording
           </Button>
           <Button
-            variant="secondary"
             size="sm"
             onClick={() => recordingSession.dismiss()}
           >

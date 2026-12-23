@@ -1,3 +1,4 @@
+import { Button } from 'arc-frontend/react';
 import { Select } from '../Select';
 
 interface Props {
@@ -30,14 +31,12 @@ export function AppDetailLogs({
             ]}
           />
         </label>
-        <button
-          type="button"
-          className="btn btn-secondary"
+        <Button
           disabled={loading}
           onClick={onRefresh}
         >
           {loading ? 'Refreshing…' : 'Refresh'}
-        </button>
+        </Button>
       </div>
       {appLogLines === null ? (
         <p className="status-message">Loading container logs...</p>

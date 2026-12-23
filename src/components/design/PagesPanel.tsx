@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Button } from '../Button';
+import { Button } from 'arc-frontend/react';
 import { Modal } from '../Modal';
 import { ConfirmDialog } from '../ConfirmDialog';
 import { DesignPageBrowser, type BrowserProps } from './DesignPageBrowser';
@@ -80,7 +80,7 @@ export function OrganizeDialog({ ids, folder, destinations, tags, tasks, close, 
     <div className="design-organize">
       {!folder && <div className="design-page-tools">
         {(['Move', 'Tags', 'Tasks'] as const).map((action) =>
-          <Button key={action} variant="secondary" aria-pressed={action === mode}
+          <Button key={action} aria-pressed={action === mode}
             onClick={() => { setMode(action); setSelected([]); }}>{action}</Button>)}
       </div>}
       {mode === 'Move' ? <>
@@ -90,15 +90,15 @@ export function OrganizeDialog({ ids, folder, destinations, tags, tasks, close, 
             {destinations.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
           </select>
         </label>
-        <Button disabled={busy} onClick={() => submit(folder
+        <Button variant="primary" disabled={busy} onClick={() => submit(folder
           ? { action: 'move_folder', folder_id: folder.id, parent_id: destination || null }
           : { action: 'organize_pages', page_ids: ids, folder_id: destination || null })}>Move here</Button>
       </> : <>
         <Choices key={mode} label={mode} items={task ? tasks : tags} selected={selected} change={setSelected} />
         <div className="design-page-tools">
-          <Button disabled={busy || !selected.length} onClick={() => submit({ action: 'organize_pages', page_ids: ids,
+          <Button variant="primary" disabled={busy || !selected.length} onClick={() => submit({ action: 'organize_pages', page_ids: ids,
             ...(task ? { add_task_ids: selected } : { add_tag_ids: selected }) })}>{task ? 'Link tasks' : 'Add tags'}</Button>
-          <Button variant="secondary" disabled={busy || !selected.length} onClick={() => submit({
+          <Button disabled={busy || !selected.length} onClick={() => submit({
             action: 'organize_pages', page_ids: ids, ...(task ? { remove_task_ids: selected } : { remove_tag_ids: selected }),
           })}>{task ? 'Unlink tasks' : 'Remove tags'}</Button>
         </div>
@@ -117,8 +117,8 @@ export function TagDialog({ tags, pages, submit, close, busy, error }: {
   return <Modal open onClose={close} title="Manage tags">
     <div className="design-organize">
       <div className="design-page-tools">
-        <Button variant="secondary" onClick={() => setTag(undefined)} aria-pressed={!tag}>New tag</Button>
-        {tags.map((item) => <Button key={item.id} variant="secondary" aria-pressed={item.id === tag?.id}
+        <Button onClick={() => setTag(undefined)} aria-pressed={!tag}>New tag</Button>
+        {tags.map((item) => <Button key={item.id} aria-pressed={item.id === tag?.id}
           onClick={() => setTag(item)}><span className="design-tag-dot" style={{ background: item.color }} />{item.name}</Button>)}
       </div>
       <form key={tag?.id} className="design-organize" onSubmit={(e) => {
@@ -131,7 +131,7 @@ export function TagDialog({ tags, pages, submit, close, busy, error }: {
         <label>Tag name<input required pattern=".*\S.*" className="design-inline-input" name="name" defaultValue={tag?.name} /></label>
         <label>Color<input type="color" name="color" defaultValue={tag?.color} /></label>
         <div className="design-page-tools">
-          <Button type="submit" disabled={busy}>{tag ? 'Save tag' : 'Create tag'}</Button>
+          <Button variant="primary" type="submit" disabled={busy}>{tag ? 'Save tag' : 'Create tag'}</Button>
           {tag && <Button variant="danger" disabled={busy} onClick={() => setDeleting(true)}>Delete tag</Button>}
         </div>
       </form>

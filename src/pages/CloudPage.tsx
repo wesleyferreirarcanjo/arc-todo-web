@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { Button } from 'arc-frontend/react';
 import { AddServerModal } from '../components/cloud/AddServerModal';
 import { AppsTab } from '../components/cloud/AppsTab';
 import { GitHubAppModal } from '../components/cloud/GitHubAppModal';
@@ -118,44 +119,39 @@ export function CloudPage() {
           <h1>Cloud</h1>
         </div>
         <div className="analytics-toolbar-actions">
-          <button
-            type="button"
-            className="btn btn-secondary"
+          <Button
             onClick={() => setGhOpen(true)}
           >
             GitHub App
-          </button>
+          </Button>
           {pageTab === 'servers' ? (
-            <button
-              type="button"
-              className="btn btn-primary"
+            <Button
+              variant="primary"
               onClick={() => {
                 setFormEpoch((n) => n + 1);
                 setFormOpen(true);
               }}
             >
               Add server
-            </button>
+            </Button>
           ) : null}
         </div>
         <div className="analytics-tabs">
           <div className="analytics-tab-group" role="group" aria-label="Cloud sections">
-            <button
-              type="button"
-              className="btn btn-quiet"
+            <Button
+              variant="quiet"
               aria-pressed={pageTab === 'servers'}
               onClick={() => patchParams({ tab: 'servers' })}
             >
               Servers
-            </button>
-            <button
-              type="button"
-              className="btn btn-quiet"
+            </Button>
+            <Button
+              variant="quiet"
               aria-pressed={pageTab === 'apps'}
               onClick={() => patchParams({ tab: 'apps' })}
             >
               Apps
-            </button>
+            </Button>
           </div>
         </div>
       </header>

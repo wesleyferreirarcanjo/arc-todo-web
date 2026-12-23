@@ -32,7 +32,7 @@ export function DownloadPage() {
           can check that the extension attaches them as QA evidence.
         </p>
         <div className="extension-download-actions">
-          <Link className="btn btn-secondary" to="/download/extension-lab">
+          <Link className="arc-btn" to="/download/extension-lab">
             Open evidence lab
           </Link>
         </div>

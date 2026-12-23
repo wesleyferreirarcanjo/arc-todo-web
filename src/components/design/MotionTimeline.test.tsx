@@ -32,7 +32,7 @@ it('builds three staggered layers, moves a key by keyboard, undoes, replays and 
   let board = start();
   const history: DesignNode[] = [];
   const { container } = render(<Harness onBoard={(b) => { board = b; }} history={history} />);
-  fireEvent.click(screen.getByRole('button', { name: 'Add motion' }));
+  fireEvent.click(screen.getByRole('combobox', { name: 'Add motion' }));
   fireEvent.click(screen.getByRole('option', { name: 'Fade' }));
   const motion = board.motion![0];
   expect(motion.tracks.map((t) => t.targetId)).toEqual(['a', 'c', 'd']);

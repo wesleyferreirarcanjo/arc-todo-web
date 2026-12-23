@@ -42,10 +42,6 @@
   min-width: 0;
 }
 
-.analytics-toolbar .btn-primary {
-  margin-top: 0;
-}
-
 .analytics-toolbar-title {
   display: flex;
   align-items: center;

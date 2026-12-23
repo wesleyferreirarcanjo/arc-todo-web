@@ -6,7 +6,7 @@ import { resolveMatches } from '../../lib/design/motionMatches';
 import { previewRoot } from '../../lib/design/preview';
 import { DesignPageBrowser } from './DesignPageBrowser';
 import type { DesignFolder, DesignPageSummary, DesignTag, DesignDoc, DesignInteraction, DesignMotionPreset, DesignNode } from '../../types/design';
-import { Button } from '../Button';
+import { Button } from 'arc-frontend/react';
 import { Modal } from '../Modal';
 import { Select } from '../Select';
 import { DesignViewContext, NodeView } from './NodeView';
@@ -247,7 +247,7 @@ function Stage({ orgId, projectId, doc, selectedId, components, liveMains, motio
   }
   return <>
     <div className="design-play-actions">
-      {!!pages.length && <Button id="preview-pages-toggle" size="sm" variant="secondary" aria-expanded={browsing}
+      {!!pages.length && <Button id="preview-pages-toggle" size="sm" aria-expanded={browsing}
         aria-controls="preview-pages" onClick={() => setBrowsing(!browsing)}>Pages</Button>}
       {board && root && <>
         <Select aria-label="Preview board" value={board.id} options={boards.map((n) => ({ value: n.id, label: n.name }))}
@@ -256,13 +256,13 @@ function Stage({ orgId, projectId, doc, selectedId, components, liveMains, motio
         options={variantOptions(root)} onChange={(v) => { setValues(new Map()); setVariant(v); }} /> : null}
         <NumField label="Width" value={root.w} min={1} max={4096} suffix="px" onCommit={setWidth} />
       </>}
-      <Button size="sm" variant="secondary" onClick={() => { setPage(doc); setCurrentId(pageId); reset(openingBoard); }}>Reset</Button>
+      <Button size="sm" onClick={() => { setPage(doc); setCurrentId(pageId); reset(openingBoard); }}>Reset</Button>
       {hasMotion && <>
-        <Button size="sm" variant="secondary" disabled={player.state === 'idle'}
+        <Button size="sm" disabled={player.state === 'idle'}
           onClick={player.state === 'paused' ? player.resume : player.pause}>
           {player.state === 'paused' ? 'Play' : 'Pause'}
         </Button>
-        <Button size="sm" variant="secondary" onClick={() => player.hasRuns() ? player.replay() : fire({ kind: 'load' })}>Replay</Button>
+        <Button size="sm" onClick={() => player.hasRuns() ? player.replay() : fire({ kind: 'load' })}>Replay</Button>
       </>}
     </div>
     <div role="status">{status}

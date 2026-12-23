@@ -1,6 +1,9 @@
 /* Present dialog (#arc-1067): deck builder, PDF and outside links. */
-.modal.present-dialog {
-  width: min(100%, 60rem);
+
+@media (min-width: 641px) {
+  .present-dialog {
+    width: min(100% - 32px, 60rem);
+  }
 }
 
 .present-view {

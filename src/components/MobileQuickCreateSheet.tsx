@@ -1,6 +1,7 @@
 import { ErrorAlert } from './ErrorAlert';
 import { userMessage, WEB_ERROR } from '../lib/errors/messages';
 import { FormEvent, useCallback, useEffect, useState } from 'react';
+import { Button } from 'arc-frontend/react';
 import { createProjectTask } from '../lib/api/todos';
 import { fetchProjects } from '../lib/api/projects';
 import {
@@ -135,7 +136,6 @@ export function MobileQuickCreateSheet({
       open={open}
       onClose={loading ? () => undefined : onClose}
       title="New task"
-      titleId="mobile-quick-create-title"
       className="mobile-quick-create-modal"
       accentColor={selectedProject ? getProjectColor(selectedProject) : undefined}
     >
@@ -193,7 +193,7 @@ export function MobileQuickCreateSheet({
             onChange={(event) => setTitle(event.target.value)}
             placeholder="What needs to be done?"
             required
-            autoFocus
+            data-autofocus
           />
         </label>
 
@@ -207,21 +207,19 @@ export function MobileQuickCreateSheet({
         </label>
 
         <div className="mobile-quick-create-actions">
-          <button
+          <Button
             type="submit"
-            className="btn btn-primary"
+            variant="primary"
             disabled={!canCreate || loading}
           >
             {loading ? 'Adding...' : 'Add task'}
-          </button>
-          <button
-            type="button"
-            className="btn btn-secondary"
+          </Button>
+          <Button
             disabled={loading}
             onClick={onClose}
           >
             Cancel
-          </button>
+          </Button>
         </div>
       </form>
     </Modal>

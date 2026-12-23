@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Button } from 'arc-frontend/react';
 import {
   closeNameFeedbackRound,
   startNameFeedbackRound,
@@ -176,9 +177,8 @@ export function FeedbackSection(props: {
             })}
           </div>
           <div className="names-inline">
-            <button
-              type="button"
-              className="btn btn-primary"
+            <Button
+              variant="primary"
               onClick={async () => {
                 if (pick.length < 2) {
                   props.onNotice('Pick at least two names.');
@@ -189,7 +189,7 @@ export function FeedbackSection(props: {
               }}
             >
               Start Feedback round
-            </button>
+            </Button>
             {pick.length < 2 ? (
               <p className="names-feedback-hint">Pick at least two names.</p>
             ) : null}
@@ -204,25 +204,23 @@ export function FeedbackSection(props: {
             time.
           </p>
           <div className="names-feedback-stepper">
-            <button
-              type="button"
-              className="btn btn-secondary btn-sm"
+            <Button
+              size="sm"
               disabled={currentIndex <= 0}
               onClick={() => setActiveId(orderedIds[currentIndex - 1] ?? null)}
             >
               Previous name
-            </button>
+            </Button>
             <span className="names-feedback-step">
               Name {currentIndex + 1} of {orderedIds.length}
             </span>
-            <button
-              type="button"
-              className="btn btn-secondary btn-sm"
+            <Button
+              size="sm"
               disabled={currentIndex >= orderedIds.length - 1}
               onClick={() => setActiveId(orderedIds[currentIndex + 1] ?? null)}
             >
               Next name
-            </button>
+            </Button>
           </div>
           {currentDraft && currentId ? (
             <article
@@ -258,9 +256,8 @@ export function FeedbackSection(props: {
                   }
                 />
               </label>
-              <button
-                type="button"
-                className="btn btn-primary"
+              <Button
+                variant="primary"
                 onClick={async () => {
                   const updated = await upsertNameFeedback(props.sessionId, open.id, {
                       candidateId: currentId,
@@ -271,20 +268,18 @@ export function FeedbackSection(props: {
                 }}
               >
                 {submitted ? 'Update response' : 'Save response'}
-              </button>
+              </Button>
             </article>
           ) : null}
           {props.session.canManageFeedback && (
-            <button
-              type="button"
-              className="btn btn-secondary"
+            <Button
               onClick={async () => {
                 const updated = await closeNameFeedbackRound(props.sessionId, open.id);
                 props.onSession(updated);
               }}
             >
               Close Feedback round
-            </button>
+            </Button>
           )}
         </>
       )}

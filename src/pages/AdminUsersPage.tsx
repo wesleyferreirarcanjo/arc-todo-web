@@ -2,6 +2,7 @@ import { ErrorAlert } from '../components/ErrorAlert';
 import { userMessage, WEB_ERROR } from '../lib/errors/messages';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { Button } from 'arc-frontend/react';
 import { PageFiltersToolbar } from '../components/PageFiltersToolbar';
 import { UserForm } from '../components/UserForm';
 import { matchesUserQuery, UserList } from '../components/UserList';
@@ -159,13 +160,11 @@ export function AdminUsersPage() {
           <p className="status-message" role="status">
             No users match "{query}".
           </p>
-          <button
-            type="button"
-            className="btn btn-secondary"
+          <Button
             onClick={() => setQuery('')}
           >
             Clear filters
-          </button>
+          </Button>
         </div>
       )}
 

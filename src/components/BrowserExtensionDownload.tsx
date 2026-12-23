@@ -55,11 +55,11 @@ export function BrowserExtensionDownload() {
         side panel and use Update (pick that unzipped folder the first time).
       </p>
       <div className="extension-download-actions">
-        <a className="btn btn-primary" href={CHROMIUM_HREF} download>
+        <a data-variant="primary" className="arc-btn" href={CHROMIUM_HREF} download>
           <InstallIcon />
           Download for Chrome/Edge
         </a>
-        <a className="btn btn-secondary" href={FIREFOX_HREF} download>
+        <a className="arc-btn" href={FIREFOX_HREF} download>
           <InstallIcon />
           Download for Firefox
         </a>

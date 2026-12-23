@@ -2,6 +2,7 @@ import { ErrorAlert } from '../components/ErrorAlert';
 import { userMessage, catalogMessage, WEB_ERROR } from '../lib/errors/messages';
 import { useCallback, useEffect, useState } from 'react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
+import { Button } from 'arc-frontend/react';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { Modal } from '../components/Modal';
 import { UndoToast } from '../components/UndoToast';
@@ -165,7 +166,7 @@ export function ProjectWireframePreviewPage() {
             html={wireframe?.html}
             diagrams={markupDiagrams}
             disabled={!wireframe || loading}
-            markUpClassName="btn btn-primary"
+            markUpPrimary
             showList={markupDiagrams.length > 0}
             onDiagramsChange={() => {
               void fetchProjectDiagrams(orgId, projectId, { wireframeId }).then(
@@ -173,9 +174,7 @@ export function ProjectWireframePreviewPage() {
               );
             }}
           />
-          <button
-            type="button"
-            className="btn btn-secondary"
+          <Button
             disabled={!wireframe || loading}
             onClick={() => {
               setRenameTitle(wireframe?.title ?? '');
@@ -185,15 +184,14 @@ export function ProjectWireframePreviewPage() {
             }}
           >
             Rename
-          </button>
-          <button
-            type="button"
-            className="btn btn-danger"
+          </Button>
+          <Button
+            variant="danger"
             disabled={!wireframe || loading || deleting}
             onClick={() => deferredDelete.requestDelete()}
           >
             Delete
-          </button>
+          </Button>
         </div>
       </header>
 
@@ -215,7 +213,6 @@ export function ProjectWireframePreviewPage() {
         open={renameOpen}
         onClose={() => (renaming ? undefined : setRenameOpen(false))}
         title="Rename wireframe"
-        titleId="preview-rename-wireframe-title"
       >
         <label className="form-field">
           <span>Name</span>
@@ -223,7 +220,7 @@ export function ProjectWireframePreviewPage() {
             type="text"
             value={renameTitle}
             onChange={(event) => setRenameTitle(event.target.value)}
-            autoFocus
+            data-autofocus
             onKeyDown={(event) => {
               if (event.key === 'Enter') {
                 event.preventDefault();
@@ -236,22 +233,19 @@ export function ProjectWireframePreviewPage() {
           <ErrorAlert code={renameErrorCode}>{renameError}</ErrorAlert>
         )}
         <div className="hub-actions">
-          <button
-            type="button"
-            className="btn btn-primary"
+          <Button
+            variant="primary"
             disabled={renaming}
             onClick={() => void handleRename()}
           >
             {renaming ? 'Saving...' : 'Save'}
-          </button>
-          <button
-            type="button"
-            className="btn btn-secondary"
+          </Button>
+          <Button
             disabled={renaming}
             onClick={() => setRenameOpen(false)}
           >
             Cancel
-          </button>
+          </Button>
         </div>
       </Modal>
 

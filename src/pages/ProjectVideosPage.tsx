@@ -2,6 +2,7 @@ import { ErrorAlert } from '../components/ErrorAlert';
 import { userMessage, catalogMessage, WEB_ERROR } from '../lib/errors/messages';
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
+import { Button } from 'arc-frontend/react';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { Modal } from '../components/Modal';
 import { PageFiltersToolbar } from '../components/PageFiltersToolbar';
@@ -295,9 +296,8 @@ export function ProjectVideosPage() {
           />
         </label>
       </div>
-      <button
-        type="button"
-        className="btn btn-primary"
+      <Button
+        variant="primary"
         onClick={() => {
           setCreateOpen(true);
           setNewTitle('');
@@ -306,7 +306,7 @@ export function ProjectVideosPage() {
         }}
       >
         New video
-      </button>
+      </Button>
     </>
   );
 
@@ -343,9 +343,8 @@ export function ProjectVideosPage() {
           <p className="status-message">
             No videos yet. Create the first video for this project.
           </p>
-          <button
-            type="button"
-            className="btn btn-primary"
+          <Button
+            variant="primary"
             onClick={() => {
               setCreateOpen(true);
               setNewTitle('');
@@ -354,7 +353,7 @@ export function ProjectVideosPage() {
             }}
           >
             New video
-          </button>
+          </Button>
         </div>
       )}
 
@@ -368,9 +367,8 @@ export function ProjectVideosPage() {
           onMobileOverlayOpenChange={setMobileFiltersOpen}
         >
           {isMobileShell ? (
-            <button
-              type="button"
-              className={`btn btn-secondary board-chrome-toggle${mobileFiltersOpen ? ' is-open' : ''}`}
+            <Button
+              className={`board-chrome-toggle${mobileFiltersOpen ? ' is-open' : ''}`}
               aria-expanded={mobileFiltersOpen}
               onClick={() => setMobileFiltersOpen(true)}
             >
@@ -380,7 +378,7 @@ export function ProjectVideosPage() {
                   {activeFilterCount}
                 </span>
               ) : null}
-            </button>
+            </Button>
           ) : null}
         </PageFiltersToolbar>
       )}
@@ -399,13 +397,11 @@ export function ProjectVideosPage() {
 
       {!loading && !error && videos.length > 0 && visibleVideos.length === 0 && (
         <div className="diagrams-empty">
-          <button
-            type="button"
-            className="btn btn-secondary"
+          <Button
             onClick={() => setSearchQuery('')}
           >
             Clear filters
-          </button>
+          </Button>
         </div>
       )}
 
@@ -446,7 +442,6 @@ export function ProjectVideosPage() {
         open={createOpen}
         onClose={() => (creating ? undefined : setCreateOpen(false))}
         title="New video"
-        titleId="new-video-title"
       >
         <label className="form-field">
           <span>Name</span>
@@ -455,7 +450,7 @@ export function ProjectVideosPage() {
             value={newTitle}
             onChange={(event) => setNewTitle(event.target.value)}
             placeholder="e.g. Onboarding walkthrough"
-            autoFocus
+            data-autofocus
             onKeyDown={(event) => {
               if (event.key === 'Enter') {
                 event.preventDefault();
@@ -468,22 +463,19 @@ export function ProjectVideosPage() {
           <ErrorAlert code={createErrorCode}>{createError}</ErrorAlert>
         )}
         <div className="hub-actions">
-          <button
-            type="button"
-            className="btn btn-primary"
+          <Button
+            variant="primary"
             disabled={creating}
             onClick={() => void handleCreate()}
           >
             {creating ? 'Creating…' : 'Create'}
-          </button>
-          <button
-            type="button"
-            className="btn btn-secondary"
+          </Button>
+          <Button
             disabled={creating}
             onClick={() => setCreateOpen(false)}
           >
             Cancel
-          </button>
+          </Button>
         </div>
       </Modal>
 
@@ -491,7 +483,6 @@ export function ProjectVideosPage() {
         open={Boolean(renameTarget)}
         onClose={() => (renaming ? undefined : setRenameTarget(null))}
         title="Rename video"
-        titleId="rename-video-title"
       >
         <label className="form-field">
           <span>Name</span>
@@ -499,7 +490,7 @@ export function ProjectVideosPage() {
             type="text"
             value={renameTitle}
             onChange={(event) => setRenameTitle(event.target.value)}
-            autoFocus
+            data-autofocus
             onKeyDown={(event) => {
               if (event.key === 'Enter') {
                 event.preventDefault();
@@ -512,22 +503,19 @@ export function ProjectVideosPage() {
           <ErrorAlert code={renameErrorCode}>{renameError}</ErrorAlert>
         )}
         <div className="hub-actions">
-          <button
-            type="button"
-            className="btn btn-primary"
+          <Button
+            variant="primary"
             disabled={renaming}
             onClick={() => void handleRename()}
           >
             {renaming ? 'Saving…' : 'Save'}
-          </button>
-          <button
-            type="button"
-            className="btn btn-secondary"
+          </Button>
+          <Button
             disabled={renaming}
             onClick={() => setRenameTarget(null)}
           >
             Cancel
-          </button>
+          </Button>
         </div>
       </Modal>
 

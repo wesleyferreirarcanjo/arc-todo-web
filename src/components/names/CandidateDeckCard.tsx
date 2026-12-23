@@ -1,3 +1,4 @@
+import { Button } from 'arc-frontend/react';
 import { NAME_FAMILIES, VISUAL_FLAGS } from '../../lib/names/catalog';
 import { candidateScore } from '../../lib/names/score';
 import { spokenBandLabel } from './labels';
@@ -141,20 +142,19 @@ export function CandidateDeckCard(props: {
         </div>
       </details>
       <div className="names-deck-sound">
-        <button type="button" className="btn btn-secondary btn-sm" onClick={props.onHear}>
+        <Button size="sm" onClick={props.onHear}>
           Hear it
-        </button>
+        </Button>
         <span>Sounds {sound.toLowerCase()} in English</span>
         {props.speechUnsupported && (
           <span>Speech is unavailable in this browser.</span>
         )}
-        <button
-          type="button"
-          className="btn btn-secondary btn-sm"
+        <Button
+          size="sm"
           onClick={props.onMoreLikeThis}
         >
           More like this
-        </button>
+        </Button>
       </div>
     </article>
   );

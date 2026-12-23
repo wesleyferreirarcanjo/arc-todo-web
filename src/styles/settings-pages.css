@@ -76,7 +76,7 @@
     max-width: none;
   }
 
-  .settings-form-actions .btn-primary {
+  .settings-form-actions button {
     width: 100%;
   }
 }
@@ -406,10 +406,6 @@
   flex-direction: row;
   flex-wrap: wrap;
   gap: 0.5rem 2rem;
-}
-
-.users-page .user-form-actions .btn-primary {
-  margin-top: 0;
 }
 
 .users-page .entity-list {

@@ -681,42 +681,11 @@
   gap: 1rem;
 }
 
-.page-header-with-actions > .btn-primary {
+.page-header-with-actions > button {
   flex-shrink: 0;
 }
 
 .quick-create-trigger {
   margin-top: 0;
   flex-shrink: 0;
-}
-
-/* Shared EmptyState primitive (hub-empty pattern). */
-.empty-state {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 0.35rem;
-  min-height: 6rem;
-  padding: 2rem 1.5rem;
-  text-align: center;
-}
-
-.empty-state-title {
-  margin: 0;
-  font-size: 0.9375rem;
-  font-weight: 600;
-  color: var(--text-primary);
-}
-
-.empty-state-body {
-  margin: 0;
-  max-width: 22rem;
-  font-size: 0.8125rem;
-  line-height: 1.45;
-  color: var(--text-muted);
-}
-
-.empty-state-action {
-  margin-top: 0.65rem;
 }

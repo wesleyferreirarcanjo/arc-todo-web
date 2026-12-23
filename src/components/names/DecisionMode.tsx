@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { Button } from 'arc-frontend/react';
 import { ErrorAlert } from '../ErrorAlert';
 import { userMessage, WEB_ERROR } from '../../lib/errors/messages';
 import { ApiError } from '../../lib/api/client';
@@ -455,14 +456,13 @@ export function DecisionMode(props: {
                   </div>
                 );
               })}
-              <button
-                type="button"
-                className="btn btn-primary"
+              <Button
+                variant="primary"
                 disabled={busy}
                 onClick={() => continueToDepth()}
               >
                 Continue
-              </button>
+              </Button>
             </>
           ) : (
             <>
@@ -481,9 +481,8 @@ export function DecisionMode(props: {
                       <div className="names-card-block">
                         <p className="names-brief-label">Heard spelling</p>
                         <div className="names-inline">
-                          <button
-                            type="button"
-                            className="btn btn-secondary btn-sm"
+                          <Button
+                            size="sm"
                             onClick={() => {
                               if (!candidate || !speakName(candidate.name)) {
                                 setSpeechUnsupported(true);
@@ -491,7 +490,7 @@ export function DecisionMode(props: {
                             }}
                           >
                             Hear name
-                          </button>
+                          </Button>
                           {speechUnsupported ? (
                             <span>Speech is unavailable in this browser.</span>
                           ) : null}
@@ -523,21 +522,18 @@ export function DecisionMode(props: {
                   );
                 })}
               <div className="names-inline">
-                <button
-                  type="button"
-                  className="btn btn-secondary"
+                <Button
                   onClick={() => setBallotStep('reactions')}
                 >
                   Back
-                </button>
-                <button
-                  type="button"
-                  className="btn btn-primary"
+                </Button>
+                <Button
+                  variant="primary"
                   disabled={busy}
                   onClick={() => void submitBallot()}
                 >
                   {openRound.mine.length ? 'Update ballot' : 'Submit ballot'}
-                </button>
+                </Button>
               </div>
             </>
           )}
@@ -680,23 +676,20 @@ function ResultsPanel(props: {
         </div>
       ))}
       {props.canUpdate ? (
-        <button
-          type="button"
-          className="btn btn-secondary"
+        <Button
           onClick={props.onUpdate}
         >
           Update ballot
-        </button>
+        </Button>
       ) : null}
       {props.canClose ? (
-        <button
-          type="button"
-          className="btn btn-primary"
+        <Button
+          variant="primary"
           disabled={props.closeBusy}
           onClick={props.onClose}
         >
           Close team round
-        </button>
+        </Button>
       ) : null}
     </section>
   );
@@ -786,14 +779,13 @@ function FaceoffPanel(props: {
                 );
               })}
             </div>
-            <button
-              type="button"
-              className="btn btn-primary"
+            <Button
+              variant="primary"
               disabled={props.busy || props.finalistPick.length !== 2}
               onClick={props.onSaveFinalists}
             >
               Set finalists
-            </button>
+            </Button>
           </>
         ) : (
           <p className="names-meta">
@@ -842,14 +834,13 @@ function FaceoffPanel(props: {
                   {BELOW_TOP_REASON_MESSAGE}
                 </ErrorAlert>
               ) : null}
-              <button
-                type="button"
-                className="btn btn-primary"
+              <Button
+                variant="primary"
                 disabled={props.busy || !props.winnerId}
                 onClick={props.onCrown}
               >
                 Crown winner
-              </button>
+              </Button>
             </>
           ) : null}
         </>

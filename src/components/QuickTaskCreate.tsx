@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { Button } from 'arc-frontend/react';
 import { createProjectTask } from '../lib/api/todos';
 import { fetchProjects } from '../lib/api/projects';
 import {
@@ -104,19 +105,17 @@ export function QuickTaskCreate({ onCreated }: QuickTaskCreateProps) {
 
   return (
     <>
-      <button
-        type="button"
-        className="btn btn-primary quick-create-trigger"
+      <Button
+        variant="primary" className="quick-create-trigger"
         onClick={() => setOpen(true)}
       >
         New task
-      </button>
+      </Button>
 
       <Modal
         open={open}
         onClose={closeModal}
         title="New task"
-        titleId="task-create-modal-title"
         className="task-create-modal"
         accentColor={selectedProject ? getProjectColor(selectedProject) : undefined}
       >

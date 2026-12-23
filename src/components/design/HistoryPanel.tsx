@@ -1,6 +1,6 @@
 import { useId, useState } from 'react';
 import type { DesignVersionSummary } from '../../types/design';
-import { Button } from '../Button';
+import { Button } from 'arc-frontend/react';
 import { formatWhen } from './CommentThread';
 
 interface HistoryPanelProps {
@@ -25,7 +25,6 @@ export function HistoryPanel({ versions, loading, error, selectedId, saving, onS
         {!naming && (
           <Button
             size="sm"
-            variant="secondary"
             onClick={() => {
               setName(`Version ${formatWhen(new Date().toISOString())}`);
               setNaming(true);
@@ -47,10 +46,10 @@ export function HistoryPanel({ versions, loading, error, selectedId, saving, onS
             <label htmlFor={fieldId}>Version name</label>
             <input id={fieldId} value={name} autoFocus onChange={(e) => setName(e.target.value)} />
             <div className="design-comment-actions">
-              <Button size="sm" type="submit" disabled={saving || !name.trim()}>
+              <Button variant="primary" size="sm" type="submit" disabled={saving || !name.trim()}>
                 Save
               </Button>
-              <Button size="sm" variant="secondary" onClick={() => setNaming(false)}>
+              <Button size="sm" onClick={() => setNaming(false)}>
                 Cancel
               </Button>
             </div>
@@ -94,10 +93,10 @@ export function HistoryPreviewBar({ name, restoring, onRestore, onBack }: {
   return (
     <div className="design-preview-bar" role="status">
       <span>Viewing {name ?? 'Autosaved version'}</span>
-      <Button size="sm" disabled={restoring} onClick={onRestore}>
+      <Button variant="primary" size="sm" disabled={restoring} onClick={onRestore}>
         {restoring ? 'Restoring...' : 'Restore this version'}
       </Button>
-      <Button size="sm" variant="secondary" onClick={onBack}>
+      <Button size="sm" onClick={onBack}>
         Back to current
       </Button>
     </div>

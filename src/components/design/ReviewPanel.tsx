@@ -3,7 +3,7 @@ import { indexDoc } from '../../lib/design/editorReducer';
 import { parseLivePaste, type LivePasteResult } from '../../lib/design/livePaste';
 import { impactOf, planCombine, type EditScope } from '../../lib/design/review';
 import type { DesignDoc } from '../../types/design';
-import { Button } from '../Button';
+import { Button } from 'arc-frontend/react';
 import type { DesignReviewApi } from './useDesignReview';
 
 interface ReviewPanelProps {
@@ -112,17 +112,17 @@ export function ReviewPanel({ review, version, base, resolved, selection }: Revi
                   ))}
                 </ul>
                 <div className="design-comment-actions">
-                  <Button size="sm" onClick={() => addPasted(pending)}>
+                  <Button variant="primary" size="sm" onClick={() => addPasted(pending)}>
                     Add anyway
                   </Button>
-                  <Button size="sm" variant="secondary" onClick={() => setPending(null)}>
+                  <Button size="sm" onClick={() => setPending(null)}>
                     Cancel
                   </Button>
                 </div>
               </>
             ) : (
               <div className="design-comment-actions">
-                <Button size="sm" type="submit" disabled={!paste.trim()}>
+                <Button variant="primary" size="sm" type="submit" disabled={!paste.trim()}>
                   Add to draft
                 </Button>
               </div>
@@ -135,10 +135,10 @@ export function ReviewPanel({ review, version, base, resolved, selection }: Revi
         <div className="design-section-head">
           <h3 id={`${ids}-alts`}>Proposals</h3>
           <div className="design-header-group" role="group" aria-label="Proposal history">
-            <Button size="sm" variant="secondary" disabled={branch.past.length === 0} onClick={() => dispatch({ type: 'undo' })}>
+            <Button size="sm" disabled={branch.past.length === 0} onClick={() => dispatch({ type: 'undo' })}>
               Undo
             </Button>
-            <Button size="sm" variant="secondary" disabled={branch.future.length === 0} onClick={() => dispatch({ type: 'redo' })}>
+            <Button size="sm" disabled={branch.future.length === 0} onClick={() => dispatch({ type: 'redo' })}>
               Redo
             </Button>
           </div>
@@ -159,16 +159,16 @@ export function ReviewPanel({ review, version, base, resolved, selection }: Revi
           </select>
         </div>
         <div className="design-chips">
-          <Button size="sm" variant="secondary" onClick={() => dispatch({ type: 'addBranch', name: '' })}>
+          <Button size="sm" onClick={() => dispatch({ type: 'addBranch', name: '' })}>
             New
           </Button>
-          <Button size="sm" variant="secondary" onClick={() => dispatch({ type: 'fork', branchId: branch.id })}>
+          <Button size="sm" onClick={() => dispatch({ type: 'fork', branchId: branch.id })}>
             Branch
           </Button>
-          <Button size="sm" variant="secondary" disabled={branch.changes.length === 0} onClick={() => dispatch({ type: 'reset' })}>
+          <Button size="sm" disabled={branch.changes.length === 0} onClick={() => dispatch({ type: 'reset' })}>
             Reset
           </Button>
-          <Button size="sm" variant="secondary" disabled={state.branches.length < 2} onClick={() => dispatch({ type: 'removeBranch', branchId: branch.id })}>
+          <Button size="sm" disabled={state.branches.length < 2} onClick={() => dispatch({ type: 'removeBranch', branchId: branch.id })}>
             Delete
           </Button>
         </div>
@@ -199,7 +199,7 @@ export function ReviewPanel({ review, version, base, resolved, selection }: Revi
               </p>
             ))}
             <div className="design-comment-actions">
-              <Button
+              <Button variant="primary"
                 size="sm"
                 onClick={() => {
                   dispatch({ type: 'combine', fromId: combineSource.id, prefer: 'current' });
@@ -211,7 +211,6 @@ export function ReviewPanel({ review, version, base, resolved, selection }: Revi
               {combinePlan.clashes.length > 0 && (
                 <Button
                   size="sm"
-                  variant="secondary"
                   onClick={() => {
                     dispatch({ type: 'combine', fromId: combineSource.id, prefer: 'incoming' });
                     setCombineFrom('');
@@ -262,7 +261,7 @@ export function ReviewPanel({ review, version, base, resolved, selection }: Revi
                       </select>
                     </>
                   )}
-                  <Button size="sm" variant="secondary" onClick={() => dispatch({ type: 'reject', changeId: change.id })}>
+                  <Button size="sm" onClick={() => dispatch({ type: 'reject', changeId: change.id })}>
                     Reject
                   </Button>
                 </div>

@@ -2,6 +2,7 @@ import { ErrorAlert } from './ErrorAlert';
 import { userMessage, WEB_ERROR } from '../lib/errors/messages';
 import { useState, type CSSProperties } from 'react';
 import { Link, useParams } from 'react-router-dom';
+import { Button } from 'arc-frontend/react';
 import { BOARD_MOBILE_QUERY, useMediaQuery } from '../hooks/useMediaQuery';
 import { deleteProject, updateProject } from '../lib/api/projects';
 import { projectTasksHref } from '../lib/board/boardShellPath';
@@ -145,9 +146,8 @@ export function ProjectList({ projects, canManage = false, onUpdated }: ProjectL
               >
                 Open board
               </Link>
-              <button
-                type="button"
-                className="btn btn-quiet"
+              <Button
+                variant="quiet"
                 aria-expanded={moreOpenId === project.id}
                 aria-controls={`project-pages-${project.id}`}
                 aria-label={`More pages: ${project.name}`}
@@ -156,27 +156,25 @@ export function ProjectList({ projects, canManage = false, onUpdated }: ProjectL
                 }
               >
                 More
-              </button>
+              </Button>
               {canManage && (
                 <>
-                  <button
-                    type="button"
-                    className="btn btn-quiet"
+                  <Button
+                    variant="quiet"
                     disabled={isDeleting}
                     onClick={() => handleStartEdit(project)}
                     aria-label={`Edit ${project.name}`}
                   >
                     Edit
-                  </button>
-                  <button
-                    type="button"
-                    className="btn btn-quiet hub-card-delete"
+                  </Button>
+                  <Button
+                    variant="quiet" className="hub-card-delete"
                     disabled={isDeleting}
                     aria-label={`Delete ${project.name}`}
                     onClick={() => requestDelete(project)}
                   >
                     {isDeleting ? 'Deleting...' : 'Delete'}
-                  </button>
+                  </Button>
                 </>
               )}
             </div>
@@ -186,28 +184,28 @@ export function ProjectList({ projects, canManage = false, onUpdated }: ProjectL
                 className="hub-card-more-links"
                 aria-label={`${project.name} pages`}
               >
-                <Link className="btn btn-link" to={projectHref(project, 'product')}>
+                <Link data-variant="link" className="arc-btn" to={projectHref(project, 'product')}>
                   Product
                 </Link>
-                <Link className="btn btn-link" to={projectHref(project, 'diagrams')}>
+                <Link data-variant="link" className="arc-btn" to={projectHref(project, 'diagrams')}>
                   Diagrams
                 </Link>
-                <Link className="btn btn-link" to={projectHref(project, 'qa-info')}>
+                <Link data-variant="link" className="arc-btn" to={projectHref(project, 'qa-info')}>
                   QA info
                 </Link>
-                <Link className="btn btn-link" to={projectHref(project, 'wireframes')}>
+                <Link data-variant="link" className="arc-btn" to={projectHref(project, 'wireframes')}>
                   Wireframes
                 </Link>
-                <Link className="btn btn-link" to={projectHref(project, 'design')}>
+                <Link data-variant="link" className="arc-btn" to={projectHref(project, 'design')}>
                   Design
                 </Link>
-                <Link className="btn btn-link" to={projectHref(project, 'videos')}>
+                <Link data-variant="link" className="arc-btn" to={projectHref(project, 'videos')}>
                   Videos
                 </Link>
-                <Link className="btn btn-link" to="/names">
+                <Link data-variant="link" className="arc-btn" to="/names">
                   Names
                 </Link>
-                <Link className="btn btn-link" to={projectHref(project, 'seo')}>
+                <Link data-variant="link" className="arc-btn" to={projectHref(project, 'seo')}>
                   SEO
                 </Link>
               </nav>
@@ -219,7 +217,6 @@ export function ProjectList({ projects, canManage = false, onUpdated }: ProjectL
         open={editing !== null}
         onClose={() => (saving ? undefined : handleCancelEdit())}
         title="Edit project"
-        titleId="edit-project-title"
       >
         {editing && (
           <form
@@ -236,7 +233,7 @@ export function ProjectList({ projects, canManage = false, onUpdated }: ProjectL
                 value={name}
                 onChange={(event) => setName(event.target.value)}
                 required
-                autoFocus
+                data-autofocus
               />
             </label>
 
@@ -275,21 +272,19 @@ export function ProjectList({ projects, canManage = false, onUpdated }: ProjectL
             </label>
 
             <div className="entity-edit-actions">
-              <button
+              <Button
                 type="submit"
-                className="btn btn-primary"
+                variant="primary"
                 disabled={saving || !name.trim()}
               >
                 {saving ? 'Saving...' : 'Save'}
-              </button>
-              <button
-                type="button"
-                className="btn btn-secondary"
+              </Button>
+              <Button
                 disabled={saving}
                 onClick={handleCancelEdit}
               >
                 Cancel
-              </button>
+              </Button>
             </div>
           </form>
         )}

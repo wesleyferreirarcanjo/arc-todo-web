@@ -137,10 +137,6 @@
   align-items: center;
 }
 
-.names-quick-brief-actions .btn-sm {
-  margin-top: 0;
-}
-
 .names-quick-brief-actions small {
   color: var(--text-muted);
   font-size: 0.8rem;
@@ -355,10 +351,6 @@
   min-width: 0;
 }
 
-.names-brief-actions .btn-primary {
-  margin-top: 0;
-}
-
 .names-description-summary-meta {
   flex: 0 0 auto;
   padding: 0.2rem 0.5rem;
@@ -459,14 +451,12 @@
   min-width: 0;
 }
 
-.names-composer-hero > .btn-primary {
+.names-composer-hero > button {
   align-self: end;
 }
 
-.names-composer-hero .btn-primary,
-.names-composer-hero .btn-secondary {
+.names-composer-hero button {
   min-height: 3rem;
-  margin-top: 0;
 }
 
 .names-composer-ai {
@@ -549,10 +539,6 @@
 
 .names-check-result p {
   margin: 0;
-}
-
-.names-composer .btn-primary {
-  margin-top: 0;
 }
 
 .names-families {
@@ -853,13 +839,17 @@
   opacity: 0.78;
 }
 
-.names-inspector-modal {
-  width: min(92vw, 56rem);
-  max-height: min(88dvh, 54rem);
+@media (min-width: 641px) {
+  .names-inspector-modal {
+    width: min(92vw, 56rem);
+    max-height: min(88dvh, 54rem);
+  }
 }
 
-.names-score-modal {
-  width: min(100%, 28rem);
+@media (min-width: 641px) {
+  .names-score-modal {
+    width: min(100% - 32px, 28rem);
+  }
 }
 
 .names-score-form {
@@ -869,11 +859,6 @@
 
 .names-shortlist-desk .names-funnel-wrap {
   min-width: 0;
-}
-
-.names-inspector-modal .modal-body {
-  display: grid;
-  gap: 1rem;
 }
 
 .names-compare-judgments,
@@ -913,7 +898,7 @@
   line-height: 1.35;
 }
 
-.names-check-hero .btn {
+.names-check-hero button {
   justify-self: start;
   width: auto;
 }
@@ -960,7 +945,7 @@
     grid-column: 1 / -1;
   }
 
-  .names-composer-hero .btn {
+  .names-composer-hero button {
     width: 100%;
   }
 }
@@ -1129,13 +1114,6 @@
   .evidence-ledger-row {
     grid-template-columns: 1fr;
     gap: 0.15rem;
-  }
-
-  /* Sheet behavior comes from .modal; these classes only widen on desktop. */
-  .names-inspector-modal,
-  .names-score-modal {
-    width: 100%;
-    max-height: none;
   }
 }
 

@@ -1,5 +1,6 @@
 import { catalogMessage, WEB_ERROR } from '../lib/errors/messages';
 import { useEffect, useRef, useState } from 'react';
+import { Button } from 'arc-frontend/react';
 import { fetchAllTasks } from '../lib/api/todos';
 import {
   exportTasks,
@@ -125,16 +126,15 @@ export function TaskImportExportMenu({
 
   return (
     <div className="task-import-export" ref={menuRef}>
-      <button
-        type="button"
-        className="btn btn-secondary task-import-export-trigger"
+      <Button
+        className="task-import-export-trigger"
         aria-haspopup="menu"
         aria-expanded={menuOpen}
         disabled={busy}
         onClick={() => setMenuOpen((open) => !open)}
       >
         Import / Export
-      </button>
+      </Button>
 
       <input
         ref={fileInputRef}

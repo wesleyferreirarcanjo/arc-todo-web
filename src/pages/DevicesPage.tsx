@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { Button } from 'arc-frontend/react';
 import { AnalyticsTable } from '../components/AnalyticsTable';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { ErrorAlert } from '../components/ErrorAlert';
@@ -336,16 +337,15 @@ export function DevicesPage() {
               header: 'Actions',
               cell: (device) =>
                 !device.revokedAt ? (
-                  <button
-                    type="button"
-                    className="btn btn-danger"
+                  <Button
+                    variant="danger"
                     onClick={(event) => {
                       stopRowClick(event);
                       setRevoking(device);
                     }}
                   >
                     Revoke
-                  </button>
+                  </Button>
                 ) : null,
             },
           ]}
@@ -354,14 +354,12 @@ export function DevicesPage() {
 
       {revokedCount > 0 ? (
         <div>
-          <button
-            type="button"
-            className="btn btn-secondary"
+          <Button
             aria-expanded={showRevoked}
             onClick={() => setShowRevoked((current) => !current)}
           >
             {showRevoked ? 'Hide revoked' : `Show revoked (${revokedCount})`}
-          </button>
+          </Button>
         </div>
       ) : null}
 

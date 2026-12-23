@@ -1,6 +1,7 @@
 import { ErrorAlert } from './ErrorAlert';
 import { userMessage, WEB_ERROR } from '../lib/errors/messages';
 import { FormEvent, useState } from 'react';
+import { Button } from 'arc-frontend/react';
 import { DEFAULT_ORGANIZATION_COLOR } from '../lib/color/entityColor';
 import type { CreateOrganizationInput } from '../types/organization';
 
@@ -76,9 +77,9 @@ export function OrganizationForm({ onSubmit }: OrganizationFormProps) {
       </label>
 
       <div className="organization-form-actions">
-        <button type="submit" className="btn btn-primary" disabled={loading}>
+        <Button type="submit" variant="primary" disabled={loading}>
           {loading ? 'Creating...' : 'Create organization'}
-        </button>
+        </Button>
       </div>
     </form>
   );

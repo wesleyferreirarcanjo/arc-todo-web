@@ -3,6 +3,7 @@ import { ChatbotSettingsNav } from '../components/ChatbotSettingsNav';
 import { SettingsPageShell } from '../components/SettingsPageShell';
 import { catalogMessage, userMessage, WEB_ERROR } from '../lib/errors/messages';
 import { useCallback, useEffect, useState } from 'react';
+import { Button } from 'arc-frontend/react';
 import { fetchSeoSettings, updateSeoSettings } from '../lib/api/seo';
 
 export function SeoSettingsPage() {
@@ -92,13 +93,13 @@ export function SeoSettingsPage() {
             </p>
           )}
           <div className="settings-form-actions">
-            <button
+            <Button
               type="submit"
-              className="btn btn-primary"
+              variant="primary"
               disabled={saving}
             >
               {saving ? 'Saving...' : 'Save'}
-            </button>
+            </Button>
           </div>
           <p className="settings-note">
             Crawl limits apply to every project. Secrets are never shown.

@@ -1,3 +1,4 @@
+import { Button } from 'arc-frontend/react';
 import type { CloudApp, CloudServer } from '../../types/cloud';
 
 interface Props {
@@ -142,22 +143,19 @@ export function AppDetailSource({
         </>
       ) : null}
       <div className="hub-actions cloud-app-actions">
-        <button
-          type="button"
-          className="btn btn-primary"
+        <Button
+          variant="primary"
           disabled={busy !== null}
           onClick={onSaveSource}
         >
           Save source
-        </button>
+        </Button>
       </div>
 
       {gitProvider === 'deploy_key' ? (
         <>
           <div className="hub-actions cloud-app-actions">
-            <button
-              type="button"
-              className="btn btn-secondary"
+            <Button
               disabled={busy !== null}
               onClick={onDeployKey}
             >
@@ -166,7 +164,7 @@ export function AppDetailSource({
                 : app.deployKeyPub
                   ? 'Rotate deploy key'
                   : 'Generate deploy key'}
-            </button>
+            </Button>
           </div>
           {newKey || app.deployKeyPub ? (
             <pre className="cloud-log-view" aria-label="Deploy key">
@@ -215,14 +213,13 @@ export function AppDetailSource({
         </fieldset>
       ) : null}
       <div className="hub-actions cloud-app-actions">
-        <button
-          type="button"
-          className="btn btn-primary"
+        <Button
+          variant="primary"
           disabled={busy !== null}
           onClick={onSavePolicy}
         >
           Save build policy
-        </button>
+        </Button>
       </div>
 
       {buildPolicy !== 'server_only' && buildMachines.length > 0 ? (
@@ -243,14 +240,12 @@ export function AppDetailSource({
                   placeholder="D:\\arc-checkouts\\app or /var/lib/arc/app"
                 />
               </label>
-              <button
-                type="button"
-                className="btn btn-secondary"
+              <Button
                 disabled={busy !== null}
                 onClick={() => onSaveCheckout(m.id)}
               >
                 Save
-              </button>
+              </Button>
             </div>
           ))}
         </fieldset>
@@ -288,14 +283,13 @@ export function AppDetailSource({
         />
       </label>
       <div className="hub-actions cloud-app-actions">
-        <button
-          type="button"
-          className="btn btn-primary"
+        <Button
+          variant="primary"
           disabled={busy !== null}
           onClick={onSaveRegistry}
         >
           Save registry
-        </button>
+        </Button>
       </div>
     </div>
   );

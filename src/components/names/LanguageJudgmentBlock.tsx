@@ -1,3 +1,4 @@
+import { Button } from 'arc-frontend/react';
 import { ChatApiError, sendChatMessage } from '../../lib/api/chat';
 import { ChoiceGroup } from '../ChoiceGroup';
 import { languagePrompt } from '../../lib/names/prompts';
@@ -57,9 +58,8 @@ export function LanguageJudgmentBlock(props: {
           );
         })}
       </div>
-      <button
-        type="button"
-        className="btn btn-secondary btn-sm"
+      <Button
+        size="sm"
         onClick={async () => {
           try {
             const reply = await sendChatMessage({
@@ -100,7 +100,7 @@ export function LanguageJudgmentBlock(props: {
         }}
       >
         Check language
-      </button>
+      </Button>
       {candidate.languageChecks?.aiAssisted?.text && (
         <p>{candidate.languageChecks.aiAssisted.text}</p>
       )}

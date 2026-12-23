@@ -1,6 +1,7 @@
 import { ErrorAlert } from './ErrorAlert';
 import { userMessage, WEB_ERROR } from '../lib/errors/messages';
 import { FormEvent, useRef, useState } from 'react';
+import { Button } from 'arc-frontend/react';
 import { useDeferredDelete } from '../hooks/useDeferredDelete';
 import { PasswordInput } from './PasswordInput';
 import { ApiError } from '../lib/api/client';
@@ -225,21 +226,19 @@ export function UserList({
                 )}
 
                 <div className="entity-edit-actions">
-                  <button
+                  <Button
                     type="submit"
-                    className="btn btn-primary"
+                    variant="primary"
                     disabled={loading}
                   >
                     {loading ? 'Saving...' : 'Save'}
-                  </button>
-                  <button
-                    type="button"
-                    className="btn btn-secondary"
+                  </Button>
+                  <Button
                     disabled={loading}
                     onClick={cancelEdit}
                   >
                     Cancel
-                  </button>
+                  </Button>
                 </div>
               </form>
             ) : (
@@ -256,22 +255,20 @@ export function UserList({
                   {user.ssoAssign ? user.ssoAssign : 'not assigned'}
                 </p>
                 <div className="entity-actions">
-                  <button
-                    type="button"
-                    className="btn btn-link"
+                  <Button
+                    variant="link"
                     onClick={() => startEdit(user)}
                   >
                     Edit
-                  </button>
+                  </Button>
                   {!isSelf && (
-                    <button
-                      type="button"
-                      className="btn btn-danger"
+                    <Button
+                      variant="danger"
                       disabled={loading}
                       onClick={() => void handleDelete(user)}
                     >
                       Delete
-                    </button>
+                    </Button>
                   )}
                 </div>
               </>

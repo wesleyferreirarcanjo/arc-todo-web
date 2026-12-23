@@ -1,3 +1,4 @@
+import { Button } from 'arc-frontend/react';
 import type { BoardQuickFilter } from '../lib/tasks/taskQuickFilter';
 import {
   TASK_SORT_DIRECTION_OPTIONS,
@@ -158,13 +159,12 @@ export function BoardFiltersControls({
       ) : null}
 
       {hasFilters ? (
-        <button
-          type="button"
-          className="btn btn-secondary board-filter-clear"
+        <Button
+          className="board-filter-clear"
           onClick={onClearFocus}
         >
           Clear focus
-        </button>
+        </Button>
       ) : null}
 
       <div className="board-filter-actions">

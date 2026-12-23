@@ -52,7 +52,7 @@ export function OrganizationProjectsPage() {
   return (
     <div className="page-shell hub-page org-projects-page" style={entityAccentStyle(color)}>
       <header className="page-header">
-        <Link to="/organizations" className="btn btn-link hub-back-link">
+        <Link to="/organizations" data-variant="link" className="arc-btn hub-back-link">
           Organizations
         </Link>
         <h1>{currentOrganization?.name ?? 'Projects'}</h1>

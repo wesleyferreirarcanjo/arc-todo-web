@@ -35,10 +35,6 @@
   color: var(--text-muted);
 }
 
-.diagrams-empty .btn-primary {
-  margin-top: 0;
-}
-
 .diagrams-filters,
 .diagrams-hub-filters {
   margin-bottom: 1.25rem;

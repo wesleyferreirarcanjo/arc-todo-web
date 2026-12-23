@@ -56,7 +56,7 @@ export function useDesignShortcuts(handlers: ShortcutHandlers): void {
     const onKey = (e: KeyboardEvent) => {
       const h = ref.current;
       if (inTextField(e.target) || e.isComposing) return;
-      if (document.querySelector('[role="dialog"]')) return;
+      if (document.querySelector('[role="dialog"], .arc-dialog[open]')) return;
       const mod = isMac ? e.metaKey : e.ctrlKey;
       if (e.key === '/' && !mod && !e.altKey && !document.querySelector('dialog[open]')) {
         e.preventDefault();

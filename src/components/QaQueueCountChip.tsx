@@ -13,7 +13,7 @@ export function QaQueueCountChip({ count }: QaQueueCountChipProps) {
   return (
     <Link
       to="/download"
-      className="btn btn-secondary board-chrome-toggle"
+      className="arc-btn board-chrome-toggle"
       aria-label={label}
     >
       QA extension

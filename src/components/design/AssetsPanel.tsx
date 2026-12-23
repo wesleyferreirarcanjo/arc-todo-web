@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
 import { fullName } from '../../lib/design/components';
 import type { DesignComponent } from '../../types/design';
-import { Button } from '../Button';
+import { Button } from 'arc-frontend/react';
 import { ToolComponentIcon } from '../icons';
 import { COMPONENT_DRAG_TYPE } from './Canvas';
 
@@ -77,12 +77,12 @@ function AssetRow({
         </button>
       )}
       {!readOnly && !deleted && (
-        <Button size="sm" variant="secondary" onClick={() => onPlace(c.id)} aria-label={`Place ${fullName(c)}`}>
+        <Button size="sm" onClick={() => onPlace(c.id)} aria-label={`Place ${fullName(c)}`}>
           Place
         </Button>
       )}
       {!deleted && (
-        <Button size="sm" variant="secondary" onClick={() => onShowMain(c.id)} aria-label={`Show main component of ${fullName(c)}`}>
+        <Button size="sm" onClick={() => onShowMain(c.id)} aria-label={`Show main component of ${fullName(c)}`}>
           Show
         </Button>
       )}

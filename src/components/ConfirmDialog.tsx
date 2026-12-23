@@ -1,5 +1,6 @@
-import { Button } from './Button';
-import { Modal } from './Modal';
+import { createPortal } from 'react-dom';
+import { ConfirmDialog as ArcConfirmDialog } from 'arc-frontend/react';
+import { useExitContent } from '../lib/ui/useExitContent';
 
 interface ConfirmDialogProps {
   open: boolean;
@@ -13,47 +14,21 @@ interface ConfirmDialogProps {
   onCancel: () => void;
 }
 
-export function ConfirmDialog({
-  open,
-  title,
-  description,
-  confirmLabel,
-  cancelLabel = 'Cancel',
-  variant = 'default',
-  loading = false,
-  onConfirm,
-  onCancel,
-}: ConfirmDialogProps) {
-  return (
-    <Modal
+export function ConfirmDialog({ variant = 'default', loading = false, open, onConfirm, onCancel, ...text }: ConfirmDialogProps) {
+  const shown = useExitContent(open, text);
+  if (!shown) return null;
+
+  return createPortal(
+    <ArcConfirmDialog
+      {...shown}
       open={open}
-      onClose={loading ? () => undefined : onCancel}
-      title={title}
-      titleId="confirm-dialog-title"
-      className="confirm-dialog"
-    >
-      <p className="confirm-dialog-description">{description}</p>
-      {/* Cancel first, the action at the end (New · Delete task); a destructive
-          confirm starts focus on Cancel. */}
-      <div className="confirm-dialog-actions">
-        <Button
-          variant="secondary"
-          disabled={loading}
-          autoFocus={variant === 'danger'}
-          onClick={onCancel}
-        >
-          {cancelLabel}
-        </Button>
-        <Button
-          variant={variant === 'danger' ? 'danger' : 'primary'}
-          disabled={loading}
-          aria-busy={loading}
-          autoFocus={variant !== 'danger'}
-          onClick={onConfirm}
-        >
-          {loading ? 'Working…' : confirmLabel}
-        </Button>
-      </div>
-    </Modal>
+      danger={variant === 'danger'}
+      busy={loading}
+      onConfirm={onConfirm}
+      onCancel={onCancel}
+      // React events cross the portal: a click here must not open the card behind it.
+      onClick={(event) => event.stopPropagation()}
+    />,
+    document.body,
   );
 }

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { Button } from 'arc-frontend/react';
 import { Modal } from '../Modal';
 import { ChoiceGroup } from '../ChoiceGroup';
 import { ErrorAlert } from '../ErrorAlert';
@@ -157,7 +158,6 @@ export function ExportDialog({
       open={open}
       onClose={handleClose}
       title="Export video"
-      titleId="export-video-title"
     >
       {phase === 'choose' && (
         <>
@@ -182,21 +182,18 @@ export function ExportDialog({
           )}
           {error && <ErrorAlert>{error}</ErrorAlert>}
           <div className="hub-actions">
-            <button
-              type="button"
-              className="btn btn-primary"
+            <Button
+              variant="primary"
               disabled={!selected}
               onClick={() => void handleExport()}
             >
               Export
-            </button>
-            <button
-              type="button"
-              className="btn btn-secondary"
+            </Button>
+            <Button
               onClick={onClose}
             >
               Cancel
-            </button>
+            </Button>
           </div>
         </>
       )}
@@ -216,13 +213,11 @@ export function ExportDialog({
             Exporting… {progressPct}%. Keep this tab open.
           </p>
           <div className="hub-actions">
-            <button
-              type="button"
-              className="btn btn-secondary"
+            <Button
               onClick={() => abortRef.current?.abort()}
             >
               Cancel
-            </button>
+            </Button>
           </div>
         </>
       )}
@@ -234,31 +229,26 @@ export function ExportDialog({
           </p>
           {saveError && <ErrorAlert>{saveError}</ErrorAlert>}
           <div className="hub-actions">
-            <button
-              type="button"
-              className="btn btn-primary"
+            <Button
+              variant="primary"
               onClick={() =>
                 triggerBrowserDownload(result, `${title}.${selected.ext}`)
               }
             >
               Download
-            </button>
-            <button
-              type="button"
-              className="btn btn-secondary"
+            </Button>
+            <Button
               disabled={saving || saved}
-              aria-busy={saving}
+              busy={saving}
               onClick={() => void handleSave()}
             >
               {saving ? 'Saving…' : saved ? 'Saved' : 'Save to project'}
-            </button>
-            <button
-              type="button"
-              className="btn btn-secondary"
+            </Button>
+            <Button
               onClick={onClose}
             >
               Close
-            </button>
+            </Button>
           </div>
         </>
       )}

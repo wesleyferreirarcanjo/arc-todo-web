@@ -1,6 +1,6 @@
 import type { ComponentProps } from 'react';
 import { Link } from 'react-router-dom';
-import { Button } from '../Button';
+import { Button } from 'arc-frontend/react';
 import { Monitor, Play } from '@phosphor-icons/react';
 import { RedoIcon, UndoIcon } from '../icons';
 import { ModeSwitch, ZoomControls } from './DesignViewer';
@@ -94,15 +94,15 @@ export function DesignEditorHeader(props: DesignEditorHeaderProps) {
         <div className="design-editor-actions">
           {!readOnly && <ModeSwitch value={edit ? 'edit' : 'view'} onChange={props.onMode} />}
           {props.designId && <CopyId id={props.designId} label="Copy design ID" />}
-          <Button size="sm" variant="secondary" disabled={!props.canPreview} onClick={props.onPreview}>Preview</Button>
-          <Button size="sm" variant="secondary" onClick={props.onPresent}>Present</Button>
+          <Button size="sm" disabled={!props.canPreview} onClick={props.onPreview}>Preview</Button>
+          <Button size="sm" onClick={props.onPresent}>Present</Button>
           {edit && (
             <div className="design-header-group" role="group" aria-label="History">
-              <Button size="sm" variant="secondary" disabled={!props.canUndo} onClick={props.onUndo} title="Undo (Ctrl+Z)">
+              <Button size="sm" disabled={!props.canUndo} onClick={props.onUndo} title="Undo (Ctrl+Z)">
                 <UndoIcon className="arc-icon" />
                 <span className="sr-only">Undo</span>
               </Button>
-              <Button size="sm" variant="secondary" disabled={!props.canRedo} onClick={props.onRedo} title="Redo (Ctrl+Shift+Z)">
+              <Button size="sm" disabled={!props.canRedo} onClick={props.onRedo} title="Redo (Ctrl+Shift+Z)">
                 <RedoIcon className="arc-icon" />
                 <span className="sr-only">Redo</span>
               </Button>

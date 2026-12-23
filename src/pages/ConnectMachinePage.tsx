@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
+import { Button } from 'arc-frontend/react';
 import { ErrorAlert } from '../components/ErrorAlert';
 import { BrandMarkIcon, CheckIcon } from '../components/icons';
 import {
@@ -194,7 +195,7 @@ export function ConnectMachinePage() {
                 <span>{connected.name} is connected</span>
               </p>
               <p className="subtitle">{remoteLine}</p>
-              <Link className="btn btn-secondary" to="/devices">
+              <Link className="arc-btn" to="/devices">
                 Open Devices
               </Link>
             </div>
@@ -224,19 +225,18 @@ export function ConnectMachinePage() {
                   Connecting…
                 </p>
               ) : null}
-              <button
+              <Button
                 ref={continueRef}
-                className="btn btn-primary"
-                type="button"
+                variant="primary"
                 autoFocus={ready}
-                aria-busy={phase === 'authorizing'}
+                busy={phase === 'authorizing'}
                 disabled={!ready || phase === 'authorizing'}
                 onClick={() => void continueToMachine()}
               >
                 {phase === 'authorizing'
                   ? 'Connecting…'
                   : 'Connect this machine'}
-              </button>
+              </Button>
             </div>
           )}
         </div>

@@ -2,6 +2,7 @@ import { ErrorAlert } from '../components/ErrorAlert';
 import { userMessage, catalogMessage, WEB_ERROR } from '../lib/errors/messages';
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { Button } from 'arc-frontend/react';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { Modal } from '../components/Modal';
 import { PageFiltersToolbar } from '../components/PageFiltersToolbar';
@@ -384,13 +385,12 @@ export function WireframesHubPage() {
             )}
           </p>
           {canCreate && (
-            <button
-              type="button"
-              className="btn btn-primary"
+            <Button
+              variant="primary"
               onClick={openCreate}
             >
               New wireframe
-            </button>
+            </Button>
           )}
         </div>
       )}
@@ -456,9 +456,9 @@ export function WireframesHubPage() {
             showToggleOnMobile
           >
             {canCreate && (
-              <button type="button" className="btn btn-primary" onClick={openCreate}>
+              <Button variant="primary" onClick={openCreate}>
                 New wireframe
-              </button>
+              </Button>
             )}
           </PageFiltersToolbar>
 
@@ -467,9 +467,7 @@ export function WireframesHubPage() {
               <p className="status-message board-search-status">
                 No wireframes match these filters. 0 of {items.length}.
               </p>
-              <button
-                type="button"
-                className="btn btn-secondary"
+              <Button
                 onClick={() => {
                   setOrgFilter('');
                   setProjectFilter('');
@@ -477,7 +475,7 @@ export function WireframesHubPage() {
                 }}
               >
                 Clear filters
-              </button>
+              </Button>
             </div>
           ) : (
             <ul className="diagrams-grid">
@@ -536,9 +534,8 @@ export function WireframesHubPage() {
                         <span className="hub-card-open" aria-hidden="true">
                           Open wireframe
                         </span>
-                        <button
-                          type="button"
-                          className="btn btn-quiet btn-sm"
+                        <Button
+                          variant="quiet" size="sm"
                           onClick={() => {
                             setRenameTarget(item);
                             setRenameTitle(wireframe.title);
@@ -547,14 +544,13 @@ export function WireframesHubPage() {
                           }}
                         >
                           Rename
-                        </button>
-                        <button
-                          type="button"
-                          className="btn btn-quiet btn-sm"
+                        </Button>
+                        <Button
+                          variant="quiet" size="sm"
                           onClick={() => requestWireframeDelete(item)}
                         >
                           Delete
-                        </button>
+                        </Button>
                       </div>
                     </div>
                   </li>
@@ -569,7 +565,6 @@ export function WireframesHubPage() {
         open={createOpen}
         onClose={() => (creating ? undefined : setCreateOpen(false))}
         title="New wireframe"
-        titleId="new-wireframe-title"
       >
         <div className="form-field">
           <span>Organization</span>
@@ -607,7 +602,7 @@ export function WireframesHubPage() {
             value={newTitle}
             onChange={(event) => setNewTitle(event.target.value)}
             placeholder="e.g. Checkout flow"
-            autoFocus
+            data-autofocus
             onKeyDown={(event) => {
               if (event.key === 'Enter') {
                 event.preventDefault();
@@ -620,22 +615,19 @@ export function WireframesHubPage() {
           <ErrorAlert code={createErrorCode}>{createError}</ErrorAlert>
         )}
         <div className="hub-actions">
-          <button
-            type="button"
-            className="btn btn-primary"
+          <Button
+            variant="primary"
             disabled={creating}
             onClick={() => void handleCreate()}
           >
             {creating ? 'Creating...' : 'Create'}
-          </button>
-          <button
-            type="button"
-            className="btn btn-secondary"
+          </Button>
+          <Button
             disabled={creating}
             onClick={() => setCreateOpen(false)}
           >
             Cancel
-          </button>
+          </Button>
         </div>
       </Modal>
 
@@ -643,7 +635,6 @@ export function WireframesHubPage() {
         open={Boolean(renameTarget)}
         onClose={() => (renaming ? undefined : setRenameTarget(null))}
         title="Rename wireframe"
-        titleId="rename-wireframe-title"
       >
         <label className="form-field">
           <span>Name</span>
@@ -651,7 +642,7 @@ export function WireframesHubPage() {
             type="text"
             value={renameTitle}
             onChange={(event) => setRenameTitle(event.target.value)}
-            autoFocus
+            data-autofocus
             onKeyDown={(event) => {
               if (event.key === 'Enter') {
                 event.preventDefault();
@@ -664,22 +655,19 @@ export function WireframesHubPage() {
           <ErrorAlert code={renameErrorCode}>{renameError}</ErrorAlert>
         )}
         <div className="hub-actions">
-          <button
-            type="button"
-            className="btn btn-primary"
+          <Button
+            variant="primary"
             disabled={renaming}
             onClick={() => void handleRename()}
           >
             {renaming ? 'Saving...' : 'Save'}
-          </button>
-          <button
-            type="button"
-            className="btn btn-secondary"
+          </Button>
+          <Button
             disabled={renaming}
             onClick={() => setRenameTarget(null)}
           >
             Cancel
-          </button>
+          </Button>
         </div>
       </Modal>
 

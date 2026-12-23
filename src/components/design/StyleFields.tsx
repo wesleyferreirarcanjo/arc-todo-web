@@ -3,7 +3,7 @@ import { BLEND_MODES } from '../../lib/design/effects';
 import { FONT_FAMILIES } from '../../lib/design/nodeDefaults';
 import type { DesignFont, DesignNode, DesignText } from '../../types/design';
 import { userMessage, WEB_ERROR } from '../../lib/errors/messages';
-import { Button } from '../Button';
+import { Button } from 'arc-frontend/react';
 import { Select, type SelectOption } from '../Select';
 import { NumField } from './PropertiesPanel';
 
@@ -48,7 +48,7 @@ export function AddFont({ onAdd }: { onAdd: (file: File) => Promise<void> }) {
 
   return (
     <div className="design-chips">
-      <Button size="sm" variant="secondary" disabled={busy} aria-busy={busy} onClick={() => input.current?.click()}>
+      <Button size="sm" disabled={busy} busy={busy} onClick={() => input.current?.click()}>
         {busy ? 'Adding font…' : 'Add font file'}
       </Button>
       <input

@@ -1,5 +1,5 @@
 import type { DesignConflict } from '../../types/design';
-import { Button } from '../Button';
+import { Button } from 'arc-frontend/react';
 
 function formatTime(value: string): string {
   const d = new Date(value);
@@ -22,7 +22,7 @@ export function ConflictBanner({ conflict, onReload, onKeepMine }: ConflictBanne
         <span>{when ? `${who} at ${when}.` : `${who}.`}</span>
       </div>
       <div className="design-conflict-actions">
-        <Button size="sm" variant="secondary" onClick={onReload}>
+        <Button size="sm" onClick={onReload}>
           Reload
         </Button>
         <Button size="sm" variant="primary" onClick={onKeepMine}>

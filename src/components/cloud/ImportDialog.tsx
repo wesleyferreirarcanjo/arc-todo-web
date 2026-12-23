@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { Button } from 'arc-frontend/react';
 import { ErrorAlert } from '../ErrorAlert';
 import { Modal } from '../Modal';
 import {
@@ -221,14 +222,13 @@ export function ImportDialog({ panel, servers, open, onClose, onImported }: Prop
                 />
               </label>
               <div className="hub-actions">
-                <button
-                  type="button"
-                  className="btn btn-primary"
+                <Button
+                  variant="primary"
                   disabled={busy}
                   onClick={() => void savePanel()}
                 >
                   Save token
-                </button>
+                </Button>
               </div>
             </>
           ) : null}
@@ -274,14 +274,13 @@ export function ImportDialog({ panel, servers, open, onClose, onImported }: Prop
                 domains are claimed until you confirm and deploy.
               </p>
               <div className="hub-actions">
-                <button
-                  type="button"
-                  className="btn btn-primary"
+                <Button
+                  variant="primary"
                   disabled={busy}
                   onClick={() => void handleImport()}
                 >
                   Import
-                </button>
+                </Button>
               </div>
             </>
           ) : null}
@@ -321,30 +320,24 @@ export function ImportDialog({ panel, servers, open, onClose, onImported }: Prop
                     .join(', ')}
                 </p>
               ) : null}
-              {summary.warnings.length > 0 ? (
-                <ErrorAlert>
-                  {summary.warnings.map((w) => (
-                    <div key={w}>{w}</div>
-                  ))}
-                </ErrorAlert>
-              ) : null}
+              {summary.warnings.map((w) => (
+                <ErrorAlert key={w}>{w}</ErrorAlert>
+              ))}
               <div className="hub-actions">
-                <button
-                  type="button"
-                  className="btn btn-primary"
+                <Button
+                  variant="primary"
                   disabled={busy}
                   onClick={() => void handleConfirm()}
                 >
                   Confirm import
-                </button>
-                <button
-                  type="button"
-                  className="btn"
+                </Button>
+                <Button
+                  variant="quiet"
                   disabled={busy}
                   onClick={keepDraft}
                 >
                   Keep as draft
-                </button>
+                </Button>
               </div>
             </>
           ) : null}

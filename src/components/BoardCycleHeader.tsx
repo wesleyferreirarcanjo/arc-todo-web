@@ -1,3 +1,4 @@
+import { Button } from 'arc-frontend/react';
 import { BOARD_MOBILE_QUERY, useMediaQuery } from '../hooks/useMediaQuery';
 import type { BoardCycle } from '../types/boardCycle';
 
@@ -65,14 +66,12 @@ export function BoardCycleHeader({
   );
 
   const closeButton = (
-    <button
-      type="button"
-      className="btn btn-secondary"
+    <Button
       disabled={advancing}
       onClick={onAdvance}
     >
       {advancing ? 'Closing cycle…' : 'Close early and start next week'}
-    </button>
+    </Button>
   );
 
   if (embedded) {

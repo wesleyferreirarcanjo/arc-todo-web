@@ -260,8 +260,10 @@
   word-break: break-word;
 }
 
-.task-qa-evidence-lightbox-modal {
-  max-width: min(92vw, 56rem);
+@media (min-width: 641px) {
+  .task-qa-evidence-lightbox-modal {
+    max-width: min(92vw, 56rem);
+  }
 }
 
 .task-qa-evidence-lightbox-img {

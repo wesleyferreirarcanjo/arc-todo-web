@@ -16,7 +16,7 @@ export function ViewRail({ pages, boards, currentBoardId, onBoard, changedBoardI
 }) {
   return (
     <div className="view-rail">
-      <Link to="/designs" className="btn btn-quiet view-rail-back">Back to designs</Link>
+      <Link to="/designs" data-variant="quiet" className="arc-btn view-rail-back">Back to designs</Link>
       <div className="view-rail-pages">{pages}</div>
       <section className="view-rail-section" aria-labelledby="view-rail-boards">
         <div className="group-label">

@@ -2,6 +2,7 @@ import { ErrorAlert } from '../components/ErrorAlert';
 import { userMessage, WEB_ERROR } from '../lib/errors/messages';
 import { useCallback, useEffect, useState, type CSSProperties } from 'react';
 import { Link, Navigate, useParams, useSearchParams } from 'react-router-dom';
+import { Button } from 'arc-frontend/react';
 import { SeoIcon } from '../components/icons';
 import { SeoFindings } from '../components/seo/SeoFindings';
 import { SeoKeywordsResearch } from '../components/seo/SeoKeywordsResearch';
@@ -91,14 +92,13 @@ function GscConnectPrompt({
         Connect Search Console to see real queries, clicks, and positions for
         this site. Arc Todo does not invent rankings.
       </p>
-      <button
-        type="button"
-        className="btn btn-primary"
+      <Button
+        variant="primary"
         disabled={connecting}
         onClick={onConnect}
       >
         {connecting ? 'Opening Google...' : 'Connect Search Console'}
-      </button>
+      </Button>
     </div>
   );
 }
@@ -397,14 +397,13 @@ export function SeoSitePage() {
           {tab === 'audit' && (
             <section className="names-panel">
               <div className="seo-audit-toolbar">
-                <button
-                  type="button"
-                  className="btn btn-primary"
+                <Button
+                  variant="primary"
                   disabled={auditBusy}
                   onClick={() => void handleRunAudit()}
                 >
                   {auditBusy ? 'Running audit...' : 'Run audit'}
-                </button>
+                </Button>
               </div>
               {!audit && (
                 <div className="diagrams-empty">

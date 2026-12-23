@@ -18,7 +18,6 @@
 }
 
 .task-card.has-accent,
-.modal.has-accent,
 .sidebar.has-accent {
   --entity-rail-card-color: color-mix(
     in srgb,
@@ -151,10 +150,6 @@ a.hub-card-open:focus-visible::after {
   margin-top: 0.85rem;
   padding-top: 0.75rem;
   border-top: 1px solid var(--border);
-}
-
-.entity-actions .btn {
-  margin-top: 0;
 }
 
 .entity-edit {

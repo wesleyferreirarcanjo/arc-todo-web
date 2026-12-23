@@ -64,13 +64,12 @@
   z-index: 1;
 }
 
-.hub-card-actions .btn[aria-expanded='true'] {
+.hub-card-actions :is(a, button)[aria-expanded='true'] {
   background: var(--bg-selected);
   color: var(--text-primary);
 }
 
-.hub-card-actions .btn {
-  margin-top: 0;
+.hub-card-actions :is(a, button) {
   min-height: 2rem;
   padding: 0.25rem 0.5rem;
 }
@@ -111,7 +110,7 @@
 }
 
 @media (hover: none) {
-  .hub-card-actions .btn {
+  .hub-card-actions :is(a, button) {
     min-height: var(--touch-target);
   }
 }

@@ -1,3 +1,4 @@
+import { Button } from 'arc-frontend/react';
 import type { NameCandidate } from '../../types/name-session';
 
 export function rejectedReason(candidate: NameCandidate): string {
@@ -28,14 +29,13 @@ export function RejectedNamesList(props: {
           <span>{item.name}</span>
           <span className="names-meta">{rejectedReason(item)}</span>
           <span className="names-check-choice">
-            <button
-              type="button"
-              className="btn btn-secondary btn-sm"
+            <Button
+              size="sm"
               aria-label={`Restore ${item.name} to Explore`}
               onClick={() => props.onRestore(item.id)}
             >
               Undo
-            </button>
+            </Button>
           </span>
         </li>
       ))}

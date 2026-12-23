@@ -1,6 +1,6 @@
 import { useId, useState } from 'react';
 import type { DesignComment, DesignCommentThread } from '../../types/design';
-import { Button } from '../Button';
+import { Button } from 'arc-frontend/react';
 
 export const formatWhen = (value: string): string => {
   const d = new Date(value);
@@ -52,10 +52,10 @@ function Message({
           </label>
           <textarea id={fieldId} value={draft} rows={3} onChange={(e) => setDraft(e.target.value)} />
           <div className="design-comment-actions">
-            <Button size="sm" type="submit" disabled={busy || !draft.trim()}>
+            <Button variant="primary" size="sm" type="submit" disabled={busy || !draft.trim()}>
               Save
             </Button>
-            <Button size="sm" variant="secondary" onClick={() => setEditing(false)}>
+            <Button size="sm" onClick={() => setEditing(false)}>
               Cancel
             </Button>
           </div>
@@ -64,7 +64,7 @@ function Message({
         <>
           <p className="design-message-body">{comment.body}</p>
           {own && (
-            <Button size="sm" variant="secondary" onClick={() => setEditing(true)}>
+            <Button size="sm" onClick={() => setEditing(true)}>
               Edit
             </Button>
           )}
@@ -101,12 +101,11 @@ export function CommentThread({ thread, userId, busy, onReply, onSetStatus, onEd
         <label htmlFor={replyId}>Reply</label>
         <textarea id={replyId} rows={2} value={reply} onChange={(e) => setReply(e.target.value)} />
         <div className="design-comment-actions">
-          <Button size="sm" type="submit" disabled={busy || !reply.trim()}>
+          <Button variant="primary" size="sm" type="submit" disabled={busy || !reply.trim()}>
             Reply
           </Button>
           <Button
             size="sm"
-            variant="secondary"
             disabled={busy}
             onClick={() => void onSetStatus(resolved ? 'open' : 'resolved')}
           >

@@ -20,8 +20,7 @@ import {
 } from '../lib/motion/variants';
 import { SHELL_MOBILE_QUERY, useMediaQuery } from '../hooks/useMediaQuery';
 import { ChatComposer, type ChatComposerHandle } from './ChatComposer';
-import { Button } from './Button';
-import { EmptyState } from './EmptyState';
+import { Button, EmptyState } from 'arc-frontend/react';
 import { IosHapticHit } from './IosHapticHit';
 
 function AssistantIcon() {
@@ -617,11 +616,11 @@ export function ChatWidget() {
                 onSubmit={() => void handleSubmit()}
               />
               <div className="chat-widget-composer-actions">
-                <Button
+                <Button variant="primary"
                   type="submit"
                   className="chat-widget-send"
                   disabled={loading || loadingMessages}
-                  aria-busy={loading}
+                  busy={loading}
                 >
                   {loading ? 'Sending...' : 'Send'}
                 </Button>

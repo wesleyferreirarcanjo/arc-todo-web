@@ -1,3 +1,4 @@
+import { Button } from 'arc-frontend/react';
 import type { FeedbackRoundView, ProjectNameSession } from '../../types/name-session';
 import { looksLikeAiNameResponse } from '../../lib/names/smartCopy';
 import { CandidateShortlistTable } from './CandidateShortlistTable';
@@ -37,39 +38,33 @@ export function NamesComposer(props: {
           }}
         />
       </label>
-      <button
-        type="button"
-        className="btn btn-primary"
+      <Button
+        variant="primary"
         disabled={props.busy === 'check'}
         onClick={() => void props.onCheckName()}
       >
         Check this name
-      </button>
+      </Button>
       <div className="names-composer-ai">
-        <button
-          type="button"
-          className="btn btn-primary"
+        <Button
+          variant="primary"
           disabled={busy}
           onClick={() => void props.onGenerate()}
         >
           Generate with AI
-        </button>
-        <button
-          type="button"
-          className="btn btn-secondary"
+        </Button>
+        <Button
           disabled={props.busy === 'copy'}
           onClick={() => void props.onCopyPrompt()}
         >
           Copy prompt for external AI
-        </button>
-        <button
-          type="button"
-          className="btn btn-secondary"
+        </Button>
+        <Button
           disabled={busy}
           onClick={() => void props.onPasteAi()}
         >
           Paste AI response
-        </button>
+        </Button>
       </div>
       {props.progress ? (
         <p className="names-composer-progress" role="status">

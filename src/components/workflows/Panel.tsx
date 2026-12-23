@@ -4,7 +4,7 @@ import { ApiError } from '../../lib/api/client';
 import { listWorkflows, type WorkflowRevision, type WorkflowSummary } from '../../lib/workflows/library';
 import type { WorkflowMap } from '../../lib/workflows/map';
 import { actionLabel, resultKey, resultLabels } from '../../lib/workflows/areas';
-import { Button } from '../Button';
+import { Button } from 'arc-frontend/react';
 import { StepSettings } from './StepSettings';
 import { numberedSteps } from './SystemMap';
 
@@ -58,8 +58,8 @@ export function WorkflowHead({ group, revision, summary, page, onRun, onOffline,
     {onClose && <Button variant="quiet" className="wm-close" aria-label="Close workflow" onClick={onClose}><X aria-hidden /></Button>}
     <p>{[count && (count === 1 ? '1 step' : count + ' steps'), 'revision ' + group.revision, label.toLowerCase()].filter(Boolean).join(', ')}</p>
     <div className="wm-actions">
-      <Button onClick={onRun}>Run workflow</Button>
-      <Button variant="secondary" onClick={onOffline}>Run offline</Button>
+      <Button variant="primary" onClick={onRun}>Run workflow</Button>
+      <Button onClick={onOffline}>Run offline</Button>
     </div>
     {current?.lastRunId && <Button variant="link" className="wm-last"
       onClick={() => onOpenRun(current.lastRunId!, current.lastResult === 'failed')}>
@@ -99,7 +99,7 @@ export function StepPanel({ revision, map, stepId, onStep, onOpen, onDetails, on
   return <section className="wm-step" key={step.id}>
     <header>
       <h3 aria-live="polite">{index + 1}. {actionLabel(step.action, step.target)}</h3>
-      <Button variant="secondary" className="wm-edit" onClick={() => setEditing(true)}>Edit step</Button>
+      <Button className="wm-edit" onClick={() => setEditing(true)}>Edit step</Button>
     </header>
     {checks('Should appear', step.outcome.expected, Check)}
     {checks('Must not appear', step.outcome.forbidden, X)}
@@ -112,8 +112,8 @@ export function StepPanel({ revision, map, stepId, onStep, onOpen, onDetails, on
       </li>)}</ul>
     </>}
     <footer>
-      <Button variant="secondary" aria-label="Previous step" disabled={!index} onClick={() => onStep(steps[index - 1].id)}><CaretLeft aria-hidden /></Button>
-      <Button variant="secondary" aria-label="Next step" disabled={index === steps.length - 1} onClick={() => onStep(steps[index + 1].id)}><CaretRight aria-hidden /></Button>
+      <Button aria-label="Previous step" disabled={!index} onClick={() => onStep(steps[index - 1].id)}><CaretLeft aria-hidden /></Button>
+      <Button aria-label="Next step" disabled={index === steps.length - 1} onClick={() => onStep(steps[index + 1].id)}><CaretRight aria-hidden /></Button>
       <Button variant="link" onClick={() => onDetails(step.id)}>Evidence and changes</Button>
     </footer>
   </section>;

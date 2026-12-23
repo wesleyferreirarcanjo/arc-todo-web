@@ -55,7 +55,7 @@ async function mount(p: ReturnType<typeof pairing>, proposals: unknown[] = [], o
 
 const pin = (tray: React.RefObject<ReviewTrayHandle | null>, id: string) => act(() => tray.current!.pin(id));
 const button = (name: string | RegExp) => screen.getByRole('button', { name });
-const primaries = () => document.querySelectorAll('.review-tray-head .btn-primary, .review-tray-foot .btn-primary');
+const primaries = () => document.querySelectorAll('.review-tray-head [data-variant="primary"], .review-tray-foot [data-variant="primary"]');
 
 beforeEach(() => {
   api.saveDesignReview.mockResolvedValue({ revision: 2 });

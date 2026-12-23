@@ -98,10 +98,7 @@ describe('TaskDetailsModal summary-first order', () => {
     const project = screen.getByText('Frontend');
     const title = screen.getByRole('heading', { name: 'Layered details' });
 
-    expect(dialog).toHaveClass('has-accent');
-    expect(dialog).toHaveClass('has-scatter-lights');
     expect(dialog.style.getPropertyValue('--entity-accent')).toBe('#4c8dff');
-    expect(dialog.querySelectorAll('.task-card-scatter-light')).toHaveLength(6);
     expect(screen.getByText('Arc Org')).toBeInTheDocument();
     expect(
       project.compareDocumentPosition(title) & Node.DOCUMENT_POSITION_FOLLOWING,
@@ -133,10 +130,7 @@ describe('TaskDetailsModal summary-first order', () => {
 
     const dialog = screen.getByRole('dialog', { name: 'Task details' });
 
-    expect(dialog).toHaveClass('has-accent');
-    expect(dialog).toHaveClass('has-scatter-lights');
     expect(dialog.style.getPropertyValue('--entity-accent')).toBe('#4a7c59');
-    expect(dialog.querySelectorAll('.task-card-scatter-light')).toHaveLength(6);
     expect(screen.getByText('Arc Org')).toBeInTheDocument();
     expect(screen.getByText('Frontend')).toBeInTheDocument();
   });

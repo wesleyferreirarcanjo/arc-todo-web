@@ -45,12 +45,8 @@
   align-items: center;
 }
 
-.extension-download-actions .btn {
-  margin-top: 0;
-}
-
 @media (hover: none) {
-  .extension-download-actions .btn {
+  .extension-download-actions button {
     min-height: 2.75rem;
   }
 }
@@ -122,10 +118,6 @@
   text-align: right;
 }
 
-.devices-page .data-table .btn {
-  margin-top: 0;
-}
-
 .devices-status {
   text-transform: capitalize;
 }
@@ -155,10 +147,6 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 0.75rem 1rem;
-}
-
-.extension-lab-toolbar .btn {
-  margin-top: 0;
 }
 
 .extension-lab-toolbar-note,
@@ -228,10 +216,6 @@
   line-height: 1.4;
 }
 
-.extension-lab-probe .btn {
-  margin-top: 0;
-}
-
 .extension-lab-log {
   display: grid;
   gap: 0.55rem;
@@ -274,7 +258,7 @@
     grid-template-columns: 2.25rem minmax(0, 1fr);
   }
 
-  .extension-lab-probe .btn {
+  .extension-lab-probe button {
     grid-column: 2;
     justify-self: start;
   }
@@ -290,8 +274,8 @@
 }
 
 @media (hover: none) {
-  .extension-lab-probe .btn,
-  .extension-lab-toolbar .btn {
+  .extension-lab-probe button,
+  .extension-lab-toolbar button {
     min-height: 2.75rem;
   }
 }
@@ -329,9 +313,11 @@
   color: var(--link);
 }
 
-.task-qa-checklist-modal {
-  width: min(96vw, 60rem);
-  max-height: min(92dvh, 920px);
+@media (min-width: 641px) {
+  .task-qa-checklist-modal {
+    width: min(96vw, 60rem);
+    max-height: min(92dvh, 920px);
+  }
 }
 
 .task-qa-checklist-kicker {
@@ -351,9 +337,11 @@
   margin-bottom: 0;
 }
 
-.task-qa-multi-checklist-modal {
-  width: min(96vw, 52rem);
-  max-height: min(92dvh, 920px);
+@media (min-width: 641px) {
+  .task-qa-multi-checklist-modal {
+    width: min(96vw, 52rem);
+    max-height: min(92dvh, 920px);
+  }
 }
 
 .task-qa-multi-checklist {
@@ -380,18 +368,16 @@
   color: var(--text-primary);
 }
 
-.task-bug-history-modal {
-  width: min(100%, 36rem);
+@media (min-width: 641px) {
+  .task-bug-history-modal {
+    width: min(100% - 32px, 36rem);
+  }
 }
 
 .task-bug-history-summary {
   margin: 0 0 0.85rem;
   color: var(--text-muted);
   font-size: 0.9rem;
-}
-
-.task-qa-checklist-modal .modal-body {
-  padding: 1rem;
 }
 
 .task-qa-checklist-panel {

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { Button } from 'arc-frontend/react';
 import { ErrorAlert } from '../components/ErrorAlert';
 import { Modal } from '../components/Modal';
 import { Select } from '../components/Select';
@@ -178,9 +179,9 @@ export function DesignsHubPage() {
           )}
         </div>
         {!loading && !error && items.length > 0 && canCreate && (
-          <button type="button" className="btn btn-primary" onClick={openCreate}>
+          <Button variant="primary" onClick={openCreate}>
             New design
-          </button>
+          </Button>
         )}
       </header>
 
@@ -206,9 +207,9 @@ export function DesignsHubPage() {
             )}
           </p>
           {canCreate && (
-            <button type="button" className="btn btn-primary" onClick={openCreate}>
+            <Button variant="primary" onClick={openCreate}>
               New design
-            </button>
+            </Button>
           )}
         </div>
       )}
@@ -253,7 +254,6 @@ export function DesignsHubPage() {
         open={createOpen}
         onClose={() => (creating ? undefined : setCreateOpen(false))}
         title="New design"
-        titleId="new-design-title"
       >
         <div className="form-field">
           <span>Organization</span>
@@ -288,22 +288,19 @@ export function DesignsHubPage() {
           <ErrorAlert code={createErrorCode}>{createError}</ErrorAlert>
         )}
         <div className="hub-actions">
-          <button
-            type="button"
-            className="btn btn-primary"
+          <Button
+            variant="primary"
             disabled={creating}
             onClick={() => void handleCreate()}
           >
             {creating ? 'Creating...' : 'Create'}
-          </button>
-          <button
-            type="button"
-            className="btn btn-secondary"
+          </Button>
+          <Button
             disabled={creating}
             onClick={() => setCreateOpen(false)}
           >
             Cancel
-          </button>
+          </Button>
         </div>
       </Modal>
     </div>

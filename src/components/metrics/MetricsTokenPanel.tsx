@@ -1,5 +1,6 @@
 import { useCallback, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
+import { Button } from 'arc-frontend/react';
 import { useDeferredDelete } from '../../hooks/useDeferredDelete';
 import { ConfirmDialog } from '../ConfirmDialog';
 import { ErrorAlert } from '../ErrorAlert';
@@ -99,9 +100,8 @@ export function MetricsTokenPanel({
     <section className="metrics-token-panel" aria-label="Agent tokens">
       <div className="page-header-with-actions">
         <h2>Agent tokens</h2>
-        <button
-          type="button"
-          className="btn btn-primary"
+        <Button
+          variant="primary"
           onClick={() => {
             setCreated(null);
             setServerName('');
@@ -110,7 +110,7 @@ export function MetricsTokenPanel({
           }}
         >
           New agent token
-        </button>
+        </Button>
       </div>
 
       {tokens.length === 0 ? (
@@ -143,13 +143,11 @@ export function MetricsTokenPanel({
                   <td data-label="Status">{token.revokedAt ? 'Revoked' : 'Active'}</td>
                   <td data-label="Actions">
                     {token.revokedAt ? null : (
-                      <button
-                        type="button"
-                        className="btn btn-secondary"
+                      <Button
                         onClick={() => requestRevoke(token)}
                       >
                         Revoke
-                      </button>
+                      </Button>
                     )}
                   </td>
                 </tr>
@@ -163,9 +161,9 @@ export function MetricsTokenPanel({
         {formOpen && created ? (
           <div className="metrics-token-once">
             <p className="metrics-token-value">{created.token}</p>
-            <button type="button" className="btn btn-primary" onClick={() => void handleCopy()}>
+            <Button variant="primary" onClick={() => void handleCopy()}>
               {copied ? 'Copied' : 'Copy token'}
-            </button>
+            </Button>
             {copied ? (
               <p className="status-message" role="status">
                 Copied to clipboard.
@@ -196,13 +194,13 @@ export function MetricsTokenPanel({
               />
             </label>
             <div className="hub-actions">
-              <button
+              <Button
                 type="submit"
-                className="btn btn-primary"
+                variant="primary"
                 disabled={saving}
               >
                 {saving ? 'Creating…' : 'Create token'}
-              </button>
+              </Button>
             </div>
           </form>
         ) : null}

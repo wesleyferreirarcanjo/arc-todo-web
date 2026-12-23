@@ -144,10 +144,6 @@ a.names-session-row-main:focus-visible,
   line-height: 1.5;
 }
 
-.diagram-card-actions .btn {
-  margin-top: 0;
-}
-
 .workflow-group { display: grid; gap: 1rem; }
 .workflow-group h2 { margin: 0; font-size: var(--type-card); overflow-wrap: anywhere; }
 .workflow-entries {

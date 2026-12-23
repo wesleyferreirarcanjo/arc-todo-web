@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Button } from 'arc-frontend/react';
 import type { EvidenceLedgerRow } from '../EvidenceLedger';
 import { EvidenceLedger } from '../EvidenceLedger';
 import { InfoPopover } from '../InfoPopover';
@@ -461,14 +462,13 @@ export function CompareSection(props: {
                 />
               </section>
               {canRetry(drilled.item) ? (
-                <button
-                  type="button"
-                  className="btn btn-secondary btn-sm"
+                <Button
+                  size="sm"
                   disabled={retryingId === drilled.item.id}
                   onClick={() => void retryUnresolved(drilled.item)}
                 >
                   Retry unresolved checks
-                </button>
+                </Button>
               ) : null}
             </article>
           ) : (
@@ -520,9 +520,8 @@ export function CompareSection(props: {
                 ))}
               </select>
             </label>
-            <button
-              type="button"
-              className="btn btn-primary"
+            <Button
+              variant="primary"
               onClick={async () => {
                 const updated = await persistSession({
                   decisionNote: winnerNote,
@@ -533,7 +532,7 @@ export function CompareSection(props: {
               }}
             >
               Copy decision report
-            </button>
+            </Button>
           </section>
         </>
       )}

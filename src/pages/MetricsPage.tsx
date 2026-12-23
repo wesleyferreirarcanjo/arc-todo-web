@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { Button } from 'arc-frontend/react';
 import { ErrorAlert } from '../components/ErrorAlert';
 import { MetricsIcon } from '../components/icons';
 import { PageFiltersToolbar } from '../components/PageFiltersToolbar';
@@ -380,43 +381,39 @@ export function MetricsPage() {
         ) : null}
         <div className="analytics-tabs">
           <div className="analytics-tab-group" role="group" aria-label="Metrics sections">
-            <button
-              type="button"
-              className="btn btn-quiet"
+            <Button
+              variant="quiet"
               aria-pressed={tab === 'servers'}
               onClick={() => patchParams({ tab: 'servers' })}
             >
               Servers
-            </button>
-            <button
-              type="button"
-              className="btn btn-quiet"
+            </Button>
+            <Button
+              variant="quiet"
               aria-pressed={tab === 'apps'}
               onClick={() => patchParams({ tab: 'apps' })}
             >
               Custom metrics
-            </button>
-            <button
-              type="button"
-              className="btn btn-quiet"
+            </Button>
+            <Button
+              variant="quiet"
               aria-pressed={tab === 'tokens'}
               onClick={() => patchParams({ tab: 'tokens' })}
             >
               Agent tokens
-            </button>
+            </Button>
           </div>
           {tab === 'servers' || tab === 'apps' ? (
             <div className="analytics-period-toggle" role="group" aria-label="Time window">
               {METRICS_WINDOW_OPTIONS.map((option) => (
-                <button
+                <Button
                   key={option.value}
-                  type="button"
-                  className="btn btn-quiet"
+                  variant="quiet"
                   aria-pressed={windowKey === option.value}
                   onClick={() => patchParams({ window: option.value })}
                 >
                   {option.label}
-                </button>
+                </Button>
               ))}
             </div>
           ) : null}

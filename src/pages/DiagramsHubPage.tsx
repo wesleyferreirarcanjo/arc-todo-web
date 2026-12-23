@@ -2,6 +2,7 @@ import { ErrorAlert } from '../components/ErrorAlert';
 import { userMessage, catalogMessage, WEB_ERROR } from '../lib/errors/messages';
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { Button } from 'arc-frontend/react';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { Modal } from '../components/Modal';
 import { PageFiltersToolbar } from '../components/PageFiltersToolbar';
@@ -428,13 +429,12 @@ export function DiagramsHubPage() {
             )}
           </p>
           {canCreate && (
-            <button
-              type="button"
-              className="btn btn-primary"
+            <Button
+              variant="primary"
               onClick={openCreate}
             >
               New diagram
-            </button>
+            </Button>
           )}
         </div>
       )}
@@ -451,9 +451,9 @@ export function DiagramsHubPage() {
             showToggleOnMobile
           >
             {canCreate && (
-              <button type="button" className="btn btn-primary" onClick={openCreate}>
+              <Button variant="primary" onClick={openCreate}>
                 New diagram
-              </button>
+              </Button>
             )}
           </PageFiltersToolbar>
 
@@ -462,13 +462,11 @@ export function DiagramsHubPage() {
               <p className="status-message">
                 No diagrams match these filters. {visibleItems.length} of {canvasCount}
               </p>
-              <button
-                type="button"
-                className="btn btn-secondary"
+              <Button
                 onClick={clearFilters}
               >
                 Clear filters
-              </button>
+              </Button>
             </div>
           ) : (
             <ul className="diagrams-grid">
@@ -494,9 +492,8 @@ export function DiagramsHubPage() {
                         <span className="hub-card-open" aria-hidden="true">
                           Open diagram
                         </span>
-                        <button
-                          type="button"
-                          className="btn btn-quiet btn-sm"
+                        <Button
+                          variant="quiet" size="sm"
                           onClick={() => {
                             setRenameTarget(row);
                             setRenameTitle(diagram.title);
@@ -505,14 +502,13 @@ export function DiagramsHubPage() {
                           }}
                         >
                           Rename
-                        </button>
-                        <button
-                          type="button"
-                          className="btn btn-quiet btn-sm"
+                        </Button>
+                        <Button
+                          variant="quiet" size="sm"
                           onClick={() => requestHubDelete(row)}
                         >
                           Delete
-                        </button>
+                        </Button>
                       </div>
                     </div>
                   </li>
@@ -527,7 +523,6 @@ export function DiagramsHubPage() {
         open={createOpen}
         onClose={() => (creating ? undefined : setCreateOpen(false))}
         title="New diagram"
-        titleId="new-diagram-hub-title"
       >
         <div className="form-field">
           <span>Organization</span>
@@ -565,7 +560,7 @@ export function DiagramsHubPage() {
             value={newTitle}
             onChange={(event) => setNewTitle(event.target.value)}
             placeholder="e.g. Architecture"
-            autoFocus
+            data-autofocus
             onKeyDown={(event) => {
               if (event.key === 'Enter') {
                 event.preventDefault();
@@ -576,22 +571,19 @@ export function DiagramsHubPage() {
         </label>
         {createError && <ErrorAlert code={createErrorCode}>{createError}</ErrorAlert>}
         <div className="hub-actions">
-          <button
-            type="button"
-            className="btn btn-primary"
+          <Button
+            variant="primary"
             disabled={creating}
             onClick={() => void handleCreate()}
           >
             {creating ? 'Creating...' : 'Create'}
-          </button>
-          <button
-            type="button"
-            className="btn btn-secondary"
+          </Button>
+          <Button
             disabled={creating}
             onClick={() => setCreateOpen(false)}
           >
             Cancel
-          </button>
+          </Button>
         </div>
       </Modal>
 
@@ -599,7 +591,6 @@ export function DiagramsHubPage() {
         open={Boolean(renameTarget)}
         onClose={() => (renaming ? undefined : setRenameTarget(null))}
         title="Rename diagram"
-        titleId="rename-diagram-hub-title"
       >
         <label className="form-field">
           <span>Name</span>
@@ -607,7 +598,7 @@ export function DiagramsHubPage() {
             type="text"
             value={renameTitle}
             onChange={(event) => setRenameTitle(event.target.value)}
-            autoFocus
+            data-autofocus
             onKeyDown={(event) => {
               if (event.key === 'Enter') {
                 event.preventDefault();
@@ -618,22 +609,19 @@ export function DiagramsHubPage() {
         </label>
         {renameError && <ErrorAlert code={renameErrorCode}>{renameError}</ErrorAlert>}
         <div className="hub-actions">
-          <button
-            type="button"
-            className="btn btn-primary"
+          <Button
+            variant="primary"
             disabled={renaming}
             onClick={() => void handleRename()}
           >
             {renaming ? 'Saving...' : 'Save'}
-          </button>
-          <button
-            type="button"
-            className="btn btn-secondary"
+          </Button>
+          <Button
             disabled={renaming}
             onClick={() => setRenameTarget(null)}
           >
             Cancel
-          </button>
+          </Button>
         </div>
       </Modal>
 

@@ -1,4 +1,5 @@
 import { forwardRef } from 'react';
+import { Button } from 'arc-frontend/react';
 import type { ProductBody, ProductCase, ProductIndexItem } from '../../types/product';
 import { childrenOf, KIND_LABELS } from './ProductMap';
 import { EvidenceBadge, GlossaryText, SourceExcerpt, type GlossaryEntry } from './ProductReference';
@@ -47,15 +48,14 @@ function CaseCompare({
       <h3 id="product-cases-title">Compare outcomes</h3>
       <div className="product-case-picks" role="group" aria-label="Example conditions">
         {cases.map((c) => (
-          <button
+          <Button
             key={c.id}
-            type="button"
-            className="btn btn-secondary btn-sm"
+            size="sm"
             aria-pressed={c.id === current.id}
             onClick={() => onSelect(c.id)}
           >
             {c.label}
-          </button>
+          </Button>
         ))}
       </div>
       <div className="product-case-result" aria-live="polite" key={current.id}>
@@ -187,9 +187,9 @@ export const FeatureDetail = forwardRef<HTMLHeadingElement, FeatureDetailProps>(
           {bodyError ? (
             <div className="product-inline-error" role="alert">
               <p>Couldn&apos;t load this explanation.</p>
-              <button type="button" className="btn btn-secondary btn-sm" onClick={onRetryBody}>
+              <Button size="sm" onClick={onRetryBody}>
                 Try again
-              </button>
+              </Button>
             </div>
           ) : body === undefined ? (
             <p className="status-message" aria-busy="true">

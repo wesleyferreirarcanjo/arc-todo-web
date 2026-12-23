@@ -11,6 +11,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
+import { Button } from 'arc-frontend/react';
 import { AnalyticsClockChip, AnalyticsKpiCard } from '../components/analytics/AnalyticsKpiCard';
 import { AnalyticsMetricInfo } from '../components/analytics/AnalyticsMetricInfo';
 import { AnalyticsToolbar } from '../components/analytics/AnalyticsToolbar';
@@ -185,9 +186,9 @@ function AnalyticsEmpty({
         <p className="status-message" role="status">
           {filterMiss}
         </p>
-        <button type="button" className="btn btn-secondary" onClick={onClear}>
+        <Button onClick={onClear}>
           Clear
-        </button>
+        </Button>
       </div>
     );
   }

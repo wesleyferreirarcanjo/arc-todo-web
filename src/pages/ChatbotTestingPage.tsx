@@ -1,5 +1,6 @@
 import { userMessage, WEB_ERROR } from '../lib/errors/messages';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Button } from 'arc-frontend/react';
 import { ChatbotSettingsNav } from '../components/ChatbotSettingsNav';
 import { SettingsPageShell } from '../components/SettingsPageShell';
 import { ConfirmDialog } from '../components/ConfirmDialog';
@@ -398,20 +399,18 @@ function SavedRunCard({
       </div>
 
       <div className="entity-actions chatbot-testing-saved-actions">
-        <button
-          type="button"
-          className="btn btn-secondary btn-sm"
+        <Button
+          size="sm"
           onClick={() => onSelect(run)}
         >
           View
-        </button>
-        <button
-          type="button"
-          className="btn btn-danger btn-sm"
+        </Button>
+        <Button
+          variant="danger" size="sm"
           onClick={deferred.requestDelete}
         >
           Delete
-        </button>
+        </Button>
       </div>
 
       <ConfirmDialog
@@ -456,13 +455,12 @@ function SavedRunCards({
           </p>
         </div>
         {runs.length > 0 ? (
-          <button
-            type="button"
-            className="btn btn-secondary btn-sm"
+          <Button
+            size="sm"
             onClick={deferredClear.requestDelete}
           >
             Clear saved
-          </button>
+          </Button>
         ) : null}
       </div>
 
@@ -852,9 +850,9 @@ export function ChatbotTestingPage() {
             </section>
 
             <div className="form-actions settings-form-actions">
-              <button
+              <Button
                 type="submit"
-                className="btn btn-primary"
+                variant="primary"
                 disabled={running || loadingConversation}
               >
                 {running
@@ -862,7 +860,7 @@ export function ChatbotTestingPage() {
                     ? 'Streaming...'
                     : 'Running...'
                   : 'Run test'}
-              </button>
+              </Button>
             </div>
           </form>
 

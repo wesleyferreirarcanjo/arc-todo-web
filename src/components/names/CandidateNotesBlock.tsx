@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Button } from 'arc-frontend/react';
 import type { NameCandidate } from '../../types/name-session';
 
 export function CandidateNotesBlock(props: {
@@ -31,16 +32,15 @@ export function CandidateNotesBlock(props: {
         />
       </label>
       <div className="names-inline">
-        <button
-          type="button"
-          className="btn btn-secondary btn-sm"
+        <Button
+          size="sm"
           onClick={() => {
             props.onUpdate({ ...candidate, notes });
             props.onReject();
           }}
         >
           Reject
-        </button>
+        </Button>
       </div>
     </div>
   );

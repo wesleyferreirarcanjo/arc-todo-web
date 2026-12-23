@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { Button } from 'arc-frontend/react';
 import { ErrorAlert } from '../components/ErrorAlert';
 import { BrandMarkIcon } from '../components/icons';
 import { authorizeDesktop } from '../lib/api/client';
@@ -86,17 +87,16 @@ export function DesktopConnectPage() {
               Opening Arc IDE…
             </p>
           ) : null}
-          <button
+          <Button
             ref={continueRef}
-            className="btn btn-primary"
-            type="button"
+            variant="primary"
             autoFocus={ready}
-            aria-busy={busy}
+            busy={busy}
             disabled={!ready || busy}
             onClick={() => void continueToIde()}
           >
             Continue to Arc IDE
-          </button>
+          </Button>
         </div>
       </div>
     </main>

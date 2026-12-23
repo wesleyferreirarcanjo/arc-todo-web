@@ -188,7 +188,7 @@
 }
 
 /* Board buttons are 36px tall. */
-.design-viewer-label .btn {
+.design-viewer-label :is(a, button) {
   min-height: 2.25rem;
 }
 
@@ -462,9 +462,7 @@
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .view-rail :is(a, button).list-row:hover:not([aria-current]),
-  .view-rail .design-page-row:not(.is-current):hover,
-  .view-rail-back.btn-quiet:hover:not(:disabled) {
+  .view-rail :is(a, button).list-row:hover:not([aria-current]), .view-rail .design-page-row:not(.is-current):hover, .view-rail .view-rail-back:hover:not(:disabled) {
     background: var(--frame-hover);
     color: var(--frame-text-strong);
   }
@@ -674,7 +672,7 @@
   gap: 0.25rem;
 }
 
-.design-viewer-tray .design-tabs .btn {
+.design-viewer-tray .design-tabs button {
   min-width: 6.25rem;
 }
 
@@ -704,7 +702,7 @@
   background: var(--bg-panel);
 }
 
-.design-viewer-tray .review-tray-foot .review-tray-row > .btn {
+.design-viewer-tray .review-tray-foot .review-tray-row > button {
   flex: 1;
 }
 

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { apiDownload } from '../../lib/api/client';
 import { finished, timeline } from '../../lib/workflows/runStream';
 import type { InspectionState, Visit } from '../../lib/workflows/openPreview';
-import { Button } from '../Button';
+import { Button } from 'arc-frontend/react';
 import { ErrorAlert } from '../ErrorAlert';
 import { Modal } from '../Modal';
 
@@ -96,6 +96,6 @@ export function VisitInspector({ project, revisionId, visit, live, close }: {
         <p role="status">{frame.outcome}</p>
         <div className="wf-evidence"><Frame project={project} visit={frame} after title="After action" /></div>
       </>}
-    {failed && <Button onClick={() => { setFailed(false); setStatus('Loading run...'); setRefresh(refresh + 1); }}>Retry</Button>}
+    {failed && <Button variant="primary" onClick={() => { setFailed(false); setStatus('Loading run...'); setRefresh(refresh + 1); }}>Retry</Button>}
   </Modal>;
 }

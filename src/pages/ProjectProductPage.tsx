@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { Link, Navigate, useLocation, useNavigationType, useParams, useSearchParams } from 'react-router-dom';
+import { Button } from 'arc-frontend/react';
 import { ErrorAlert } from '../components/ErrorAlert';
 import { Modal } from '../components/Modal';
 import { WorkspaceEyebrow } from '../components/WorkspaceChrome';
@@ -351,20 +352,19 @@ export function ProjectProductPage() {
         </label>
         <div className="product-view-toggle" role="group" aria-label="Layout">
           {(['map', 'list'] as const).map((value) => (
-            <button
+            <Button
               key={value}
-              type="button"
-              className="btn btn-secondary btn-sm"
+              size="sm"
               aria-pressed={view === value}
               onClick={() => updateParams({ view: value === 'map' ? null : value, id: null }, true)}
             >
               {value === 'map' ? 'Map' : 'List'}
-            </button>
+            </Button>
           ))}
         </div>
-        <button type="button" className="btn btn-secondary btn-sm" onClick={() => setExtendOpen(true)}>
+        <Button size="sm" onClick={() => setExtendOpen(true)}>
           Extend map
-        </button>
+        </Button>
       </div>
 
       {loading && records.length === 0 ? (
@@ -376,9 +376,9 @@ export function ProjectProductPage() {
       {error ? (
         <div className="product-inline-error">
           <ErrorAlert>{error}</ErrorAlert>
-          <button type="button" className="btn btn-secondary btn-sm" onClick={() => setReloadKey((k) => k + 1)}>
+          <Button size="sm" onClick={() => setReloadKey((k) => k + 1)}>
             Try again
-          </button>
+          </Button>
         </div>
       ) : null}
 
@@ -389,9 +389,9 @@ export function ProjectProductPage() {
             <p className="status-message">
               Describe what readers should understand, then run the prompt with the arc-todo-product skill.
             </p>
-            <button type="button" className="btn btn-primary" onClick={() => setExtendOpen(true)}>
+            <Button variant="primary" onClick={() => setExtendOpen(true)}>
               Extend map
-            </button>
+            </Button>
           </div>
         ) : null}
 
@@ -410,9 +410,9 @@ export function ProjectProductPage() {
               <ProductList items={visibleMatches} byId={byId} onOpen={openRecord} />
             ) : null}
             {!searching && visibleMatches.length === 0 ? (
-              <button type="button" className="btn btn-secondary btn-sm" onClick={() => updateParams({ q: null }, false)}>
+              <Button size="sm" onClick={() => updateParams({ q: null }, false)}>
                 Clear search
-              </button>
+              </Button>
             ) : null}
           </section>
         ) : null}
@@ -440,9 +440,9 @@ export function ProjectProductPage() {
         {!searchActive && !selected && selectedId && records.length > 0 ? (
           <div className="product-inline-error" role="alert">
             <p>This part of the map is no longer in the Product.</p>
-            <button type="button" className="btn btn-secondary btn-sm" onClick={() => updateParams({ id: null }, true)}>
+            <Button size="sm" onClick={() => updateParams({ id: null }, true)}>
               Show the map
-            </button>
+            </Button>
           </div>
         ) : null}
 
@@ -472,7 +472,6 @@ export function ProjectProductPage() {
         open={extendOpen}
         onClose={() => setExtendOpen(false)}
         title="Extend map"
-        titleId="product-extend-title"
         accentColor={accent}
       >
         <div className="names-create-form">
@@ -482,7 +481,7 @@ export function ProjectProductPage() {
               value={extendText}
               onChange={(event) => setExtendText(event.target.value)}
               rows={3}
-              autoFocus
+              data-autofocus
             />
           </label>
           <label className="form-field">
@@ -495,19 +494,17 @@ export function ProjectProductPage() {
             </p>
           ) : null}
           <div className="hub-actions">
-            <button type="button" className="btn btn-primary" onClick={() => void copyPrompt()}>
+            <Button variant="primary" onClick={() => void copyPrompt()}>
               Copy prompt
-            </button>
-            <button
-              type="button"
-              className="btn btn-secondary"
+            </Button>
+            <Button
               onClick={() => {
                 setExtendOpen(false);
                 setReloadKey((k) => k + 1);
               }}
             >
               Refresh map
-            </button>
+            </Button>
           </div>
         </div>
       </Modal>

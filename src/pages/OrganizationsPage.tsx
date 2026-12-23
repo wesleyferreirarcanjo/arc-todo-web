@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Button } from 'arc-frontend/react';
 import { createOrganization } from '../lib/api/organizations';
 import { ErrorAlert } from '../components/ErrorAlert';
 import { OrganizationForm } from '../components/OrganizationForm';
@@ -148,9 +149,7 @@ export function OrganizationsPage() {
             <p className="status-message" role="status">
               No organizations match these filters.
             </p>
-            <button
-              type="button"
-              className="btn btn-secondary"
+            <Button
               onClick={() => {
                 setSearchQuery('');
                 setFiltersOpen(false);
@@ -158,7 +157,7 @@ export function OrganizationsPage() {
               }}
             >
               Clear filters
-            </button>
+            </Button>
           </>
         )}
 

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Button } from 'arc-frontend/react';
 import {
   checkNameHandles,
   checkNameHistory,
@@ -129,11 +130,10 @@ export function AutomatedEvidence(props: {
           {availabilityLabel(item.availability)}
         </p>
       ))}
-      <button
-        type="button"
-        className="btn btn-secondary btn-sm"
+      <Button
+        size="sm"
         disabled={props.busy === 'handles' || handlesRecheck.phase === 'checking'}
-        aria-busy={handlesRecheck.phase === 'checking'}
+        busy={handlesRecheck.phase === 'checking'}
         onClick={async () => {
           props.onBusy('handles');
           setHandlesRecheck({ phase: 'checking', detail: 'Checking handles…' });
@@ -156,7 +156,7 @@ export function AutomatedEvidence(props: {
         }}
       >
         Recheck handles
-      </button>
+      </Button>
       {handlesRecheck.detail ? (
         <p className="names-recheck-status" role="status">
           {handlesRecheck.detail}
@@ -173,11 +173,10 @@ export function AutomatedEvidence(props: {
           </a>
         </p>
       ))}
-      <button
-        type="button"
-        className="btn btn-secondary btn-sm"
+      <Button
+        size="sm"
         disabled={props.busy === 'history' || historyRecheck.phase === 'checking'}
-        aria-busy={historyRecheck.phase === 'checking'}
+        busy={historyRecheck.phase === 'checking'}
         onClick={async () => {
           props.onBusy('history');
           setHistoryRecheck({ phase: 'checking', detail: 'Checking history…' });
@@ -200,7 +199,7 @@ export function AutomatedEvidence(props: {
         }}
       >
         Recheck history
-      </button>
+      </Button>
       {historyRecheck.detail ? (
         <p className="names-recheck-status" role="status">
           {historyRecheck.detail}

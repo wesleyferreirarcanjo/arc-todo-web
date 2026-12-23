@@ -1,5 +1,6 @@
 import { useEffect, useId, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { Button } from 'arc-frontend/react';
 import { ConfirmDialog } from './ConfirmDialog';
 import { ErrorAlert } from './ErrorAlert';
 import { UndoToast } from './UndoToast';
@@ -277,15 +278,13 @@ export function ProjectQaInfoForm({
           </div>
         ))}
         <div className="qa-info-section-actions">
-          <button
-            type="button"
-            className="btn btn-secondary"
+          <Button
             onClick={() =>
               setEnvironments((prev) => [...prev, emptyEnvironmentDraft(nextKey())])
             }
           >
             Add environment
-          </button>
+          </Button>
         </div>
       </section>
 
@@ -370,13 +369,11 @@ export function ProjectQaInfoForm({
           </div>
         ))}
         <div className="qa-info-section-actions">
-          <button
-            type="button"
-            className="btn btn-secondary"
+          <Button
             onClick={() => setUsers((prev) => [...prev, emptyUserDraft(nextKey())])}
           >
             Add user
-          </button>
+          </Button>
         </div>
       </section>
 
@@ -393,9 +390,9 @@ export function ProjectQaInfoForm({
       </section>
 
       <div className="qa-info-form-actions">
-        <button type="submit" className="btn btn-primary" disabled={loading || saving}>
+        <Button type="submit" variant="primary" disabled={loading || saving}>
           {saving ? 'Saving...' : 'Save'}
-        </button>
+        </Button>
       </div>
 
       {deferredRemove.confirmOpen ? (

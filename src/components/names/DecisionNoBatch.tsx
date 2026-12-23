@@ -1,3 +1,4 @@
+import { Button } from 'arc-frontend/react';
 import type { NameCandidate, ProjectNameSession } from '../../types/name-session';
 import { yourShortlist } from './ShortlistMode';
 
@@ -62,13 +63,12 @@ export function NoBatchDecision(props: {
             : 'Waiting for the session owner to open a team round.'}
         </p>
         {props.onGoToShortlist ? (
-          <button
-            type="button"
-            className="btn btn-primary"
+          <Button
+            variant="primary"
             onClick={props.onGoToShortlist}
           >
             Go to Shortlist
-          </button>
+          </Button>
         ) : null}
       </section>
     );
@@ -135,14 +135,13 @@ export function NoBatchDecision(props: {
           onChange={(event) => props.onWinnerNote(event.target.value)}
         />
       </label>
-      <button
-        type="button"
-        className="btn btn-primary"
+      <Button
+        variant="primary"
         disabled={props.busy || !chosenId}
         onClick={() => props.onRecommend(chosenId, scope)}
       >
         Choose this name
-      </button>
+      </Button>
     </section>
   );
 }

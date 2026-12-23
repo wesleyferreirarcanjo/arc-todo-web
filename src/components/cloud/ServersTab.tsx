@@ -1,4 +1,5 @@
 import { useEffect, useState, type Dispatch, type SetStateAction } from 'react';
+import { Button } from 'arc-frontend/react';
 import { ConfirmDialog } from '../ConfirmDialog';
 import { ErrorAlert } from '../ErrorAlert';
 import { CloudIcon } from '../icons';
@@ -343,55 +344,45 @@ export function ServersTab({
                     {server.role === 'build' ? null : isProxyBusy(
                         server.proxyState,
                       ) ? (
-                      <button type="button" className="btn btn-secondary" disabled>
+                      <Button disabled>
                         Working…
-                      </button>
+                      </Button>
                     ) : server.proxyState === 'running' ? (
-                      <button
-                        type="button"
-                        className="btn btn-secondary"
+                      <Button
                         onClick={() =>
                           setProxyConfirm({ server, action: 'rollback' })
                         }
                       >
                         Roll back proxy
-                      </button>
+                      </Button>
                     ) : (
-                      <button
-                        type="button"
-                        className="btn btn-secondary"
+                      <Button
                         onClick={() =>
                           setProxyConfirm({ server, action: 'install' })
                         }
                       >
                         Install proxy
-                      </button>
+                      </Button>
                     )}
-                    <button
-                      type="button"
-                      className="btn btn-secondary"
+                    <Button
                       disabled={refreshingId === server.id}
                       onClick={() => void handleRefresh(server)}
                     >
                       {refreshingId === server.id ? 'Refreshing…' : 'Refresh'}
-                    </button>
+                    </Button>
                     {server.panel === 'coolify' ? (
-                      <button
-                        type="button"
-                        className="btn btn-secondary"
+                      <Button
                         disabled={panelBusy || isProxyBusy(server.proxyState)}
                         onClick={() => setPanelRemove(server)}
                       >
                         Remove Coolify
-                      </button>
+                      </Button>
                     ) : null}
-                    <button
-                      type="button"
-                      className="btn btn-secondary"
+                    <Button
                       onClick={() => setRemoveTarget(server)}
                     >
                       Remove
-                    </button>
+                    </Button>
                   </td>
                 </tr>
               ))}
@@ -435,14 +426,13 @@ export function ServersTab({
             />
           </label>
           <div className="hub-actions">
-            <button
-              type="button"
-              className="btn btn-primary"
+            <Button
+              variant="primary"
               disabled={buildBusy}
               onClick={() => void handleSaveBuildSettings(selectedServer)}
             >
               {buildBusy ? 'Saving…' : 'Save build settings'}
-            </button>
+            </Button>
           </div>
         </section>
       ) : null}

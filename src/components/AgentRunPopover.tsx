@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState, type FormEvent, type SyntheticEvent } from 'react';
 import { sendAgentRunMessage, type AgentRun, type AgentRunMessageKind } from '../lib/api/agentRuns';
-import { Button } from './Button';
+import { Button } from 'arc-frontend/react';
 
 type SendState =
   | { phase: 'idle' }
@@ -139,7 +139,7 @@ export function AgentRunPopover({
                     aria-describedby={invalid ? errorId : undefined}
                     onChange={(event) => setText(event.target.value)}
                   />
-                  <Button size="sm" type="submit" disabled={send.phase === 'sending'}>
+                  <Button variant="primary" size="sm" type="submit" disabled={send.phase === 'sending'}>
                     Send
                   </Button>
                 </span>
@@ -151,7 +151,6 @@ export function AgentRunPopover({
               </form>
               <Button
                 size="sm"
-                variant="secondary"
                 disabled={send.phase === 'sending'}
                 onClick={() => void deliver('stop')}
               >

@@ -2,6 +2,7 @@ import { ErrorAlert } from '../components/ErrorAlert';
 import { userMessage, WEB_ERROR } from '../lib/errors/messages';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, Navigate, useParams } from 'react-router-dom';
+import { Button } from 'arc-frontend/react';
 import { fetchOrganizationActivity } from '../lib/api/activity';
 import { OrganizationsIcon } from '../components/icons';
 import { PageFiltersToolbar } from '../components/PageFiltersToolbar';
@@ -127,13 +128,11 @@ export function OrganizationActivityPage() {
           <p className="status-message" role="status">
             No activity matches this user.
           </p>
-          <button
-            type="button"
-            className="btn btn-secondary"
+          <Button
             onClick={() => setFilterUserId('')}
           >
             Clear filters
-          </button>
+          </Button>
         </div>
       )}
 

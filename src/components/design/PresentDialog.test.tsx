@@ -68,13 +68,13 @@ async function openDeck() {
 it('offers Update presentation while stale and Create link once built', async () => {
   await openDeck();
   const update = screen.getByRole('button', { name: 'Update presentation' });
-  expect(update.className).toContain('btn-primary');
-  expect(screen.getByRole('button', { name: 'Create link' }).className).toContain('btn-secondary');
+  expect(update.dataset.variant).toBe('primary');
+  expect(screen.getByRole('button', { name: 'Create link' }).dataset.variant).toBeUndefined();
 
   fireEvent.click(update);
   await waitFor(() => expect(screen.queryByRole('button', { name: 'Update presentation' })).toBeNull());
   expect(api.buildPresentation).toHaveBeenCalledWith('o', 'p', 'd1');
-  expect(screen.getByRole('button', { name: 'Create link' }).className).toContain('btn-primary');
+  expect(screen.getByRole('button', { name: 'Create link' }).dataset.variant).toBe('primary');
 });
 
 it('shows the password once and drops it when the panel closes', async () => {

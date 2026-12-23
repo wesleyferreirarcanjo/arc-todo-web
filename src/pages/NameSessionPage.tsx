@@ -15,6 +15,7 @@ import { CandidateReviewDialog, NamesPasteDialog } from '../components/names/Can
 import { userMessage, WEB_ERROR } from '../lib/errors/messages';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, Navigate, useParams, useSearchParams } from 'react-router-dom';
+import { Button } from 'arc-frontend/react';
 import { ApiError } from '../lib/api/client';
 import { ChatApiError, generateNameSuggestions } from '../lib/api/chat';
 import {
@@ -752,21 +753,19 @@ export function NameSessionPage() {
                 ))}
               </details>
               <div className="names-quick-brief-actions">
-                <button
-                  type="button"
-                  className="btn btn-primary btn-sm"
+                <Button
+                  variant="primary" size="sm"
                   disabled={busy === 'canvas'}
                   onClick={() => void saveBrief()}
                 >
                   Save brief
-                </button>
-                <button
-                  type="button"
-                  className="btn btn-secondary btn-sm"
+                </Button>
+                <Button
+                  size="sm"
                   onClick={() => setBriefEditing(false)}
                 >
                   Cancel
-                </button>
+                </Button>
               </div>
             </section>
           )}
@@ -794,14 +793,13 @@ export function NameSessionPage() {
               onChange={(event) => setPickNote(event.target.value)}
             />
           </label>
-          <button
-            type="button"
-            className="btn btn-primary"
+          <Button
+            variant="primary"
             disabled={busy === 'pick'}
             onClick={() => void handlePick(pendingPickId, pickNote)}
           >
             Confirm pick
-          </button>
+          </Button>
         </div>
       )}
       {session && (
@@ -845,13 +843,12 @@ export function NameSessionPage() {
                 <textarea readOnly rows={8} value={copyFallback} />
               </label>
             ) : null}
-            <button
-              type="button"
-              className="btn btn-secondary btn-sm"
+            <Button
+              size="sm"
               onClick={() => void handleCopySummary()}
             >
               Copy shortlist summary
-            </button>
+            </Button>
             {mode === 'explore' && (
               <ExploreMode
                 session={session}
@@ -928,7 +925,6 @@ export function NameSessionPage() {
         open={Boolean(inspector)}
         onClose={() => setInspectorId(null)}
         title={inspector?.name ?? 'Name'}
-        titleId="names-inspector-title"
         className="names-inspector-modal"
       >
         <nav className="names-desk-tabs" aria-label="Name views">

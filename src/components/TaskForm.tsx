@@ -1,6 +1,7 @@
 import { ErrorAlert } from './ErrorAlert';
 import { userMessage, WEB_ERROR } from '../lib/errors/messages';
 import { FormEvent, useEffect, useState } from 'react';
+import { Button } from 'arc-frontend/react';
 import type { CreateTaskInput, TaskCategory, TaskCriticity, TaskStatus } from '../types/todo';
 import {
   buildTaskMetadataInput,
@@ -210,9 +211,9 @@ export function TaskForm({
         showCategorySelect={false}
       />
 
-      <button type="submit" className="btn btn-primary" disabled={loading}>
+      <Button type="submit" variant="primary" disabled={loading}>
         {loading ? 'Adding...' : submitLabel}
-      </button>
+      </Button>
     </form>
   );
 }

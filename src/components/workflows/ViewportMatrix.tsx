@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { apiRequest, ApiError } from '../../lib/api/client';
 import { runsPath, type Recorded, type RunState } from '../../lib/workflows/runStream';
-import { Button } from '../Button';
+import { Button } from 'arc-frontend/react';
 import { ErrorAlert } from '../ErrorAlert';
 import { Frame } from './VisitInspector';
 import './viewport.css';
@@ -110,6 +110,6 @@ function Comparison({ project, event }: { project: string; event: Recorded }) {
     <ErrorAlert>{error}</ErrorAlert>
     <p role="status">{status}</p>
     {layout.digest && event.after && !layout.findings.length && layout.status !== 'passed' &&
-      <Button onClick={approve} disabled={!!status}>{layout.baselineRevision ? 'Replace reference' : 'Approve reference'}</Button>}
+      <Button variant="primary" onClick={approve} disabled={!!status}>{layout.baselineRevision ? 'Replace reference' : 'Approve reference'}</Button>}
   </div>;
 }

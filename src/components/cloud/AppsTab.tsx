@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { Button } from 'arc-frontend/react';
 import { ErrorAlert } from '../ErrorAlert';
 import { CloudIcon } from '../icons';
 import { Modal } from '../Modal';
@@ -181,9 +182,8 @@ export function AppsTab({ servers }: { servers: CloudServer[] }) {
   return (
     <div className="cloud-apps">
       <div className="analytics-toolbar-controls cloud-apps-toolbar">
-        <button
-          type="button"
-          className="btn btn-primary"
+        <Button
+          variant="primary"
           disabled={targets.length === 0}
           title={
             targets.length === 0
@@ -196,10 +196,8 @@ export function AppsTab({ servers }: { servers: CloudServer[] }) {
           }}
         >
           New app
-        </button>
-        <button
-          type="button"
-          className="btn btn-secondary"
+        </Button>
+        <Button
           disabled={targets.length === 0}
           title={
             targets.length === 0
@@ -209,10 +207,8 @@ export function AppsTab({ servers }: { servers: CloudServer[] }) {
           onClick={() => setImportPanel('coolify')}
         >
           Import from Coolify
-        </button>
-        <button
-          type="button"
-          className="btn btn-secondary"
+        </Button>
+        <Button
           disabled={targets.length === 0}
           title={
             targets.length === 0
@@ -222,7 +218,7 @@ export function AppsTab({ servers }: { servers: CloudServer[] }) {
           onClick={() => setImportPanel('easypanel')}
         >
           Import from Easypanel
-        </button>
+        </Button>
       </div>
 
       {error ? <ErrorAlert>{error}</ErrorAlert> : null}
@@ -437,13 +433,13 @@ export function AppsTab({ servers }: { servers: CloudServer[] }) {
               />
             </label>
             <div className="hub-actions">
-              <button
+              <Button
                 type="submit"
-                className="btn btn-primary"
+                variant="primary"
                 disabled={saving}
               >
                 {saving ? 'Creating…' : 'Create app'}
-              </button>
+              </Button>
             </div>
           </form>
         ) : null}

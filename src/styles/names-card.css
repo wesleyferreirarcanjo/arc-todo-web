@@ -46,8 +46,7 @@
   gap: 0.3rem;
 }
 
-.names-check-choice .btn-sm {
-  margin-top: 0;
+.names-check-choice button {
   min-height: 1.85rem;
   width: auto;
 }
@@ -71,7 +70,7 @@
   gap: 0.6rem;
 }
 
-.names-card-head .btn-sm {
+.names-card-head button {
   flex-shrink: 0;
 }
 
@@ -130,10 +129,10 @@
   gap: 0.3rem 0.85rem;
 }
 
-.names-card-links .btn-sm,
-.names-card-head .btn-sm,
-.names-card-evidence-body > .btn,
-.names-card-block .btn-sm {
+.names-card-links button,
+.names-card-head button,
+.names-card-evidence-body > button,
+.names-card-block button {
   width: auto;
   justify-self: start;
 }

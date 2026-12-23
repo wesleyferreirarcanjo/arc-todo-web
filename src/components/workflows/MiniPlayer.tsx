@@ -3,7 +3,7 @@ import { Branch, type Curve } from './Branch';
 import { Frame } from './VisitInspector';
 import type { WorkflowDraft, WorkflowStep } from '../../lib/workflows/library';
 import type { Recorded } from '../../lib/workflows/runStream';
-import { Button } from '../Button';
+import { Button } from 'arc-frontend/react';
 
 export function MiniPlayer({
   header,

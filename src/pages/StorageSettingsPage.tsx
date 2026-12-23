@@ -1,5 +1,6 @@
 import { userMessage, WEB_ERROR } from '../lib/errors/messages';
 import { useCallback, useEffect, useState } from 'react';
+import { Button } from 'arc-frontend/react';
 import { ChatbotSettingsNav } from '../components/ChatbotSettingsNav';
 import { ErrorAlert } from '../components/ErrorAlert';
 import { StorageIcon } from '../components/icons';
@@ -68,14 +69,12 @@ export function StorageSettingsPage() {
       title="Storage"
       subtitle="Task evidence (QA images and videos) storage across the system. Admin only."
       actions={
-        <button
-          type="button"
-          className="btn btn-secondary"
+        <Button
           onClick={() => void loadUsage()}
           disabled={loading}
         >
           Refresh
-        </button>
+        </Button>
       }
     >
       <ChatbotSettingsNav />

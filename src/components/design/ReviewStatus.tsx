@@ -3,7 +3,7 @@ import { setDesignPageReviewStatus } from '../../lib/api/design';
 import { REVIEW_STATE_LABEL, REVIEW_STATE_TONE, reviewStateOf } from '../../lib/design/changes';
 import { userMessage, WEB_ERROR } from '../../lib/errors/messages';
 import type { DesignPageSummary, DesignReviewStatus } from '../../types/design';
-import { Button } from '../Button';
+import { Button } from 'arc-frontend/react';
 
 type OnChange = (status: DesignReviewStatus, note?: string) => Promise<void>;
 type Page = Pick<DesignPageSummary, 'version' | 'review_status' | 'review_note' | 'reviewed_version'>;
@@ -80,7 +80,7 @@ export function NeedsChanges({ page, onChange }: { page: Page; onChange: OnChang
 
   return (
     <>
-      <Button id={`${id}-trigger`} size="sm" variant="secondary" aria-expanded={open} aria-controls={open ? id : undefined}
+      <Button id={`${id}-trigger`} size="sm" aria-expanded={open} aria-controls={open ? id : undefined}
         onClick={() => {
           if (!open) setNote(page.review_status === 'changes_requested' ? (page.review_note ?? '') : '');
           setOpen(!open);
@@ -105,7 +105,7 @@ export function NeedsChanges({ page, onChange }: { page: Page; onChange: OnChang
             <textarea id={`${id}-note`} rows={3} maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} />
             {error && <p className="design-panel-error" role="alert">{error}</p>}
             <div className="review-tray-row">
-              <Button size="sm" type="submit" aria-busy={busy || undefined}>Save</Button>
+              <Button variant="primary" size="sm" type="submit" busy={busy || undefined}>Save</Button>
               <Button size="sm" variant="quiet" onClick={close}>Cancel</Button>
             </div>
           </form>
@@ -130,11 +130,11 @@ export function ReviewStatus({ page, onChange, compact }: { page: Page; onChange
         {note && <span className="design-review-state-note" title={note}>{note}</span>}
       </span>
       {state === 'approved' ? (
-        <Button size="sm" variant="quiet" aria-busy={busy || undefined} onClick={() => void submit('none')}>
+        <Button size="sm" variant="quiet" busy={busy || undefined} onClick={() => void submit('none')}>
           Undo approval
         </Button>
       ) : (
-        <Button size="sm" variant="secondary" aria-busy={busy || undefined} onClick={() => void submit('approved')}>
+        <Button size="sm" busy={busy || undefined} onClick={() => void submit('approved')}>
           Approve
         </Button>
       )}

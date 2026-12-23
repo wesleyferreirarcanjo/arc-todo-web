@@ -1,3 +1,4 @@
+import { Button } from 'arc-frontend/react';
 import type { NameCandidate } from '../../types/name-session';
 import { HeartIcon, NamesIcon } from '../icons';
 import { CheckSummary } from './CheckSummary';
@@ -52,9 +53,8 @@ export function ShortlistGrid(props: {
           <article key={candidate.id} className="names-card">
             <div className="names-card-head">
               <p className="names-meta">{reactionLabel(candidate.reaction)}</p>
-              <button
-                type="button"
-                className={`btn btn-sm ${favorited ? 'btn-secondary is-kept' : 'btn-secondary'}`}
+              <Button
+                size="sm" className={favorited ? 'is-kept' : undefined}
                 aria-pressed={favorited}
                 aria-label={
                   favorited
@@ -64,7 +64,7 @@ export function ShortlistGrid(props: {
                 onClick={() => props.onFavorite(candidate.id, !favorited)}
               >
                 <HeartIcon filled={favorited} />
-              </button>
+              </Button>
             </div>
             <h2 className="names-deck-name">{candidate.name}</h2>
             <p className="names-deck-rationale">
@@ -75,27 +75,24 @@ export function ShortlistGrid(props: {
             ) : null}
             <CheckSummary candidate={candidate} />
             <div className="names-decision-actions">
-              <button
-                type="button"
-                className="btn btn-primary btn-sm"
+              <Button
+                variant="primary" size="sm"
                 disabled={checking}
-                aria-busy={checking}
+                busy={checking}
                 aria-label={`Check ${candidate.name}`}
                 onClick={() => props.onCheck(candidate.id)}
               >
                 {checking ? 'Checking…' : 'Check web fit'}
-              </button>
-              <button
-                type="button"
-                className="btn btn-secondary btn-sm"
+              </Button>
+              <Button
+                size="sm"
                 aria-label={`Check handles for ${candidate.name}`}
                 onClick={() => props.onCheckHandles(candidate.id)}
               >
                 Check handles
-              </button>
-              <button
-                type="button"
-                className="btn btn-secondary btn-sm"
+              </Button>
+              <Button
+                size="sm"
                 aria-haspopup="dialog"
                 aria-label={
                   score
@@ -105,18 +102,16 @@ export function ShortlistGrid(props: {
                 onClick={() => props.onScore(candidate.id)}
               >
                 {score ? String(score) : 'Score'}
-              </button>
-              <button
-                type="button"
-                className="btn btn-secondary btn-sm"
+              </Button>
+              <Button
+                size="sm"
                 onClick={() => props.onVariations(candidate.id)}
               >
                 More like this
-              </button>
+              </Button>
               {showPromote ? (
-                <button
-                  type="button"
-                  className={`btn btn-sm ${promoted ? 'btn-secondary is-kept' : 'btn-primary'}`}
+                <Button
+                  variant={promoted ? 'secondary' : 'primary'} size="sm" className={promoted ? 'is-kept' : undefined}
                   aria-pressed={promoted}
                   aria-label={
                     promoted
@@ -126,16 +121,15 @@ export function ShortlistGrid(props: {
                   onClick={() => props.onPromote(candidate.id)}
                 >
                   {promoted ? 'On team finalists' : 'Promote to team finalists'}
-                </button>
+                </Button>
               ) : null}
-              <button
-                type="button"
-                className="btn btn-secondary btn-sm names-reject-btn"
+              <Button
+                size="sm" className="names-reject-btn"
                 aria-label={`Remove ${candidate.name} from your shortlist`}
                 onClick={() => props.onRemove(candidate.id)}
               >
                 Remove
-              </button>
+              </Button>
             </div>
           </article>
         );

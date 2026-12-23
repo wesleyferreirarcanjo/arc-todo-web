@@ -9,7 +9,7 @@ import {
   useState,
 } from 'react';
 import { useParams } from 'react-router-dom';
-import { Button } from '../components/Button';
+import { Button } from 'arc-frontend/react';
 import {
   fetchPresentationPdf,
   fetchPresentationSlide,
@@ -318,7 +318,7 @@ export function PresentationViewPage() {
                 {notice}
               </p>
             ) : null}
-            <Button type="submit" className="presentation-open" aria-busy={checking}>
+            <Button variant="primary" type="submit" className="presentation-open" busy={checking}>
               {copy.open}
             </Button>
           </form>
@@ -387,7 +387,7 @@ export function PresentationViewPage() {
 
       <nav ref={navRef} className="presentation-actions" aria-label={copy.title}>
         {position > 0 ? (
-          <Button variant="secondary" className="presentation-prev" onClick={() => step(-1)}>
+          <Button className="presentation-prev" onClick={() => step(-1)}>
             {copy.previous}
           </Button>
         ) : (
@@ -397,14 +397,14 @@ export function PresentationViewPage() {
           <Button
             variant="quiet"
             className="presentation-pdf"
-            aria-busy={pdfPending}
+            busy={pdfPending}
             onClick={() => void downloadPdf()}
           >
             {copy.downloadPdf}
           </Button>
         ) : null}
         {total > 0 && position < last ? (
-          <Button className="presentation-next" onClick={() => step(1)}>
+          <Button variant="primary" className="presentation-next" onClick={() => step(1)}>
             {copy.next}
           </Button>
         ) : (

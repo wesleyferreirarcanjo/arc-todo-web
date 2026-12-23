@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { flushSync } from 'react-dom';
+import { Button } from 'arc-frontend/react';
 import { ErrorAlert } from '../ErrorAlert';
 import { Modal } from '../Modal';
 import { userMessage, WEB_ERROR } from '../../lib/errors/messages';
@@ -130,15 +131,14 @@ export function AddServerModal({ open, onClose, onCreated }: Props) {
           <p className="cloud-agent-command">
             {agentInstallCommand(masterUrl, agentToken)}
           </p>
-          <button
-            type="button"
-            className="btn btn-primary"
+          <Button
+            variant="primary"
             onClick={() =>
               void handleCopy(agentInstallCommand(masterUrl, agentToken))
             }
           >
             {copied ? 'Copied' : 'Copy install command'}
-          </button>
+          </Button>
           {copied ? (
             <p className="status-message" role="status">
               Copied to clipboard.
@@ -248,9 +248,9 @@ export function AddServerModal({ open, onClose, onCreated }: Props) {
             </p>
           )}
           <div className="hub-actions">
-            <button
+            <Button
               type="submit"
-              className="btn btn-primary"
+              variant="primary"
               disabled={saving}
             >
               {saving
@@ -258,7 +258,7 @@ export function AddServerModal({ open, onClose, onCreated }: Props) {
                 : transport === 'ssh'
                   ? 'Save server'
                   : 'Create agent token'}
-            </button>
+            </Button>
           </div>
         </form>
       ) : null}

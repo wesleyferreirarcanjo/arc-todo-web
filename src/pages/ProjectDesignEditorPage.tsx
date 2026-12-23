@@ -32,7 +32,7 @@ import { DesignViewer, useTrayOpen } from '../components/design/DesignViewer';
 import { useDesignChanges } from '../components/design/useDesignChanges';
 import { ChangeBanner } from '../components/design/ChangeBanner';
 import { ViewRail } from '../components/design/ViewRail';
-import { Button } from '../components/Button';
+import { Button } from 'arc-frontend/react';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { ErrorAlert } from '../components/ErrorAlert';
 import { useAuth } from '../context/AuthContext';
@@ -839,7 +839,7 @@ export function ProjectDesignEditorPage() {
       {!loading && !error && !design && (
         <div className="diagrams-empty">
           <p className="status-message">This project has no design yet.</p>
-          <Button disabled={creating} onClick={() => void handleCreate()}>
+          <Button variant="primary" disabled={creating} onClick={() => void handleCreate()}>
             {creating ? 'Creating...' : 'New design'}
           </Button>
         </div>

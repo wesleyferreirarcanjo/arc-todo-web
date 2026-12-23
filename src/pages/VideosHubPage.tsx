@@ -2,6 +2,7 @@ import { ErrorAlert } from '../components/ErrorAlert';
 import { userMessage, catalogMessage, WEB_ERROR } from '../lib/errors/messages';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { Button } from 'arc-frontend/react';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { Modal } from '../components/Modal';
 import { PageFiltersToolbar } from '../components/PageFiltersToolbar';
@@ -444,13 +445,12 @@ export function VideosHubPage() {
             )}
           </p>
           {canCreate && (
-            <button
-              type="button"
-              className="btn btn-primary"
+            <Button
+              variant="primary"
               onClick={openCreate}
             >
               New video
-            </button>
+            </Button>
           )}
         </div>
       )}
@@ -467,9 +467,9 @@ export function VideosHubPage() {
             showToggleOnMobile
           >
             {canCreate && (
-              <button type="button" className="btn btn-primary" onClick={openCreate}>
+              <Button variant="primary" onClick={openCreate}>
                 New video
-              </button>
+              </Button>
             )}
           </PageFiltersToolbar>
 
@@ -487,9 +487,7 @@ export function VideosHubPage() {
 
           {visibleItems.length === 0 ? (
             <div className="diagrams-empty">
-              <button
-                type="button"
-                className="btn btn-secondary"
+              <Button
                 onClick={() => {
                   setOrgFilter('');
                   setProjectFilter('');
@@ -497,7 +495,7 @@ export function VideosHubPage() {
                 }}
               >
                 Clear filters
-              </button>
+              </Button>
             </div>
           ) : (
             <ul className="diagrams-grid">
@@ -537,7 +535,6 @@ export function VideosHubPage() {
         open={createOpen}
         onClose={() => (creating ? undefined : setCreateOpen(false))}
         title="New video"
-        titleId="new-video-title"
       >
         <label className="form-field">
           <span>Organization</span>
@@ -575,7 +572,7 @@ export function VideosHubPage() {
             value={newTitle}
             onChange={(event) => setNewTitle(event.target.value)}
             placeholder="e.g. Onboarding walkthrough"
-            autoFocus
+            data-autofocus
             onKeyDown={(event) => {
               if (event.key === 'Enter') {
                 event.preventDefault();
@@ -588,22 +585,19 @@ export function VideosHubPage() {
           <ErrorAlert code={createErrorCode}>{createError}</ErrorAlert>
         )}
         <div className="hub-actions">
-          <button
-            type="button"
-            className="btn btn-primary"
+          <Button
+            variant="primary"
             disabled={creating}
             onClick={() => void handleCreate()}
           >
             {creating ? 'Creating…' : 'Create'}
-          </button>
-          <button
-            type="button"
-            className="btn btn-secondary"
+          </Button>
+          <Button
             disabled={creating}
             onClick={() => setCreateOpen(false)}
           >
             Cancel
-          </button>
+          </Button>
         </div>
       </Modal>
 
@@ -611,7 +605,6 @@ export function VideosHubPage() {
         open={Boolean(renameTarget)}
         onClose={() => (renaming ? undefined : setRenameTarget(null))}
         title="Rename video"
-        titleId="rename-video-title"
       >
         <label className="form-field">
           <span>Name</span>
@@ -619,7 +612,7 @@ export function VideosHubPage() {
             type="text"
             value={renameTitle}
             onChange={(event) => setRenameTitle(event.target.value)}
-            autoFocus
+            data-autofocus
             onKeyDown={(event) => {
               if (event.key === 'Enter') {
                 event.preventDefault();
@@ -632,22 +625,19 @@ export function VideosHubPage() {
           <ErrorAlert code={renameErrorCode}>{renameError}</ErrorAlert>
         )}
         <div className="hub-actions">
-          <button
-            type="button"
-            className="btn btn-primary"
+          <Button
+            variant="primary"
             disabled={renaming}
             onClick={() => void handleRename()}
           >
             {renaming ? 'Saving…' : 'Save'}
-          </button>
-          <button
-            type="button"
-            className="btn btn-secondary"
+          </Button>
+          <Button
             disabled={renaming}
             onClick={() => setRenameTarget(null)}
           >
             Cancel
-          </button>
+          </Button>
         </div>
       </Modal>
 

@@ -3,7 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import { apiRequest } from '../../lib/api/client';
 import type { WorkflowRevision } from '../../lib/workflows/library';
 import { runsPath } from '../../lib/workflows/runStream';
-import { Button } from '../Button';
+import { Button } from 'arc-frontend/react';
 import { ErrorAlert } from '../ErrorAlert';
 
 type Schedule = {
@@ -112,11 +112,11 @@ export function Schedules({ project, revision }: { project: string; revision?: W
               <input type="datetime-local" required value={first} onChange={e => setFirst(e.target.value)} />
             </label>
             <output>{first && (valid ? 'Next run · ' + when(due, zone) : 'Choose a valid future time.')}</output>
-            <Button type="submit" disabled={busy}>Enable schedule</Button>
+            <Button variant="primary" type="submit" disabled={busy}>Enable schedule</Button>
           </form>)}
       <ErrorAlert>{error}</ErrorAlert>
       <h2>Your schedules</h2>
-      <Button variant="secondary" disabled={busy} onClick={() => { setData(undefined); setRefresh(refresh + 1); }}>
+      <Button disabled={busy} onClick={() => { setData(undefined); setRefresh(refresh + 1); }}>
         Refresh schedules
       </Button>
       <div role="status">{busy ? 'Saving schedule...' : !data ? !error && 'Loading schedules...' :
@@ -128,12 +128,12 @@ export function Schedules({ project, revision }: { project: string; revision?: W
           {s.reason && <ErrorAlert>{s.reason} Review the pinned revision and test access.</ErrorAlert>}
           {s.outcomes.length > 0 && <span>Last run · {s.outcomes.join(', ')}</span>}
           {s.outcomes.includes('uncertain') && <p>Check the result with the test account before running again.</p>}
-          {s.runIds.map((id, i) => <Button key={id} variant="secondary" onClick={() => watch(id)}>
+          {s.runIds.map((id, i) => <Button key={id} onClick={() => watch(id)}>
             Open run {s.runIds.length > 1 && i + 1}
           </Button>)}
           {s.nextDueAt && <>
             <span>{!s.enabled ? 'Future runs paused' : !data.enabled ? 'Scheduling disabled' : 'Next run'} · {when(new Date(s.nextDueAt), s.timeZone)}</span>
-            {data.admin && (data.enabled || s.enabled) && <Button variant="secondary" disabled={busy}
+            {data.admin && (data.enabled || s.enabled) && <Button disabled={busy}
               onClick={() => save({ enabled: !s.enabled }, s.id)}>
               {s.enabled ? 'Pause schedule' : 'Resume schedule'}
             </Button>}

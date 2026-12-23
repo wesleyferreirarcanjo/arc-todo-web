@@ -75,7 +75,7 @@
 }
 
 @media (hover: none) {
-  .names-feedback-stepper .btn-sm {
+  .names-feedback-stepper button {
     min-height: 2.75rem;
   }
 }

@@ -7,6 +7,7 @@ import {
 import '@excalidraw/excalidraw/index.css';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, Navigate, useParams } from 'react-router-dom';
+import { Button } from 'arc-frontend/react';
 import { useTheme } from '../context/ThemeContext';
 import { useDocumentChrome } from '../hooks/useDocumentChrome';
 import { ApiError } from '../lib/api/client';
@@ -305,15 +306,14 @@ export function ProjectDiagramEditorPage() {
               </span>
             )
           )}
-          <button
-            type="button"
-            className="btn btn-primary"
+          <Button
+            variant="primary"
             disabled={saveStatus === 'saving' || loading || !diagram}
-            aria-busy={saveStatus === 'saving'}
+            busy={saveStatus === 'saving'}
             onClick={() => void handleSave()}
           >
             {saveStatus === 'saving' ? 'Saving...' : 'Save'}
-          </button>
+          </Button>
         </div>
       </header>
 

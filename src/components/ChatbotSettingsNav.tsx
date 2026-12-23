@@ -19,7 +19,7 @@ export function ChatbotSettingsNav() {
     <>
       <nav className="settings-tabs" aria-label="Settings">
         {settingsTabs.map(({ to, label, end }) => (
-          <NavLink key={to} to={to} end={end} className="btn btn-quiet settings-tab">
+          <NavLink key={to} to={to} end={end} data-variant="quiet" className="arc-btn settings-tab">
             {label}
           </NavLink>
         ))}

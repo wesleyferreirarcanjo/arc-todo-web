@@ -11,7 +11,7 @@ import type {
 } from '../../types/design';
 import type { NodePatch } from '../../lib/design/editorReducer';
 import { defaultFlex, defaultGrid, defaultLayoutItem } from '../../lib/design/layout';
-import { Button } from '../Button';
+import { Button } from 'arc-frontend/react';
 import { ChoiceGroup } from '../ChoiceGroup';
 import { Select } from '../Select';
 import { NumField } from './PropertiesPanel';
@@ -75,7 +75,7 @@ function TrackList({
     <div className="design-field">
       <div className="design-section-head">
         <span>{label}</span>
-        <Button size="sm" variant="secondary" onClick={() => onChange([...tracks, { kind: 'fr', value: 1 }])}>
+        <Button size="sm" onClick={() => onChange([...tracks, { kind: 'fr', value: 1 }])}>
           Add
         </Button>
       </div>
@@ -96,7 +96,6 @@ function TrackList({
           />
           <Button
             size="sm"
-            variant="secondary"
             disabled={tracks.length <= 1}
             onClick={() => onChange(tracks.filter((_, j) => j !== i))}
           >
@@ -225,17 +224,17 @@ export function LayoutSection({
       <div className="design-section-head">
         <h3>Layout</h3>
         {layout && (
-          <Button size="sm" variant="secondary" onClick={() => onSetLayout(board.id, null)}>
+          <Button size="sm" onClick={() => onSetLayout(board.id, null)}>
             Remove layout
           </Button>
         )}
       </div>
       {!layout ? (
         <div className="design-chips">
-          <Button size="sm" variant="secondary" onClick={onAddFlex}>
+          <Button size="sm" onClick={onAddFlex}>
             Add flex layout
           </Button>
-          <Button size="sm" variant="secondary" onClick={() => onSetLayout(board.id, defaultGrid())}>
+          <Button size="sm" onClick={() => onSetLayout(board.id, defaultGrid())}>
             Add grid layout
           </Button>
         </div>

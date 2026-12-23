@@ -2,6 +2,7 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { registerSW } from 'virtual:pwa-register';
+import { Button } from 'arc-frontend/react';
 import App from './App';
 import { getTheme } from './lib/storage/appStorage';
 import './index.css';
@@ -17,9 +18,9 @@ createRoot(document.getElementById('root')!).render(
         <div className="login-stage">
           <div className="login-card">
             <h1>Human check</h1>
-            <button className="btn btn-primary" type="button" data-arc-human-check="">
+            <Button variant="primary" data-arc-human-check="">
               Open in extension
-            </button>
+            </Button>
             <p className="subtitle">If the panel stays closed, open Arc Todo from your browser toolbar.</p>
             <a href="/">Return to Arc Todo</a>
           </div>

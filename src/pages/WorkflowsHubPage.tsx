@@ -1,5 +1,6 @@
 import { useEffect, useState, type CSSProperties } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
+import { Button } from 'arc-frontend/react';
 import { ErrorAlert } from '../components/ErrorAlert';
 import { Modal } from '../components/Modal';
 import { useWorkspace } from '../context/WorkspaceContext';
@@ -194,10 +195,10 @@ export function WorkflowsHubPage() {
   const projectLinks = (entry: LibraryEntry) => (
     <li key={entry.workflowId} className="diagram-card-actions">
       <div>{title(entry)}<p className="diagram-card-meta">{entry.module}</p></div>
-      <button type="button" className="btn btn-quiet btn-sm" aria-label={`Projects for ${title(entry)}`}
+      <Button variant="quiet" size="sm" aria-label={`Projects for ${title(entry)}`}
         onClick={() => { setManaging(false); open(entry); }}>
         Projects
-      </button>
+      </Button>
     </li>
   );
   return (
@@ -208,9 +209,9 @@ export function WorkflowsHubPage() {
       </header>
       {library?.canManage && (
         <div className="hub-actions">
-          <button type="button" className="btn btn-primary" onClick={() => open(null)}>New workflow</button>
+          <Button variant="primary" onClick={() => open(null)}>New workflow</Button>
           {!!workflows?.length && (
-            <button type="button" className="btn btn-secondary" onClick={() => setManaging(true)}>Manage links</button>
+            <Button onClick={() => setManaging(true)}>Manage links</Button>
           )}
         </div>
       )}
@@ -240,7 +241,7 @@ export function WorkflowsHubPage() {
         ))
       )}
       {library?.canManage && managing && (
-        <Modal open onClose={() => setManaging(false)} title="Manage links" titleId="workflow-links-title">
+        <Modal open onClose={() => setManaging(false)} title="Manage links">
           {library.workflows.some(entry => !entry.projects.length) && (
             <>
               <h3>Not linked to a project</h3>
@@ -256,13 +257,12 @@ export function WorkflowsHubPage() {
         open={editing !== undefined}
         onClose={() => (saving ? undefined : setEditing(undefined))}
         title={editing ? 'Projects for ' + title(editing) : 'New workflow'}
-        titleId="workflow-hub-dialog-title"
       >
         {editing === null && (
           <>
             <label className="form-field">
               <span>Name</span>
-              <input type="text" value={name} onChange={e => setName(e.target.value)} autoFocus />
+              <input type="text" value={name} onChange={e => setName(e.target.value)} data-autofocus />
             </label>
             <label className="form-field">
               <span>Module</span>
@@ -273,12 +273,12 @@ export function WorkflowsHubPage() {
         <ProjectPicker projects={projects} selected={selected} onChange={setSelected} />
         {saveError && <ErrorAlert>{saveError}</ErrorAlert>}
         <div className="hub-actions">
-          <button type="button" className="btn btn-primary" disabled={saving} onClick={() => void save()}>
+          <Button variant="primary" disabled={saving} onClick={() => void save()}>
             {saving ? 'Saving...' : editing ? 'Save projects' : 'Create workflow'}
-          </button>
-          <button type="button" className="btn btn-secondary" disabled={saving} onClick={() => setEditing(undefined)}>
+          </Button>
+          <Button disabled={saving} onClick={() => setEditing(undefined)}>
             Cancel
-          </button>
+          </Button>
         </div>
       </Modal>
     </div>

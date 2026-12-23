@@ -1,5 +1,6 @@
 import { useState, useSyncExternalStore } from 'react';
 import { useLocation, useParams } from 'react-router-dom';
+import { Button } from 'arc-frontend/react';
 import { ErrorAlert } from '../ErrorAlert';
 import { VideosIcon } from '../icons';
 import { userMessage, WEB_ERROR } from '../../lib/errors/messages';
@@ -106,22 +107,19 @@ export function RecordPanel({ previousFrame, onCancel }: RecordPanelProps) {
       </div>
       {error && <ErrorAlert>{error}</ErrorAlert>}
       <div className="record-panel-actions">
-        <button
-          type="button"
-          className="btn btn-primary"
+        <Button
+          variant="primary"
           disabled={!supportsDisplayCapture || pending || busy}
           onClick={() => void handleRecord()}
         >
           {pending ? 'Starting…' : busy ? 'Recording…' : 'Record'}
-        </button>
+        </Button>
         {onCancel && (
-          <button
-            type="button"
-            className="btn btn-secondary"
+          <Button
             onClick={onCancel}
           >
             Cancel
-          </button>
+          </Button>
         )}
       </div>
       {!supportsDisplayCapture && (

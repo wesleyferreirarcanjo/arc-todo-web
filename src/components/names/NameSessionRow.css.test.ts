@@ -70,7 +70,7 @@ describe('Names hub session row CSS (#arc-474)', () => {
   });
 
   it('widens the names inspector instead of a 640px island', () => {
-    const rule = ruleBlock('.names-inspector-modal');
+    const rule = ruleBlock('  .names-inspector-modal');
     expect(rule).toMatch(/min\(/);
     expect(rule).not.toContain('640px');
   });

@@ -2,6 +2,7 @@ import { ErrorAlert } from '../components/ErrorAlert';
 import { userMessage, catalogMessage, WEB_ERROR } from '../lib/errors/messages';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Button } from 'arc-frontend/react';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { Modal } from '../components/Modal';
 import { PageFiltersToolbar } from '../components/PageFiltersToolbar';
@@ -289,9 +290,9 @@ export function NamesHubPage() {
           <p className="status-message">
             No name sessions yet. Describe the tool, then add names yourself or copy the brief for an AI assistant.
           </p>
-          <button type="button" className="btn btn-primary" onClick={openCreate}>
+          <Button variant="primary" onClick={openCreate}>
             New name session
-          </button>
+          </Button>
         </div>
       )}
 
@@ -306,9 +307,9 @@ export function NamesHubPage() {
             onMobileOverlayOpenChange={setFiltersOpen}
             showToggleOnMobile
           >
-            <button type="button" className="btn btn-primary" onClick={openCreate}>
+            <Button variant="primary" onClick={openCreate}>
               New name session
-            </button>
+            </Button>
           </PageFiltersToolbar>
           {visibleItems.length === 0 ? (
             <div className="diagrams-empty">
@@ -317,13 +318,11 @@ export function NamesHubPage() {
                 {items.length !== visibleItems.length ? ` of ${items.length}` : ''}.
               </p>
               {filtersActive && (
-                <button
-                  type="button"
-                  className="btn btn-secondary"
+                <Button
                   onClick={clearFilters}
                 >
                   Clear filters
-                </button>
+                </Button>
               )}
             </div>
           ) : (
@@ -358,7 +357,6 @@ export function NamesHubPage() {
         open={createOpen}
         onClose={() => (creating ? undefined : setCreateOpen(false))}
         title="New name session"
-        titleId="new-name-session-title"
       >
         <div className="names-create-form">
           <label className="form-field">
@@ -369,7 +367,7 @@ export function NamesHubPage() {
               onChange={(event) => setNewTitle(event.target.value)}
               placeholder="e.g. project-g"
               autoComplete="off"
-              autoFocus
+              data-autofocus
               onKeyDown={(event) => {
                 if (event.key === 'Enter') {
                   event.preventDefault();
@@ -401,22 +399,19 @@ export function NamesHubPage() {
           <NamesParticipationChoice value={createMode} onChange={setCreateMode} />
           {createError && <ErrorAlert>{createError}</ErrorAlert>}
           <div className="hub-actions">
-            <button
-              type="button"
-              className="btn btn-primary"
+            <Button
+              variant="primary"
               disabled={creating}
               onClick={() => void handleCreate()}
             >
               {creating ? 'Creating...' : 'Create'}
-            </button>
-            <button
-              type="button"
-              className="btn btn-secondary"
+            </Button>
+            <Button
               disabled={creating}
               onClick={() => setCreateOpen(false)}
             >
               Cancel
-            </button>
+            </Button>
           </div>
         </div>
       </Modal>
@@ -425,7 +420,6 @@ export function NamesHubPage() {
         open={Boolean(renameTarget)}
         onClose={() => (renaming ? undefined : setRenameTarget(null))}
         title="Rename session"
-        titleId="rename-name-session-title"
       >
         <label className="form-field">
           <span>Name</span>
@@ -434,27 +428,24 @@ export function NamesHubPage() {
             value={renameTitle}
             onChange={(event) => setRenameTitle(event.target.value)}
             autoComplete="off"
-            autoFocus
+            data-autofocus
           />
         </label>
         {renameError && <ErrorAlert>{renameError}</ErrorAlert>}
         <div className="hub-actions">
-          <button
-            type="button"
-            className="btn btn-primary"
+          <Button
+            variant="primary"
             disabled={renaming}
             onClick={() => void handleRename()}
           >
             {renaming ? 'Saving...' : 'Save'}
-          </button>
-          <button
-            type="button"
-            className="btn btn-secondary"
+          </Button>
+          <Button
             disabled={renaming}
             onClick={() => setRenameTarget(null)}
           >
             Cancel
-          </button>
+          </Button>
         </div>
       </Modal>
 

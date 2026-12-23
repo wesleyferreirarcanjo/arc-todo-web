@@ -2,6 +2,7 @@ import { ErrorAlert } from '../components/ErrorAlert';
 import { catalogMessage, userMessage, WEB_ERROR } from '../lib/errors/messages';
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Button } from 'arc-frontend/react';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { Modal } from '../components/Modal';
 import { PageFiltersToolbar } from '../components/PageFiltersToolbar';
@@ -238,9 +239,9 @@ export function SeoHubPage() {
             )}
           </p>
           {canCreate && (
-            <button type="button" className="btn btn-primary" onClick={openCreate}>
+            <Button variant="primary" onClick={openCreate}>
               New SEO site
-            </button>
+            </Button>
           )}
         </div>
       )}
@@ -257,9 +258,9 @@ export function SeoHubPage() {
             showToggleOnMobile
           >
             {canCreate && (
-              <button type="button" className="btn btn-primary" onClick={openCreate}>
+              <Button variant="primary" onClick={openCreate}>
                 New SEO site
-              </button>
+              </Button>
             )}
           </PageFiltersToolbar>
 
@@ -268,13 +269,11 @@ export function SeoHubPage() {
               <p className="status-message">
                 No SEO sites match these filters. {visibleItems.length} of {items.length}
               </p>
-              <button
-                type="button"
-                className="btn btn-secondary"
+              <Button
                 onClick={() => setSearchQuery('')}
               >
                 Clear filters
-              </button>
+              </Button>
             </div>
           ) : (
             <div className="names-session-list-wrap">
@@ -302,13 +301,12 @@ export function SeoHubPage() {
                       </span>
                     </div>
                     <div className="names-session-row-actions">
-                      <button
-                        type="button"
-                        className="btn btn-quiet btn-sm"
+                      <Button
+                        variant="quiet" size="sm"
                         onClick={() => requestHubDelete(item)}
                       >
                         Delete
-                      </button>
+                      </Button>
                     </div>
                   </li>
                 ))}
@@ -322,7 +320,6 @@ export function SeoHubPage() {
         open={createOpen}
         onClose={() => (creating ? undefined : setCreateOpen(false))}
         title="New SEO site"
-        titleId="new-seo-site-title"
       >
         <div className="names-create-form">
           <div className="form-field">
@@ -363,7 +360,7 @@ export function SeoHubPage() {
               value={hostname}
               onChange={(event) => setHostname(event.target.value)}
               placeholder="example.com"
-              autoFocus
+              data-autofocus
               onKeyDown={(event) => {
                 if (event.key === 'Enter') {
                   event.preventDefault();
@@ -374,22 +371,19 @@ export function SeoHubPage() {
           </label>
           {createError && <ErrorAlert>{createError}</ErrorAlert>}
           <div className="hub-actions">
-            <button
-              type="button"
-              className="btn btn-primary"
+            <Button
+              variant="primary"
               disabled={creating}
               onClick={() => void handleCreate()}
             >
               {creating ? 'Creating...' : 'Create'}
-            </button>
-            <button
-              type="button"
-              className="btn btn-secondary"
+            </Button>
+            <Button
               disabled={creating}
               onClick={() => setCreateOpen(false)}
             >
               Cancel
-            </button>
+            </Button>
           </div>
         </div>
       </Modal>

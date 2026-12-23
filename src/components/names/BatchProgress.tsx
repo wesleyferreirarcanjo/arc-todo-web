@@ -1,3 +1,4 @@
+import { Button } from 'arc-frontend/react';
 const START_BATCH_HINT =
   'Add at least 10 new names before starting a batch.';
 const OPEN_BATCH_HINT =
@@ -45,14 +46,12 @@ export function BatchProgress(props: {
       ) : null}
       {props.canManage ? (
         <div className="names-batch-start">
-          <button
-            type="button"
-            className="btn btn-secondary"
+          <Button
             disabled={!canStart}
             onClick={props.onStartBatch}
           >
             Start a new batch
-          </button>
+          </Button>
           {hint ? <p>{hint}</p> : null}
         </div>
       ) : null}

@@ -2,6 +2,7 @@ import { ErrorAlert } from './ErrorAlert';
 import { userMessage, WEB_ERROR } from '../lib/errors/messages';
 import { useCallback, useRef, useState, type CSSProperties } from 'react';
 import { Link } from 'react-router-dom';
+import { Button } from 'arc-frontend/react';
 import { deleteOrganization, updateOrganization } from '../lib/api/organizations';
 import { getOrganizationColor } from '../lib/color/entityColor';
 import { useDeferredDelete } from '../hooks/useDeferredDelete';
@@ -132,7 +133,6 @@ export function OrganizationList({
         open={editing !== null}
         onClose={() => (saving ? undefined : handleCancelEdit())}
         title="Edit organization"
-        titleId="edit-organization-title"
       >
         {editing && (
           <form
@@ -149,7 +149,7 @@ export function OrganizationList({
                 value={name}
                 onChange={(event) => setName(event.target.value)}
                 required
-                autoFocus
+                data-autofocus
               />
             </label>
 
@@ -178,21 +178,19 @@ export function OrganizationList({
             </label>
 
             <div className="entity-edit-actions">
-              <button
+              <Button
                 type="submit"
-                className="btn btn-primary"
+                variant="primary"
                 disabled={saving || !name.trim()}
               >
                 {saving ? 'Saving...' : 'Save'}
-              </button>
-              <button
-                type="button"
-                className="btn btn-secondary"
+              </Button>
+              <Button
                 disabled={saving}
                 onClick={handleCancelEdit}
               >
                 Cancel
-              </button>
+              </Button>
             </div>
           </form>
         )}
@@ -223,24 +221,22 @@ export function OrganizationList({
               </Link>
               {canManage && (
                 <>
-                  <button
-                    type="button"
-                    className="btn btn-quiet"
+                  <Button
+                    variant="quiet"
                     disabled={isDeleting}
                     onClick={() => handleStartEdit(organization)}
                     aria-label={`Edit ${organization.name}`}
                   >
                     Edit
-                  </button>
-                  <button
-                    type="button"
-                    className="btn btn-quiet hub-card-delete"
+                  </Button>
+                  <Button
+                    variant="quiet" className="hub-card-delete"
                     disabled={isDeleting}
                     aria-label={`Delete ${organization.name}`}
                     onClick={() => void handleDelete(organization)}
                   >
                     {isDeleting ? 'Deleting...' : 'Delete'}
-                  </button>
+                  </Button>
                 </>
               )}
             </div>

@@ -5,7 +5,7 @@ import { REVIEW_STATE_LABEL, REVIEW_STATE_TONE, reviewStateOf, type ReviewState 
 import type { DesignFolder, DesignOrganization, DesignOrganizationAction, DesignPageSummary } from '../../types/design';
 import { userMessage, WEB_ERROR } from '../../lib/errors/messages';
 import { isPageChanged } from '../../lib/design/changes';
-import { Button } from '../Button';
+import { Button } from 'arc-frontend/react';
 import { ConfirmDialog } from '../ConfirmDialog';
 import { MoreVerticalIcon, NewTaskIcon } from '../icons';
 import { Choices, CopyId, OrganizeDialog, TagDialog, type PageActions } from './PagesPanel';
@@ -164,7 +164,7 @@ export function DesignPageBrowser({ pages, folders, tags, currentId, onSelect, t
     }} onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); close(); searchEl()?.focus(); } }}>
       <input className="design-inline-input" autoFocus onFocus={(e) => e.target.select()} required aria-label={d.label}
         value={d.name} onChange={(e) => setDraft({ ...d, name: e.target.value })} />
-      <Button size="sm" type="submit" disabled={busy || !d.name.trim()}>Save</Button>
+      <Button variant="primary" size="sm" type="submit" disabled={busy || !d.name.trim()}>Save</Button>
       <Button size="sm" variant="quiet" onClick={() => { close(); searchEl()?.focus(); }}>Cancel</Button>
     </form>;
   }
@@ -213,7 +213,7 @@ export function DesignPageBrowser({ pages, folders, tags, currentId, onSelect, t
         <Button size="sm" variant="quiet" title="Manage tags" aria-label="Manage tags" onClick={() => setManage(true)}><Tag /></Button>
         <Button size="sm" variant="quiet" title="New folder" aria-label="New folder"
           onClick={() => setDraft({ label: 'New folder name', name: 'New folder' })}><FolderPlus /></Button>
-        <Button size="sm" variant="secondary" title="Add page" aria-label="Add page" onClick={() =>
+        <Button size="sm" title="Add page" aria-label="Add page" onClick={() =>
           setDraft({ label: 'New page name', name: `Page ${pages.filter((p) => p.kind === 'screen').length + 1}` })}>
           <NewTaskIcon className="arc-icon" />
         </Button>
@@ -260,13 +260,13 @@ export function DesignPageBrowser({ pages, folders, tags, currentId, onSelect, t
     </div>}
     {actions && chosen.length > 0 && <div className="design-page-tools">
       <span>{chosen.length} selected</span>
-      <Button size="sm" onClick={() => setMove({ ids: chosen })}>Organize</Button>
+      <Button variant="primary" size="sm" onClick={() => setMove({ ids: chosen })}>Organize</Button>
       <Button size="sm" variant="quiet" onClick={() => { setSelected([]); searchEl()?.focus(); }}>Clear</Button>
     </div>}
     {actions && draft && !draft.item && edit(draft)}
     <span className="sr-only" role="status">{status}</span>
     {error && !move && !manage && <div className="design-page-tools" role="alert" data-organize-error tabIndex={-1}>
-      {error}<Button size="sm" onClick={() => retry.current?.()}>Retry</Button>
+      {error}<Button variant="primary" size="sm" onClick={() => retry.current?.()}>Retry</Button>
     </div>}
     {!rows.length && <p className="design-panel-empty">No matching pages</p>}
     <ul className="design-page-list">
@@ -335,7 +335,7 @@ export function DesignPageBrowser({ pages, folders, tags, currentId, onSelect, t
               onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) e.currentTarget.open = false; }}>
               <summary aria-label={`Options for ${name}`}><MoreVerticalIcon className="arc-icon" /></summary>
               <div className="design-menu-list" onClick={(e) => {
-                if (e.target instanceof HTMLButtonElement && !e.target.classList.contains('btn')) {
+                if (e.target instanceof HTMLButtonElement && !e.target.classList.contains('arc-btn')) {
                   const menu = e.currentTarget.closest('details')!;
                   menu.open = false;
                   menu.querySelector('summary')?.focus();

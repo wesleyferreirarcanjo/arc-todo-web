@@ -7,6 +7,7 @@ import {
 } from '../lib/errors/messages';
 import { useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
+import { Button } from 'arc-frontend/react';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { Modal } from '../components/Modal';
 import { PageFiltersToolbar } from '../components/PageFiltersToolbar';
@@ -281,9 +282,8 @@ export function ProjectDiagramsPage() {
           options={SORT_OPTIONS}
         />
       </label>
-      <button
-        type="button"
-        className="btn btn-primary"
+      <Button
+        variant="primary"
         onClick={() => {
           setCreateOpen(true);
           setNewTitle('');
@@ -291,7 +291,7 @@ export function ProjectDiagramsPage() {
         }}
       >
         New diagram
-      </button>
+      </Button>
     </>
   );
 
@@ -328,9 +328,8 @@ export function ProjectDiagramsPage() {
           <p className="status-message">
             No diagrams yet. Create the first whiteboard for this project.
           </p>
-          <button
-            type="button"
-            className="btn btn-primary"
+          <Button
+            variant="primary"
             onClick={() => {
               setCreateOpen(true);
               setNewTitle('');
@@ -338,7 +337,7 @@ export function ProjectDiagramsPage() {
             }}
           >
             New diagram
-          </button>
+          </Button>
         </div>
       )}
 
@@ -359,16 +358,14 @@ export function ProjectDiagramsPage() {
             No diagrams match "{searchQuery}". {visibleDiagrams.length} of{' '}
             {canvasDiagrams.length}.
           </p>
-          <button
-            type="button"
-            className="btn btn-secondary"
+          <Button
             onClick={() => {
               setSearchQuery('');
               setSort('updated_desc');
             }}
           >
             Clear filters
-          </button>
+          </Button>
         </div>
       )}
 
@@ -399,9 +396,8 @@ export function ProjectDiagramsPage() {
                   <span className="hub-card-open" aria-hidden="true">
                     Open diagram
                   </span>
-                  <button
-                    type="button"
-                    className="btn btn-quiet btn-sm"
+                  <Button
+                    variant="quiet" size="sm"
                     onClick={() => {
                       setRenameTarget(diagram);
                       setRenameTitle(diagram.title);
@@ -409,14 +405,13 @@ export function ProjectDiagramsPage() {
                     }}
                   >
                     Rename
-                  </button>
-                  <button
-                    type="button"
-                    className="btn btn-quiet btn-sm"
+                  </Button>
+                  <Button
+                    variant="quiet" size="sm"
                     onClick={() => requestDelete(diagram)}
                   >
                     Delete
-                  </button>
+                  </Button>
                 </div>
               </div>
             </li>
@@ -428,7 +423,6 @@ export function ProjectDiagramsPage() {
         open={createOpen}
         onClose={() => (creating ? undefined : setCreateOpen(false))}
         title="New diagram"
-        titleId="new-diagram-title"
       >
         <label className="form-field">
           <span>Name</span>
@@ -437,7 +431,7 @@ export function ProjectDiagramsPage() {
             value={newTitle}
             onChange={(event) => setNewTitle(event.target.value)}
             placeholder="e.g. Architecture"
-            autoFocus
+            data-autofocus
             onKeyDown={(event) => {
               if (event.key === 'Enter') {
                 event.preventDefault();
@@ -458,22 +452,19 @@ export function ProjectDiagramsPage() {
           </ErrorAlert>
         )}
         <div className="hub-actions">
-          <button
-            type="button"
-            className="btn btn-primary"
+          <Button
+            variant="primary"
             disabled={creating}
             onClick={() => void handleCreate()}
           >
             {creating ? 'Creating...' : 'Create'}
-          </button>
-          <button
-            type="button"
-            className="btn btn-secondary"
+          </Button>
+          <Button
             disabled={creating}
             onClick={() => setCreateOpen(false)}
           >
             Cancel
-          </button>
+          </Button>
         </div>
       </Modal>
 
@@ -481,7 +472,6 @@ export function ProjectDiagramsPage() {
         open={Boolean(renameTarget)}
         onClose={() => (renaming ? undefined : setRenameTarget(null))}
         title="Rename diagram"
-        titleId="rename-diagram-title"
       >
         <label className="form-field">
           <span>Name</span>
@@ -489,7 +479,7 @@ export function ProjectDiagramsPage() {
             type="text"
             value={renameTitle}
             onChange={(event) => setRenameTitle(event.target.value)}
-            autoFocus
+            data-autofocus
             onKeyDown={(event) => {
               if (event.key === 'Enter') {
                 event.preventDefault();
@@ -510,22 +500,19 @@ export function ProjectDiagramsPage() {
           </ErrorAlert>
         )}
         <div className="hub-actions">
-          <button
-            type="button"
-            className="btn btn-primary"
+          <Button
+            variant="primary"
             disabled={renaming}
             onClick={() => void handleRename()}
           >
             {renaming ? 'Saving...' : 'Save'}
-          </button>
-          <button
-            type="button"
-            className="btn btn-secondary"
+          </Button>
+          <Button
             disabled={renaming}
             onClick={() => setRenameTarget(null)}
           >
             Cancel
-          </button>
+          </Button>
         </div>
       </Modal>
 

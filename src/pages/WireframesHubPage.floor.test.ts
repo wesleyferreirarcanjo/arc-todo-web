@@ -52,12 +52,12 @@ describe('wireframe pages UI floor (#arc-766)', () => {
   });
 
   it('returns focus to the trigger when a modal closes', () => {
-    expect(modal).toContain('document.activeElement');
-    expect(modal).toContain('trigger.focus()');
+    // The library dialog returns it; Modal.focus.test.tsx checks the behavior.
+    expect(modal).toContain("import { Dialog } from 'arc-frontend/react'");
+    expect(modal).toContain('<Dialog');
   });
 
   it('focuses Cancel first in a destructive confirm', () => {
-    expect(confirm).toContain("autoFocus={variant === 'danger'}");
-    expect(confirm).toContain("autoFocus={variant !== 'danger'}");
+    expect(confirm).toContain("danger={variant === 'danger'}");
   });
 });

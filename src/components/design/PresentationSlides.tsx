@@ -5,7 +5,7 @@ import { fetchPresentationSlideUrl } from '../../lib/api/design';
 import { moveSlide } from '../../lib/design/presentation';
 import { useMotionTransition } from '../../lib/motion/useMotionTransition';
 import type { DesignPresentationSlide } from '../../types/design';
-import { Button } from '../Button';
+import { Button } from 'arc-frontend/react';
 import { TrashIcon } from '../icons';
 import type { PresentPage } from './usePresentations';
 
@@ -263,7 +263,7 @@ export function SlidePicker({ catalog, error, slides, onAdd, onCancel }: {
         );
       })}
       <div className="present-actions">
-        <Button variant="secondary" size="sm" disabled={picked.length === 0} onClick={add}>
+        <Button size="sm" disabled={picked.length === 0} onClick={add}>
           {picked.length === 1 ? 'Add 1 slide' : `Add ${picked.length} slides`}
         </Button>
         <Button variant="quiet" size="sm" onClick={onCancel}>Cancel</Button>

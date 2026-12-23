@@ -3,6 +3,7 @@ import { ErrorAlert } from '../components/ErrorAlert';
 import { userMessage, WEB_ERROR } from '../lib/errors/messages';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { Button } from 'arc-frontend/react';
 import { advanceBoardCycle, fetchBoardCycleHistory, fetchCurrentBoardCycle } from '../lib/api/boardCycles';
 import {
   createProjectTask,
@@ -763,26 +764,24 @@ export function AllTasksBoardPage() {
       >
         <QaQueueCountChip count={queueCount} />
         {showCycleButton ? (
-          <button
-            type="button"
-            className={`btn btn-secondary board-chrome-toggle${chromePanel === 'cycle' ? ' is-open' : ''}`}
+          <Button
+            className={`board-chrome-toggle${chromePanel === 'cycle' ? ' is-open' : ''}`}
             aria-expanded={chromePanel === 'cycle'}
             aria-controls={chromePanel === 'cycle' ? 'board-chrome-panel' : undefined}
             onClick={() => setChromePanel((current) => toggleBoardChrome(current, 'cycle'))}
           >
             Weekly cycle
-          </button>
+          </Button>
         ) : null}
         {showHistoryButton ? (
-          <button
-            type="button"
-            className={`btn btn-secondary board-chrome-toggle${chromePanel === 'history' ? ' is-open' : ''}`}
+          <Button
+            className={`board-chrome-toggle${chromePanel === 'history' ? ' is-open' : ''}`}
             aria-expanded={chromePanel === 'history'}
             aria-controls={chromePanel === 'history' ? 'board-chrome-panel' : undefined}
             onClick={() => setChromePanel((current) => toggleBoardChrome(current, 'history'))}
           >
             Sprint history
-          </button>
+          </Button>
         ) : null}
       </PageFiltersToolbar>
       {chromePanel === 'cycle' && projectFocus && activeCycle && autoClosesOn ? (

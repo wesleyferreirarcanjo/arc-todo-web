@@ -12,7 +12,7 @@ import type {
   DesignRadius,
   DesignText,
 } from '../../types/design';
-import { Button } from '../Button';
+import { Button } from 'arc-frontend/react';
 import { ChoiceGroup } from '../ChoiceGroup';
 import { Select, type SelectOption } from '../Select';
 import { isInFlow } from '../../lib/design/layout';
@@ -190,7 +190,7 @@ function ComponentSection({ node, c }: { node: DesignNode; c: ComponentPanelProp
       {copyId && (
         <div className="design-chips" role="group" aria-label="Component actions">
           {!view?.deleted && (
-            <Button size="sm" variant="secondary" onClick={() => c.onShowMain(copyId)}>
+            <Button size="sm" onClick={() => c.onShowMain(copyId)}>
               Show main component
             </Button>
           )}
@@ -201,16 +201,16 @@ function ComponentSection({ node, c }: { node: DesignNode; c: ComponentPanelProp
           )}
           {!inner && (
             <>
-              <Button size="sm" variant="secondary" onClick={() => c.onReset(node.id)}>
+              <Button size="sm" onClick={() => c.onReset(node.id)}>
                 Reset overrides
               </Button>
-              <Button size="sm" variant="secondary" onClick={() => c.onDetach(node.id)} title="Detach (Ctrl+Shift+K)">
+              <Button size="sm" onClick={() => c.onDetach(node.id)} title="Detach (Ctrl+Shift+K)">
                 Detach
               </Button>
             </>
           )}
           {inner && overridden.length > 0 && (
-            <Button size="sm" variant="secondary" onClick={() => c.onReset(node.id)}>
+            <Button size="sm" onClick={() => c.onReset(node.id)}>
               Reset overrides
             </Button>
           )}
@@ -344,7 +344,7 @@ export function PropertiesPanel({
         {only?.type === 'board' && !inner && !locked && <InteractionFields node={only} update={set} />}
         {component && !viaMain && !nodes.some((n) => n.mainComponentId) && component.canCreate && (
           <section className="design-section" aria-label="Component">
-            <Button size="sm" variant="secondary" onClick={component.onCreate} title="Create component (Ctrl+K)">
+            <Button size="sm" onClick={component.onCreate} title="Create component (Ctrl+K)">
               Create component
             </Button>
           </section>
@@ -392,7 +392,7 @@ export function PropertiesPanel({
 
         {only && FLATTENABLE.has(only.type) && (
           <section className="design-section" aria-label="Flatten">
-            <Button size="sm" variant="secondary" disabled={locked} onClick={() => onFlatten(only.id)}>
+            <Button size="sm" disabled={locked} onClick={() => onFlatten(only.id)}>
               Flatten
             </Button>
           </section>
@@ -403,7 +403,7 @@ export function PropertiesPanel({
             <h3>Board width</h3>
             <div className="design-chips" role="group" aria-label="Size presets">
               {BOARD_PRESETS.map((w) => (
-                <Button key={w} size="sm" variant="secondary" onClick={() => setSize('w', w)}>
+                <Button key={w} size="sm" onClick={() => setSize('w', w)}>
                   {w}
                 </Button>
               ))}
@@ -466,7 +466,7 @@ export function PropertiesPanel({
         )}
         {only && only.type !== 'board' && !parent?.layout && (
           <section className="design-section" aria-label="Add layout">
-            <Button size="sm" variant="secondary" onClick={onAddFlex}>
+            <Button size="sm" onClick={onAddFlex}>
               Add flex layout
             </Button>
           </section>
@@ -559,11 +559,11 @@ export function PropertiesPanel({
             <div className="design-section-head">
               <h3>Fill</h3>
               {fill === MIXED || fill ? (
-                <Button size="sm" variant="secondary" onClick={() => set({ fill: null })}>
+                <Button size="sm" onClick={() => set({ fill: null })}>
                   Remove
                 </Button>
               ) : (
-                <Button size="sm" variant="secondary" onClick={() => set({ fill: { color: '#B7BECC', opacity: 1 } })}>
+                <Button size="sm" onClick={() => set({ fill: { color: '#B7BECC', opacity: 1 } })}>
                   Add
                 </Button>
               )}
@@ -593,13 +593,12 @@ export function PropertiesPanel({
             <div className="design-section-head">
               <h3>Stroke</h3>
               {stroke === MIXED || stroke ? (
-                <Button size="sm" variant="secondary" onClick={() => set({ stroke: null })}>
+                <Button size="sm" onClick={() => set({ stroke: null })}>
                   Remove
                 </Button>
               ) : (
                 <Button
                   size="sm"
-                  variant="secondary"
                   onClick={() => set({ stroke: { color: '#1B2230', width: 1, style: 'solid' } })}
                 >
                   Add

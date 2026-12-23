@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { Button } from 'arc-frontend/react';
 import { ErrorAlert } from '../components/ErrorAlert';
 import { BrandMarkIcon } from '../components/icons';
 import { API_BASE_URL } from '../lib/api/client';
@@ -124,9 +125,9 @@ export function MobileEvidenceUploadPage() {
                 {sent} {sent === 1 ? 'file' : 'files'} attached to {context?.displayId}. Check the step on your
                 computer.
               </p>
-              <button className="btn btn-primary" type="button" onClick={() => setPhase('ready')}>
+              <Button variant="primary" onClick={() => setPhase('ready')}>
                 Send more
-              </button>
+              </Button>
             </>
           )}
           {(phase === 'ready' || phase === 'uploading') && context && (
@@ -156,9 +157,9 @@ export function MobileEvidenceUploadPage() {
                 disabled={phase === 'uploading'}
                 onChange={(e) => setMotivo(e.target.value)}
               />
-              <button className="btn btn-primary" type="submit" disabled={phase === 'uploading'}>
+              <Button variant="primary" type="submit" disabled={phase === 'uploading'}>
                 {phase === 'uploading' ? `Sending ${sent + 1} of ${files.length}…` : 'Send evidence'}
-              </button>
+              </Button>
             </form>
           )}
         </div>

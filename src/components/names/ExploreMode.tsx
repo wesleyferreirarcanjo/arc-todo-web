@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { Button } from 'arc-frontend/react';
 import { ErrorAlert } from '../ErrorAlert';
 import { userMessage, WEB_ERROR } from '../../lib/errors/messages';
 import {
@@ -425,13 +426,12 @@ export function ExploreMode(props: {
             ) : (
               <p>Nothing kept from this batch. Revisit names, add more, or open favorites.</p>
             )}
-            <button
-              type="button"
-              className="btn btn-primary"
+            <Button
+              variant="primary"
               onClick={props.onGoToShortlist}
             >
               Open Shortlist
-            </button>
+            </Button>
           </div>
         ) : current ? (
           <>

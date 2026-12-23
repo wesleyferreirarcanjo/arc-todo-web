@@ -1,5 +1,6 @@
 import { userMessage, WEB_ERROR } from '../lib/errors/messages';
 import { useCallback, useEffect, useState } from 'react';
+import { Button } from 'arc-frontend/react';
 import { ChatbotSettingsNav } from '../components/ChatbotSettingsNav';
 import { SettingsPageShell } from '../components/SettingsPageShell';
 import { ErrorAlert } from '../components/ErrorAlert';
@@ -148,13 +149,11 @@ export function ChatbotSettingsPage() {
       ) : null}
       {error ? <ErrorAlert>{error}</ErrorAlert> : null}
       {!loading && error && !settings ? (
-        <button
-          type="button"
-          className="btn btn-secondary"
+        <Button
           onClick={() => void loadSettings()}
         >
           Try again
-        </button>
+        </Button>
       ) : null}
       {success ? (
         <p className="status-message" role="status">
@@ -282,9 +281,9 @@ export function ChatbotSettingsPage() {
           </label>
 
           <div className="settings-form-actions settings-form-full">
-            <button type="submit" className="btn btn-primary" disabled={saving}>
+            <Button type="submit" variant="primary" disabled={saving}>
               {saving ? 'Saving...' : 'Save settings'}
-            </button>
+            </Button>
           </div>
         </form>
       ) : null}
