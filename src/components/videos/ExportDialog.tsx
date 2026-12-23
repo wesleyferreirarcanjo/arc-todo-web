@@ -58,6 +58,7 @@ export function ExportDialog({
   const abortRef = useRef<AbortController | null>(null);
 
   const formatRef = useRef<HTMLDivElement>(null);
+  const previousPhase = useRef<ExportPhase>(phase);
   const selected =
     formats.find((format) => format.mimeType === mimeType) ??
     formats[0] ??
@@ -81,10 +82,13 @@ export function ExportDialog({
     [],
   );
 
-  // Segmented has no focus mark of its own, so the dialog would start on Close.
+  // The control that had focus is gone when the dialog comes back to this step.
   useEffect(() => {
-    if (open && phase === 'choose') formatRef.current?.querySelector<HTMLElement>('input:checked')?.focus();
-  }, [open, phase]);
+    if (phase === 'choose' && previousPhase.current !== 'choose') {
+      formatRef.current?.querySelector<HTMLElement>('input:checked')?.focus();
+    }
+    previousPhase.current = phase;
+  }, [phase]);
 
   async function handleExport() {
     if (!selected) return;
@@ -209,6 +213,7 @@ export function ExportDialog({
             <div className="video-panel-field" ref={formatRef}>
               <span className="video-panel-label">Format</span>
               <Segmented
+                data-autofocus
                 label="Format"
                 value={selected?.mimeType ?? ''}
                 options={formats.map((format) => ({

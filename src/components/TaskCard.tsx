@@ -1463,18 +1463,13 @@ export function TaskCard({
         onCancel={deferredDelete.cancel}
       />
 
-      {/* A column lays out its cards as a list, where the toast would take a place. */}
-      {deferredDelete.toastOpen &&
-        createPortal(
-          <Toast
-            open
-            message="Task deleted"
-            actionLabel="Undo"
-            onAction={deferredDelete.undo}
-            onDismiss={deferredDelete.dismiss}
-          />,
-          document.body,
-        )}
+      <Toast
+        open={deferredDelete.toastOpen}
+        message="Task deleted"
+        actionLabel="Undo"
+        onAction={deferredDelete.undo}
+        onDismiss={deferredDelete.dismiss}
+      />
     </>
   );
 }

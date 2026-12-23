@@ -2,7 +2,7 @@ import { userMessage, WEB_ERROR } from '../lib/errors/messages';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { apiRequest } from '../lib/api/client';
 import { Link } from 'react-router-dom';
-import { Button, Checkbox, ConfirmDialog, Dialog, Field, Input, Pressable } from 'arc-frontend/react';
+import { Button, Checkbox, ConfirmDialog, Dialog, Field, Icon, Input, Pressable } from 'arc-frontend/react';
 import {
   createProjectTask,
   deleteTaskEvidence,
@@ -95,82 +95,6 @@ function isSameChecklistState(a: QaChecklistState, b: QaChecklistState): boolean
 
 function isImageEvidence(item: TaskEvidence): boolean {
   return item.mimeType.startsWith('image/');
-}
-
-function BugIcon() {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      width="14"
-      height="14"
-      aria-hidden="true"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="M9 5.5V4a3 3 0 0 1 6 0v1.5" />
-      <rect x="6" y="8" width="12" height="10.5" rx="5" />
-      <path d="M6 12H3M21 12h-3M6 16.5 3.5 18M18 16.5l2.5 1.5M6 8.5 4 6.5M18 8.5 20 6.5M12 8.5v10.5" />
-    </svg>
-  );
-}
-
-function CheckIcon() {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      width="14"
-      height="14"
-      aria-hidden="true"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2.2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="M4 12.5 9.5 18 20 6" />
-    </svg>
-  );
-}
-
-function CheckAllIcon() {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      width="14"
-      height="14"
-      aria-hidden="true"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2.2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="M2 12.5 6.5 17 15 7" />
-      <path d="M11 12.5 15.5 17 22 7" />
-    </svg>
-  );
-}
-
-function MelhoriaIcon() {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      width="14"
-      height="14"
-      aria-hidden="true"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1" />
-      <circle cx="12" cy="12" r="3.5" />
-    </svg>
-  );
 }
 
 export function TaskQaChecklistModal({
@@ -988,7 +912,7 @@ export function TaskQaChecklistModal({
                                       handleSolveItemNote(item.id, noteIndex)
                                     }
                                   >
-                                    <CheckIcon />
+                                    <Icon name="check" />
                                     Resolvido
                                   </Button>
                                 </div>
@@ -1250,7 +1174,7 @@ export function TaskQaChecklistModal({
                               : 'Marcar como bug'
                           }
                         >
-                          <BugIcon />
+                          <Icon name="bug" />
                           {isBugged ? '+ Bug' : 'Bug'}
                         </Button>
                         <Button
@@ -1261,7 +1185,7 @@ export function TaskQaChecklistModal({
                           }
                           title="Criar tarefa de melhoria a partir deste item"
                         >
-                          <MelhoriaIcon />
+                          <Icon name="sun" />
                           Melhoria
                         </Button>
                       </>
@@ -1273,7 +1197,7 @@ export function TaskQaChecklistModal({
                         onClick={() => handleSolveItem(item.id)}
                         title="Marcar todos os motivos deste item como resolvidos"
                       >
-                        <CheckAllIcon />
+                        <Icon name="check-all" />
                         Resolver todos
                       </Button>
                     )}

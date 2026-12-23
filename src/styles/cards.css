@@ -333,8 +333,7 @@ a.hub-card-open:focus-visible::after {
 .agent-run-pop {
   display: grid;
   gap: 0.5rem;
-  /* The badge sits near the right edge: the panel must fit to its left on a phone. */
-  width: min(20rem, calc(100vw - 6.5rem));
+  width: 20rem;
   color: var(--text-primary);
   font-size: var(--type-meta);
   text-align: left;
