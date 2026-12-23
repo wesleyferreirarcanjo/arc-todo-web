@@ -254,7 +254,7 @@
   min-height: 0;
 }
 
-.view-rail-back {
+.view-rail .view-rail-back {
   flex: none;
   align-self: flex-start;
   margin-bottom: -0.25rem;

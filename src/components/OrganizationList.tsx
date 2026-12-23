@@ -230,7 +230,7 @@ export function OrganizationList({
                     Edit
                   </Button>
                   <Button
-                    variant="quiet" className="hub-card-delete"
+                    variant="quiet-danger"
                     disabled={isDeleting}
                     aria-label={`Delete ${organization.name}`}
                     onClick={() => void handleDelete(organization)}

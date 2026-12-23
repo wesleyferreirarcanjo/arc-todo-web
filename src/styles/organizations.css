@@ -74,10 +74,6 @@
   padding: 0.25rem 0.5rem;
 }
 
-.hub-card-delete {
-  color: var(--danger-strong);
-}
-
 .hub-card-more-links {
   position: relative;
   z-index: 1;

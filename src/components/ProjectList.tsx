@@ -168,7 +168,7 @@ export function ProjectList({ projects, canManage = false, onUpdated }: ProjectL
                     Edit
                   </Button>
                   <Button
-                    variant="quiet" className="hub-card-delete"
+                    variant="quiet-danger"
                     disabled={isDeleting}
                     aria-label={`Delete ${project.name}`}
                     onClick={() => requestDelete(project)}
