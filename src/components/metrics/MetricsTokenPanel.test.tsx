@@ -41,7 +41,7 @@ describe('MetricsTokenPanel', () => {
       <MetricsTokenPanel tokens={[]} onCreate={vi.fn()} onRevoke={vi.fn()} />,
     );
 
-    expect(container.querySelector('.hub-empty-glyph')).toBeTruthy();
+    expect(container.querySelector('.arc-empty svg')).toBeTruthy();
     expect(
       screen.getByText(/Create an agent token and install the agent on a server\./),
     ).toBeInTheDocument();

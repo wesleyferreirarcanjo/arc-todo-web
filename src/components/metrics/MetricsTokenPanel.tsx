@@ -1,11 +1,9 @@
 import { useCallback, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
-import { Button, Icon } from 'arc-frontend/react';
+import { Button, EmptyState, Field, Notice, Toast } from 'arc-frontend/react';
 import { useDeferredDelete } from '../../hooks/useDeferredDelete';
 import { ConfirmDialog } from '../ConfirmDialog';
-import { ErrorAlert } from '../ErrorAlert';
 import { Modal } from '../Modal';
-import { UndoToast } from '../UndoToast';
 import type { MetricsAgentToken, MetricsCreatedToken } from '../../types/metrics';
 
 export function MetricsTokenPanel({
@@ -113,14 +111,10 @@ export function MetricsTokenPanel({
       </div>
 
       {tokens.length === 0 ? (
-        <div className="diagrams-empty">
-          <span className="hub-empty-glyph" aria-hidden="true">
-            <Icon name="analytics" />
-          </span>
-          <p className="status-message">
-            No servers yet. Create an agent token and install the agent on a server.
-          </p>
-        </div>
+        <EmptyState
+          icon="analytics"
+          title="No servers yet. Create an agent token and install the agent on a server."
+        />
       ) : (
         <div className="analytics-table-wrap">
           <table className="analytics-table">
@@ -143,6 +137,7 @@ export function MetricsTokenPanel({
                   <td data-label="Actions">
                     {token.revokedAt ? null : (
                       <Button
+                        variant="quiet-danger"
                         onClick={() => requestRevoke(token)}
                       >
                         Revoke
@@ -181,17 +176,14 @@ export function MetricsTokenPanel({
               void handleCreate();
             }}
           >
-            {formError ? <ErrorAlert>{formError}</ErrorAlert> : null}
-            <label className="board-filter-field">
-              Server name
-              <input
-                type="text"
-                value={serverName}
-                onChange={(event) => setServerName(event.target.value)}
-                autoComplete="off"
-                spellCheck={false}
-              />
-            </label>
+            {formError ? <Notice tone="danger" title={formError} /> : null}
+            <Field
+              label="Server name"
+              value={serverName}
+              onChange={(event) => setServerName(event.target.value)}
+              autoComplete="off"
+              spellCheck={false}
+            />
             <div className="hub-actions">
               <Button
                 type="submit"
@@ -218,10 +210,11 @@ export function MetricsTokenPanel({
           clearPendingRevoke();
         }}
       />
-      <UndoToast
+      <Toast
         open={deferredRevoke.toastOpen}
         message="Token revoked"
-        onUndo={() => {
+        actionLabel="Undo"
+        onAction={() => {
           deferredRevoke.undo();
           clearPendingRevoke();
         }}

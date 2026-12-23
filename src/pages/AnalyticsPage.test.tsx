@@ -280,10 +280,7 @@ describe('AnalyticsPage copy', () => {
 
     await waitFor(() => {
       const period = screen.getByRole('group', { name: 'Time window' });
-      expect(within(period).getByRole('button', { name: 'Last 30 days' })).toHaveAttribute(
-        'aria-pressed',
-        'true',
-      );
+      expect(within(period).getByRole('radio', { name: 'Last 30 days' })).toBeChecked();
     });
     expect(screen.queryByRole('status')).not.toBeInTheDocument();
     expect(
@@ -341,16 +338,12 @@ describe('AnalyticsPage copy', () => {
     expect(screen.queryByText('Dates and comparison')).not.toBeInTheDocument();
 
     const periodGroup = screen.getByRole('group', { name: 'Time window' });
-    expect(periodGroup).toHaveClass('analytics-period-toggle');
-    expect(periodGroup).toContainElement(screen.getByRole('button', { name: 'Last 7 days' }));
-    expect(periodGroup).toContainElement(screen.getByRole('button', { name: 'Last 30 days' }));
-    expect(periodGroup).toContainElement(screen.getByRole('button', { name: 'Last 90 days' }));
-    expect(periodGroup).toContainElement(screen.getByRole('button', { name: 'All time' }));
-    expect(periodGroup).toContainElement(screen.getByRole('button', { name: 'Custom range' }));
-    expect(screen.getByRole('button', { name: 'Last 30 days' })).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    );
+    expect(periodGroup).toContainElement(screen.getByRole('radio', { name: 'Last 7 days' }));
+    expect(periodGroup).toContainElement(screen.getByRole('radio', { name: 'Last 30 days' }));
+    expect(periodGroup).toContainElement(screen.getByRole('radio', { name: 'Last 90 days' }));
+    expect(periodGroup).toContainElement(screen.getByRole('radio', { name: 'All time' }));
+    expect(periodGroup).toContainElement(screen.getByRole('radio', { name: 'Custom range' }));
+    expect(screen.getByRole('radio', { name: 'Last 30 days' })).toBeChecked();
 
     const toolbar = document.querySelector('.board-chrome-toolbar');
     expect(toolbar).toContainElement(filters);
@@ -364,7 +357,7 @@ describe('AnalyticsPage copy', () => {
     expect(panel).toContainElement(screen.getByText('Organization'));
     expect(panel).toContainElement(screen.getByText('Project'));
     expect(panel).toContainElement(screen.getByText('Dates and comparison'));
-    expect(panel).not.toContainElement(screen.getByRole('button', { name: 'Last 30 days' }));
+    expect(panel).not.toContainElement(screen.getByRole('radio', { name: 'Last 30 days' }));
   });
 
   it('badges Filters when org, project, or custom dates are active', async () => {
@@ -388,10 +381,7 @@ describe('AnalyticsPage copy', () => {
     });
 
     expect(document.querySelector('.board-chrome-count')).toHaveTextContent('3');
-    expect(screen.getByRole('button', { name: 'Custom range' })).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    );
+    expect(screen.getByRole('radio', { name: 'Custom range' })).toBeChecked();
     expect(screen.queryByLabelText('From')).not.toBeInTheDocument();
   });
 });

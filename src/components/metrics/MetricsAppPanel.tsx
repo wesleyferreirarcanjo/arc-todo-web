@@ -10,7 +10,7 @@ import {
   YAxis,
 } from 'recharts';
 import { useReducedMotion } from 'framer-motion';
-import { ErrorAlert } from '../ErrorAlert';
+import { Notice, Pressable } from 'arc-frontend/react';
 import { useChartColors } from '../analytics/useChartColors';
 import { getAppMetrics, getAppSeries } from '../../lib/api/metrics';
 import { userMessage, WEB_ERROR } from '../../lib/errors/messages';
@@ -149,7 +149,7 @@ export function MetricsAppPanel({
 
   return (
     <div className="metrics-app-panel">
-      {error ? <ErrorAlert>{error}</ErrorAlert> : null}
+      {error ? <Notice tone="danger" title={error} /> : null}
       {loading && metrics.length === 0 && !error ? (
         <p className="status-message">Loading metrics...</p>
       ) : null}
@@ -173,14 +173,13 @@ export function MetricsAppPanel({
                   className={isSelected ? 'is-selected' : undefined}
                 >
                   <th scope="row">
-                    <button
-                      type="button"
+                    <Pressable
                       className="analytics-row-name"
                       aria-pressed={isSelected}
                       onClick={() => onSelect(isSelected ? null : row)}
                     >
                       {row.app}
-                    </button>
+                    </Pressable>
                   </th>
                   <td data-label="Metric">{row.metric}</td>
                   <td data-label="Series">{row.series}</td>

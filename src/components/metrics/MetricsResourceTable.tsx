@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Button } from 'arc-frontend/react';
+import { Button, Pressable } from 'arc-frontend/react';
 import type { MetricsResource } from '../../types/metrics';
 import {
   emptyMetric,
@@ -191,8 +191,7 @@ export function MetricsResourceTable({
                     {columns.map((column) =>
                       column === 'App' ? (
                         <th key={column} scope="row">
-                          <button
-                            type="button"
+                          <Pressable
                             className="analytics-row-name"
                             aria-pressed={selected}
                             onClick={(event) => {
@@ -202,7 +201,7 @@ export function MetricsResourceTable({
                             }}
                           >
                             {cell(row, column)}
-                          </button>
+                          </Pressable>
                         </th>
                       ) : (
                         <td key={column} data-label={column}>
