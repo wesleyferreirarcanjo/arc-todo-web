@@ -1,3 +1,4 @@
+import { Button } from 'arc-frontend/react';
 import {
   BOARD_QUICK_FILTER_OPTIONS,
   type BoardQuickFilter,
@@ -11,18 +12,17 @@ interface BoardQuickFilterChipsProps {
 export function BoardQuickFilterChips({ value, onChange }: BoardQuickFilterChipsProps) {
   return (
     <div
-      className="board-quick-filters board-view-toggle"
+      className="board-quick-filters"
       role="group"
       aria-label="Quick filters"
     >
       {BOARD_QUICK_FILTER_OPTIONS.map((option) => {
         const selected = option.value === value;
         return (
-          <button
+          <Button
             key={option.value}
-            type="button"
-            className={`board-view-toggle-btn${selected ? ' is-active' : ''}`}
-            aria-pressed={selected}
+            variant="quiet"
+            pressed={selected}
             onClick={() => {
               if (option.value === value && option.value !== 'all') {
                 onChange('all');
@@ -32,7 +32,7 @@ export function BoardQuickFilterChips({ value, onChange }: BoardQuickFilterChips
             }}
           >
             {option.label}
-          </button>
+          </Button>
         );
       })}
     </div>

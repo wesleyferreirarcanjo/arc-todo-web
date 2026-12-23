@@ -1,3 +1,4 @@
+import { Pressable } from 'arc-frontend/react';
 import type { TaskStatus } from '../types/todo';
 import type { StatusColumn } from '../lib/tasks/taskStatus';
 
@@ -20,9 +21,8 @@ export function BoardStatusTabs({
         const selected = column.status === activeStatus;
         const count = counts[column.status] ?? 0;
         return (
-          <button
+          <Pressable
             key={column.status}
-            type="button"
             role="tab"
             aria-selected={selected}
             aria-label={`${column.label}, ${count} tasks`}
@@ -30,7 +30,7 @@ export function BoardStatusTabs({
             onClick={() => onChange(column.status)}
           >
             <span className="board-status-tab-label">{column.label}</span>
-          </button>
+          </Pressable>
         );
       })}
     </div>

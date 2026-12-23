@@ -4,7 +4,7 @@ import type { KeyboardEvent as ReactKeyboardEvent, ReactNode } from 'react';
 import type { TaskStatus } from '../types/todo';
 import { getColumnDroppableId } from '../lib/board/useTaskBoardDnd';
 import { useMotionTransition } from '../lib/motion/useMotionTransition';
-import { Icon } from 'arc-frontend/react';
+import { IconButton } from 'arc-frontend/react';
 
 interface BoardColumnProps {
   status: TaskStatus;
@@ -96,11 +96,12 @@ export function BoardColumn({
           <span className="count-badge">{taskCount}</span>
         </div>
         {onToggleVisibility && (
-          <button
-            type="button"
+          <IconButton
+            icon="eye"
+            label={`Hide ${title} column`}
+            variant="quiet"
+            size="xs"
             className="board-column-visibility-toggle"
-            aria-label={`Hide ${title} column`}
-            aria-pressed
             disabled={hideBlocked}
             title={
               hideBlocked
@@ -108,9 +109,7 @@ export function BoardColumn({
                 : `Hide ${title}`
             }
             onClick={handleToggleVisibility}
-          >
-            <Icon name="eye" />
-          </button>
+          />
         )}
       </header>
       <div className="board-column-body">{children}</div>

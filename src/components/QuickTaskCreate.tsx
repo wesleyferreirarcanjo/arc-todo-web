@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Button } from 'arc-frontend/react';
+import { Button, Select } from 'arc-frontend/react';
 import { createProjectTask } from '../lib/api/todos';
 import { fetchProjects } from '../lib/api/projects';
 import {
@@ -13,7 +13,6 @@ import type { CreateTaskInput } from '../types/todo';
 import type { Project } from '../types/project';
 import { getProjectColor } from '../lib/color/entityColor';
 import { Modal } from './Modal';
-import { Select } from './Select';
 import { TaskForm } from './TaskForm';
 
 interface QuickTaskCreateProps {
@@ -120,45 +119,43 @@ export function QuickTaskCreate({ onCreated }: QuickTaskCreateProps) {
         accentColor={selectedProject ? getProjectColor(selectedProject) : undefined}
       >
         <div className="quick-create-context">
-          <label className="board-filter-field">
-            Organization
-            <Select
-              value={organizationId}
-              placeholder={
-                loadingOrganizations ? 'Loading...' : 'Select organization'
-              }
-              disabled={loadingOrganizations || organizations.length === 0}
-              onChange={handleOrganizationChange}
-              options={organizations.map((organization) => ({
-                value: organization.id,
-                label: organization.name,
-              }))}
-            />
-          </label>
+          <Select
+            className="board-filter-field"
+            label="Organization"
+            value={organizationId}
+            placeholder={
+              loadingOrganizations ? 'Loading...' : 'Select organization'
+            }
+            disabled={loadingOrganizations || organizations.length === 0}
+            onSelect={handleOrganizationChange}
+            options={organizations.map((organization) => ({
+              value: organization.id,
+              label: organization.name,
+            }))}
+          />
 
-          <label className="board-filter-field">
-            Project
-            <Select
-              value={projectId}
-              placeholder={
-                loadingProjects
-                  ? 'Loading projects...'
-                  : organizationId
-                    ? 'Select project'
-                    : 'Choose organization first'
-              }
-              disabled={
-                !organizationId ||
-                loadingProjects ||
-                projects.length === 0
-              }
-              onChange={handleProjectChange}
-              options={projects.map((project) => ({
-                value: project.id,
-                label: project.name,
-              }))}
-            />
-          </label>
+          <Select
+            className="board-filter-field"
+            label="Project"
+            value={projectId}
+            placeholder={
+              loadingProjects
+                ? 'Loading projects...'
+                : organizationId
+                  ? 'Select project'
+                  : 'Choose organization first'
+            }
+            disabled={
+              !organizationId ||
+              loadingProjects ||
+              projects.length === 0
+            }
+            onSelect={handleProjectChange}
+            options={projects.map((project) => ({
+              value: project.id,
+              label: project.name,
+            }))}
+          />
         </div>
 
         {!loadingOrganizations && organizations.length === 0 && (

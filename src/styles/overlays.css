@@ -1,8 +1,5 @@
 /* overlays.css — imported from src/index.css; keep cascade order. */
 
-@media (prefers-reduced-motion: reduce) {
-}
-
 .modal-identity {
   display: flex;
   flex-wrap: wrap;
@@ -19,8 +16,6 @@
 
 /* has-accent sets its own radius above; keep the full-screen sheet at 640. */
 
-
-
 .quick-create-context {
   display: flex;
   flex-wrap: wrap;
@@ -28,7 +23,13 @@
   align-items: end;
 }
 
+.task-create-modal .quick-create-context {
+  margin-bottom: 1rem;
+}
+
 .task-create-modal .task-form {
+  display: grid;
+  gap: 1rem;
   max-width: none;
   width: 100%;
   padding: 0;
@@ -42,21 +43,16 @@
   display: none;
 }
 
-.task-create-modal .task-form > label:first-of-type {
-  margin-top: 0;
-}
-
 /* New · New task / Edit task: three-up fields, action at the end. */
 .task-create-modal .form-row,
 .task-edit-modal .form-row {
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 12rem), 1fr));
-  gap: 0 1rem;
+  gap: 1rem;
 }
 
 .task-create-modal .task-form > button {
-  display: flex;
-  width: fit-content;
-  margin-left: auto;
+  justify-self: end;
+  margin-top: 0.25rem;
 }
 
 .board-filters {
@@ -196,11 +192,6 @@
   min-width: 0;
 }
 
-
-.board-column-visibility {
-  position: relative;
-}
-
 .board-column-visibility-trigger {
   position: relative;
   display: inline-flex;
@@ -223,30 +214,9 @@
   line-height: 1;
 }
 
-.board-column-visibility-panel {
-  position: absolute;
-  top: calc(100% + 0.45rem);
-  right: 0;
-  z-index: 30;
-  min-width: 15rem;
-  padding: 0.75rem;
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-md);
-  background: var(--bg-elevated);
-  box-shadow: var(--shadow-lift);
-}
-
-.board-column-visibility-heading {
-  margin: 0 0 0.35rem;
-  font-size: 0.68rem;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--text-muted);
-}
-
-.board-column-visibility-heading:not(:first-child) {
-  margin-top: 0.75rem;
+/* The groups say what is visible, so a checked row needs no fill. */
+.board-column-visibility-panel [aria-checked='true'] {
+  background: transparent;
 }
 
 .board-column-visibility-list {
@@ -258,49 +228,10 @@
   gap: 0.25rem;
 }
 
-.board-column-visibility-item {
-  width: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-  padding: 0.45rem 0.55rem;
-  border: 1px solid transparent;
-  border-radius: var(--radius-sm);
-  background: transparent;
-  color: var(--text-primary);
-  font-size: 0.82rem;
-  text-align: left;
-  cursor: pointer;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .board-column-visibility-item:hover:not(:disabled) {
-    background: color-mix(in srgb, var(--accent) 10%, var(--bg-surface));
-    border-color: var(--border);
-  }
-}
-
-.board-column-visibility-item:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
-}
-
-.board-column-visibility-item.is-hidden {
-  color: var(--text-muted);
-}
-
-.board-column-visibility-action {
-  font-size: 0.68rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--accent);
-}
-
 .board-column-visibility-hint {
-  margin: 0.65rem 0 0;
-  font-size: 0.72rem;
+  margin: 0.25rem 0 0;
+  padding: 0 0.75rem 0.25rem;
+  font-size: var(--type-meta);
   line-height: 1.45;
   color: var(--text-muted);
 }
@@ -374,25 +305,6 @@
   padding: 0 0.25rem;
 }
 
-.task-list-header.has-select,
-.task-list-row.has-select {
-  grid-template-columns:
-    1.75rem 6.5rem minmax(0, 2.5fr) 7.875rem 6rem 6rem minmax(0, 1fr);
-}
-
-.task-list-col-select {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.task-list-col-select input {
-  width: 0.95rem;
-  height: 0.95rem;
-  accent-color: var(--accent);
-  cursor: pointer;
-}
-
 .task-list-header {
   min-height: 2.25rem;
   border-bottom: 1px solid var(--divider);
@@ -437,19 +349,10 @@
   border-left: 2px solid var(--entity-accent, var(--divider));
 }
 
-.task-list-col-status .select-field {
-  min-width: 0;
-}
-
 /* Status reads as text (New · Task list); the select stays operable. */
-.task-list-col-status .select-field button {
+.task-list-row .task-list-col-status button {
   min-height: var(--control-height);
-  padding: 0.2rem 0.5rem;
-  margin-left: -0.5rem;
-  border-color: transparent;
-  background: transparent;
-  color: inherit;
-  font-size: var(--type-body);
+  padding-right: 1.75rem;
 }
 
 .task-list-col-id {
@@ -658,67 +561,6 @@
   display: none;
 }
 
-.task-import-export-panel {
-  position: absolute;
-  top: calc(100% + 0.35rem);
-  right: 0;
-  z-index: 30;
-  min-width: 12rem;
-  max-height: 24rem;
-  overflow: auto;
-  padding: 0.5rem;
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-md);
-  background: var(--bg-elevated);
-  box-shadow: var(--shadow-soft);
-}
-
-.task-import-export-heading {
-  margin: 0.35rem 0 0.25rem;
-  padding: 0 0.5rem;
-  font-size: 0.7rem;
-  font-weight: 700;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  color: var(--text-muted);
-}
-
-.task-import-export-heading:first-child {
-  margin-top: 0;
-}
-
-.task-import-export-item {
-  display: block;
-  width: 100%;
-  border: none;
-  border-radius: calc(var(--radius-md) - 4px);
-  padding: 0.55rem 0.65rem;
-  background: transparent;
-  color: var(--text-primary);
-  font-size: 0.875rem;
-  font-weight: 600;
-  text-align: left;
-  cursor: pointer;
-  transition: background var(--transition-fast), color var(--transition-fast);
-}
-
-.task-import-export-item:focus-visible {
-  background: color-mix(in srgb, var(--bg-surface) 82%, var(--accent) 18%);
-  outline: none;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .task-import-export-item:hover:not(:disabled) {
-    background: color-mix(in srgb, var(--bg-surface) 82%, var(--accent) 18%);
-    outline: none;
-  }
-}
-
-.task-import-export-item:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-}
-
 .task-import-export-status,
 .task-import-export-error {
   position: absolute;
@@ -748,57 +590,23 @@
 }
 
 .board-filter-field {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
   flex: 1 1 12rem;
   min-width: min(100%, 10rem);
   max-width: 24rem;
-  font-size: var(--type-label);
-  font-weight: 600;
-  color: var(--text-primary);
 }
 
-.board-filter-field:has(:disabled) {
-  color: var(--text-muted);
-}
-
-/* Label typography must not cascade into nested controls (font: inherit on inputs). */
-.board-filter-field > input,
-.board-filter-field .select-field button {
-  font-size: 1rem;
-  font-weight: 500;
-  letter-spacing: normal;
-  text-transform: none;
-  line-height: 1.2;
-  color: var(--text-primary);
-}
-
-.board-filters .board-filter-field > input,
-.board-filters .board-filter-field .select-field button {
-  box-sizing: border-box;
-  min-height: var(--field-height);
-  height: var(--field-height);
-  padding-top: 0;
-  padding-bottom: 0;
-}
-
-.board-filters .board-filter-field > input {
-  padding-left: 0.75rem;
-  padding-right: 0.75rem;
+/* The full-screen dialog is the panel here. */
+.mobile-filters-overlay .board-filters {
+  padding: 0;
+  background: none;
+  border-radius: 0;
+  box-shadow: none;
 }
 
 .board-filter-field.board-filter-search {
   flex: 1.6 1 16rem;
   min-width: min(100%, 12rem);
   max-width: 32rem;
-}
-
-.board-filter-checkbox {
-  min-width: auto;
-  max-width: none;
-  flex: 0 0 auto;
-  align-self: center;
 }
 
 .board-search-status {
@@ -813,8 +621,4 @@
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
   gap: 1.25rem;
-}
-
-.entity-list > .alert {
-  grid-column: 1 / -1;
 }

@@ -1,9 +1,8 @@
 import { ConfirmDialog } from '../components/ConfirmDialog';
-import { ErrorAlert } from '../components/ErrorAlert';
 import { userMessage, WEB_ERROR } from '../lib/errors/messages';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Button, Icon } from 'arc-frontend/react';
+import { Button, Icon, Notice } from 'arc-frontend/react';
 import { advanceBoardCycle, fetchBoardCycleHistory, fetchCurrentBoardCycle } from '../lib/api/boardCycles';
 import {
   createProjectTask,
@@ -831,7 +830,7 @@ export function AllTasksBoardPage() {
       )}
 
       {loading && <p className="status-message">Loading tasks...</p>}
-      {error && <ErrorAlert>{error}</ErrorAlert>}
+      {error && <Notice tone="danger" title={error} />}
 
       {!loading && !error && topLevelCount === 0 && !listFiltersActive && (
         <div className="diagrams-empty">

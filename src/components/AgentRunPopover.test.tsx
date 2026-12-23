@@ -23,6 +23,7 @@ const run = (over: Partial<AgentRun> = {}): AgentRun => ({
 afterEach(() => {
   cleanup();
   vi.clearAllMocks();
+  vi.restoreAllMocks();
 });
 
 const open = () => fireEvent.click(screen.getByRole('button', { name: 'AI working' }));
@@ -72,6 +73,11 @@ it('shows only the info to people who do not own the agent', () => {
 });
 
 it('closes on Escape and returns focus to the trigger', () => {
+  // jsdom cannot parse :popover-open, which the library asks for before it closes.
+  const query = Element.prototype.querySelector;
+  vi.spyOn(Element.prototype, 'querySelector').mockImplementation(function (this: Element, selector: string) {
+    return selector === ':popover-open' ? null : query.call(this, selector);
+  });
   render(<AgentRunPopover run={run()} orgId="o1" projectId="p1" label="AI working" />);
   open();
   fireEvent.keyDown(document, { key: 'Escape' });

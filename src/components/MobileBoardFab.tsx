@@ -21,7 +21,7 @@ import {
   type NavGroupId,
   type NavLinkEntry,
 } from '../lib/nav/primaryNav';
-import { Icon } from 'arc-frontend/react';
+import { Icon, Pressable } from 'arc-frontend/react';
 
 type DialLevel = 'main' | 'nav' | 'settings' | NavGroupId;
 
@@ -42,8 +42,7 @@ function DialActionButton({
 }) {
   return (
     <div className="mobile-board-fab-dial-slot">
-      <button
-        type="button"
+      <Pressable
         role="menuitem"
         aria-label={labeled ? undefined : action.label}
         title={action.label}
@@ -57,7 +56,7 @@ function DialActionButton({
           <span className="mobile-board-fab-dial-label">{action.label}</span>
         ) : null}
         <IosHapticHit />
-      </button>
+      </Pressable>
     </div>
   );
 }
@@ -411,9 +410,8 @@ export function MobileBoardFab() {
               {visibleModeTabs.items.map((item) => {
                 const current = item.id === visibleModeTabs.activeId;
                 return (
-                  <button
+                  <Pressable
                     key={item.id}
-                    type="button"
                     className={`board-status-tab${current ? ' is-active' : ''}`}
                     aria-current={current ? 'true' : undefined}
                     onClick={() => visibleModeTabs.onChange(item.id)}
@@ -422,7 +420,7 @@ export function MobileBoardFab() {
                     {item.count != null ? (
                       <span className="board-status-tab-count">{item.count}</span>
                     ) : null}
-                  </button>
+                  </Pressable>
                 );
               })}
             </nav>

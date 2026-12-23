@@ -2,7 +2,7 @@ import { userMessage, WEB_ERROR } from '../lib/errors/messages';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { apiRequest } from '../lib/api/client';
 import { Link } from 'react-router-dom';
-import { Button } from 'arc-frontend/react';
+import { Button, Checkbox, Field, Input, Pressable } from 'arc-frontend/react';
 import {
   createProjectTask,
   deleteTaskEvidence,
@@ -811,14 +811,15 @@ export function TaskQaChecklistModal({
     >
       <section className="task-qa-checklist-help" aria-label="QA info">
         <div className="task-qa-checklist-help-summary">
-          <button
-            type="button"
-            className="task-qa-checklist-help-toggle"
+          <Button
+            variant="quiet"
+            size="sm"
+            iconEnd="chevron-down"
             aria-expanded={qaInfoOpen}
             onClick={() => setQaInfoOpen((current) => !current)}
           >
             QA info
-          </button>
+          </Button>
           <p className="qa-info-form-lede">
             Saved for this whole project, not only this task.{' '}
             <Link
@@ -889,15 +890,14 @@ export function TaskQaChecklistModal({
                   onClick={() => setLastIdleItemId(item.id)}
                   onFocusCapture={() => setLastIdleItemId(item.id)}
                 >
-                  <label className="task-qa-checklist-check">
-                    <input
-                      type="checkbox"
-                      aria-label={`Marcar ${formatChecklistLabel(item.label)} como verificado`}
-                      checked={checkedIds.has(item.id)}
-                      disabled={saving}
-                      onChange={() => handleToggleChecklistItem(item.id)}
-                    />
-                  </label>
+                  <Checkbox
+                    className="task-qa-checklist-check"
+                    label={`Marcar ${formatChecklistLabel(item.label)} como verificado`}
+                    hideLabel
+                    checked={checkedIds.has(item.id)}
+                    disabled={saving}
+                    onChange={() => handleToggleChecklistItem(item.id)}
+                  />
                   <div className="task-qa-checklist-main">
                     <p className="task-qa-checklist-label">
                       {formatChecklistLabel(item.label)}
@@ -914,18 +914,17 @@ export function TaskQaChecklistModal({
                           >
                             {isEditingNote ? (
                               <div className="task-qa-checklist-bug-note-edit">
-                                <label>
-                                  Motivo do bug
-                                  <textarea
-                                    value={editNoteDraft}
-                                    onChange={(event) =>
-                                      setEditNoteDraft(event.target.value)
-                                    }
-                                    rows={3}
-                                    disabled={saving}
-                                    autoFocus
-                                  />
-                                </label>
+                                <Field
+                                  as="textarea"
+                                  label="Motivo do bug"
+                                  value={editNoteDraft}
+                                  onChange={(event) =>
+                                    setEditNoteDraft(event.target.value)
+                                  }
+                                  rows={3}
+                                  disabled={saving}
+                                  autoFocus
+                                />
                                 <div className="task-qa-checklist-bug-note-actions">
                                   <Button
                                     variant="primary" size="sm"
@@ -1016,8 +1015,7 @@ export function TaskQaChecklistModal({
                           const thumbUrl = thumbUrls[row.id];
                           return (
                             <li key={row.id}>
-                              <button
-                                type="button"
+                              <Pressable
                                 className="task-qa-checklist-evidence-btn"
                                 onClick={() => void handleOpenEvidence(row)}
                               >
@@ -1029,7 +1027,7 @@ export function TaskQaChecklistModal({
                                   />
                                 ) : null}
                                 <span>{row.originalFilename}</span>
-                              </button>
+                              </Pressable>
                               <Button
                                 size="sm"
                                 disabled={saving}
@@ -1055,13 +1053,12 @@ export function TaskQaChecklistModal({
                           return (
                             <li key={row.id}>
                               <div className="task-qa-checklist-log-row">
-                                <button
-                                  type="button"
+                                <Pressable
                                   className="task-qa-checklist-evidence-btn"
                                   onClick={() => void handleOpenLog(row)}
                                 >
                                   <span>{row.originalFilename}</span>
-                                </button>
+                                </Pressable>
                                 <Button
                                   size="sm"
                                   onClick={() => void handleToggleLogView(row)}
@@ -1088,46 +1085,42 @@ export function TaskQaChecklistModal({
                       >
                         {isImprovementReport ? (
                           <>
-                            <label>
-                              Título da melhoria (obrigatório)
-                              <input
-                                type="text"
-                                value={reportTitle}
-                                onChange={(event) =>
-                                  setReportTitle(event.target.value)
-                                }
-                                placeholder="Ex.: Atalho de teclado neste passo"
-                                disabled={saving || uploadingItemId === item.id}
-                                autoFocus
-                              />
-                            </label>
-                            <label>
-                              Descrição da melhoria (obrigatório)
-                              <textarea
-                                value={reportNote}
-                                onChange={(event) =>
-                                  setReportNote(event.target.value)
-                                }
-                                placeholder="Descreva a melhoria neste item"
-                                disabled={saving || uploadingItemId === item.id}
-                                rows={3}
-                              />
-                            </label>
-                          </>
-                        ) : (
-                          <label>
-                            Motivo do bug (obrigatório)
-                            <textarea
+                            <Field
+                              label="Título da melhoria (obrigatório)"
+                              type="text"
+                              value={reportTitle}
+                              onChange={(event) =>
+                                setReportTitle(event.target.value)
+                              }
+                              placeholder="Ex.: Atalho de teclado neste passo"
+                              disabled={saving || uploadingItemId === item.id}
+                              autoFocus
+                            />
+                            <Field
+                              as="textarea"
+                              label="Descrição da melhoria (obrigatório)"
                               value={reportNote}
                               onChange={(event) =>
                                 setReportNote(event.target.value)
                               }
-                              placeholder="Descreva o problema neste item"
+                              placeholder="Descreva a melhoria neste item"
                               disabled={saving || uploadingItemId === item.id}
                               rows={3}
-                              autoFocus
                             />
-                          </label>
+                          </>
+                        ) : (
+                          <Field
+                            as="textarea"
+                            label="Motivo do bug (obrigatório)"
+                            value={reportNote}
+                            onChange={(event) =>
+                              setReportNote(event.target.value)
+                            }
+                            placeholder="Descreva o problema neste item"
+                            disabled={saving || uploadingItemId === item.id}
+                            rows={3}
+                            autoFocus
+                          />
                         )}
                         <label data-size="sm" className="arc-btn task-qa-upload-btn">
                           {uploadingItemId === item.id
@@ -1135,7 +1128,7 @@ export function TaskQaChecklistModal({
                             : reportFiles.length > 0
                               ? `${reportFiles.length} arquivo(s)`
                               : 'Imagens opcionais'}
-                          <input
+                          <Input
                             type="file"
                             accept="image/*,video/*"
                             multiple
@@ -1232,7 +1225,7 @@ export function TaskQaChecklistModal({
                           {uploadingItemId === item.id
                             ? 'Sending...'
                             : 'Send image'}
-                          <input
+                          <Input
                             type="file"
                             accept="image/*"
                             aria-label={`Send image for ${formatChecklistLabel(item.label)}`}
@@ -1301,13 +1294,12 @@ export function TaskQaChecklistModal({
                   return (
                     <li key={row.id}>
                       <div className="task-qa-checklist-log-row">
-                        <button
-                          type="button"
+                        <Pressable
                           className="task-qa-checklist-evidence-btn"
                           onClick={() => void handleOpenLog(row)}
                         >
                           <span>{row.originalFilename}</span>
-                        </button>
+                        </Pressable>
                         <Button
                           size="sm"
                           onClick={() => void handleToggleLogView(row)}
