@@ -1,4 +1,5 @@
 import { Button, Field } from 'arc-frontend/react';
+import { AppMigration } from './AppMigration';
 import type { CloudApp, CloudAppStats, CloudServer, CloudBuildPlan } from '../../types/cloud';
 
 /** Bytes → "12.3 MiB" (IEC). */
@@ -25,6 +26,7 @@ interface Props {
   imageRef: string;
   onGitRefChange: (value: string) => void;
   onImageRefChange: (value: string) => void;
+  onChanged: (app: CloudApp) => void;
   onConfirmImport: () => void;
   onDeploy: () => void;
   onLifecycle: (verb: 'restart' | 'stop' | 'start') => void;
@@ -44,6 +46,7 @@ export function AppDetailOverview({
   imageRef,
   onGitRefChange,
   onImageRefChange,
+  onChanged,
   onConfirmImport,
   onDeploy,
   onLifecycle,
@@ -58,9 +61,7 @@ export function AppDetailOverview({
       {isDraft ? (
         <div className="cloud-import-draft">
           <p className="status-message">
-            Draft imported from {app.importSource ?? 'a panel'} — nothing
-            is deployed yet. Review the summary, set domains when ready,
-            then confirm the import.
+            Review the draft from {app.importSource ?? 'the panel'}. Confirmation keeps the live route on the panel.
           </p>
           {app.importSummary?.warnings.map((w) => (
             <p key={w} className="status-message">
@@ -134,7 +135,9 @@ export function AppDetailOverview({
         <p className="status-message">{stats.detail}</p>
       ) : null}
 
-      {app.gitProvider ? (
+      {app.importSource ? (
+        <AppMigration key={app.id} app={app} busy={busy !== null} onChanged={onChanged} onDeploy={onDeploy} />
+      ) : app.gitProvider ? (
         <Field
           label={`Git ref for next build (blank = ${app.branch} tip)`}
           disabled={busy !== null}
@@ -163,6 +166,7 @@ export function AppDetailOverview({
         </div>
       )}
       <div className="hub-actions cloud-app-actions">
+        {!app.importSource ? <>
         <Button
           variant="primary"
           disabled={busy !== null || isDraft || needsKey || app.status === "deploying"}
@@ -202,9 +206,10 @@ export function AppDetailOverview({
         >
           {busy === 'rollback' ? 'Rolling back…' : 'Rollback'}
         </Button>}
+        </> : null}
         <Button
           variant="quiet-danger"
-          disabled={busy !== null}
+          disabled={busy !== null || Boolean(app.importSource && !isDraft)}
           onClick={onDelete}
         >
           Delete

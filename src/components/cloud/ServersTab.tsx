@@ -15,7 +15,7 @@ import {
   getProxyStatus,
   installProxy,
   refreshServer,
-  removePanel,
+  getRetirement,
   removeServer,
   rollbackProxy,
   setBuildSettings,
@@ -24,6 +24,7 @@ import type {
   CloudContainer,
   CloudProxyState,
   CloudProxyView,
+  CloudRetirement,
   CloudServer,
 } from '../../types/cloud';
 import { FleetApps, FleetStatus, FleetToolbar, fleetRows, useFleet } from './Fleet';
@@ -81,7 +82,7 @@ export function ServersTab({
   const [refreshingId, setRefreshingId] = useState<string | null>(null);
   const [removeTarget, setRemoveTarget] = useState<CloudServer | null>(null);
   const [removing, setRemoving] = useState(false);
-  const [panelRemove, setPanelRemove] = useState<CloudServer | null>(null);
+  const [review, setReview] = useState<(CloudRetirement & { server: CloudServer }) | null>(null);
   const [panelBusy, setPanelBusy] = useState(false);
   const [proxyConfirm, setProxyConfirm] = useState<{
     server: CloudServer;
@@ -219,30 +220,14 @@ export function ServersTab({
     }
   }
 
-  async function handleRemovePanel() {
-    if (!panelRemove) {
-      return;
-    }
+  async function reviewPanel(server: CloudServer) {
     setPanelBusy(true);
     try {
-      const { server: updated } = await removePanel(panelRemove.id);
-      onServersChange((current) =>
-        current.map((item) => (item.id === updated.id ? updated : item)),
-      );
-      // The containers table was a snapshot of the pre-wipe host — reload it
-      // when this server's section is open.
-      if (selectedId === updated.id) {
-        try {
-          setContainers(await getContainers(updated.id));
-        } catch {
-          setContainers(null);
-        }
-      }
-      setPanelRemove(null);
+      const result = await getRetirement(server.id);
+      setReview({ server, ...result });
       onError(null);
     } catch (err) {
       onError(errorMessage(err));
-      setPanelRemove(null);
     } finally {
       setPanelBusy(false);
     }
@@ -346,13 +331,12 @@ export function ServersTab({
         >
           {refreshingId === server.id ? 'Refreshing…' : 'Refresh'}
         </Button>
-        {server.panel === 'coolify' ? (
+        {server.panel !== 'none' ? (
           <Button
-            variant="quiet-danger"
             disabled={panelBusy || busy}
-            onClick={() => setPanelRemove(server)}
+            onClick={() => void reviewPanel(server)}
           >
-            Remove Coolify
+            Panel dependencies
           </Button>
         ) : null}
         <Button
@@ -647,17 +631,15 @@ export function ServersTab({
         onCancel={() => setRemoveTarget(null)}
       />
 
-      <ConfirmDialog
-        open={Boolean(panelRemove)}
-        title="Remove Coolify"
-        description={`Completely remove Coolify from ${panelRemove?.name ?? ''}? Every coolify* container — including the apps Coolify deployed — its networks and volumes, and /data/coolify are permanently deleted. This cannot be undone.`}
-        confirmLabel="Remove Coolify"
-        danger
-        returnFocus={focusAfterDelete}
-        busy={panelBusy}
-        onConfirm={() => void handleRemovePanel()}
-        onCancel={() => setPanelRemove(null)}
-      />
+      {review ? (
+        <section className="cloud-containers" aria-label="Panel dependencies" aria-live="polite">
+          <h2>Panel dependencies on {review.server.name}</h2>
+          <ul>
+            {[...review.pending, ...review.blockers].map((item) => <li key={item}>{item}</li>)}
+          </ul>
+          <Button onClick={() => setReview(null)}>Close review</Button>
+        </section>
+      ) : null}
 
       <ConfirmDialog
         open={Boolean(proxyConfirm)}
