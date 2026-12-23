@@ -2,14 +2,14 @@
 
 @media (min-width: 641px) {
   .present-dialog {
-    width: min(100% - 32px, 60rem);
+    width: min(100% - 32px, 960px);
   }
 }
 
 .present-view {
   display: flex;
   flex-direction: column;
-  gap: 1rem;
+  gap: 16px;
   animation: present-fade var(--duration-micro) var(--ease-out) both;
 }
 
@@ -17,35 +17,13 @@
   from { opacity: 0; }
 }
 
-.present-view h3 {
-  margin: 0;
-  font-size: var(--type-section);
-}
-
-.present-view > label,
-.present-copy > label,
-.present-link-form > label:not(.checkbox-field) {
-  margin-top: 0;
-}
-
 .present-meta {
   color: var(--text-muted);
   font-size: var(--type-meta);
-  font-variant-numeric: tabular-nums;
 }
 
 .present-note {
   margin: 0;
-  color: var(--text-soft);
-  font-size: var(--type-body);
-}
-
-.present-badge {
-  padding: 0 0.5rem;
-  border-radius: var(--radius-pill);
-  background: var(--bg-selected);
-  color: var(--text-primary);
-  font-size: var(--type-meta);
 }
 
 .present-actions,
@@ -53,27 +31,11 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.5rem;
+  gap: 8px;
 }
 
 .present-bar {
   justify-content: space-between;
-}
-
-/* A busy button keeps its width: both labels share one grid cell. */
-.present-busy {
-  display: inline-grid;
-}
-.present-busy > span {
-  grid-area: 1 / 1;
-}
-.present-busy > span[aria-hidden='true'] {
-  visibility: hidden;
-}
-
-.present-empty p {
-  margin: 0.25rem 0 0;
-  color: var(--text-muted);
 }
 
 .present-list,
@@ -83,146 +45,60 @@
   margin: 0;
   padding: 0;
   list-style: none;
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
 }
 
-.present-list-item {
-  width: 100%;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 0.125rem;
-  padding: 0.75rem 1rem;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-control);
-  background: var(--bg-surface);
-  color: var(--text-primary);
-  text-align: left;
-  cursor: pointer;
-  transition: border-color var(--duration-micro) var(--ease-out);
-}
-.present-list-title {
-  font-weight: 600;
-}
-@media (hover: hover) and (pointer: fine) {
-  .present-list-item:hover:not(:disabled) {
-    border-color: var(--border-strong);
-  }
-}
-
-.present-warnings li {
-  padding: 0.5rem 0.75rem;
-  border-radius: var(--radius-control-alt);
-  background: var(--bg-surface);
-  color: var(--text-soft);
-  font-size: var(--type-body);
+.present-warnings {
+  display: grid;
+  gap: 8px;
 }
 
 .present-workspace {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 1rem;
+  gap: 32px;
   align-items: start;
 }
 
-.present-slides-col {
+.present-column,
+.present-link-form {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
-  gap: 0.75rem;
+  gap: 12px;
   min-width: 0;
 }
 
-.present-slides {
-  width: 100%;
+.present-column > button {
+  align-self: flex-start;
 }
 
 .present-slide {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 0.25rem 0.5rem;
-  padding: 0.5rem;
-  border-radius: var(--radius-control);
-  background: var(--bg-surface);
-  border: 1px solid transparent;
-  box-shadow: none;
   transition: box-shadow var(--duration-micro) var(--ease-out), opacity var(--duration-micro) var(--ease-out);
 }
-.present-slide.is-selected {
-  border-color: var(--border-strong);
+.present-slide button[aria-keyshortcuts] {
+  cursor: grab;
+  touch-action: none;
 }
 .present-slide.is-dragging {
   opacity: 0.5;
 }
-/* Insertion line, drawn without moving layout. */
-.present-slide.is-drop-before {
-  box-shadow: 0 -0.25rem 0 -0.0625rem var(--accent);
-}
-.present-slide.is-drop-after {
-  box-shadow: 0 0.25rem 0 -0.0625rem var(--accent);
-}
-
-.present-slide-main {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  min-width: 0;
-  padding: 0.25rem;
-  border: 0;
-  border-radius: var(--radius-control-alt);
-  background: transparent;
-  color: var(--text-primary);
-  text-align: left;
-  cursor: grab;
-  touch-action: none;
-}
-.present-slide.is-dragging .present-slide-main {
+.present-slide.is-dragging button[aria-keyshortcuts] {
   cursor: grabbing;
 }
-.present-slide-n {
-  min-width: 1.5rem;
-  color: var(--text-muted);
-  font-variant-numeric: tabular-nums;
+/* Insertion line, drawn without moving layout. */
+.present-slide.is-drop-before {
+  box-shadow: 0 -2px 0 var(--link);
 }
-.present-slide-name {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.present-thumb {
-  flex: 0 0 4.5rem;
-  width: 4.5rem;
-  aspect-ratio: 16 / 10;
-  object-fit: contain;
-  border-radius: var(--radius-sm);
-  background: var(--bg-elevated);
-}
-.present-thumb.is-placeholder {
-  font-size: 0;
-}
-
-.present-slide-tools {
-  display: flex;
-  align-items: center;
-}
-
-.present-caption {
-  grid-column: 1 / -1;
-  margin-top: 0;
+.present-slide.is-drop-after {
+  box-shadow: 0 2px 0 var(--link);
 }
 
 .present-picker {
-  width: 100%;
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
-  max-height: 20rem;
+  gap: 12px;
+  max-height: 320px;
   overflow: auto;
-  padding: 0.75rem;
+  padding: 12px;
   border-radius: var(--radius-control);
   background: var(--bg-surface);
 }
@@ -233,81 +109,55 @@
 }
 .present-picker-page legend {
   padding: 0;
-  font-weight: 600;
-  font-size: var(--type-label);
   color: var(--text-soft);
+  font-size: var(--type-label);
+  font-weight: 600;
+}
+.present-picker-board {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
 }
 
-.present-preview {
-  position: sticky;
-  top: 0;
-}
 .present-preview-image {
   display: grid;
   place-items: center;
   width: 100%;
   aspect-ratio: 16 / 10;
   object-fit: contain;
-  padding: 1rem;
   border-radius: var(--radius-control);
   background: var(--bg-elevated);
-  color: var(--text-muted);
-  font-size: var(--type-body);
   text-align: center;
 }
-
-.present-link {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-  padding: 0.5rem 0.75rem;
-  border-radius: var(--radius-control-alt);
-  background: var(--bg-surface);
-  font-size: var(--type-body);
-}
-.present-link:not(.is-active) {
+.present-preview-image.is-placeholder {
+  padding: 16px;
   color: var(--text-muted);
 }
 
-.present-links-section,
-.present-link-form,
-.present-created {
+.present-links li {
   display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
+  align-items: center;
+  gap: 16px;
 }
-.present-link-form {
-  align-items: flex-start;
-}
-.present-link-form .select-field {
-  min-width: 10rem;
+.present-links li > :first-child {
+  flex: 1;
 }
 
 .present-copy {
-  display: flex;
-  flex-direction: column;
-  gap: 0.375rem;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 12px;
+  align-items: end;
 }
-.present-copy-row {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-}
-.present-copy-row input {
-  flex: 1;
-  min-width: 0;
-  font-family: var(--font-mono, monospace);
+.present-copy > span {
+  grid-column: 1 / -1;
 }
 
 @media (max-width: 40em) {
   .present-workspace {
     grid-template-columns: minmax(0, 1fr);
-  }
-  .present-preview {
-    position: static;
-    order: -1;
+    gap: 16px;
   }
 }
 

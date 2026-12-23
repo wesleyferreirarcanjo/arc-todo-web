@@ -1,5 +1,3 @@
-
-
 @media (min-width: 641px) {
   .design-play-modal {
     width: fit-content;
@@ -10,7 +8,7 @@
 
 .design-play-actions {
   display: flex;
-  align-items: center;
+  align-items: flex-end;
   flex-wrap: wrap;
   gap: .5rem;
 }
@@ -19,7 +17,6 @@
   display: flex;
   position: relative;
   min-height: 0;
-  max-width: 90vw;
 }
 .design-play-pages {
   flex: 0 0 min(19rem, 100%);
@@ -31,8 +28,11 @@
 }
 .design-play-pages .design-pages {
   max-height: none;
+  padding: 0 4px;
+  background: inherit;
   overflow: visible;
 }
+.design-play-pages .design-pages-head { background: inherit; }
 .design-play-pages[inert] {
   position: absolute;
   inset: 0 auto 0 0;
@@ -62,7 +62,7 @@
 
 .design-play-scroll {
   overflow: auto;
-  max-width: 90vw;
+  max-width: 100%;
   max-height: 72dvh;
   background: var(--bg-page);
   border: 1px solid var(--border);
