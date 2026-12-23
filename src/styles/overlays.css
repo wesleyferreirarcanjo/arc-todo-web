@@ -350,6 +350,10 @@
 }
 
 /* Status reads as text (New · Task list); the select stays operable. */
+.task-list-row .task-list-col-status button {
+  min-height: var(--control-height);
+  padding-right: 1.75rem;
+}
 
 .task-list-col-id {
   font-size: var(--type-body);

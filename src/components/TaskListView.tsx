@@ -215,7 +215,7 @@ export function TaskListView({
                 >
                   {onUpdateStatus ? (
                     <Select
-                      size="sm"
+                      data-variant="plain"
                       aria-label={`Status of ${task.displayId || task.title}`}
                       value={task.status}
                       onSelect={(value) => void handleStatusChange(task, value as TaskStatus)}
@@ -254,7 +254,7 @@ export function TaskListView({
                   {withContext ? (
                     <>
                       <span className="task-badge">{task.organization.name}</span>
-                      <span className="task-badge task-badge-project">
+                      <span className="task-badge">
                         {task.project.name}
                       </span>
                     </>
@@ -264,7 +264,7 @@ export function TaskListView({
                         <span className="task-badge">{context.organizationName}</span>
                       )}
                       {context.projectName && (
-                        <span className="task-badge task-badge-project">
+                        <span className="task-badge">
                           {context.projectName}
                         </span>
                       )}

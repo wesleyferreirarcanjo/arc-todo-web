@@ -797,26 +797,7 @@
   text-transform: uppercase;
 }
 
-.task-badge-project {
-  border-color: color-mix(in srgb, var(--entity-accent, var(--border)) 55%, var(--border));
-  color: var(--text-primary);
-  background: color-mix(
-    in srgb,
-    var(--entity-accent, var(--accent-secondary)) var(--entity-mix-badge),
-    var(--bg-surface)
-  );
-}
-
 /* Light: keep badge text readable on the stronger entity fill */
-[data-theme='light'] .task-badge-project {
-  background: color-mix(
-    in srgb,
-    var(--entity-accent, var(--accent-secondary)) var(--entity-mix-badge),
-    var(--bg-surface)
-  );
-  border-color: color-mix(in srgb, var(--entity-accent, var(--border)) 65%, var(--border));
-  color: color-mix(in srgb, var(--entity-accent, var(--text-primary)) 55%, var(--text-primary));
-}
 
 .task-card-header {
   display: flex;
