@@ -53,6 +53,10 @@ if (typeof HTMLElement !== 'undefined' && !HTMLElement.prototype.togglePopover) 
   Element.prototype.matches = function (this: Element, selector: string) {
     return selector === ':popover-open' ? this.hasAttribute(OPEN) : matches.call(this, selector);
   } as typeof matches;
+  const querySelector = Element.prototype.querySelector;
+  Element.prototype.querySelector = function (this: Element, selector: string) {
+    return querySelector.call(this, selector.replaceAll(':popover-open', `[${OPEN}]`));
+  } as typeof querySelector;
   Element.prototype.scrollIntoView ??= () => undefined;
   document.addEventListener('click', (event) => {
     const target = (event.target as Element).closest('[popovertarget]')?.getAttribute('popovertarget');

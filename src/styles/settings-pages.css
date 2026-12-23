@@ -34,13 +34,13 @@
   }
 }
 
-/* Forms: Field primitive labels, one column on phone, two on desktop. */
+/* Forms: one column on phone, two on desktop. */
 .settings-form {
   display: grid;
   gap: 1rem;
 }
 
-.settings-form:not(.settings-form-grid) > :is(label, [class*='arc-field']) {
+.settings-form:not(.settings-form-grid) > [class*='arc-field'] {
   max-width: 20.5rem;
 }
 
@@ -58,9 +58,8 @@
   }
 }
 
-/* Switch rows, and the labels of the SEO form. */
+/* Switch rows. */
 .settings-form > label {
-  margin-top: 0;
   justify-self: start;
 }
 
@@ -69,7 +68,7 @@
     gap: 0.75rem;
   }
 
-  .settings-form:not(.settings-form-grid) > :is(label, [class*='arc-field']) {
+  .settings-form:not(.settings-form-grid) > [class*='arc-field'] {
     max-width: none;
   }
 
