@@ -1,15 +1,19 @@
-import { ErrorAlert } from '../components/ErrorAlert';
 import { userMessage, catalogMessage, WEB_ERROR } from '../lib/errors/messages';
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ConfirmDialog } from '../components/ConfirmDialog';
-import { Modal } from '../components/Modal';
+import {
+  Button,
+  ConfirmDialog,
+  Dialog,
+  Field,
+  Icon,
+  Notice,
+  Select,
+  Toast,
+} from 'arc-frontend/react';
 import { PageFiltersToolbar } from '../components/PageFiltersToolbar';
-import { Select } from '../components/Select';
-import { UndoToast } from '../components/UndoToast';
 import { WireframeCardPreview } from '../components/WireframeCardPreview';
 import { WireframeMarkupBlock } from '../components/WireframeMarkupBlock';
-import { WireframesIcon } from '../components/icons';
 import { useRegisterBoardMobileActions } from '../context/BoardMobileShellContext';
 import { useDeferredDelete } from '../hooks/useDeferredDelete';
 import { getProjectColor } from '../lib/color/entityColor';
@@ -27,6 +31,7 @@ import type { ProjectDiagramSummary } from '../types/diagram';
 import type { ProjectWireframeSummary } from '../types/wireframe';
 import type { Organization } from '../types/organization';
 import type { Project } from '../types/project';
+import { focusAfterDelete } from '../lib/ui/focusAfterDelete';
 
 interface HubWireframe {
   wireframe: ProjectWireframeSummary;
@@ -220,12 +225,10 @@ export function WireframesHubPage() {
         prev.filter((item) => item.wireframe.id !== target.wireframe.id),
       );
       deleteTargetRef.current = null;
-      setDeleteTarget(null);
     } catch (err) {
       setError(userMessage(err, WEB_ERROR.DELETE, { thing: 'this wireframe' }));
       setErrorCode(WEB_ERROR.DELETE);
       deleteTargetRef.current = null;
-      setDeleteTarget(null);
     } finally {
       setDeleting(false);
     }
@@ -363,12 +366,12 @@ export function WireframesHubPage() {
       </header>
 
       {loading && <p className="status-message">Loading wireframes...</p>}
-      {error && <ErrorAlert code={errorCode}>{error}</ErrorAlert>}
+      {error && <Notice tone="danger" title={error} data-error-code={errorCode} />}
 
       {!loading && !error && items.length === 0 && (
         <div className="diagrams-empty">
           <span className="hub-empty-glyph" aria-hidden="true">
-            <WireframesIcon className="arc-icon-empty" />
+            <Icon name="wireframes" />
           </span>
           <p className="status-message">
             No wireframes yet.{' '}
@@ -384,13 +387,12 @@ export function WireframesHubPage() {
             )}
           </p>
           {canCreate && (
-            <button
-              type="button"
-              className="btn btn-primary"
+            <Button
+              variant="primary"
               onClick={openCreate}
             >
               New wireframe
-            </button>
+            </Button>
           )}
         </div>
       )}
@@ -405,60 +407,56 @@ export function WireframesHubPage() {
             onMobileOverlayOpenChange={setMobileOverlayOpen}
             panel={
               <>
-                <label className="board-filter-field board-filter-search">
-                  Search
-                  <input
-                    type="search"
-                    value={searchQuery}
-                    onChange={(event) => setSearchQuery(event.target.value)}
-                    placeholder="Filter by title"
-                    aria-label="Filter wireframes by title"
-                  />
-                </label>
-                <label className="board-filter-field">
-                  Organization
-                  <Select
-                    value={orgFilter}
-                    onChange={handleOrgFilterChange}
-                    options={[
-                      { value: '', label: 'All organizations' },
-                      ...organizations.map((org) => ({
-                        value: org.id,
-                        label: org.name,
-                      })),
-                    ]}
-                  />
-                </label>
-                <label className="board-filter-field">
-                  Project
-                  <Select
-                    value={projectFilter}
-                    onChange={setProjectFilter}
-                    options={[
-                      { value: '', label: 'All projects' },
-                      ...projectOptions.map((project) => ({
-                        value: project.id,
-                        label: project.name,
-                      })),
-                    ]}
-                  />
-                </label>
-                <label className="board-filter-field">
-                  Sort by
-                  <Select
-                    value={sort}
-                    onChange={(value) => setSort(value as WireframeSort)}
-                    options={SORT_OPTIONS}
-                  />
-                </label>
+                <Field
+                  className="board-filter-field board-filter-search"
+                  label="Search"
+                  type="search"
+                  value={searchQuery}
+                  onChange={(event) => setSearchQuery(event.target.value)}
+                  placeholder="Filter by title"
+                  aria-label="Filter wireframes by title"
+                />
+                <Select
+                  className="board-filter-field"
+                  label="Organization"
+                  value={orgFilter}
+                  onSelect={handleOrgFilterChange}
+                  options={[
+                    { value: '', label: 'All organizations' },
+                    ...organizations.map((org) => ({
+                      value: org.id,
+                      label: org.name,
+                    })),
+                  ]}
+                />
+                <Select
+                  className="board-filter-field"
+                  label="Project"
+                  value={projectFilter}
+                  onSelect={setProjectFilter}
+                  options={[
+                    { value: '', label: 'All projects' },
+                    ...projectOptions.map((project) => ({
+                      value: project.id,
+                      label: project.name,
+                    })),
+                  ]}
+                />
+                <Select
+                  className="board-filter-field"
+                  label="Sort by"
+                  value={sort}
+                  onSelect={(value) => setSort(value as WireframeSort)}
+                  options={SORT_OPTIONS}
+                />
               </>
             }
             showToggleOnMobile
           >
             {canCreate && (
-              <button type="button" className="btn btn-primary" onClick={openCreate}>
+              <Button variant="primary" onClick={openCreate}>
                 New wireframe
-              </button>
+              </Button>
             )}
           </PageFiltersToolbar>
 
@@ -467,9 +465,7 @@ export function WireframesHubPage() {
               <p className="status-message board-search-status">
                 No wireframes match these filters. 0 of {items.length}.
               </p>
-              <button
-                type="button"
-                className="btn btn-secondary"
+              <Button
                 onClick={() => {
                   setOrgFilter('');
                   setProjectFilter('');
@@ -477,7 +473,7 @@ export function WireframesHubPage() {
                 }}
               >
                 Clear filters
-              </button>
+              </Button>
             </div>
           ) : (
             <ul className="diagrams-grid">
@@ -536,9 +532,8 @@ export function WireframesHubPage() {
                         <span className="hub-card-open" aria-hidden="true">
                           Open wireframe
                         </span>
-                        <button
-                          type="button"
-                          className="btn btn-quiet btn-sm"
+                        <Button
+                          variant="quiet" size="sm"
                           onClick={() => {
                             setRenameTarget(item);
                             setRenameTitle(wireframe.title);
@@ -547,14 +542,13 @@ export function WireframesHubPage() {
                           }}
                         >
                           Rename
-                        </button>
-                        <button
-                          type="button"
-                          className="btn btn-quiet btn-sm"
+                        </Button>
+                        <Button
+                          variant="quiet" size="sm"
                           onClick={() => requestWireframeDelete(item)}
                         >
                           Delete
-                        </button>
+                        </Button>
                       </div>
                     </div>
                   </li>
@@ -565,144 +559,132 @@ export function WireframesHubPage() {
         </>
       )}
 
-      <Modal
+      <Dialog
         open={createOpen}
-        onClose={() => (creating ? undefined : setCreateOpen(false))}
+        onClose={() => setCreateOpen(false)}
+        dismissible={!creating}
         title="New wireframe"
-        titleId="new-wireframe-title"
+        footer={
+          <>
+            <Button
+              disabled={creating}
+              onClick={() => setCreateOpen(false)}
+            >
+              Cancel
+            </Button>
+            <Button
+              variant="primary"
+              disabled={creating}
+              onClick={() => void handleCreate()}
+            >
+              {creating ? 'Creating...' : 'Create'}
+            </Button>
+          </>
+        }
       >
-        <div className="form-field">
-          <span>Organization</span>
-          <Select
-            value={createOrgId}
-            onChange={handleCreateOrgChange}
-            options={[
-              { value: '', label: 'Select organization' },
-              ...organizations.map((org) => ({
-                value: org.id,
-                label: org.name,
-              })),
-            ]}
-          />
-        </div>
-        <div className="form-field">
-          <span>Project</span>
-          <Select
-            value={createProjectId}
-            onChange={setCreateProjectId}
-            disabled={!createOrgId}
-            options={[
-              { value: '', label: 'Select project' },
-              ...createProjectOptions.map((project) => ({
-                value: project.id,
-                label: project.name,
-              })),
-            ]}
-          />
-        </div>
-        <label className="form-field">
-          <span>Name</span>
-          <input
-            type="text"
-            value={newTitle}
-            onChange={(event) => setNewTitle(event.target.value)}
-            placeholder="e.g. Checkout flow"
-            autoFocus
-            onKeyDown={(event) => {
-              if (event.key === 'Enter') {
-                event.preventDefault();
-                void handleCreate();
-              }
-            }}
-          />
-        </label>
+        <Select
+          label="Organization"
+          value={createOrgId}
+          onSelect={handleCreateOrgChange}
+          options={[
+            { value: '', label: 'Select organization' },
+            ...organizations.map((org) => ({
+              value: org.id,
+              label: org.name,
+            })),
+          ]}
+        />
+        <Select
+          label="Project"
+          value={createProjectId}
+          onSelect={setCreateProjectId}
+          disabled={!createOrgId}
+          options={[
+            { value: '', label: 'Select project' },
+            ...createProjectOptions.map((project) => ({
+              value: project.id,
+              label: project.name,
+            })),
+          ]}
+        />
+        <Field
+          label="Name"
+          value={newTitle}
+          onChange={(event) => setNewTitle(event.target.value)}
+          placeholder="e.g. Checkout flow"
+          data-autofocus
+          onKeyDown={(event) => {
+            if (event.key === 'Enter') {
+              event.preventDefault();
+              void handleCreate();
+            }
+          }}
+        />
         {createError && (
-          <ErrorAlert code={createErrorCode}>{createError}</ErrorAlert>
+          <Notice tone="danger" title={createError} data-error-code={createErrorCode} />
         )}
-        <div className="hub-actions">
-          <button
-            type="button"
-            className="btn btn-primary"
-            disabled={creating}
-            onClick={() => void handleCreate()}
-          >
-            {creating ? 'Creating...' : 'Create'}
-          </button>
-          <button
-            type="button"
-            className="btn btn-secondary"
-            disabled={creating}
-            onClick={() => setCreateOpen(false)}
-          >
-            Cancel
-          </button>
-        </div>
-      </Modal>
+      </Dialog>
 
-      <Modal
+      <Dialog
         open={Boolean(renameTarget)}
-        onClose={() => (renaming ? undefined : setRenameTarget(null))}
+        onClose={() => setRenameTarget(null)}
+        dismissible={!renaming}
         title="Rename wireframe"
-        titleId="rename-wireframe-title"
+        footer={
+          <>
+            <Button
+              disabled={renaming}
+              onClick={() => setRenameTarget(null)}
+            >
+              Cancel
+            </Button>
+            <Button
+              variant="primary"
+              disabled={renaming}
+              onClick={() => void handleRename()}
+            >
+              {renaming ? 'Saving...' : 'Save'}
+            </Button>
+          </>
+        }
       >
-        <label className="form-field">
-          <span>Name</span>
-          <input
-            type="text"
-            value={renameTitle}
-            onChange={(event) => setRenameTitle(event.target.value)}
-            autoFocus
-            onKeyDown={(event) => {
-              if (event.key === 'Enter') {
-                event.preventDefault();
-                void handleRename();
-              }
-            }}
-          />
-        </label>
+        <Field
+          label="Name"
+          value={renameTitle}
+          onChange={(event) => setRenameTitle(event.target.value)}
+          data-autofocus
+          onKeyDown={(event) => {
+            if (event.key === 'Enter') {
+              event.preventDefault();
+              void handleRename();
+            }
+          }}
+        />
         {renameError && (
-          <ErrorAlert code={renameErrorCode}>{renameError}</ErrorAlert>
+          <Notice tone="danger" title={renameError} data-error-code={renameErrorCode} />
         )}
-        <div className="hub-actions">
-          <button
-            type="button"
-            className="btn btn-primary"
-            disabled={renaming}
-            onClick={() => void handleRename()}
-          >
-            {renaming ? 'Saving...' : 'Save'}
-          </button>
-          <button
-            type="button"
-            className="btn btn-secondary"
-            disabled={renaming}
-            onClick={() => setRenameTarget(null)}
-          >
-            Cancel
-          </button>
-        </div>
-      </Modal>
+      </Dialog>
 
       <ConfirmDialog
         open={wireframeDelete.confirmOpen}
         title="Delete wireframe"
         description={`Delete "${deleteTarget?.wireframe.title ?? 'this wireframe'}"? This cannot be undone.`}
         confirmLabel="Delete"
-        variant="danger"
-        loading={deleting}
+        danger
+        returnFocus={focusAfterDelete}
+        busy={deleting}
         onConfirm={wireframeDelete.confirm}
         onCancel={() => {
           deleteTargetRef.current = null;
-          setDeleteTarget(null);
           wireframeDelete.cancel();
         }}
       />
-      <UndoToast
+      <Toast
         open={wireframeDelete.toastOpen}
         message="Wireframe deleted"
-        onUndo={() => {
+        actionLabel="Undo"
+        onAction={() => {
           deleteTargetRef.current = null;
-          setDeleteTarget(null);
           wireframeDelete.undo();
         }}
         onDismiss={wireframeDelete.dismiss}

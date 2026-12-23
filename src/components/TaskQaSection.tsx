@@ -1,5 +1,6 @@
 import { userMessage, WEB_ERROR } from '../lib/errors/messages';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { Button, Dialog, Field, Input, Notice, Pressable } from 'arc-frontend/react';
 import {
   createProjectTask,
   deleteTaskEvidence,
@@ -30,8 +31,6 @@ import {
   parseQaChecklistDocument,
 } from '../lib/tasks/taskQaChecklist';
 import type { Task, TaskEvidence, TaskLog } from '../types/todo';
-import { ErrorAlert } from './ErrorAlert';
-import { Modal } from './Modal';
 import { SessionLogInlineView } from './SessionLogInlineView';
 import { TaskBugHistoryModal } from './TaskBugHistoryModal';
 import { TaskQaChecklistModal } from './TaskQaChecklistModal';
@@ -550,13 +549,12 @@ export function TaskQaSection({
               QA {checklistProgress.done}/{checklistProgress.total}
             </span>
           )}
-          <button
-            type="button"
-            className="btn btn-secondary btn-sm"
+          <Button
+            size="sm"
             onClick={() => setChecklistOpen(true)}
           >
             Ver checklist
-          </button>
+          </Button>
         </div>
       )}
 
@@ -578,36 +576,32 @@ export function TaskQaSection({
           )}
         </div>
         <div className="task-qa-actions">
-        <button
-          type="button"
-          className="btn btn-secondary btn-sm"
+        <Button
+          size="sm"
           onClick={() => setBugHistoryOpen(true)}
         >
           Ver histórico de bug
-        </button>
+        </Button>
         {!task.isBug ? (
-          <button
-            type="button"
-            className="btn btn-secondary btn-sm task-qa-bug-btn"
+          <Button
+            size="sm" className="task-qa-bug-btn"
             disabled={flaggingBug || !canFlagBug}
             onClick={() => void handleFlagBug()}
             title={!canFlagBug ? 'Informe o motivo do bug' : undefined}
           >
             Marcar como bug
-          </button>
+          </Button>
         ) : (
-          <button
-            type="button"
-            className="btn btn-secondary btn-sm"
+          <Button
+            size="sm"
             disabled={flaggingBug}
             onClick={() => void handleSolveBug()}
           >
             Marcar como resolvido
-          </button>
+          </Button>
         )}
-        <button
-          type="button"
-          className="btn btn-secondary btn-sm task-qa-improvement-btn"
+        <Button
+          size="sm" className="task-qa-improvement-btn"
           disabled={creatingImprovement || !canCreateImprovement}
           onClick={() => void handleCreateImprovement()}
           title={
@@ -617,25 +611,24 @@ export function TaskQaSection({
           }
         >
           Marcar como melhoria
-        </button>
+        </Button>
       </div>
 
       {!task.isBug && (
         <div className="task-qa-bug-reason">
-          <label>
-            Motivo do bug (obrigatório)
-            <textarea
-              value={bugReason}
-              onChange={(event) => setBugReason(event.target.value)}
-              placeholder="Descreva o problema encontrado"
-              required
-              aria-required="true"
-              rows={3}
-            />
-          </label>
-          <label className="btn btn-secondary btn-sm task-qa-upload-btn">
+          <Field
+            as="textarea"
+            label="Motivo do bug (obrigatório)"
+            value={bugReason}
+            onChange={(event) => setBugReason(event.target.value)}
+            placeholder="Descreva o problema encontrado"
+            required
+            aria-required="true"
+            rows={3}
+          />
+          <label data-size="sm" className="arc-btn task-qa-upload-btn">
             {uploading ? 'Enviando...' : 'Imagem opcional'}
-            <input
+            <Input
               type="file"
               accept="image/*,video/*"
               disabled={uploading}
@@ -659,35 +652,32 @@ export function TaskQaSection({
       )}
 
       <div className="task-qa-improvement-reason">
-        <label>
-          Título da melhoria (obrigatório)
-          <input
-            type="text"
-            value={improvementTitle}
-            onChange={(event) => setImprovementTitle(event.target.value)}
-            placeholder="Ex.: Botão de salvar maior"
-            required
-            aria-required="true"
-            disabled={creatingImprovement}
-          />
-        </label>
-        <label>
-          Descrição da melhoria (obrigatório)
-          <textarea
-            value={improvementDescription}
-            onChange={(event) => setImprovementDescription(event.target.value)}
-            placeholder="Descreva a melhoria sugerida"
-            required
-            aria-required="true"
-            disabled={creatingImprovement}
-            rows={3}
-          />
-        </label>
-        <label className="btn btn-secondary btn-sm task-qa-upload-btn">
+        <Field
+          label="Título da melhoria (obrigatório)"
+          type="text"
+          value={improvementTitle}
+          onChange={(event) => setImprovementTitle(event.target.value)}
+          placeholder="Ex.: Botão de salvar maior"
+          required
+          aria-required="true"
+          disabled={creatingImprovement}
+        />
+        <Field
+          as="textarea"
+          label="Descrição da melhoria (obrigatório)"
+          value={improvementDescription}
+          onChange={(event) => setImprovementDescription(event.target.value)}
+          placeholder="Descreva a melhoria sugerida"
+          required
+          aria-required="true"
+          disabled={creatingImprovement}
+          rows={3}
+        />
+        <label data-size="sm" className="arc-btn task-qa-upload-btn">
           {improvementFile
             ? improvementFile.name
             : 'Imagem opcional'}
-          <input
+          <Input
             type="file"
             accept="image/*,video/*"
             disabled={creatingImprovement}
@@ -699,14 +689,13 @@ export function TaskQaSection({
           />
         </label>
         {improvementFile && (
-          <button
-            type="button"
-            className="btn btn-secondary btn-sm"
+          <Button
+            size="sm"
             disabled={creatingImprovement}
             onClick={() => setImprovementFile(null)}
           >
             Remover imagem
-          </button>
+          </Button>
         )}
         {!canCreateImprovement && (
           <p className="task-qa-bug-reason-hint" role="status">
@@ -751,9 +740,9 @@ export function TaskQaSection({
         >
           <div className="task-qa-evidence-header">
             <h5>Evidências</h5>
-            <label className="btn btn-secondary btn-sm task-qa-upload-btn">
+            <label data-size="sm" className="arc-btn task-qa-upload-btn">
               {uploading ? 'Enviando...' : 'Enviar arquivo'}
-              <input
+              <Input
                 type="file"
                 accept="image/*,video/*"
                 disabled={uploading}
@@ -784,8 +773,7 @@ export function TaskQaSection({
                 return (
                   <li key={item.id} className="task-qa-evidence-item">
                     {image && thumbUrl ? (
-                      <button
-                        type="button"
+                      <Pressable
                         className="task-qa-evidence-thumb-btn"
                         onClick={() => void handleOpenEvidence(item)}
                         aria-label={`Preview ${item.originalFilename}`}
@@ -795,25 +783,23 @@ export function TaskQaSection({
                           alt=""
                           className="task-qa-evidence-thumb"
                         />
-                      </button>
+                      </Pressable>
                     ) : null}
-                    <button
-                      type="button"
+                    <Pressable
                       className="task-qa-evidence-link"
                       onClick={() => void handleOpenEvidence(item)}
                     >
                       {item.originalFilename}
-                    </button>
+                    </Pressable>
                     <span className="task-qa-evidence-meta">
                       {formatBytes(item.sizeBytes)}
                     </span>
-                    <button
-                      type="button"
-                      className="btn btn-secondary btn-sm"
+                    <Button
+                      size="sm"
                       onClick={() => void handleDeleteEvidence(item.id)}
                     >
                       Remover
-                    </button>
+                    </Button>
                   </li>
                 );
               })}
@@ -838,13 +824,12 @@ export function TaskQaSection({
                 const loading = loadingLogId === item.id;
                 return (
                   <li key={item.id} className="task-qa-evidence-item">
-                    <button
-                      type="button"
+                    <Pressable
                       className="task-qa-evidence-link"
                       onClick={() => void handleOpenLog(item)}
                     >
                       {item.originalFilename}
-                    </button>
+                    </Pressable>
                     <span className="task-qa-evidence-meta">
                       {formatBytes(item.sizeBytes)}
                       {' · '}
@@ -853,13 +838,12 @@ export function TaskQaSection({
                         ? ` · ${item.checklistItemId}`
                         : ''}
                     </span>
-                    <button
-                      type="button"
-                      className="btn btn-secondary btn-sm"
+                    <Button
+                      size="sm"
                       onClick={() => void handleToggleLogView(item)}
                     >
                       {expanded ? 'Hide' : 'View'}
-                    </button>
+                    </Button>
                     {expanded && loading ? (
                       <p className="task-details-muted task-qa-session-log-loading">
                         Loading session log...
@@ -878,13 +862,12 @@ export function TaskQaSection({
 
       </details>
 
-      {qaError && <ErrorAlert>{qaError}</ErrorAlert>}
+      {qaError && <Notice tone="danger" title={qaError} />}
 
-      <Modal
+      <Dialog
         open={Boolean(lightboxItem)}
         onClose={() => setLightboxItem(null)}
         title={lightboxItem?.originalFilename ?? 'Evidence'}
-        titleId="task-qa-evidence-lightbox-title"
         className="task-qa-evidence-lightbox-modal"
         accentColor={accentColor}
       >
@@ -897,7 +880,7 @@ export function TaskQaSection({
         ) : (
           <p className="task-details-muted">Loading preview...</p>
         )}
-      </Modal>
+      </Dialog>
 
       {!isSubtask && (
         <TaskQaChecklistModal

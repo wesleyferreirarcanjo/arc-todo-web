@@ -1,3 +1,4 @@
+import { Button, Field } from 'arc-frontend/react';
 import { ChatApiError, sendChatMessage } from '../../lib/api/chat';
 import { ChoiceGroup } from '../ChoiceGroup';
 import { languagePrompt } from '../../lib/names/prompts';
@@ -57,9 +58,8 @@ export function LanguageJudgmentBlock(props: {
           );
         })}
       </div>
-      <button
-        type="button"
-        className="btn btn-secondary btn-sm"
+      <Button
+        size="sm"
         onClick={async () => {
           try {
             const reply = await sendChatMessage({
@@ -100,29 +100,27 @@ export function LanguageJudgmentBlock(props: {
         }}
       >
         Check language
-      </button>
+      </Button>
       {candidate.languageChecks?.aiAssisted?.text && (
         <p>{candidate.languageChecks.aiAssisted.text}</p>
       )}
-      <label className="form-field">
-        <span>Language note</span>
-        <input
-          value={
-            (candidate.languageChecks?.manual ?? []).find((item) => item.note)?.note ??
-            ''
-          }
-          onChange={(event) => {
-            const manual = (candidate.languageChecks?.manual ?? []).map((item) => ({
-              ...item,
-              note: event.target.value,
-            }));
-            props.onUpdate({
-              ...candidate,
-              languageChecks: { ...candidate.languageChecks, manual },
-            });
-          }}
-        />
-      </label>
+      <Field
+        label="Language note"
+        value={
+          (candidate.languageChecks?.manual ?? []).find((item) => item.note)?.note ??
+          ''
+        }
+        onChange={(event) => {
+          const manual = (candidate.languageChecks?.manual ?? []).map((item) => ({
+            ...item,
+            note: event.target.value,
+          }));
+          props.onUpdate({
+            ...candidate,
+            languageChecks: { ...candidate.languageChecks, manual },
+          });
+        }}
+      />
     </div>
   );
 }

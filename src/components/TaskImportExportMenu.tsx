@@ -1,5 +1,6 @@
 import { catalogMessage, WEB_ERROR } from '../lib/errors/messages';
 import { useEffect, useRef, useState } from 'react';
+import { Button, Input, MenuRow, Popover } from 'arc-frontend/react';
 import { fetchAllTasks } from '../lib/api/todos';
 import {
   exportTasks,
@@ -27,7 +28,7 @@ export function TaskImportExportMenu({
   query,
   onImported,
 }: TaskImportExportMenuProps) {
-  const menuRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -39,19 +40,6 @@ export function TaskImportExportMenu({
       selfCheckTaskImportExport();
     }
   }, []);
-
-  useEffect(() => {
-    if (!menuOpen) return;
-
-    function handlePointerDown(event: MouseEvent) {
-      if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
-        setMenuOpen(false);
-      }
-    }
-
-    document.addEventListener('mousedown', handlePointerDown);
-    return () => document.removeEventListener('mousedown', handlePointerDown);
-  }, [menuOpen]);
 
   async function handleExport(scope: 'filtered' | 'all', format: TaskExportFormat) {
     setBusy(true);
@@ -124,19 +112,19 @@ export function TaskImportExportMenu({
   }
 
   return (
-    <div className="task-import-export" ref={menuRef}>
-      <button
-        type="button"
-        className="btn btn-secondary task-import-export-trigger"
+    <div className="task-import-export">
+      <Button
+        ref={triggerRef}
+        iconEnd="chevron-down"
         aria-haspopup="menu"
         aria-expanded={menuOpen}
         disabled={busy}
         onClick={() => setMenuOpen((open) => !open)}
       >
         Import / Export
-      </button>
+      </Button>
 
-      <input
+      <Input
         ref={fileInputRef}
         type="file"
         accept=".json,.csv,.md,.markdown,.xlsx,application/json,text/csv,text/markdown,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
@@ -145,46 +133,35 @@ export function TaskImportExportMenu({
       />
 
       {menuOpen && (
-        <div className="task-import-export-panel" role="menu">
-          <p className="task-import-export-heading">Export current filter</p>
+        <Popover
+          role="menu"
+          label="Import / Export"
+          anchor={triggerRef}
+          onClose={() => setMenuOpen(false)}
+        >
+          <p className="arc-menu-group">Export current filter</p>
           {EXPORT_FORMATS.map(({ format, label }) => (
-            <button
-              key={`filtered-${format}`}
-              type="button"
-              role="menuitem"
-              className="task-import-export-item"
+            <MenuRow
+              key={format}
+              label={label}
               disabled={busy}
-              onClick={() => void handleExport('filtered', format)}
-            >
-              {label}
-            </button>
+              onSelect={() => void handleExport('filtered', format)}
+            />
           ))}
 
-          <p className="task-import-export-heading">Export all tasks</p>
+          <p className="arc-menu-group">Export all tasks</p>
           {EXPORT_FORMATS.map(({ format, label }) => (
-            <button
-              key={`all-${format}`}
-              type="button"
-              role="menuitem"
-              className="task-import-export-item"
+            <MenuRow
+              key={format}
+              label={label}
               disabled={busy}
-              onClick={() => void handleExport('all', format)}
-            >
-              {label}
-            </button>
+              onSelect={() => void handleExport('all', format)}
+            />
           ))}
 
-          <p className="task-import-export-heading">Import</p>
-          <button
-            type="button"
-            role="menuitem"
-            className="task-import-export-item"
-            disabled={busy}
-            onClick={handleImportClick}
-          >
-            Import file
-          </button>
-        </div>
+          <p className="arc-menu-group">Import</p>
+          <MenuRow label="Import file" disabled={busy} onSelect={handleImportClick} />
+        </Popover>
       )}
 
       {message && <p className="task-import-export-status">{message}</p>}

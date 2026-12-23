@@ -23,6 +23,7 @@ const run = (over: Partial<AgentRun> = {}): AgentRun => ({
 afterEach(() => {
   cleanup();
   vi.clearAllMocks();
+  vi.restoreAllMocks();
 });
 
 const open = () => fireEvent.click(screen.getByRole('button', { name: 'AI working' }));

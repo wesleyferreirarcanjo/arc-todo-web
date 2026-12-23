@@ -1,7 +1,14 @@
 import { useEffect, useState, type Dispatch, type SetStateAction } from 'react';
-import { ConfirmDialog } from '../ConfirmDialog';
-import { ErrorAlert } from '../ErrorAlert';
-import { CloudIcon } from '../icons';
+import {
+  Button,
+  Checkbox,
+  ConfirmDialog,
+  EmptyState,
+  Field,
+  Notice,
+  Pressable,
+} from 'arc-frontend/react';
+import { SHELL_MOBILE_QUERY, useMediaQuery } from '../../hooks/useMediaQuery';
 import { userMessage, WEB_ERROR } from '../../lib/errors/messages';
 import {
   getContainers,
@@ -17,6 +24,7 @@ import type {
   CloudProxyState,
   CloudServer,
 } from '../../types/cloud';
+import { focusAfterDelete } from '../../lib/ui/focusAfterDelete';
 
 const EMPTY_SERVERS =
   'No servers yet. Add a Docker server over SSH or with an outbound agent.';
@@ -60,6 +68,7 @@ export function ServersTab({
   onServersChange,
   onError,
 }: Props) {
+  const isPhone = useMediaQuery(SHELL_MOBILE_QUERY);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [containers, setContainers] = useState<CloudContainer[] | null>(null);
   const [containersError, setContainersError] = useState<string | null>(null);
@@ -250,21 +259,115 @@ export function ServersTab({
     }
   }
 
+  function serverActions(server: CloudServer) {
+    return (
+      <>
+        {server.role === 'build' ? null : isProxyBusy(
+            server.proxyState,
+          ) ? (
+          <Button disabled>
+            Working…
+          </Button>
+        ) : server.proxyState === 'running' ? (
+          <Button
+            onClick={() =>
+              setProxyConfirm({ server, action: 'rollback' })
+            }
+          >
+            Roll back proxy
+          </Button>
+        ) : (
+          <Button
+            onClick={() =>
+              setProxyConfirm({ server, action: 'install' })
+            }
+          >
+            Install proxy
+          </Button>
+        )}
+        <Button
+          disabled={refreshingId === server.id}
+          onClick={() => void handleRefresh(server)}
+        >
+          {refreshingId === server.id ? 'Refreshing…' : 'Refresh'}
+        </Button>
+        {server.panel === 'coolify' ? (
+          <Button
+            variant="quiet-danger"
+            disabled={panelBusy || isProxyBusy(server.proxyState)}
+            onClick={() => setPanelRemove(server)}
+          >
+            Remove Coolify
+          </Button>
+        ) : null}
+        <Button
+          variant="quiet-danger"
+          onClick={() => setRemoveTarget(server)}
+        >
+          Remove
+        </Button>
+      </>
+    );
+  }
+
   return (
     <>
       {loading && servers.length === 0 && !error ? (
         <p className="status-message">Loading servers...</p>
       ) : null}
       {!loading && servers.length === 0 && !error ? (
-        <div className="diagrams-empty">
-          <span className="hub-empty-glyph" aria-hidden="true">
-            <CloudIcon className="arc-icon-empty" />
-          </span>
-          <p className="status-message">{EMPTY_SERVERS}</p>
-        </div>
+        <EmptyState
+          icon="deploys"
+          title={EMPTY_SERVERS}
+        />
       ) : null}
 
-      {servers.length > 0 ? (
+      {servers.length > 0 && isPhone ? (
+        <ul className="phone-cards">
+          {servers.map((server) => (
+            <li key={server.id} className="entity-card management-card">
+              <h2 className="hub-card-title">
+                <span className={`hub-card-dot is-${server.status}`} aria-hidden="true" />
+                <Pressable
+                  className="cloud-server-name"
+                  aria-expanded={selectedId === server.id}
+                  onClick={() => setSelectedId(selectedId === server.id ? null : server.id)}
+                >
+                  {server.name}
+                </Pressable>
+              </h2>
+              <p className="entity-meta">
+                {[
+                  server.transport === 'ssh' ? 'SSH' : 'Agent',
+                  server.role === 'build' ? 'Build machine' : 'Target',
+                  server.status === 'online' ? 'Online' : 'Offline',
+                  panelLabel(server.panel),
+                  server.dockerVersion && `Docker ${server.dockerVersion}`,
+                ]
+                  .filter(Boolean)
+                  .join(' · ')}
+              </p>
+              {server.fingerprint ? (
+                <p className="entity-meta cloud-server-print">{server.fingerprint}</p>
+              ) : null}
+              {server.lastError ? (
+                <p className="cloud-server-error">{server.lastError}</p>
+              ) : null}
+              {server.role === 'build' ? null : (
+                <p className={`cloud-status cloud-server-proxy cloud-proxy-${server.proxyState}`}>
+                  Proxy: {proxyLabel(server.proxyState)}
+                  {server.proxyState === 'running' && server.proxyVersion
+                    ? ` ${server.proxyVersion}`
+                    : ''}
+                </p>
+              )}
+              <div className="cloud-card-actions">{serverActions(server)}</div>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+
+      {servers.length > 0 && !isPhone ? (
         <div className="analytics-table-wrap">
           <table className="analytics-table cloud-server-table">
             <thead>
@@ -287,8 +390,7 @@ export function ServersTab({
                   className={selectedId === server.id ? 'is-selected' : undefined}
                 >
                   <th scope="row">
-                    <button
-                      type="button"
+                    <Pressable
                       className="analytics-row-name"
                       aria-expanded={selectedId === server.id}
                       onClick={() =>
@@ -296,7 +398,7 @@ export function ServersTab({
                       }
                     >
                       {server.name}
-                    </button>
+                    </Pressable>
                   </th>
                   <td data-label="Transport">{server.transport === 'ssh' ? 'SSH' : 'Agent'}</td>
                   <td data-label="Role">{server.role === 'build' ? 'Build machine' : 'Target'}</td>
@@ -340,58 +442,7 @@ export function ServersTab({
                     )}
                   </td>
                   <td className="cloud-server-actions" data-label="Actions">
-                    {server.role === 'build' ? null : isProxyBusy(
-                        server.proxyState,
-                      ) ? (
-                      <button type="button" className="btn btn-secondary" disabled>
-                        Working…
-                      </button>
-                    ) : server.proxyState === 'running' ? (
-                      <button
-                        type="button"
-                        className="btn btn-secondary"
-                        onClick={() =>
-                          setProxyConfirm({ server, action: 'rollback' })
-                        }
-                      >
-                        Roll back proxy
-                      </button>
-                    ) : (
-                      <button
-                        type="button"
-                        className="btn btn-secondary"
-                        onClick={() =>
-                          setProxyConfirm({ server, action: 'install' })
-                        }
-                      >
-                        Install proxy
-                      </button>
-                    )}
-                    <button
-                      type="button"
-                      className="btn btn-secondary"
-                      disabled={refreshingId === server.id}
-                      onClick={() => void handleRefresh(server)}
-                    >
-                      {refreshingId === server.id ? 'Refreshing…' : 'Refresh'}
-                    </button>
-                    {server.panel === 'coolify' ? (
-                      <button
-                        type="button"
-                        className="btn btn-secondary"
-                        disabled={panelBusy || isProxyBusy(server.proxyState)}
-                        onClick={() => setPanelRemove(server)}
-                      >
-                        Remove Coolify
-                      </button>
-                    ) : null}
-                    <button
-                      type="button"
-                      className="btn btn-secondary"
-                      onClick={() => setRemoveTarget(server)}
-                    >
-                      Remove
-                    </button>
+                    {serverActions(server)}
                   </td>
                 </tr>
               ))}
@@ -402,47 +453,39 @@ export function ServersTab({
 
       {selectedServer?.role === 'build' ? (
         <section
-          className="cloud-containers"
+          className="cloud-containers cloud-app-form"
           aria-label={`Build settings for ${selectedServer.name}`}
         >
           <h2>Build settings — {selectedServer.name}</h2>
           <p className="status-message">
             Build machines only build and push images; they never run apps.
           </p>
-          <label className="cloud-build-toggle">
-            <input
-              type="checkbox"
-              checked={acceptBuilds}
-              onChange={(event) => setAcceptBuilds(event.target.checked)}
-            />
-            Accept builds
-          </label>
-          <label className="board-filter-field">
-            Build priority (higher wins)
-            <input
-              type="number"
-              value={buildPriority}
-              onChange={(event) => setBuildPriority(event.target.value)}
-            />
-          </label>
-          <label className="board-filter-field">
-            Max parallel builds
-            <input
-              type="number"
-              value={maxParallel}
-              onChange={(event) => setMaxParallel(event.target.value)}
-              min={1}
-            />
-          </label>
+          <Checkbox
+            label="Accept builds"
+            checked={acceptBuilds}
+            onChange={(event) => setAcceptBuilds(event.target.checked)}
+          />
+          <Field
+            label="Build priority (higher wins)"
+            type="number"
+            value={buildPriority}
+            onChange={(event) => setBuildPriority(event.target.value)}
+          />
+          <Field
+            label="Max parallel builds"
+            type="number"
+            value={maxParallel}
+            onChange={(event) => setMaxParallel(event.target.value)}
+            min={1}
+          />
           <div className="hub-actions">
-            <button
-              type="button"
-              className="btn btn-primary"
+            <Button
+              variant="primary"
               disabled={buildBusy}
               onClick={() => void handleSaveBuildSettings(selectedServer)}
             >
               {buildBusy ? 'Saving…' : 'Save build settings'}
-            </button>
+            </Button>
           </div>
         </section>
       ) : null}
@@ -454,9 +497,10 @@ export function ServersTab({
         >
           <h2>Containers on {selectedServer.name}</h2>
           {containersError ? (
-            <ErrorAlert>
-              Could not load containers: {containersError}
-            </ErrorAlert>
+            <Notice
+              tone="danger"
+              title={`Could not load containers: ${containersError}`}
+            />
           ) : containers === null ? (
             <p className="status-message">Loading containers...</p>
           ) : containers.length === 0 ? (
@@ -493,8 +537,9 @@ export function ServersTab({
         title="Remove server"
         description={`Remove ${removeTarget?.name ?? ''} from Cloud? Containers on the host are left running.`}
         confirmLabel="Remove"
-        variant="danger"
-        loading={removing}
+        danger
+        returnFocus={focusAfterDelete}
+        busy={removing}
         onConfirm={() => void handleRemove()}
         onCancel={() => setRemoveTarget(null)}
       />
@@ -504,8 +549,9 @@ export function ServersTab({
         title="Remove Coolify"
         description={`Completely remove Coolify from ${panelRemove?.name ?? ''}? Every coolify* container — including the apps Coolify deployed — its networks and volumes, and /data/coolify are permanently deleted. This cannot be undone.`}
         confirmLabel="Remove Coolify"
-        variant="danger"
-        loading={panelBusy}
+        danger
+        returnFocus={focusAfterDelete}
+        busy={panelBusy}
         onConfirm={() => void handleRemovePanel()}
         onCancel={() => setPanelRemove(null)}
       />
@@ -525,8 +571,8 @@ export function ServersTab({
         confirmLabel={
           proxyConfirm?.action === 'install' ? 'Install' : 'Roll back'
         }
-        variant={proxyConfirm?.action === 'rollback' ? 'danger' : 'default'}
-        loading={proxyBusy}
+        danger={proxyConfirm?.action === 'rollback'}
+        busy={proxyBusy}
         onConfirm={() => void handleProxyAction()}
         onCancel={() => setProxyConfirm(null)}
       />

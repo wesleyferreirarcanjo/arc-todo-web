@@ -1,14 +1,9 @@
-import { ErrorAlert } from '../components/ErrorAlert';
 import { userMessage, catalogMessage, WEB_ERROR } from '../lib/errors/messages';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { ConfirmDialog } from '../components/ConfirmDialog';
-import { Modal } from '../components/Modal';
+import { Button, ConfirmDialog, Dialog, EmptyState, Field, Notice, Select, Toast } from 'arc-frontend/react';
 import { PageFiltersToolbar } from '../components/PageFiltersToolbar';
 import { hubCountLabel } from '../lib/ui/hubCount';
-import { Select } from '../components/Select';
-import { UndoToast } from '../components/UndoToast';
-import { NamesIcon } from '../components/icons';
 import { NamesParticipationChoice } from '../components/names/NamesParticipationChoice';
 import { NameSessionRow } from '../components/names/NameSessionRow';
 import {
@@ -27,6 +22,7 @@ import {
 } from '../lib/api/names';
 import { DEFAULT_NAMING_GOAL, NAMING_GOAL_OPTIONS } from '../lib/names/catalog';
 import type { NamingGoal, ParticipationMode, ProjectNameSessionSummary } from '../types/name-session';
+import { focusAfterDelete } from '../lib/ui/focusAfterDelete';
 
 type NameSort = 'updated_desc' | 'updated_asc' | 'title_asc' | 'title_desc';
 
@@ -246,25 +242,23 @@ export function NamesHubPage() {
   function renderFilterControls() {
     return (
       <>
-        <label className="board-filter-field board-filter-search">
-          Search
-          <input
-            type="search"
-            autoComplete="off"
-            value={searchQuery}
-            onChange={(event) => patchParams({ q: event.target.value })}
-            placeholder="Filter by title"
-            aria-label="Search name sessions by title"
-          />
-        </label>
-        <label className="board-filter-field">
-          Sort by
-          <Select
-            value={sort}
-            onChange={(value) => patchParams({ sort: value as NameSort })}
-            options={SORT_OPTIONS}
-          />
-        </label>
+        <Field
+          label="Search"
+          className="board-filter-field board-filter-search"
+          type="search"
+          autoComplete="off"
+          value={searchQuery}
+          onChange={(event) => patchParams({ q: event.target.value })}
+          placeholder="Filter by title"
+          aria-label="Search name sessions by title"
+        />
+        <Select
+          label="Sort by"
+          className="board-filter-field"
+          value={sort}
+          onSelect={(value) => patchParams({ sort: value as NameSort })}
+          options={SORT_OPTIONS}
+        />
       </>
     );
   }
@@ -279,20 +273,19 @@ export function NamesHubPage() {
       </header>
 
       {loading && <p className="status-message">Loading name sessions...</p>}
-      {error && <ErrorAlert>{error}</ErrorAlert>}
+      {error && <Notice tone="danger" title={error} />}
 
       {!loading && !error && items.length === 0 && (
-        <div className="diagrams-empty">
-          <span className="hub-empty-glyph" aria-hidden="true">
-            <NamesIcon className="arc-icon-empty" />
-          </span>
-          <p className="status-message">
-            No name sessions yet. Describe the tool, then add names yourself or copy the brief for an AI assistant.
-          </p>
-          <button type="button" className="btn btn-primary" onClick={openCreate}>
-            New name session
-          </button>
-        </div>
+        <EmptyState
+          icon="names"
+          title="No name sessions yet."
+          body="Describe the tool, then add names yourself or copy the brief for an AI assistant."
+          action={
+            <Button variant="primary" onClick={openCreate}>
+              New name session
+            </Button>
+          }
+        />
       )}
 
       {!loading && !error && items.length > 0 && (
@@ -306,26 +299,16 @@ export function NamesHubPage() {
             onMobileOverlayOpenChange={setFiltersOpen}
             showToggleOnMobile
           >
-            <button type="button" className="btn btn-primary" onClick={openCreate}>
+            <Button variant="primary" onClick={openCreate}>
               New name session
-            </button>
+            </Button>
           </PageFiltersToolbar>
           {visibleItems.length === 0 ? (
-            <div className="diagrams-empty">
-              <p className="status-message" role="status">
-                No sessions match these filters. {visibleItems.length} matching
-                {items.length !== visibleItems.length ? ` of ${items.length}` : ''}.
-              </p>
-              {filtersActive && (
-                <button
-                  type="button"
-                  className="btn btn-secondary"
-                  onClick={clearFilters}
-                >
-                  Clear filters
-                </button>
-              )}
-            </div>
+            <EmptyState
+              role="status"
+              title={`No sessions match these filters. 0 matching of ${items.length}.`}
+              action={filtersActive ? <Button onClick={clearFilters}>Clear filters</Button> : null}
+            />
           ) : (
             <div className="names-session-list-wrap">
               <ul className="names-session-list">
@@ -354,131 +337,118 @@ export function NamesHubPage() {
         </>
       )}
 
-      <Modal
+      <Dialog
         open={createOpen}
         onClose={() => (creating ? undefined : setCreateOpen(false))}
         title="New name session"
-        titleId="new-name-session-title"
       >
         <div className="names-create-form">
-          <label className="form-field">
-            <span>Working name</span>
-            <input
-              type="text"
-              value={newTitle}
-              onChange={(event) => setNewTitle(event.target.value)}
-              placeholder="e.g. project-g"
-              autoComplete="off"
-              autoFocus
-              onKeyDown={(event) => {
-                if (event.key === 'Enter') {
-                  event.preventDefault();
-                  void handleCreate();
-                }
-              }}
-            />
-          </label>
-          <label className="form-field">
-            <span>What does it do?</span>
-            <textarea
-              rows={2}
-              value={whatItIs}
-              onChange={(event) => setWhatItIs(event.target.value)}
-              placeholder="A private task board for a small team."
-            />
-          </label>
-          <div className="form-field">
-            <span>Kind of name</span>
-            <Select
-              value={createGoal}
-              onChange={(value) => setCreateGoal(value as NamingGoal)}
-              options={NAMING_GOAL_OPTIONS.map((option) => ({
-                value: option.id,
-                label: option.label,
-              }))}
-            />
-          </div>
+          <Field
+            label="Working name"
+            value={newTitle}
+            onChange={(event) => setNewTitle(event.target.value)}
+            placeholder="e.g. project-g"
+            autoComplete="off"
+            data-autofocus
+            onKeyDown={(event) => {
+              if (event.key === 'Enter') {
+                event.preventDefault();
+                void handleCreate();
+              }
+            }}
+          />
+          <Field
+            label="What does it do?"
+            as="textarea"
+            rows={2}
+            value={whatItIs}
+            onChange={(event) => setWhatItIs(event.target.value)}
+            placeholder="A private task board for a small team."
+          />
+          <Select
+            label="Kind of name"
+            value={createGoal}
+            onSelect={(value) => setCreateGoal(value as NamingGoal)}
+            options={NAMING_GOAL_OPTIONS.map((option) => ({
+              value: option.id,
+              label: option.label,
+            }))}
+          />
           <NamesParticipationChoice value={createMode} onChange={setCreateMode} />
-          {createError && <ErrorAlert>{createError}</ErrorAlert>}
+          {createError && <Notice tone="danger" title={createError} />}
           <div className="hub-actions">
-            <button
-              type="button"
-              className="btn btn-primary"
+            <Button
+              variant="primary"
               disabled={creating}
               onClick={() => void handleCreate()}
             >
               {creating ? 'Creating...' : 'Create'}
-            </button>
-            <button
-              type="button"
-              className="btn btn-secondary"
+            </Button>
+            <Button
               disabled={creating}
               onClick={() => setCreateOpen(false)}
             >
               Cancel
-            </button>
+            </Button>
           </div>
         </div>
-      </Modal>
+      </Dialog>
 
-      <Modal
+      <Dialog
         open={Boolean(renameTarget)}
         onClose={() => (renaming ? undefined : setRenameTarget(null))}
         title="Rename session"
-        titleId="rename-name-session-title"
       >
-        <label className="form-field">
-          <span>Name</span>
-          <input
-            type="text"
-            value={renameTitle}
-            onChange={(event) => setRenameTitle(event.target.value)}
-            autoComplete="off"
-            autoFocus
-          />
-        </label>
-        {renameError && <ErrorAlert>{renameError}</ErrorAlert>}
+        <Field
+          label="Name"
+          value={renameTitle}
+          onChange={(event) => setRenameTitle(event.target.value)}
+          autoComplete="off"
+          data-autofocus
+        />
+        {renameError && <Notice tone="danger" title={renameError} />}
         <div className="hub-actions">
-          <button
-            type="button"
-            className="btn btn-primary"
+          <Button
+            variant="primary"
             disabled={renaming}
             onClick={() => void handleRename()}
           >
             {renaming ? 'Saving...' : 'Save'}
-          </button>
-          <button
-            type="button"
-            className="btn btn-secondary"
+          </Button>
+          <Button
             disabled={renaming}
             onClick={() => setRenameTarget(null)}
           >
             Cancel
-          </button>
+          </Button>
         </div>
-      </Modal>
+      </Dialog>
 
       <ConfirmDialog
         open={Boolean(deleteTarget)}
         title="Delete session"
         description={`Delete "${deleteTarget?.title ?? 'this session'}"? This cannot be undone.`}
         confirmLabel="Delete"
-        variant="danger"
-        loading={deleting}
+        danger
+        returnFocus={focusAfterDelete}
+        busy={deleting}
         onConfirm={() => {
           if (deleteTarget) void commitDelete(deleteTarget);
         }}
         onCancel={() => setDeleteTarget(null)}
       />
 
-      <UndoToast
-        open={Boolean(pendingDelete)}
-        message="Session deleted"
-        onUndo={() => setPendingDelete(null)}
-        onDismiss={() => {
-          if (pendingDelete) void commitDelete(pendingDelete);
-        }}
-      />
+      {pendingDelete ? (
+        <Toast
+          open
+          message="Session deleted"
+          actionLabel="Undo"
+          onAction={() => setPendingDelete(null)}
+          onDismiss={() => {
+            if (pendingDelete) void commitDelete(pendingDelete);
+          }}
+        />
+      ) : null}
     </div>
   );
 }

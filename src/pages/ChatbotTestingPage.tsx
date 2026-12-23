@@ -1,11 +1,17 @@
 import { userMessage, WEB_ERROR } from '../lib/errors/messages';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  Button,
+  Checkbox,
+  ConfirmDialog,
+  Field,
+  Notice,
+  Select,
+  StatTile,
+  Toast,
+} from 'arc-frontend/react';
 import { ChatbotSettingsNav } from '../components/ChatbotSettingsNav';
 import { SettingsPageShell } from '../components/SettingsPageShell';
-import { ConfirmDialog } from '../components/ConfirmDialog';
-import { ErrorAlert } from '../components/ErrorAlert';
-import { Select } from '../components/Select';
-import { UndoToast } from '../components/UndoToast';
 import { useWorkspace } from '../context/WorkspaceContext';
 import { useDeferredDelete } from '../hooks/useDeferredDelete';
 import {
@@ -23,6 +29,7 @@ import {
   type ConversationSummary,
 } from '../lib/api/conversations';
 import type { ChatbotSettings } from '../types/chatbotSettings';
+import { focusAfterDelete } from '../lib/ui/focusAfterDelete';
 
 interface TestScenario {
   id: string;
@@ -292,31 +299,11 @@ function ResultCard({ result }: { result: RunResult }) {
         </div>
       </div>
 
-      <div className="token-summary-grid chatbot-testing-metric-grid">
-        <article className="token-summary-card">
-          <span className="token-summary-label">Messages sent</span>
-          <strong className="token-summary-value">
-            {result.request.messages.length}
-          </strong>
-        </article>
-        <article className="token-summary-card">
-          <span className="token-summary-label">Prompt tokens</span>
-          <strong className="token-summary-value">
-            {result.promptTokenCount.toLocaleString()}
-          </strong>
-        </article>
-        <article className="token-summary-card">
-          <span className="token-summary-label">Response tokens</span>
-          <strong className="token-summary-value">
-            {result.responseTokenCount.toLocaleString()}
-          </strong>
-        </article>
-        <article className="token-summary-card">
-          <span className="token-summary-label">Total tokens</span>
-          <strong className="token-summary-value">
-            {result.totalTokenCount.toLocaleString()}
-          </strong>
-        </article>
+      <div className="settings-stat-grid chatbot-testing-metric-grid">
+        <StatTile label="Messages sent" value={String(result.request.messages.length)} />
+        <StatTile label="Prompt tokens" value={result.promptTokenCount.toLocaleString()} />
+        <StatTile label="Response tokens" value={result.responseTokenCount.toLocaleString()} />
+        <StatTile label="Total tokens" value={result.totalTokenCount.toLocaleString()} />
       </div>
 
       <p className="subtitle chatbot-testing-request-summary">
@@ -398,20 +385,19 @@ function SavedRunCard({
       </div>
 
       <div className="entity-actions chatbot-testing-saved-actions">
-        <button
-          type="button"
-          className="btn btn-secondary btn-sm"
+        <Button
+          size="sm"
           onClick={() => onSelect(run)}
         >
           View
-        </button>
-        <button
-          type="button"
-          className="btn btn-danger btn-sm"
+        </Button>
+        <Button
+          variant="quiet-danger"
+          size="sm"
           onClick={deferred.requestDelete}
         >
           Delete
-        </button>
+        </Button>
       </div>
 
       <ConfirmDialog
@@ -419,14 +405,16 @@ function SavedRunCard({
         title="Delete saved run"
         description="Delete this saved test run? This cannot be undone."
         confirmLabel="Delete"
-        variant="danger"
+        danger
+        returnFocus={focusAfterDelete}
         onConfirm={deferred.confirm}
         onCancel={deferred.cancel}
       />
-      <UndoToast
+      <Toast
         open={deferred.toastOpen}
         message="Saved run deleted"
-        onUndo={deferred.undo}
+        actionLabel="Undo"
+        onAction={deferred.undo}
         onDismiss={deferred.dismiss}
       />
     </article>
@@ -456,13 +444,12 @@ function SavedRunCards({
           </p>
         </div>
         {runs.length > 0 ? (
-          <button
-            type="button"
-            className="btn btn-secondary btn-sm"
+          <Button
+            size="sm"
             onClick={deferredClear.requestDelete}
           >
             Clear saved
-          </button>
+          </Button>
         ) : null}
       </div>
 
@@ -486,14 +473,16 @@ function SavedRunCards({
         title="Clear saved runs"
         description="Clear all saved test runs? This cannot be undone."
         confirmLabel="Clear"
-        variant="danger"
+        danger
+        returnFocus={focusAfterDelete}
         onConfirm={deferredClear.confirm}
         onCancel={deferredClear.cancel}
       />
-      <UndoToast
+      <Toast
         open={deferredClear.toastOpen}
         message="Saved runs cleared"
-        onUndo={deferredClear.undo}
+        actionLabel="Undo"
+        onAction={deferredClear.undo}
         onDismiss={deferredClear.dismiss}
       />
     </section>
@@ -755,7 +744,7 @@ export function ChatbotTestingPage() {
     >
       <ChatbotSettingsNav />
 
-      {error ? <ErrorAlert code={errorCode}>{error}</ErrorAlert> : null}
+      {error ? <Notice tone="danger" title={error} data-error-code={errorCode} /> : null}
       {loading ? (
         <p className="status-message" role="status">
           Loading chatbot testing console...
@@ -779,53 +768,46 @@ export function ChatbotTestingPage() {
                 </p>
               </div>
               <div className="settings-fields-grid">
-                <label className="form-field">
-                  <span>Scenario</span>
-                  <Select
-                    value={scenarioId}
-                    disabled={Boolean(conversationId)}
-                    onChange={handleScenarioChange}
-                    options={SCENARIOS.map((scenario) => ({
-                      value: scenario.id,
-                      label: scenario.label,
-                    }))}
-                  />
-                </label>
+                <Select
+                  label="Scenario"
+                  value={scenarioId}
+                  disabled={Boolean(conversationId)}
+                  onSelect={handleScenarioChange}
+                  options={SCENARIOS.map((scenario) => ({
+                    value: scenario.id,
+                    label: scenario.label,
+                  }))}
+                />
 
-                <label className="form-field">
-                  <span>Existing conversation</span>
-                  <Select
-                    value={conversationId}
-                    onChange={setConversationId}
-                    options={[
-                      { value: '', label: 'Use scenario history only' },
-                      ...conversations.map((conversation) => ({
-                        value: conversation.id,
-                        label: conversation.title,
-                      })),
-                    ]}
-                  />
-                </label>
+                <Select
+                  label="Existing conversation"
+                  value={conversationId}
+                  onSelect={setConversationId}
+                  options={[
+                    { value: '', label: 'Use scenario history only' },
+                    ...conversations.map((conversation) => ({
+                      value: conversation.id,
+                      label: conversation.title,
+                    })),
+                  ]}
+                />
 
-                <label className="toggle-row">
-                  <span>Streaming mode</span>
-                  <input
-                    type="checkbox"
-                    checked={useStreaming}
-                    onChange={(event) => setUseStreaming(event.target.checked)}
-                  />
-                </label>
+                <Checkbox
+                  label="Streaming mode"
+                  checked={useStreaming}
+                  onChange={(event) => setUseStreaming(event.target.checked)}
+                />
 
-                <label className="form-field setting-field-wide">
-                  <span>Final user prompt</span>
-                  <textarea
-                    id="chatbot-testing-final-prompt"
-                    rows={3}
-                    value={finalPrompt}
-                    onChange={(event) => setFinalPrompt(event.target.value)}
-                    placeholder="Enter the message to send after prior context..."
-                  />
-                </label>
+                <Field
+                  as="textarea"
+                  className="setting-field-wide"
+                  label="Final user prompt"
+                  id="chatbot-testing-final-prompt"
+                  rows={3}
+                  value={finalPrompt}
+                  onChange={(event) => setFinalPrompt(event.target.value)}
+                  placeholder="Enter the message to send after prior context..."
+                />
               </div>
             </section>
 
@@ -852,9 +834,9 @@ export function ChatbotTestingPage() {
             </section>
 
             <div className="form-actions settings-form-actions">
-              <button
+              <Button
                 type="submit"
-                className="btn btn-primary"
+                variant="primary"
                 disabled={running || loadingConversation}
               >
                 {running
@@ -862,7 +844,7 @@ export function ChatbotTestingPage() {
                     ? 'Streaming...'
                     : 'Running...'
                   : 'Run test'}
-              </button>
+              </Button>
             </div>
           </form>
 

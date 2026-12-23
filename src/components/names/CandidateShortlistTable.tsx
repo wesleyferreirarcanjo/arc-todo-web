@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Modal } from '../Modal';
+import { Button, Dialog, Field, Pressable } from 'arc-frontend/react';
 import { RatingScale } from '../RatingScale';
 import { normalizeNameKey } from '../../lib/names/catalog';
 import {
@@ -96,13 +96,12 @@ export function CandidateShortlistTable(props: {
                   }}
                 >
                   <th scope="row">
-                    <button
-                      type="button"
+                    <Pressable
                       className="names-shortlist-name"
                       onClick={() => props.onOpen(candidate.id)}
                     >
                       {candidate.name}
-                    </button>
+                    </Pressable>
                   </th>
                   <td
                     className={`names-funnel-signal ${pillars.domain.unresolved ? 'is-unresolved' : ''}`}
@@ -120,9 +119,8 @@ export function CandidateShortlistTable(props: {
                   </td>
                   <td className="names-shortlist-score">
                     {blind ? null : (
-                      <button
-                        type="button"
-                        className="btn btn-secondary btn-sm"
+                      <Button
+                        size="sm"
                         aria-haspopup="dialog"
                         aria-label={
                           score
@@ -132,7 +130,7 @@ export function CandidateShortlistTable(props: {
                         onClick={() => openRating(candidate)}
                       >
                         {score ? String(score) : 'Score'}
-                      </button>
+                      </Button>
                     )}
                   </td>
                   <td className="names-funnel-actions">
@@ -140,33 +138,32 @@ export function CandidateShortlistTable(props: {
                       <span>Answer in Feedback first.</span>
                     ) : (
                       <div className="names-decision-actions">
-                        <button
-                          type="button"
-                          className={`btn btn-sm ${kept ? 'btn-secondary is-kept' : 'btn-primary'}`}
-                          aria-pressed={kept}
+                        <Button
+                          variant={kept ? 'secondary' : 'primary'}
+                          size="sm"
+                          pressed={kept}
                           onClick={() => props.onKeep(candidate.id)}
                         >
                           {kept ? 'Kept' : 'Keep'}
-                        </button>
+                        </Button>
                         {!kept ? (
-                            <button
-                              type="button"
-                              className="btn btn-secondary btn-sm names-reject-btn"
+                            <Button
+                              variant="quiet"
+                              size="sm"
                               onClick={() => props.onReject(candidate.id)}
                             >
                               Reject
-                            </button>
+                            </Button>
                         ) : null}
                         {picked ? (
                           <span className="names-funnel-verdict">Your pick</span>
                         ) : (
-                          <button
-                            type="button"
-                            className="btn btn-secondary btn-sm"
+                          <Button
+                            size="sm"
                             onClick={() => props.onPick(candidate.id)}
                           >
                             Pick
-                          </button>
+                          </Button>
                         )}
                       </div>
                     )}
@@ -177,7 +174,7 @@ export function CandidateShortlistTable(props: {
           </tbody>
         </table>
       </div>
-      <Modal
+      <Dialog
         open={Boolean(ratingRow)}
         onClose={() => setRatingId(null)}
         title={
@@ -185,7 +182,6 @@ export function CandidateShortlistTable(props: {
             ? `Your score for ${ratingRow.candidate.name}`
             : 'Your score'
         }
-        titleId="names-score-title"
         className="names-score-modal"
       >
         {ratingRow ? (
@@ -205,30 +201,27 @@ export function CandidateShortlistTable(props: {
               value={draftScore}
               onChange={setDraftScore}
             />
-            <label className="form-field">
-              <span>Written note</span>
-              <textarea
-                className="names-shortlist-note"
-                rows={3}
-                value={draftNotes}
-                onChange={(event) => setDraftNotes(event.target.value)}
-              />
-            </label>
+            <Field
+              label="Written note"
+              as="textarea"
+              className="names-shortlist-note"
+              rows={3}
+              value={draftNotes}
+              onChange={(event) => setDraftNotes(event.target.value)}
+            />
             <div className="names-quick-brief-actions">
-              <button type="submit" className="btn btn-primary">
+              <Button type="submit" variant="primary">
                 Save score
-              </button>
-              <button
-                type="button"
-                className="btn btn-secondary"
+              </Button>
+              <Button
                 onClick={() => setRatingId(null)}
               >
                 Cancel
-              </button>
+              </Button>
             </div>
           </form>
         ) : null}
-      </Modal>
+      </Dialog>
     </div>
   );
 }

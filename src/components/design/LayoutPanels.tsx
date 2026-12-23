@@ -11,9 +11,7 @@ import type {
 } from '../../types/design';
 import type { NodePatch } from '../../lib/design/editorReducer';
 import { defaultFlex, defaultGrid, defaultLayoutItem } from '../../lib/design/layout';
-import { Button } from '../Button';
-import { ChoiceGroup } from '../ChoiceGroup';
-import { Select } from '../Select';
+import { Button, Checkbox, GroupLabel, Segmented, Select } from 'arc-frontend/react';
 import { NumField } from './PropertiesPanel';
 
 const opts = (values: string[]) => values.map((v) => ({ value: v, label: v.replace('-', ' ') }));
@@ -32,15 +30,10 @@ function PaddingFields({ value, onChange }: { value: Padding; onChange: (p: Padd
   const perSide = per || value.some((v) => v !== value[0]);
   return (
     <>
-      <label className="design-check">
-        <input
-          type="checkbox"
+      <Checkbox label="Padding per side"
           checked={perSide}
           disabled={value.some((v) => v !== value[0])}
-          onChange={(e) => setPer(e.target.checked)}
-        />
-        Padding per side
-      </label>
+          onChange={(e) => setPer(e.target.checked)} />
       <div className="design-grid-2">
         {perSide ? (
           (['Top', 'Right', 'Bottom', 'Left'] as const).map((label, i) => (
@@ -72,20 +65,20 @@ function TrackList({
   const set = (i: number, patch: Partial<GridTrack>) =>
     onChange(tracks.map((t, j) => (j === i ? { ...t, ...patch } : t)));
   return (
-    <div className="design-field">
-      <div className="design-section-head">
-        <span>{label}</span>
-        <Button size="sm" variant="secondary" onClick={() => onChange([...tracks, { kind: 'fr', value: 1 }])}>
+    <div className="design-stack">
+      <GroupLabel level={4} inset="none" text={label} actions={
+        <Button size="sm" variant="quiet" onClick={() => onChange([...tracks, { kind: 'fr', value: 1 }])}>
           Add
-        </Button>
-      </div>
+        </Button>} />
       {tracks.map((t, i) => (
         <div key={i} className="design-grid-2">
           <Select
+            size="sm"
+            label="Unit"
             aria-label={`${label} ${i + 1} unit`}
             value={t.kind}
             options={TRACK_KINDS}
-            onChange={(v) => set(i, { kind: v as GridTrack['kind'] })}
+            onSelect={(v) => set(i, { kind: v as GridTrack['kind'] })}
           />
           <NumField
             label={`${label} ${i + 1}`}
@@ -96,7 +89,7 @@ function TrackList({
           />
           <Button
             size="sm"
-            variant="secondary"
+            variant="quiet"
             disabled={tracks.length <= 1}
             onClick={() => onChange(tracks.filter((_, j) => j !== i))}
           >
@@ -112,19 +105,12 @@ function FlexFields({ layout, onChange }: { layout: FlexLayout; onChange: (l: De
   const set = (patch: Partial<FlexLayout>) => onChange({ ...layout, ...patch });
   return (
     <>
-      <div className="design-field">
-        <span>Direction</span>
-        <Select
+      <Select size="sm" label="Direction"
           aria-label="Layout direction"
           value={layout.direction}
           options={opts(['row', 'row-reverse', 'column', 'column-reverse'])}
-          onChange={(v) => set({ direction: v as FlexLayout['direction'] })}
-        />
-      </div>
-      <label className="design-check">
-        <input type="checkbox" checked={layout.wrap} onChange={(e) => set({ wrap: e.target.checked })} />
-        Wrap
-      </label>
+          onSelect={(v) => set({ direction: v as FlexLayout['direction'] })} />
+      <Checkbox label="Wrap" checked={layout.wrap} onChange={(e) => set({ wrap: e.target.checked })} />
       <div className="design-grid-2">
         <NumField label="Row gap" value={layout.gap.row} min={0} onCommit={(v) => set({ gap: { ...layout.gap, row: v } })} />
         <NumField
@@ -135,32 +121,21 @@ function FlexFields({ layout, onChange }: { layout: FlexLayout; onChange: (l: De
         />
       </div>
       <PaddingFields value={layout.padding} onChange={(padding) => set({ padding })} />
-      <ChoiceGroup
-        name="design-flex-align"
+      <Segmented
         label="Align items"
         value={layout.alignItems}
         options={ALIGN}
-        onChange={(v) => set({ alignItems: v as FlexLayout['alignItems'] })}
+        onSelect={(v) => set({ alignItems: v as FlexLayout['alignItems'] })}
       />
-      <div className="design-field">
-        <span>Justify content</span>
-        <Select
-          aria-label="Justify content"
+      <Select size="sm" label="Justify content"
           value={layout.justifyContent}
           options={opts(['start', 'center', 'end', 'space-between', 'space-around', 'space-evenly'])}
-          onChange={(v) => set({ justifyContent: v as FlexLayout['justifyContent'] })}
-        />
-      </div>
+          onSelect={(v) => set({ justifyContent: v as FlexLayout['justifyContent'] })} />
       {layout.wrap && (
-        <div className="design-field">
-          <span>Align content</span>
-          <Select
-            aria-label="Align content"
+        <Select size="sm" label="Align content"
             value={layout.alignContent}
             options={opts(['start', 'center', 'end', 'space-between', 'stretch'])}
-            onChange={(v) => set({ alignContent: v as FlexLayout['alignContent'] })}
-          />
-        </div>
+            onSelect={(v) => set({ alignContent: v as FlexLayout['alignContent'] })} />
       )}
     </>
   );
@@ -182,19 +157,17 @@ function GridFields({ layout, onChange }: { layout: GridLayout; onChange: (l: De
         />
       </div>
       <PaddingFields value={layout.padding} onChange={(padding) => set({ padding })} />
-      <ChoiceGroup
-        name="design-grid-justify"
+      <Segmented
         label="Justify items"
         value={layout.justifyItems}
         options={ALIGN}
-        onChange={(v) => set({ justifyItems: v as GridLayout['justifyItems'] })}
+        onSelect={(v) => set({ justifyItems: v as GridLayout['justifyItems'] })}
       />
-      <ChoiceGroup
-        name="design-grid-align"
+      <Segmented
         label="Align items"
         value={layout.alignItems}
         options={ALIGN}
-        onChange={(v) => set({ alignItems: v as GridLayout['alignItems'] })}
+        onSelect={(v) => set({ alignItems: v as GridLayout['alignItems'] })}
       />
     </>
   );
@@ -222,34 +195,30 @@ export function LayoutSection({
   const layout = board.layout;
   return (
     <section className="design-section" aria-label="Layout">
-      <div className="design-section-head">
-        <h3>Layout</h3>
-        {layout && (
-          <Button size="sm" variant="secondary" onClick={() => onSetLayout(board.id, null)}>
+      <GroupLabel level={3} inset="none" text="Layout" actions={layout && (
+          <Button size="sm" variant="quiet" onClick={() => onSetLayout(board.id, null)}>
             Remove layout
           </Button>
-        )}
-      </div>
+        )} />
       {!layout ? (
         <div className="design-chips">
-          <Button size="sm" variant="secondary" onClick={onAddFlex}>
+          <Button size="sm" onClick={onAddFlex}>
             Add flex layout
           </Button>
-          <Button size="sm" variant="secondary" onClick={() => onSetLayout(board.id, defaultGrid())}>
+          <Button size="sm" onClick={() => onSetLayout(board.id, defaultGrid())}>
             Add grid layout
           </Button>
         </div>
       ) : (
         <>
-          <ChoiceGroup
-            name="design-layout-type"
+          <Segmented
             label="Layout type"
             value={layout.type}
             options={[
               { value: 'flex', label: 'Flex' },
               { value: 'grid', label: 'Grid' },
             ]}
-            onChange={(v) => {
+            onSelect={(v) => {
               if (v !== layout.type) onSetLayout(board.id, v === 'grid' ? defaultGrid() : defaultFlex());
             }}
           />
@@ -262,29 +231,27 @@ export function LayoutSection({
             <>
               <div className="design-field">
                 <span>Width</span>
-              <ChoiceGroup
-                name="design-board-hug-h"
+              <Segmented
                 label="Width"
                 value={board.sizing?.h ?? 'fixed'}
                 options={[
                   { value: 'fixed', label: 'Fixed' },
                   { value: 'hug', label: 'Hug' },
                 ]}
-                onChange={(h) =>
+                onSelect={(h) =>
                   onUpdate([board.id], { sizing: { v: board.sizing?.v ?? 'fixed', h: h as 'fixed' | 'hug' } })
                 }
               />
                 </div>
               <div className="design-field">
-                <span>Height</span>              <ChoiceGroup
-                name="design-board-hug-v"
+                <span>Height</span>              <Segmented
                 label="Height"
                 value={board.sizing?.v ?? 'fixed'}
                 options={[
                   { value: 'fixed', label: 'Fixed' },
                   { value: 'hug', label: 'Hug' },
                 ]}
-                onChange={(v) =>
+                onSelect={(v) =>
                   onUpdate([board.id], { sizing: { h: board.sizing?.h ?? 'fixed', v: v as 'fixed' | 'hug' } })
                 }
               />
@@ -319,24 +286,22 @@ export function LayoutItemSection({
   );
   return (
     <section className="design-section" aria-label="Layout element">
-      <h3>Layout element</h3>
+      <GroupLabel level={3} inset="none" text="Layout element" />
       <div className="design-field">
         <span>Width</span>
-      <ChoiceGroup
-        name="design-item-h"
+      <Segmented
         label="Width"
         value={item.sizingH}
         options={SIZING_OPTIONS(canHug)}
-        onChange={(v) => set({ sizingH: v as Sizing })}
+        onSelect={(v) => set({ sizingH: v as Sizing })}
       />
         </div>
       <div className="design-field">
-        <span>Height</span>      <ChoiceGroup
-        name="design-item-v"
+        <span>Height</span>      <Segmented
         label="Height"
         value={item.sizingV}
         options={SIZING_OPTIONS(canHug)}
-        onChange={(v) => set({ sizingV: v as Sizing })}
+        onSelect={(v) => set({ sizingV: v as Sizing })}
       />
         </div>
       <div className="design-grid-2">
@@ -345,15 +310,10 @@ export function LayoutItemSection({
         {optional('minH', 'Min H')}
         {optional('maxH', 'Max H')}
       </div>
-      <div className="design-field">
-        <span>Align self</span>
-        <Select
-          aria-label="Align self"
+      <Select size="sm" label="Align self"
           value={item.alignSelf ?? 'auto'}
           options={opts(['auto', 'start', 'center', 'end', 'stretch'])}
-          onChange={(v) => set({ alignSelf: v as DesignLayoutItem['alignSelf'] })}
-        />
-      </div>
+          onSelect={(v) => set({ alignSelf: v as DesignLayoutItem['alignSelf'] })} />
       {parentLayout.type === 'grid' && (
         <div className="design-grid-2">
           {(
@@ -376,10 +336,7 @@ export function LayoutItemSection({
           ))}
         </div>
       )}
-      <label className="design-check">
-        <input type="checkbox" checked={item.absolute} onChange={(e) => set({ absolute: e.target.checked })} />
-        Absolute position
-      </label>
+      <Checkbox label="Absolute position" checked={item.absolute} onChange={(e) => set({ absolute: e.target.checked })} />
     </section>
   );
 }
@@ -401,25 +358,17 @@ export function ConstraintsSection({
   const c: DesignConstraints = node.constraints ?? { h: 'left', v: 'top' };
   return (
     <section className="design-section" aria-label="Constraints">
-      <h3>Constraints</h3>
-      <div className="design-field">
-        <span>Horizontal</span>
-        <Select
+      <GroupLabel level={3} inset="none" text="Constraints" />
+      <Select size="sm" label="Horizontal"
           aria-label="Horizontal constraint"
           value={c.h}
           options={H_OPTIONS}
-          onChange={(h) => onSetConstraints(node.id, { ...c, h: h as DesignConstraints['h'] })}
-        />
-      </div>
-      <div className="design-field">
-        <span>Vertical</span>
-        <Select
+          onSelect={(h) => onSetConstraints(node.id, { ...c, h: h as DesignConstraints['h'] })} />
+      <Select size="sm" label="Vertical"
           aria-label="Vertical constraint"
           value={c.v}
           options={V_OPTIONS}
-          onChange={(v) => onSetConstraints(node.id, { ...c, v: v as DesignConstraints['v'] })}
-        />
-      </div>
+          onSelect={(v) => onSetConstraints(node.id, { ...c, v: v as DesignConstraints['v'] })} />
     </section>
   );
 }

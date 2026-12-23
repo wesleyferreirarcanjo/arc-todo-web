@@ -2,8 +2,7 @@ import { useEffect, useState } from 'react';
 import { apiRequest } from '../../lib/api/client';
 import type { WorkflowDraft } from '../../lib/workflows/library';
 import { runsPath, type ViewportPreset } from '../../lib/workflows/runStream';
-import { Button } from '../Button';
-import { ErrorAlert } from '../ErrorAlert';
+import { Button, Checkbox, Field, Notice } from 'arc-frontend/react';
 import './viewport.css';
 
 export function viewportPreset(text: string, discover: boolean) {
@@ -57,23 +56,20 @@ export function ViewportSettings({ project, draft }: { project: string; draft: W
     }
   }
   return <>
-    <label><input name="responsive" type="checkbox" checked={enabled}
-      onChange={e => setEnabled(e.target.checked)} /> Compare widths</label>
+    <Checkbox label="Compare widths" name="responsive" checked={enabled} onChange={e => setEnabled(e.target.checked)} />
     {enabled && <div className="wf-widths">
       <p role="status">{status}</p>
-      <ErrorAlert>{error}</ErrorAlert>
-      <label>Widths in CSS pixels
-        <input required name="widths" value={text} onChange={e => { setText(e.target.value); setStatus(''); }}
-          disabled={status.endsWith('...')} />
-      </label>
-      <label><input name="discover" type="checkbox" checked={discover} disabled={status.endsWith('...')}
-        onChange={e => { setDiscover(e.target.checked); setStatus(''); }} /> Include breakpoints and one pixel on each side</label>
+      {error && <Notice tone="danger" title={error} />}
+      <Field label="Widths in CSS pixels" required name="widths" value={text} disabled={status.endsWith('...')}
+        onChange={e => { setText(e.target.value); setStatus(''); }} />
+      <Checkbox label="Include breakpoints and one pixel on each side" name="discover" checked={discover}
+        disabled={status.endsWith('...')} onChange={e => { setDiscover(e.target.checked); setStatus(''); }} />
       {plan ? <p>{Math.min(limit, plan.widths.length)} planned widths
         {discover && ' · up to ' + limit + ' with discovery during the run'}
         {plan.widths.length > limit && ' · ' + (plan.widths.length - limit) + ' over budget'}</p>
         : !status && <p>Enter up to 32 widths from 1 to 4096, separated by commas.</p>}
       {repeated && effects.length > 0 && <p role="alert">{unsafe ? 'Choose an isolated reset before repeating' : 'Requires an approved reset for'} {effects.map(s => s.id).join(', ')}</p>}
-      <Button variant="secondary" disabled={!plan || status.endsWith('...')} onClick={save}>Save project preset</Button>
+      <Button disabled={!plan || status.endsWith('...')} onClick={save}>Save project preset</Button>
     </div>}
   </>;
 }

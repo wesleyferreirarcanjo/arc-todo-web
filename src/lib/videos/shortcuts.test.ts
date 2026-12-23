@@ -65,9 +65,11 @@ describe('videoEditorShortcut', () => {
     const editable = document.createElement('div');
     editable.contentEditable = 'true';
     const plain = document.createElement('div');
-    document.body.append(input, textarea, select, editable, plain);
+    const combobox = document.createElement('button');
+    combobox.setAttribute('role', 'combobox');
+    document.body.append(input, textarea, select, editable, combobox, plain);
 
-    for (const element of [input, textarea, select, editable]) {
+    for (const element of [input, textarea, select, editable, combobox]) {
       expect(shortcutFromTarget(element, { key: ' ' })).toBeNull();
       expect(shortcutFromTarget(element, { key: 's' })).toBeNull();
       expect(

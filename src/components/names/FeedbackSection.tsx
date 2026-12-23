@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Button, Checkbox, Field } from 'arc-frontend/react';
 import {
   closeNameFeedbackRound,
   startNameFeedbackRound,
@@ -143,7 +144,7 @@ export function FeedbackSection(props: {
           </p>
           <p>Select 2 to 5 names.</p>
           <div
-            className="choice-group names-feedback-pick"
+            className="names-choices"
             role="group"
             aria-label="Names to include"
           >
@@ -153,32 +154,24 @@ export function FeedbackSection(props: {
                   props.session.shortlistIds.includes(item.id) &&
                   item.status !== 'rejected',
               )
-              .map((item) => {
-              const selected = pick.includes(item.id);
-              return (
-                <label
+              .map((item) => (
+                <Checkbox
                   key={item.id}
-                  className={`choice-group-option${selected ? ' is-selected' : ''}`}
-                >
-                  <input
-                    type="checkbox"
-                    checked={selected}
-                    onChange={(event) => {
-                      const next = event.target.checked
+                  label={item.name}
+                  checked={pick.includes(item.id)}
+                  onChange={(event) =>
+                    setPick(
+                      event.target.checked
                         ? [...pick, item.id].slice(0, 5)
-                        : pick.filter((id) => id !== item.id);
-                      setPick(next);
-                    }}
-                  />
-                  {item.name}
-                </label>
-              );
-            })}
+                        : pick.filter((id) => id !== item.id),
+                    )
+                  }
+                />
+              ))}
           </div>
           <div className="names-inline">
-            <button
-              type="button"
-              className="btn btn-primary"
+            <Button
+              variant="primary"
               onClick={async () => {
                 if (pick.length < 2) {
                   props.onNotice('Pick at least two names.');
@@ -189,7 +182,7 @@ export function FeedbackSection(props: {
               }}
             >
               Start Feedback round
-            </button>
+            </Button>
             {pick.length < 2 ? (
               <p className="names-feedback-hint">Pick at least two names.</p>
             ) : null}
@@ -204,25 +197,23 @@ export function FeedbackSection(props: {
             time.
           </p>
           <div className="names-feedback-stepper">
-            <button
-              type="button"
-              className="btn btn-secondary btn-sm"
+            <Button
+              size="sm"
               disabled={currentIndex <= 0}
               onClick={() => setActiveId(orderedIds[currentIndex - 1] ?? null)}
             >
               Previous name
-            </button>
+            </Button>
             <span className="names-feedback-step">
               Name {currentIndex + 1} of {orderedIds.length}
             </span>
-            <button
-              type="button"
-              className="btn btn-secondary btn-sm"
+            <Button
+              size="sm"
               disabled={currentIndex >= orderedIds.length - 1}
               onClick={() => setActiveId(orderedIds[currentIndex + 1] ?? null)}
             >
               Next name
-            </button>
+            </Button>
           </div>
           {currentDraft && currentId ? (
             <article
@@ -238,29 +229,24 @@ export function FeedbackSection(props: {
                   answers.
                 </p>
               ) : null}
-              <label className="form-field">
-                <span>First impression</span>
-                <input
-                  value={currentDraft.firstImpression}
-                  onChange={(event) =>
-                    patchDraft(currentId, {
-                      firstImpression: event.target.value,
-                    })
-                  }
-                />
-              </label>
-              <label className="form-field">
-                <span>Optional concern</span>
-                <input
-                  value={currentDraft.concern}
-                  onChange={(event) =>
-                    patchDraft(currentId, { concern: event.target.value })
-                  }
-                />
-              </label>
-              <button
-                type="button"
-                className="btn btn-primary"
+              <Field
+                label="First impression"
+                value={currentDraft.firstImpression}
+                onChange={(event) =>
+                  patchDraft(currentId, {
+                    firstImpression: event.target.value,
+                  })
+                }
+              />
+              <Field
+                label="Optional concern"
+                value={currentDraft.concern}
+                onChange={(event) =>
+                  patchDraft(currentId, { concern: event.target.value })
+                }
+              />
+              <Button
+                variant="primary"
                 onClick={async () => {
                   const updated = await upsertNameFeedback(props.sessionId, open.id, {
                       candidateId: currentId,
@@ -271,20 +257,18 @@ export function FeedbackSection(props: {
                 }}
               >
                 {submitted ? 'Update response' : 'Save response'}
-              </button>
+              </Button>
             </article>
           ) : null}
           {props.session.canManageFeedback && (
-            <button
-              type="button"
-              className="btn btn-secondary"
+            <Button
               onClick={async () => {
                 const updated = await closeNameFeedbackRound(props.sessionId, open.id);
                 props.onSession(updated);
               }}
             >
               Close Feedback round
-            </button>
+            </Button>
           )}
         </>
       )}

@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ErrorAlert } from '../ErrorAlert';
-import { Modal } from '../Modal';
+import { Button, Dialog, Field, Notice } from 'arc-frontend/react';
 import { userMessage, WEB_ERROR } from '../../lib/errors/messages';
 import { getGithubAppStatus, updateGithubApp } from '../../lib/api/cloud';
 import type { CloudGithubAppStatus } from '../../types/cloud';
@@ -67,7 +66,7 @@ export function GitHubAppModal({ open, onClose }: Props) {
   }
 
   return (
-    <Modal open={open} onClose={onClose} title="GitHub App">
+    <Dialog open={open} onClose={onClose} title="GitHub App">
       {open ? (
         <form
           className="cloud-add-form"
@@ -76,7 +75,7 @@ export function GitHubAppModal({ open, onClose }: Props) {
             void handleSaveGithubApp();
           }}
         >
-          {ghError ? <ErrorAlert>{ghError}</ErrorAlert> : null}
+          {ghError ? <Notice tone="danger" title={ghError} /> : null}
           <p className="status-message">
             {ghStatus?.configured
               ? `Configured — app ${ghStatus.appId}${
@@ -86,68 +85,56 @@ export function GitHubAppModal({ open, onClose }: Props) {
                 }.`
               : 'Not configured — fills in the values below.'}
           </p>
-          <label className="board-filter-field">
-            App ID
-            <input
-              type="text"
-              value={ghAppId}
-              onChange={(event) => setGhAppId(event.target.value)}
-              autoComplete="off"
-              spellCheck={false}
-            />
-          </label>
-          <label className="board-filter-field">
-            Client ID
-            <input
-              type="text"
-              value={ghClientId}
-              onChange={(event) => setGhClientId(event.target.value)}
-              autoComplete="off"
-              spellCheck={false}
-            />
-          </label>
-          <label className="board-filter-field">
-            Installation ID
-            <input
-              type="text"
-              value={ghInstallId}
-              onChange={(event) => setGhInstallId(event.target.value)}
-              autoComplete="off"
-              spellCheck={false}
-            />
-          </label>
-          <label className="board-filter-field">
-            Private key (PEM) — write-only, stored encrypted
-            <textarea
-              value={ghKey}
-              onChange={(event) => setGhKey(event.target.value)}
-              rows={8}
-              autoComplete="off"
-              spellCheck={false}
-              placeholder="-----BEGIN RSA PRIVATE KEY-----"
-            />
-          </label>
-          <label className="board-filter-field">
-            Webhook secret — write-only, used for HMAC signature checks
-            <input
-              type="password"
-              value={ghSecret}
-              onChange={(event) => setGhSecret(event.target.value)}
-              autoComplete="new-password"
-              spellCheck={false}
-            />
-          </label>
+          <Field
+            label="App ID"
+            value={ghAppId}
+            onChange={(event) => setGhAppId(event.target.value)}
+            autoComplete="off"
+            spellCheck={false}
+          />
+          <Field
+            label="Client ID"
+            value={ghClientId}
+            onChange={(event) => setGhClientId(event.target.value)}
+            autoComplete="off"
+            spellCheck={false}
+          />
+          <Field
+            label="Installation ID"
+            value={ghInstallId}
+            onChange={(event) => setGhInstallId(event.target.value)}
+            autoComplete="off"
+            spellCheck={false}
+          />
+          <Field
+            label="Private key (PEM) — write-only, stored encrypted"
+            as="textarea"
+            value={ghKey}
+            onChange={(event) => setGhKey(event.target.value)}
+            rows={8}
+            autoComplete="off"
+            spellCheck={false}
+            placeholder="-----BEGIN RSA PRIVATE KEY-----"
+          />
+          <Field
+            label="Webhook secret — write-only, used for HMAC signature checks"
+            type="password"
+            value={ghSecret}
+            onChange={(event) => setGhSecret(event.target.value)}
+            autoComplete="new-password"
+            spellCheck={false}
+          />
           <div className="hub-actions">
-            <button
+            <Button
               type="submit"
-              className="btn btn-primary"
+              variant="primary"
               disabled={ghBusy}
             >
               {ghBusy ? 'Saving…' : 'Save GitHub App'}
-            </button>
+            </Button>
           </div>
         </form>
       ) : null}
-    </Modal>
+    </Dialog>
   );
 }

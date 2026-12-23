@@ -5,7 +5,6 @@ import { cleanup, render, screen, waitFor, within } from '@testing-library/react
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { HeartIcon } from '../components/icons';
 import { BoardMobileShellProvider } from '../context/BoardMobileShellContext';
 import { ApiError } from '../lib/api/client';
 import type { ProjectNameSession } from '../types/name-session';
@@ -493,14 +492,13 @@ describe('NameSessionPage shortlist chrome', () => {
     expect(screen.queryByRole('button', { name: 'Smart copy' })).toBeNull();
   });
 
-  it('imports HeartIcon from icons.tsx', () => {
-    expect(typeof HeartIcon).toBe('function');
+  it('takes the heart from the shared icon set', () => {
     const dir = path.dirname(fileURLToPath(import.meta.url));
     const grid = readFileSync(
       path.join(dir, '../components/names/ShortlistGrid.tsx'),
       'utf8',
     );
-    expect(grid).toMatch(/import \{[^}]*HeartIcon[^}]*\} from '\.\.\/icons'/);
+    expect(grid).toContain('icon="heart"');
     expect(grid).not.toMatch(/function HeartIcon/);
   });
 

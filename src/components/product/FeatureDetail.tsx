@@ -1,4 +1,5 @@
 import { forwardRef } from 'react';
+import { Button, Notice, Pressable } from 'arc-frontend/react';
 import type { ProductBody, ProductCase, ProductIndexItem } from '../../types/product';
 import { childrenOf, KIND_LABELS } from './ProductMap';
 import { EvidenceBadge, GlossaryText, SourceExcerpt, type GlossaryEntry } from './ProductReference';
@@ -47,15 +48,14 @@ function CaseCompare({
       <h3 id="product-cases-title">Compare outcomes</h3>
       <div className="product-case-picks" role="group" aria-label="Example conditions">
         {cases.map((c) => (
-          <button
+          <Button
             key={c.id}
-            type="button"
-            className="btn btn-secondary btn-sm"
+            size="sm"
             aria-pressed={c.id === current.id}
             onClick={() => onSelect(c.id)}
           >
             {c.label}
-          </button>
+          </Button>
         ))}
       </div>
       <div className="product-case-result" aria-live="polite" key={current.id}>
@@ -96,9 +96,9 @@ function CaseCompare({
           ) : null}
         </dl>
         {rule ? (
-          <button type="button" className="text-link" onClick={() => onOpenReference(rule.id)}>
+          <Button variant="link" size="sm" onClick={() => onOpenReference(rule.id)}>
             Read {rule.title}
-          </button>
+          </Button>
         ) : current.rule_id ? (
           <p className="product-meta">Rule {current.rule_id} is not in this Product yet.</p>
         ) : null}
@@ -185,12 +185,15 @@ export const FeatureDetail = forwardRef<HTMLHeadingElement, FeatureDetailProps>(
           </header>
 
           {bodyError ? (
-            <div className="product-inline-error" role="alert">
-              <p>Couldn&apos;t load this explanation.</p>
-              <button type="button" className="btn btn-secondary btn-sm" onClick={onRetryBody}>
-                Try again
-              </button>
-            </div>
+            <Notice
+              tone="danger"
+              title="Couldn't load this explanation."
+              actions={
+                <Button size="sm" onClick={onRetryBody}>
+                  Try again
+                </Button>
+              }
+            />
           ) : body === undefined ? (
             <p className="status-message" aria-busy="true">
               Loading explanation...
@@ -257,14 +260,13 @@ export const FeatureDetail = forwardRef<HTMLHeadingElement, FeatureDetailProps>(
               <ul className="product-child-list">
                 {features.map((child) => (
                   <li key={child.id}>
-                    <button
-                      type="button"
+                    <Pressable
                       className="product-node-title"
                       data-record-id={child.id}
                       onClick={() => onOpen(child.id)}
                     >
                       {child.title}
-                    </button>
+                    </Pressable>
                     {child.summary ? <p className="product-summary">{child.summary}</p> : null}
                   </li>
                 ))}
@@ -279,14 +281,13 @@ export const FeatureDetail = forwardRef<HTMLHeadingElement, FeatureDetailProps>(
                 {engineering.map((item) => (
                   <li key={item.id}>
                     <span className="product-kind">{KIND_LABELS[item.kind]}</span>
-                    <button
-                      type="button"
+                    <Pressable
                       className="product-node-title"
                       data-record-id={item.id}
                       onClick={() => onOpen(item.id)}
                     >
                       {item.kind === 'implementation' ? `Inspect code: ${item.title}` : item.title}
-                    </button>
+                    </Pressable>
                     {item.summary ? <p className="product-summary">{item.summary}</p> : null}
                   </li>
                 ))}
@@ -302,14 +303,14 @@ export const FeatureDetail = forwardRef<HTMLHeadingElement, FeatureDetailProps>(
               <ul className="product-link-list">
                 {dependencies.map(({ link, target }) => (
                   <li key={`${link.type}-${target.id}`}>
-                    <button
-                      type="button"
-                      className="text-link"
+                    <Button
+                      variant="link"
+                      size="sm"
                       data-record-id={target.id}
                       onClick={() => open(target)}
                     >
                       {target.title}
-                    </button>
+                    </Button>
                     <span className="product-meta">{link.reason}</span>
                   </li>
                 ))}
@@ -337,14 +338,14 @@ export const FeatureDetail = forwardRef<HTMLHeadingElement, FeatureDetailProps>(
                 {sources.map(({ link, target }) => (
                   <li key={`${link.type}-${target.id}`}>
                     <span className="product-kind">{KIND_LABELS[target.kind]}</span>
-                    <button
-                      type="button"
-                      className="text-link"
+                    <Button
+                      variant="link"
+                      size="sm"
                       data-record-id={target.id}
                       onClick={() => open(target)}
                     >
                       {target.kind === 'implementation' ? `Inspect code: ${target.title}` : target.title}
-                    </button>
+                    </Button>
                     <span className="product-meta">{link.reason}</span>
                   </li>
                 ))}

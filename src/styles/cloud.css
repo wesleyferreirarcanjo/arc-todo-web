@@ -45,36 +45,84 @@
   white-space: nowrap;
 }
 
-.cloud-page .cloud-server-actions .btn + .btn {
+.cloud-page .cloud-server-actions :is(a, button) + :is(a, button) {
   margin-inline-start: 0.4rem;
 }
 
-.cloud-page .cloud-containers {
-  margin-top: 1.25rem;
-}
-
-.cloud-page .cloud-add-form,
-.cloud-page .cloud-agent-once {
+/* Dialog forms render outside .cloud-page. */
+.cloud-add-form,
+.cloud-agent-once,
+.cloud-app-form,
+.cloud-app-overview,
+.cloud-app-section,
+.cloud-apps,
+.cloud-import-draft,
+.cloud-app-detail,
+.cloud-containers,
+.cloud-fieldset {
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
+  align-items: stretch;
+  gap: 1rem;
 }
 
-.cloud-page .cloud-add-form textarea {
-  width: 100%;
+.cloud-app-form,
+.cloud-app-overview {
+  max-width: 40rem;
+}
+
+.cloud-fieldset {
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.cloud-fieldset legend {
+  margin-bottom: 0.5rem;
+  color: var(--text-soft);
+  font-size: var(--type-label);
+  font-weight: 600;
+}
+
+.cloud-import-draft > .status-message {
+  margin: 0;
+}
+
+.cloud-log-actions {
+  display: flex;
+  align-items: end;
+  gap: 0.5rem;
+}
+
+.cloud-log-tail {
+  min-width: 7rem;
+}
+
+.cloud-checkout-row {
+  display: flex;
+  align-items: end;
+  gap: 0.5rem;
+}
+
+.cloud-checkout-row > :first-child {
+  flex: 1;
+}
+
+.cloud-choice,
+.cloud-agent-once > button {
+  align-self: flex-start;
+}
+
+.cloud-add-form textarea,
+.cloud-app-detail textarea {
   font-family: var(--font-mono, monospace);
   font-size: 0.8rem;
   resize: vertical;
 }
 
-.cloud-page .cloud-build-toggle {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  font-size: 0.9rem;
-}
-
-.cloud-page .cloud-agent-command {
+.cloud-agent-command {
   font-family: var(--font-mono, monospace);
   font-size: 0.8rem;
   word-break: break-all;
@@ -83,17 +131,43 @@
   background: color-mix(in srgb, var(--accent) 10%, transparent);
 }
 
+/* Phone cards (New · Cloud 375). */
+.cloud-server-name {
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+
+.cloud-server-print {
+  font-family: var(--font-mono, monospace);
+  overflow-wrap: anywhere;
+}
+
+.cloud-page .phone-cards :is(.cloud-server-error, .cloud-server-proxy) {
+  margin: 0;
+}
+
+.cloud-page .phone-cards .cloud-server-proxy {
+  color: var(--link-strong);
+}
+
+.cloud-page .phone-cards .cloud-server-proxy.cloud-proxy-error {
+  color: var(--danger-text);
+}
+
+.cloud-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+
 /* Apps tab */
 
 .cloud-page .cloud-apps-toolbar {
   justify-content: flex-end;
   display: flex;
   gap: 0.5rem;
-  margin-bottom: 0.75rem;
-}
-
-.cloud-page .cloud-apps-toolbar .btn-primary {
-  margin-top: 0;
 }
 
 .cloud-page .cloud-app-status-running {
@@ -112,15 +186,15 @@
   color: var(--text-muted);
 }
 
-.cloud-page .cloud-app-detail h2 {
-  margin: 0 0 0.75rem;
+.cloud-page .cloud-containers h2 {
+  margin: 0;
 }
 
 .cloud-page .cloud-app-facts {
   display: grid;
   grid-template-columns: max-content 1fr;
   gap: 0.35rem 1rem;
-  margin: 0.75rem 0;
+  margin: 0;
 }
 
 .cloud-page .cloud-app-facts dt {
@@ -135,12 +209,11 @@
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 0.4rem;
-  margin-top: 0.75rem;
+  gap: 0.5rem;
 }
 
 .cloud-page .cloud-log-view {
-  margin-top: 0.75rem;
+  margin: 0;
   padding: 0.75rem;
   border-radius: var(--radius-control);
   max-height: 24rem;
@@ -165,40 +238,13 @@
     z-index: 1;
     background: var(--bg-work);
   }
+
+  .cloud-page .analytics-table tr.is-selected > :first-child {
+    background: var(--bg-panel);
+  }
 }
 
 @media (max-width: 1023px) {
-  .cloud-page .cloud-server-actions {
-    white-space: normal;
-  }
-
-  /* Stacked rows: actions wrap under the card, the fingerprint shows in full. */
-  .cloud-page .analytics-table td.cloud-server-actions {
-    flex-wrap: wrap;
-    justify-content: flex-start;
-    gap: 0.5rem;
-    padding-top: 0.75rem;
-  }
-
-  .cloud-page .analytics-table td.cloud-server-actions::before {
-    display: none;
-  }
-
-  .cloud-page .analytics-table td.cloud-server-actions .btn + .btn {
-    margin-inline-start: 0;
-  }
-
-  .cloud-page .analytics-table td.cloud-fingerprint {
-    max-width: none;
-    overflow: visible;
-    white-space: normal;
-    word-break: break-all;
-  }
-
-  .cloud-page .analytics-table td.cloud-fingerprint::before {
-    font-family: var(--font-body);
-  }
-
   .cloud-page .cloud-apps-toolbar {
     justify-content: flex-start;
     flex-wrap: wrap;

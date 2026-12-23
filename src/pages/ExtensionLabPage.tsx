@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ErrorAlert } from '../components/ErrorAlert';
+import { Button, EmptyState, Notice } from 'arc-frontend/react';
 import { WorkspaceEyebrowShell } from '../components/WorkspaceChrome';
 import { userMessage, WEB_ERROR } from '../lib/errors/messages';
 import {
@@ -114,7 +114,7 @@ export function ExtensionLabPage() {
         </p>
       </header>
 
-      {error ? <ErrorAlert>{error}</ErrorAlert> : null}
+      {error ? <Notice tone="danger" title={error} /> : null}
       {busyId ? (
         <p className="status-message" aria-live="polite">
           {busyId === 'all' ? 'Firing all failures...' : 'Firing this probe...'}
@@ -122,14 +122,13 @@ export function ExtensionLabPage() {
       ) : null}
 
       <div className="extension-lab-toolbar">
-        <button
-          type="button"
-          className="btn btn-primary"
+        <Button
+          variant="primary"
           onClick={() => void run('all')}
           disabled={busyId !== null}
         >
           Fire all failures
-        </button>
+        </Button>
         <p className="extension-lab-toolbar-note">
           Does not fire the HTTP 200 control. Uses raw fetch, so a 401 here will
           not log you out.
@@ -154,15 +153,13 @@ export function ExtensionLabPage() {
                   <p className="extension-lab-probe-label">{probe.label}</p>
                   <p className="extension-lab-probe-expected">{probe.expected}</p>
                 </div>
-                <button
-                  type="button"
-                  className="btn btn-secondary"
+                <Button
                   onClick={() => void run(probe.id)}
                   disabled={busyId !== null}
                   aria-label={`Fire ${probe.label}`}
                 >
                   Fire
-                </button>
+                </Button>
               </li>
             ))}
           </ol>
@@ -172,9 +169,9 @@ export function ExtensionLabPage() {
       <section className="extension-lab-log" aria-labelledby="extension-lab-log">
         <h2 id="extension-lab-log">Fired just now</h2>
         {log.length === 0 ? (
-          <div className="diagrams-empty">
-            <p className="status-message">No probes yet.</p>
-          </div>
+          <EmptyState
+            title="No probes yet."
+          />
         ) : (
           <ol className="extension-lab-tape" role="status">
             {log.map((entry) => (

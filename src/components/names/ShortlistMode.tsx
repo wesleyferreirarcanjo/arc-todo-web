@@ -1,6 +1,5 @@
 import { useState } from 'react';
-import { ErrorAlert } from '../ErrorAlert';
-import { Modal } from '../Modal';
+import { Button, Dialog, Field, Notice } from 'arc-frontend/react';
 import { RatingScale } from '../RatingScale';
 import { userMessage, WEB_ERROR } from '../../lib/errors/messages';
 import { ApiError } from '../../lib/api/client';
@@ -379,56 +378,47 @@ export function ShortlistMode(props: {
 
   return (
     <>
-      {error ? <ErrorAlert code={errorCode}>{error}</ErrorAlert> : null}
-      {notice ? <div className="alert">{notice}</div> : null}
+      {error ? <Notice tone="danger" title={error} data-error-code={errorCode} /> : null}
+      {notice ? <Notice title={notice} /> : null}
       <nav className="names-desk-tabs" aria-label="Shortlist lists">
-        <button
-          type="button"
-          className={listTab === 'shortlist' ? 'is-current is-primary' : 'is-secondary'}
+        <Button
+          variant="quiet"
           aria-current={listTab === 'shortlist' ? 'true' : undefined}
           onClick={() => setListTab('shortlist')}
         >
           Shortlist <span>{mine.length}</span>
-        </button>
-        <button
-          type="button"
-          className={
-            listTab === 'favorites' ? 'is-current is-primary' : 'is-secondary'
-          }
+        </Button>
+        <Button
+          variant="quiet"
           aria-current={listTab === 'favorites' ? 'true' : undefined}
           onClick={() => setListTab('favorites')}
         >
           Personal favorites <span>{favorites.length}</span>
-        </button>
-        <button
-          type="button"
-          className={
-            listTab === 'rejected' ? 'is-current is-primary' : 'is-secondary'
-          }
+        </Button>
+        <Button
+          variant="quiet"
           aria-current={listTab === 'rejected' ? 'true' : undefined}
           onClick={() => setListTab('rejected')}
         >
           Rejected <span>{rejected.length}</span>
-        </button>
+        </Button>
       </nav>
       <div className="names-decision-actions">
-        <button
-          type="button"
-          className="btn btn-secondary btn-sm"
+        <Button
+          size="sm"
           onClick={() => setWorkbench((open) => !open)}
         >
           {workbench ? 'Back to shortlist' : 'Open table and inspector'}
-        </button>
+        </Button>
         {!workbench && listTab !== 'rejected' && visible.length > 0 ? (
-          <button
-            type="button"
-            className="btn btn-secondary btn-sm"
+          <Button
+            size="sm"
             onClick={() => void handleCheckAll()}
           >
             {listTab === 'favorites'
               ? 'Check personal favorites'
               : 'Check shortlist'}
-          </button>
+          </Button>
         ) : null}
       </div>
       {workbench ? (
@@ -499,26 +489,23 @@ export function ShortlistMode(props: {
         <div className="names-inline">
           {isTeam && session.canManageFeedback && !props.openRound ? (
             <>
-              <button
-                type="button"
-                className="btn btn-primary"
+              <Button
+                variant="primary"
                 disabled={!roundReady || roundBusy}
                 onClick={() => void startTeamRound()}
               >
                 Open team round
-              </button>
+              </Button>
               {!roundReady ? (
                 <p className="names-feedback-hint">{roundHint}</p>
               ) : null}
             </>
           ) : null}
-          <button
-            type="button"
-            className="btn btn-secondary"
+          <Button
             onClick={props.onGoToDecision}
           >
             Go to Decision
-          </button>
+          </Button>
         </div>
         {!isTeam && !props.openRound ? (
           <p className="names-meta">
@@ -529,7 +516,7 @@ export function ShortlistMode(props: {
           <p className="names-meta">A team round is open.</p>
         ) : null}
       </div>
-      <Modal
+      <Dialog
         open={Boolean(ratingCandidate)}
         onClose={() => setRatingId(null)}
         title={
@@ -537,7 +524,6 @@ export function ShortlistMode(props: {
             ? `Your score for ${ratingCandidate.name}`
             : 'Your score'
         }
-        titleId="names-score-title"
         className="names-score-modal"
       >
         {ratingCandidate ? (
@@ -557,30 +543,27 @@ export function ShortlistMode(props: {
               value={draftScore}
               onChange={setDraftScore}
             />
-            <label className="form-field">
-              <span>Written note</span>
-              <textarea
-                className="names-shortlist-note"
-                rows={3}
-                value={draftNotes}
-                onChange={(event) => setDraftNotes(event.target.value)}
-              />
-            </label>
+            <Field
+              label="Written note"
+              as="textarea"
+              className="names-shortlist-note"
+              rows={3}
+              value={draftNotes}
+              onChange={(event) => setDraftNotes(event.target.value)}
+            />
             <div className="names-quick-brief-actions">
-              <button type="submit" className="btn btn-primary">
+              <Button type="submit" variant="primary">
                 Save score
-              </button>
-              <button
-                type="button"
-                className="btn btn-secondary"
+              </Button>
+              <Button
                 onClick={() => setRatingId(null)}
               >
                 Cancel
-              </button>
+              </Button>
             </div>
           </form>
         ) : null}
-      </Modal>
+      </Dialog>
       <VariationPicker
         open={Boolean(variationCandidate)}
         sourceName={variationCandidate?.name ?? ''}

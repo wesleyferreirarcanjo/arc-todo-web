@@ -1,12 +1,11 @@
 import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { ArrowDown, ArrowsOut, CaretDown, Minus, Plus } from '@phosphor-icons/react';
 import type { WorkflowDraft, WorkflowSummary } from '../../lib/workflows/library';
 import type { WorkflowMap } from '../../lib/workflows/map';
 import {
   actionLabel, areaStatus, buildAreas, layoutArea, resultKey, resultLabels, runMarks,
   type MapArea, type MapCard, type Placed, type Tone,
 } from '../../lib/workflows/areas';
-import { Button } from '../Button';
+import { Button, Field, Icon, IconButton, ListRow, Pressable, Segmented, Select } from 'arc-frontend/react';
 import { PAGE, PageArea, PagePicture } from './PageCards';
 import './map.css';
 
@@ -69,11 +68,11 @@ function Area({ area, links, columns, tree, view, open, path, toggle, status, mu
   paths.sort((a, b) => +lit(a.p) - +lit(b.p));
   return <section className="wm-area" data-open={open} data-path={path} data-muted={muted}
     style={open && !tree ? { flexBasis: rem(width + 40) } : undefined}>
-    <h2><button type="button" className="wm-area-head" aria-expanded={open} onClick={toggle}>
+    <h2><Pressable className="wm-area-head" aria-expanded={open} onClick={toggle}>
       <span>{area.name}</span>
       <span className="wm-area-status" data-tone={status[1]}>{status[0]}</span>
-      <CaretDown aria-hidden />
-    </button></h2>
+      <Icon name="chevron-down" />
+    </Pressable></h2>
     {open && <div className="wm-cards" data-tree={tree} style={{ height: rem(height), width: tree ? undefined : rem(width) }}>
       <svg aria-hidden="true" viewBox={`0 0 ${width} ${height}`} style={{ width: rem(width), height: rem(height) }}>
         {paths.map(({ d, p }) => <path key={p.card.id} d={d} data-lit={lit(p)} />)}
@@ -81,7 +80,7 @@ function Area({ area, links, columns, tree, view, open, path, toggle, status, mu
       {layout.placed.map((p, i) => {
         const v = view(p.card);
         const left = tree ? indent(p) : p.col * CARD.x;
-        return <button key={p.card.id} type="button" className="wm-card" title={p.card.title} data-picture={!!project}
+        return <Pressable key={p.card.id} className="wm-card" title={p.card.title} data-picture={!!project}
           data-path={v.onPath} data-muted={v.muted} data-tone={v.status?.[1]}
           aria-current={v.current ? 'step' : undefined} data-card={p.card.id}
           style={{ left: rem(left), top: rem(tree ? i * TREE.y : p.row * CARD.y), width: tree ? `calc(100% - ${rem(left)})` : rem(CARD.w), height: rem(tree ? TREE.h : CARD.h) }}
@@ -90,14 +89,14 @@ function Area({ area, links, columns, tree, view, open, path, toggle, status, mu
           <small>{v.numbers && <b>{v.numbers}</b>}{v.action}</small>
           <strong>{p.card.title}</strong>
           {v.status && <small className="wm-card-status">{v.status[0]}</small>}
-        </button>;
+        </Pressable>;
       })}
     </div>}
   </section>;
 }
 
 export type MapLook = 'pages' | 'areas';
-const looks: [MapLook, string][] = [['pages', 'Pages'], ['areas', 'Areas']];
+const looks = [{ value: 'pages', label: 'Pages' }, { value: 'areas', label: 'Areas' }];
 
 type Props = {
   header?: ReactNode;
@@ -251,25 +250,19 @@ export function SystemMap({ header, projectId, look, onLook, map, summaries, mob
   return <section className="wm" aria-label="Workflow map">
     {header}
     <div className="wm-bar">
-      <div className="board-view-toggle" role="group" aria-label="Map view">
-        {looks.map(([key, label]) => <button key={key} type="button" aria-pressed={look === key}
-          className={'board-view-toggle-btn' + (look === key ? ' is-active' : '')}
-          onClick={() => { setZoom(1); onLook(key); }}>{label}</button>)}
-      </div>
-      {selected ? !mobile && <Button variant="secondary" className="wm-all" onClick={onShowAll}>← Show all</Button> : <>
-        <label className="wm-search">Find a workflow or screen
-          <input type="search" value={query} placeholder="Name or area" onChange={e => { setQuery(e.target.value); setToggled({}); }} />
-        </label>
-        <select className="wm-filter" name="result" aria-label="Result" value={result} onChange={e => { setResult(e.target.value); setToggled({}); }}>
-          <option value="">All results</option>
-          {Object.entries(resultLabels).map(([key, [label]]) => <option key={key} value={key}>{label}</option>)}
-        </select>
+      <Segmented label="Map view" options={looks} value={look}
+        onSelect={key => { setZoom(1); onLook(key as MapLook); }} />
+      {selected ? !mobile && <Button className="wm-all" onClick={onShowAll}>← Show all</Button> : <>
+        <Field className="wm-search" label="Find a workflow or screen" type="search" value={query} placeholder="Name or area"
+          onChange={e => { setQuery(e.target.value); setToggled({}); }} />
+        <Select className="wm-filter" aria-label="Result" value={result} onSelect={value => { setResult(value); setToggled({}); }}
+          options={[{ value: '', label: 'All results' }, ...Object.entries(resultLabels).map(([value, [label]]) => ({ value, label }))]} />
       </>}
       {canZoom && <div className="wm-zoom" role="group" aria-label="Map zoom">
-        <Button variant="secondary" aria-label="Zoom out" disabled={zoom <= minZoom} onClick={() => step25(-.25)}><Minus aria-hidden /></Button>
+        <IconButton icon="minus" label="Zoom out" disabled={zoom <= minZoom} onClick={() => step25(-.25)} />
         <output aria-label="Zoom">{Math.round(zoom * 100)}%</output>
-        <Button variant="secondary" aria-label="Zoom in" disabled={zoom >= 2} onClick={() => step25(.25)}><Plus aria-hidden /></Button>
-        <Button variant="secondary" aria-label="Fit map" title="Fit map" onClick={fit}><ArrowsOut aria-hidden /></Button>
+        <IconButton icon="plus" label="Zoom in" disabled={zoom >= 2} onClick={() => step25(.25)} />
+        <IconButton icon="fit" label="Fit map" onClick={fit} />
       </div>}
     </div>
     <div className="wm-viewport" ref={viewport} tabIndex={canZoom ? 0 : undefined} role={canZoom ? 'region' : undefined}
@@ -296,9 +289,8 @@ export function SystemMap({ header, projectId, look, onLook, map, summaries, mob
           style={zoom === 1 ? undefined : { width: sceneWidth, transform: `scale(${zoom})` } as CSSProperties}>
           {found.length > 0 && <ul className="wm-found" aria-label="Matching workflows">{found.map(g => {
             const [label, tone] = resultLabels[resultKey(summaries.get(g.workflowId))] ?? resultLabels.none;
-            return <li key={g.workflowId}><button type="button" onClick={() => onOpen(g.workflowId, g.revision)}>
-              <strong>{g.title}</strong><small>{g.module}</small><span data-tone={tone}>{label}</span>
-            </button></li>;
+            return <li key={g.workflowId}><ListRow title={g.title} detail={g.module} end={<span data-tone={tone}>{label}</span>}
+              onClick={() => onOpen(g.workflowId, g.revision)} /></li>;
           })}</ul>}
           {filtering && !shown.length && !found.length && <p role="status" className="wm-none">No matches.{' '}
             <Button variant="link" onClick={() => { setQuery(''); setResult(''); }}>Clear search</Button></p>}
@@ -313,7 +305,7 @@ export function SystemMap({ header, projectId, look, onLook, map, summaries, mob
                 muted={!!selected && !path} pick={card => pick(area, card)}
                 status={path ? pathStatus(area) : areaStatus(area.workflowIds, summaries)}
                 toggle={() => setToggled({ ...toggled, [area.name]: !open })} />
-              {path && i < pathCount - 1 && <ArrowDown className="wm-next" aria-hidden />}
+              {path && i < pathCount - 1 && <Icon name="arrow-down" className="wm-next" />}
             </Fragment>;
           })}
         </div>

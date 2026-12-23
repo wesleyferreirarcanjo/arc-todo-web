@@ -1,6 +1,6 @@
-import { useId, useState } from 'react';
+import { useState } from 'react';
 import type { DesignComment, DesignCommentThread } from '../../types/design';
-import { Button } from '../Button';
+import { Button, Field } from 'arc-frontend/react';
 
 export const formatWhen = (value: string): string => {
   const d = new Date(value);
@@ -31,7 +31,6 @@ function Message({
 }) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(comment.body);
-  const fieldId = useId();
 
   return (
     <li className="design-message">
@@ -41,21 +40,18 @@ function Message({
       </p>
       {editing ? (
         <form
-          className="design-comment-form"
+          className="design-stack"
           onSubmit={(e) => {
             e.preventDefault();
             void onEdit(comment.id, draft).then(() => setEditing(false));
           }}
         >
-          <label htmlFor={fieldId} className="sr-only">
-            Edit comment
-          </label>
-          <textarea id={fieldId} value={draft} rows={3} onChange={(e) => setDraft(e.target.value)} />
-          <div className="design-comment-actions">
-            <Button size="sm" type="submit" disabled={busy || !draft.trim()}>
+          <Field as="textarea" size="sm" label="Edit comment" hideLabel autoFocus value={draft} rows={3} onChange={(e) => setDraft(e.target.value)} />
+          <div className="design-chips">
+            <Button variant="primary" size="sm" type="submit" disabled={busy || !draft.trim()}>
               Save
             </Button>
-            <Button size="sm" variant="secondary" onClick={() => setEditing(false)}>
+            <Button size="sm" variant="quiet" onClick={() => setEditing(false)}>
               Cancel
             </Button>
           </div>
@@ -64,7 +60,7 @@ function Message({
         <>
           <p className="design-message-body">{comment.body}</p>
           {own && (
-            <Button size="sm" variant="secondary" onClick={() => setEditing(true)}>
+            <Button size="sm" variant="quiet" onClick={() => setEditing(true)}>
               Edit
             </Button>
           )}
@@ -76,37 +72,34 @@ function Message({
 
 export function CommentThread({ thread, userId, busy, onReply, onSetStatus, onEdit }: CommentThreadProps) {
   const [reply, setReply] = useState('');
-  const replyId = useId();
   const resolved = thread.status === 'resolved';
 
   return (
-    <div className="design-thread">
-      <ul className="design-message-list">
+    <div className="design-stack">
+      <ul className="design-page-list">
         {[thread, ...thread.replies].map((c) => (
           <Message key={c.id} comment={c} own={Boolean(userId) && c.author_id === userId} busy={busy} onEdit={onEdit} />
         ))}
       </ul>
       {resolved && (
-        <p className="design-thread-resolved">
+        <p className="design-hint">
           Resolved{thread.resolved_by_name ? ` by ${thread.resolved_by_name}` : ''}
         </p>
       )}
       <form
-        className="design-comment-form"
+        className="design-stack"
         onSubmit={(e) => {
           e.preventDefault();
           void onReply(reply).then(() => setReply(''));
         }}
       >
-        <label htmlFor={replyId}>Reply</label>
-        <textarea id={replyId} rows={2} value={reply} onChange={(e) => setReply(e.target.value)} />
-        <div className="design-comment-actions">
-          <Button size="sm" type="submit" disabled={busy || !reply.trim()}>
+        <Field as="textarea" size="sm" label="Reply" rows={2} value={reply} onChange={(e) => setReply(e.target.value)} />
+        <div className="design-chips">
+          <Button variant="primary" size="sm" type="submit" disabled={busy || !reply.trim()}>
             Reply
           </Button>
           <Button
             size="sm"
-            variant="secondary"
             disabled={busy}
             onClick={() => void onSetStatus(resolved ? 'open' : 'resolved')}
           >

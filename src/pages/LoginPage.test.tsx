@@ -98,7 +98,7 @@ describe('LoginPage SSO 401', () => {
       ),
     ).toBeInTheDocument();
 
-    const alert = document.querySelector('.alert.alert-error');
+    const alert = screen.getByRole('alert');
     expect(alert).toBeInTheDocument();
     expect(alert).toHaveAttribute('data-error-code', 'ERR-ARC-AUTH-07');
 

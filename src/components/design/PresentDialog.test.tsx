@@ -68,13 +68,13 @@ async function openDeck() {
 it('offers Update presentation while stale and Create link once built', async () => {
   await openDeck();
   const update = screen.getByRole('button', { name: 'Update presentation' });
-  expect(update.className).toContain('btn-primary');
-  expect(screen.getByRole('button', { name: 'Create link' }).className).toContain('btn-secondary');
+  expect(update.dataset.variant).toBe('primary');
+  expect(screen.getByRole('button', { name: 'Create link' }).dataset.variant).toBeUndefined();
 
   fireEvent.click(update);
   await waitFor(() => expect(screen.queryByRole('button', { name: 'Update presentation' })).toBeNull());
   expect(api.buildPresentation).toHaveBeenCalledWith('o', 'p', 'd1');
-  expect(screen.getByRole('button', { name: 'Create link' }).className).toContain('btn-primary');
+  expect(screen.getByRole('button', { name: 'Create link' }).dataset.variant).toBe('primary');
 });
 
 it('shows the password once and drops it when the panel closes', async () => {
@@ -111,4 +111,13 @@ it('moves the focused slide with Alt+ArrowDown', async () => {
       { page_id: 'p3', board_id: 'b3', caption: '' },
     ],
   }), { timeout: 2000 });
+});
+
+it('shows a thumbnail and the caption of every slide in the list', async () => {
+  const built = deck({ stale: false });
+  api.fetchPresentation.mockResolvedValue({ ...built, slides: built.slides.map((s, i) => ({ ...s, caption: `Caption ${i + 1}` })) });
+  await openDeck();
+  const list = screen.getByRole('list', { name: 'Slides' });
+  await waitFor(() => expect(list.querySelectorAll('img.present-thumb')).toHaveLength(3));
+  for (const n of [1, 2, 3]) expect(within(list).getByText(`Caption ${n}`)).toBeTruthy();
 });

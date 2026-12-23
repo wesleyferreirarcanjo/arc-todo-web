@@ -1,3 +1,4 @@
+import { Button, Field } from 'arc-frontend/react';
 const MASK = '••••••••';
 
 interface Props {
@@ -26,7 +27,7 @@ export function AppDetailEnvironment({
   onCancel,
 }: Props) {
   return (
-    <div>
+    <div className="cloud-app-section">
       {!envEditing ? (
         <>
           {env === null ? (
@@ -55,23 +56,19 @@ export function AppDetailEnvironment({
           )}
           <div className="hub-actions cloud-app-actions">
             {!revealed && env !== null && Object.keys(env).length > 0 ? (
-              <button
-                type="button"
-                className="btn btn-secondary"
+              <Button
                 disabled={busy !== null}
                 onClick={onReveal}
               >
                 Reveal values
-              </button>
+              </Button>
             ) : null}
-            <button
-              type="button"
-              className="btn btn-secondary"
+            <Button
               disabled={busy !== null}
               onClick={onStartEdit}
             >
               Edit
-            </button>
+            </Button>
           </div>
           {revealed ? (
             <p className="status-message">
@@ -81,33 +78,29 @@ export function AppDetailEnvironment({
         </>
       ) : (
         <>
-          <label className="board-filter-field">
-            KEY=value lines — replaces the whole environment
-            <textarea
-              value={envText}
-              onChange={(event) => onEnvTextChange(event.target.value)}
-              rows={8}
-              autoComplete="off"
-              spellCheck={false}
-              placeholder={'DATABASE_URL=postgres://…\nSECRET=…'}
-            />
-          </label>
+          <Field
+            label="KEY=value lines — replaces the whole environment"
+            as="textarea"
+            value={envText}
+            onChange={(event) => onEnvTextChange(event.target.value)}
+            rows={8}
+            autoComplete="off"
+            spellCheck={false}
+            placeholder={'DATABASE_URL=postgres://…\nSECRET=…'}
+          />
           <div className="hub-actions cloud-app-actions">
-            <button
-              type="button"
-              className="btn btn-primary"
+            <Button
+              variant="primary"
               disabled={busy !== null}
               onClick={onSave}
             >
               Save environment
-            </button>
-            <button
-              type="button"
-              className="btn btn-secondary"
+            </Button>
+            <Button
               onClick={onCancel}
             >
               Cancel
-            </button>
+            </Button>
           </div>
         </>
       )}

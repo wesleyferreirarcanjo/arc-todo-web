@@ -1,3 +1,4 @@
+import { Button, Field } from 'arc-frontend/react';
 import type { FeedbackRoundView, ProjectNameSession } from '../../types/name-session';
 import { looksLikeAiNameResponse } from '../../lib/names/smartCopy';
 import { CandidateShortlistTable } from './CandidateShortlistTable';
@@ -16,60 +17,53 @@ export function NamesComposer(props: {
   const busy = Boolean(props.busy);
   return (
     <div className="names-composer names-composer-hero">
-      <label className="form-field names-composer-field">
-        <span>Name to check</span>
-        <input
-          value={props.typedName}
-          placeholder="Type a name"
-          autoComplete="off"
-          onChange={(event) => props.onTypedName(event.target.value)}
-          onPaste={(event) => {
-            const text = event.clipboardData.getData('text');
-            if (!looksLikeAiNameResponse(text)) return;
+      <Field
+        label="Name to check"
+        className="names-composer-field"
+        value={props.typedName}
+        placeholder="Type a name"
+        autoComplete="off"
+        onChange={(event) => props.onTypedName(event.target.value)}
+        onPaste={(event) => {
+          const text = event.clipboardData.getData('text');
+          if (!looksLikeAiNameResponse(text)) return;
+          event.preventDefault();
+          props.onPastePacket(text);
+        }}
+        onKeyDown={(event) => {
+          if (event.key === 'Enter') {
             event.preventDefault();
-            props.onPastePacket(text);
-          }}
-          onKeyDown={(event) => {
-            if (event.key === 'Enter') {
-              event.preventDefault();
-              void props.onCheckName();
-            }
-          }}
-        />
-      </label>
-      <button
-        type="button"
-        className="btn btn-primary"
+            void props.onCheckName();
+          }
+        }}
+      />
+      <Button
+        variant="primary"
         disabled={props.busy === 'check'}
         onClick={() => void props.onCheckName()}
       >
         Check this name
-      </button>
+      </Button>
       <div className="names-composer-ai">
-        <button
-          type="button"
-          className="btn btn-primary"
+        <Button
+          variant="primary"
           disabled={busy}
           onClick={() => void props.onGenerate()}
         >
           Generate with AI
-        </button>
-        <button
-          type="button"
-          className="btn btn-secondary"
+        </Button>
+        <Button
           disabled={props.busy === 'copy'}
           onClick={() => void props.onCopyPrompt()}
         >
           Copy prompt for external AI
-        </button>
-        <button
-          type="button"
-          className="btn btn-secondary"
+        </Button>
+        <Button
           disabled={busy}
           onClick={() => void props.onPasteAi()}
         >
           Paste AI response
-        </button>
+        </Button>
       </div>
       {props.progress ? (
         <p className="names-composer-progress" role="status">

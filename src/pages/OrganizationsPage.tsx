@@ -1,9 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Button, EmptyState, Field, Notice } from 'arc-frontend/react';
 import { createOrganization } from '../lib/api/organizations';
-import { ErrorAlert } from '../components/ErrorAlert';
 import { OrganizationForm } from '../components/OrganizationForm';
 import { OrganizationList } from '../components/OrganizationList';
-import { OrganizationsIcon } from '../components/icons';
 import { PageFiltersToolbar } from '../components/PageFiltersToolbar';
 import { useAuth } from '../context/AuthContext';
 import { useBoardMobileShell } from '../context/BoardMobileShellContext';
@@ -68,16 +67,15 @@ export function OrganizationsPage() {
   const filterPanel = (
     <>
       {organizationCount > 0 && (
-        <label className="board-filter-field board-filter-search">
-          Search
-          <input
-            type="search"
-            value={searchQuery}
-            onChange={(event) => setSearchQuery(event.target.value)}
-            placeholder="Search by name"
-            aria-label="Search organizations by name"
-          />
-        </label>
+        <Field
+          className="board-filter-field board-filter-search"
+          label="Search"
+          type="search"
+          value={searchQuery}
+          onChange={(event) => setSearchQuery(event.target.value)}
+          placeholder="Search by name"
+          aria-label="Search organizations by name"
+        />
       )}
       {isAdmin && <OrganizationForm onSubmit={handleCreate} />}
     </>
@@ -96,7 +94,7 @@ export function OrganizationsPage() {
       </header>
 
       {organizationsError && (
-        <ErrorAlert code={WEB_ERROR.LOAD}>{organizationsError}</ErrorAlert>
+        <Notice tone="danger" title={organizationsError} data-error-code={WEB_ERROR.LOAD} />
       )}
 
       {!loadingOrganizations && showFilters && (
@@ -131,16 +129,10 @@ export function OrganizationsPage() {
         )}
 
         {!loadingOrganizations && organizationCount === 0 && (
-          <div className="diagrams-empty">
-            <span className="hub-empty-glyph" aria-hidden="true">
-              <OrganizationsIcon className="arc-icon-empty" />
-            </span>
-            <p className="status-message">
-              {isAdmin
-                ? 'No organizations yet. Select Filters to create your first workspace.'
-                : 'No organizations yet. An admin can assign you to projects in an organization.'}
-            </p>
-          </div>
+          <EmptyState
+            icon="organizations"
+            title={isAdmin ? 'No organizations yet. Select Filters to create your first workspace.' : 'No organizations yet. An admin can assign you to projects in an organization.'}
+          />
         )}
 
         {!loadingOrganizations && organizationCount > 0 && visibleCount === 0 && (
@@ -148,9 +140,7 @@ export function OrganizationsPage() {
             <p className="status-message" role="status">
               No organizations match these filters.
             </p>
-            <button
-              type="button"
-              className="btn btn-secondary"
+            <Button
               onClick={() => {
                 setSearchQuery('');
                 setFiltersOpen(false);
@@ -158,7 +148,7 @@ export function OrganizationsPage() {
               }}
             >
               Clear filters
-            </button>
+            </Button>
           </>
         )}
 

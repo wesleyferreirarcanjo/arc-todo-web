@@ -1,18 +1,14 @@
-.modal.design-play-modal {
-  width: fit-content;
-  max-width: 96vw;
-  max-height: 96dvh;
-}
-.design-play-modal .modal-body {
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-  gap: .5rem;
+@media (min-width: 641px) {
+  .design-play-modal {
+    width: fit-content;
+    max-width: 96vw;
+    max-height: 96dvh;
+  }
 }
 
 .design-play-actions {
   display: flex;
-  align-items: center;
+  align-items: flex-end;
   flex-wrap: wrap;
   gap: .5rem;
 }
@@ -21,7 +17,6 @@
   display: flex;
   position: relative;
   min-height: 0;
-  max-width: 90vw;
 }
 .design-play-pages {
   flex: 0 0 min(19rem, 100%);
@@ -33,8 +28,11 @@
 }
 .design-play-pages .design-pages {
   max-height: none;
+  padding: 0 4px;
+  background: inherit;
   overflow: visible;
 }
+.design-play-pages .design-pages-head { background: inherit; }
 .design-play-pages[inert] {
   position: absolute;
   inset: 0 auto 0 0;
@@ -64,7 +62,7 @@
 
 .design-play-scroll {
   overflow: auto;
-  max-width: 90vw;
+  max-width: 100%;
   max-height: 72dvh;
   background: var(--bg-page);
   border: 1px solid var(--border);
@@ -169,30 +167,22 @@
   }
 }
 
-/* Motion timeline: collapsible bottom panel under the canvas. */
+/* Motion timeline: a strip under the canvas that folds. */
 .design-timeline {
   flex: none;
-  max-height: 45%;
-  overflow: auto;
-  border-top: 1px solid var(--border);
-  background: var(--bg-shell);
-  font-size: var(--type-body);
-}
-.design-timeline > summary {
-  min-height: 2.75rem;
   display: flex;
-  align-items: center;
-  padding: 0 .75rem;
-  font-weight: 600;
-  cursor: pointer;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 45%;
+  margin: 0 8px 8px;
+  padding: 12px 16px;
+  overflow: auto;
+  border-radius: var(--radius-blob);
+  background: var(--bg-panel);
+  font-size: var(--type-label);
 }
-.design-timeline > summary:focus-visible,
-.design-timeline-key:focus-visible,
-.design-timeline-label:focus-visible {
-  outline: 2px solid var(--link);
-  outline-offset: 2px;
-}
-.design-timeline[open] > :not(summary) { animation: design-timeline-in var(--transition-base); }
+.design-timeline > * { flex: none; }
+.design-timeline > :not(:first-child) { animation: design-timeline-in var(--transition-base); }
 @keyframes design-timeline-in {
   from { opacity: 0; transform: translateY(.25rem); }
 }
@@ -200,8 +190,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: .5rem;
-  padding: 0 .75rem .5rem;
+  gap: 8px;
 }
 .design-timeline-time {
   display: flex;
@@ -209,15 +198,12 @@
   gap: .5rem;
   flex: 1;
   min-width: 12rem;
-  accent-color: var(--accent);
 }
-.design-timeline-time input { flex: 1; min-height: 1.5rem; }
 .design-timeline-time output { font-variant-numeric: tabular-nums; color: var(--text-muted); min-width: 4.5rem; }
 .design-timeline-body {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 17.5rem;
-  gap: .75rem;
-  padding: 0 .75rem .75rem;
+  gap: 16px;
 }
 .design-timeline-row {
   display: grid;
@@ -230,23 +216,18 @@
 .design-timeline-row[aria-current=true] { background: color-mix(in srgb, var(--accent) 12%, transparent); }
 .design-timeline-label {
   overflow: hidden;
-  min-height: 1.5rem;
-  padding: 0 .25rem;
-  border: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
+  min-height: 28px;
+  padding: 0 4px;
   text-align: start;
   text-overflow: ellipsis;
   white-space: nowrap;
-  cursor: pointer;
 }
 .design-timeline-lane {
   position: relative;
   height: 1.5rem;
   margin-inline: .75rem;
   border-radius: var(--radius-sm);
-  background: var(--bg-surface);
+  background: var(--bg-field);
   touch-action: none;
 }
 .design-timeline-key {
@@ -254,9 +235,6 @@
   top: 50%;
   width: 1.5rem;
   height: 1.5rem;
-  padding: 0;
-  border: 0;
-  background: none;
   translate: -50% -50%;
   cursor: grab;
 }
@@ -287,6 +265,6 @@
 .design-timeline-problems { margin: 0; padding-inline-start: 1rem; color: var(--danger); font-size: var(--type-meta); }
 
 @media (prefers-reduced-motion: reduce) {
-  .design-timeline[open] > :not(summary) { animation: none; }
+  .design-timeline > :not(:first-child) { animation: none; }
   .design-timeline-key::before { transition: none; }
 }

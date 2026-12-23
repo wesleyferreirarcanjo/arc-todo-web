@@ -48,7 +48,7 @@ export function CandidateCard(props: {
         </p>
         {next.href ? (
           <a
-            className="btn btn-primary btn-sm"
+            data-variant="primary" data-size="sm" className="arc-btn"
             href={next.href}
             target="_blank"
             rel="noreferrer"

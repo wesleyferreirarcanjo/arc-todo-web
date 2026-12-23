@@ -1,6 +1,6 @@
-import { ErrorAlert } from './ErrorAlert';
 import { userMessage, WEB_ERROR } from '../lib/errors/messages';
 import { FormEvent, useCallback, useEffect, useState } from 'react';
+import { Button, Dialog, Field, Notice, Select } from 'arc-frontend/react';
 import { createProjectTask } from '../lib/api/todos';
 import { fetchProjects } from '../lib/api/projects';
 import {
@@ -12,8 +12,6 @@ import {
 import { useWorkspace } from '../context/WorkspaceContext';
 import type { Project } from '../types/project';
 import { getProjectColor } from '../lib/color/entityColor';
-import { Modal } from './Modal';
-import { Select } from './Select';
 
 export interface MobileQuickCreateScope {
   /** When set, skip org/project pickers and create in this project. */
@@ -131,99 +129,90 @@ export function MobileQuickCreateSheet({
     ?? workspaceProjects.find((project) => project.id === projectId);
 
   return (
-    <Modal
+    <Dialog
       open={open}
       onClose={loading ? () => undefined : onClose}
       title="New task"
-      titleId="mobile-quick-create-title"
       className="mobile-quick-create-modal"
       accentColor={selectedProject ? getProjectColor(selectedProject) : undefined}
     >
       <form className="mobile-quick-create-form" onSubmit={(event) => void handleSubmit(event)}>
-        {error ? <ErrorAlert>{error}</ErrorAlert> : null}
+        {error ? <Notice tone="danger" title={error} /> : null}
 
         {!fixedScope ? (
           <div className="quick-create-context">
-            <label className="board-filter-field">
-              Organization
-              <Select
-                value={organizationId}
-                placeholder={
-                  loadingOrganizations ? 'Loading...' : 'Select organization'
-                }
-                disabled={loadingOrganizations || organizations.length === 0}
-                onChange={(value) => void handleOrganizationChange(value)}
-                options={organizations.map((organization) => ({
-                  value: organization.id,
-                  label: organization.name,
-                }))}
-              />
-            </label>
+            <Select
+              className="board-filter-field"
+              label="Organization"
+              value={organizationId}
+              placeholder={
+                loadingOrganizations ? 'Loading...' : 'Select organization'
+              }
+              disabled={loadingOrganizations || organizations.length === 0}
+              onSelect={(value) => void handleOrganizationChange(value)}
+              options={organizations.map((organization) => ({
+                value: organization.id,
+                label: organization.name,
+              }))}
+            />
 
-            <label className="board-filter-field">
-              Project
-              <Select
-                value={projectId}
-                placeholder={
-                  loadingProjects
-                    ? 'Loading projects...'
-                    : organizationId
-                      ? 'Select project'
-                      : 'Choose organization first'
-                }
-                disabled={!organizationId || loadingProjects || projects.length === 0}
-                onChange={(value) => {
-                  setProjectId(value);
-                  if (value) setLastProjectId(value);
-                }}
-                options={projects.map((project) => ({
-                  value: project.id,
-                  label: project.name,
-                }))}
-              />
-            </label>
+            <Select
+              className="board-filter-field"
+              label="Project"
+              value={projectId}
+              placeholder={
+                loadingProjects
+                  ? 'Loading projects...'
+                  : organizationId
+                    ? 'Select project'
+                    : 'Choose organization first'
+              }
+              disabled={!organizationId || loadingProjects || projects.length === 0}
+              onSelect={(value) => {
+                setProjectId(value);
+                if (value) setLastProjectId(value);
+              }}
+              options={projects.map((project) => ({
+                value: project.id,
+                label: project.name,
+              }))}
+            />
           </div>
         ) : null}
 
-        <label>
-          Title
-          <input
-            type="text"
-            value={title}
-            onChange={(event) => setTitle(event.target.value)}
-            placeholder="What needs to be done?"
-            required
-            autoFocus
-          />
-        </label>
+        <Field
+          label="Title"
+          type="text"
+          value={title}
+          onChange={(event) => setTitle(event.target.value)}
+          placeholder="What needs to be done?"
+          required
+          data-autofocus
+        />
 
-        <label>
-          Due date
-          <input
-            type="date"
-            value={dueDate}
-            onChange={(event) => setDueDate(event.target.value)}
-          />
-        </label>
+        <Field
+          label="Due date"
+          type="date"
+          value={dueDate}
+          onChange={(event) => setDueDate(event.target.value)}
+        />
 
         <div className="mobile-quick-create-actions">
-          <button
+          <Button
             type="submit"
-            className="btn btn-primary"
+            variant="primary"
             disabled={!canCreate || loading}
           >
             {loading ? 'Adding...' : 'Add task'}
-          </button>
-          <button
-            type="button"
-            className="btn btn-secondary"
+          </Button>
+          <Button
             disabled={loading}
             onClick={onClose}
           >
             Cancel
-          </button>
+          </Button>
         </div>
       </form>
-    </Modal>
+    </Dialog>
   );
 }

@@ -1,17 +1,17 @@
-import { ErrorAlert } from './ErrorAlert';
 import { userMessage, WEB_ERROR } from '../lib/errors/messages';
 import { useState, type CSSProperties } from 'react';
 import { Link, useParams } from 'react-router-dom';
+import { Button, ConfirmDialog, Dialog, Field, Notice, Select, Toast } from 'arc-frontend/react';
+import { useAssignableUsers } from '../hooks/useAssignableUsers';
 import { BOARD_MOBILE_QUERY, useMediaQuery } from '../hooks/useMediaQuery';
 import { deleteProject, updateProject } from '../lib/api/projects';
 import { projectTasksHref } from '../lib/board/boardShellPath';
 import { getProjectColor } from '../lib/color/entityColor';
 import { UNASSIGNED_VALUE } from '../lib/users/assigneeDisplay';
 import type { Project, UpdateProjectInput } from '../types/project';
-import { AssigneeSelect } from './AssigneeSelect';
-import { ConfirmDialog } from './ConfirmDialog';
-import { Modal } from './Modal';
-import { UndoToast } from './UndoToast';
+import { ColorField } from './ColorField';
+import { assigneeOptions } from './ProjectForm';
+import { focusAfterDelete } from '../lib/ui/focusAfterDelete';
 
 interface ProjectListProps {
   projects: Project[];
@@ -33,6 +33,7 @@ export function ProjectList({ projects, canManage = false, onUpdated }: ProjectL
   const [confirmProject, setConfirmProject] = useState<Project | null>(null);
   const [pendingProject, setPendingProject] = useState<Project | null>(null);
   const [moreOpenId, setMoreOpenId] = useState<string | null>(null);
+  const assignableUsers = useAssignableUsers(editingId ? orgId : null, editingId);
 
   if (!orgId) {
     return null;
@@ -118,7 +119,7 @@ export function ProjectList({ projects, canManage = false, onUpdated }: ProjectL
 
   return (
     <div className="entity-list">
-      {deleteError && <ErrorAlert>{deleteError}</ErrorAlert>}
+      {deleteError && <Notice tone="danger" title={deleteError} />}
       {projects.map((project) => {
         const accent = getProjectColor(project);
         const isDeleting = deletingId === project.id;
@@ -145,9 +146,8 @@ export function ProjectList({ projects, canManage = false, onUpdated }: ProjectL
               >
                 Open board
               </Link>
-              <button
-                type="button"
-                className="btn btn-quiet"
+              <Button
+                variant="quiet"
                 aria-expanded={moreOpenId === project.id}
                 aria-controls={`project-pages-${project.id}`}
                 aria-label={`More pages: ${project.name}`}
@@ -156,27 +156,25 @@ export function ProjectList({ projects, canManage = false, onUpdated }: ProjectL
                 }
               >
                 More
-              </button>
+              </Button>
               {canManage && (
                 <>
-                  <button
-                    type="button"
-                    className="btn btn-quiet"
+                  <Button
+                    variant="quiet"
                     disabled={isDeleting}
                     onClick={() => handleStartEdit(project)}
                     aria-label={`Edit ${project.name}`}
                   >
                     Edit
-                  </button>
-                  <button
-                    type="button"
-                    className="btn btn-quiet hub-card-delete"
+                  </Button>
+                  <Button
+                    variant="quiet-danger"
                     disabled={isDeleting}
                     aria-label={`Delete ${project.name}`}
                     onClick={() => requestDelete(project)}
                   >
                     {isDeleting ? 'Deleting...' : 'Delete'}
-                  </button>
+                  </Button>
                 </>
               )}
             </div>
@@ -186,28 +184,28 @@ export function ProjectList({ projects, canManage = false, onUpdated }: ProjectL
                 className="hub-card-more-links"
                 aria-label={`${project.name} pages`}
               >
-                <Link className="btn btn-link" to={projectHref(project, 'product')}>
+                <Link data-variant="link" className="arc-btn" to={projectHref(project, 'product')}>
                   Product
                 </Link>
-                <Link className="btn btn-link" to={projectHref(project, 'diagrams')}>
+                <Link data-variant="link" className="arc-btn" to={projectHref(project, 'diagrams')}>
                   Diagrams
                 </Link>
-                <Link className="btn btn-link" to={projectHref(project, 'qa-info')}>
+                <Link data-variant="link" className="arc-btn" to={projectHref(project, 'qa-info')}>
                   QA info
                 </Link>
-                <Link className="btn btn-link" to={projectHref(project, 'wireframes')}>
+                <Link data-variant="link" className="arc-btn" to={projectHref(project, 'wireframes')}>
                   Wireframes
                 </Link>
-                <Link className="btn btn-link" to={projectHref(project, 'design')}>
+                <Link data-variant="link" className="arc-btn" to={projectHref(project, 'design')}>
                   Design
                 </Link>
-                <Link className="btn btn-link" to={projectHref(project, 'videos')}>
+                <Link data-variant="link" className="arc-btn" to={projectHref(project, 'videos')}>
                   Videos
                 </Link>
-                <Link className="btn btn-link" to="/names">
+                <Link data-variant="link" className="arc-btn" to="/names">
                   Names
                 </Link>
-                <Link className="btn btn-link" to={projectHref(project, 'seo')}>
+                <Link data-variant="link" className="arc-btn" to={projectHref(project, 'seo')}>
                   SEO
                 </Link>
               </nav>
@@ -215,11 +213,10 @@ export function ProjectList({ projects, canManage = false, onUpdated }: ProjectL
           </article>
         );
       })}
-      <Modal
+      <Dialog
         open={editing !== null}
         onClose={() => (saving ? undefined : handleCancelEdit())}
         title="Edit project"
-        titleId="edit-project-title"
       >
         {editing && (
           <form
@@ -229,87 +226,68 @@ export function ProjectList({ projects, canManage = false, onUpdated }: ProjectL
               void handleSave(editing);
             }}
           >
-            <label>
-              Name
-              <input
-                type="text"
-                value={name}
-                onChange={(event) => setName(event.target.value)}
-                required
-                autoFocus
-              />
-            </label>
+            <Field
+              label="Name"
+              value={name}
+              onChange={(event) => setName(event.target.value)}
+              required
+              data-autofocus
+            />
 
-            <label>
-              Description
-              <textarea
-                value={description}
-                onChange={(event) => setDescription(event.target.value)}
-                rows={3}
-                placeholder="Optional project details"
-              />
-            </label>
+            <Field
+              label="Description"
+              as="textarea"
+              value={description}
+              onChange={(event) => setDescription(event.target.value)}
+              rows={3}
+              placeholder="Optional project details"
+            />
 
-            <label className="color-field">
-              Color
-              <div className="color-input-row">
-                <input
-                  type="color"
-                  className="color-picker"
-                  value={color}
-                  onChange={(event) => setColor(event.target.value)}
-                  aria-label="Project color"
-                />
-                <span className="color-value">{color}</span>
-              </div>
-            </label>
+            <ColorField label="Color" name="Project color" value={color} onChange={setColor} />
 
-            <label>
-              Default assignee
-              <AssigneeSelect
-                orgId={orgId}
-                projectId={editing.id}
-                value={defaultAssigneeId}
-                onChange={setDefaultAssigneeId}
-              />
-            </label>
+            <Select
+              label="Default assignee"
+              value={defaultAssigneeId}
+              onSelect={setDefaultAssigneeId}
+              options={assigneeOptions(assignableUsers)}
+            />
 
             <div className="entity-edit-actions">
-              <button
+              <Button
                 type="submit"
-                className="btn btn-primary"
+                variant="primary"
                 disabled={saving || !name.trim()}
               >
                 {saving ? 'Saving...' : 'Save'}
-              </button>
-              <button
-                type="button"
-                className="btn btn-secondary"
+              </Button>
+              <Button
                 disabled={saving}
                 onClick={handleCancelEdit}
               >
                 Cancel
-              </button>
+              </Button>
             </div>
           </form>
         )}
-      </Modal>
+      </Dialog>
       <ConfirmDialog
         open={Boolean(confirmProject)}
         title="Delete project"
         description={`Delete "${confirmProject?.name ?? 'this project'}"? This will remove the project and its tasks.`}
         confirmLabel="Delete"
-        variant="danger"
-        loading={Boolean(confirmProject && deletingId === confirmProject.id)}
+        danger
+        returnFocus={focusAfterDelete}
+        busy={Boolean(confirmProject && deletingId === confirmProject.id)}
         onConfirm={() => {
           if (confirmProject) void commitDelete(confirmProject);
         }}
         onCancel={() => setConfirmProject(null)}
       />
-      <UndoToast
+      <Toast
         open={Boolean(pendingProject)}
         message="Project deleted"
-        onUndo={() => setPendingProject(null)}
+        actionLabel="Undo"
+        onAction={() => setPendingProject(null)}
         onDismiss={() => {
           if (pendingProject) void commitDelete(pendingProject);
         }}

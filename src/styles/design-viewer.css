@@ -8,14 +8,12 @@
   min-height: 0;
   display: grid;
   grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
-  background: var(--frame-bg);
 }
 
 .design-viewer-rail {
   min-height: 0;
   overflow: auto;
   padding: 1rem;
-  color: var(--frame-text);
   scrollbar-width: thin;
   scrollbar-color: var(--frame-divider) transparent;
 }
@@ -29,8 +27,6 @@
   min-height: 0;
   margin: var(--frame-inset) var(--frame-inset) var(--frame-inset) 0;
   padding: 1rem;
-  border-radius: var(--radius-blob);
-  background: var(--bg-work);
   overflow: hidden;
 }
 
@@ -58,68 +54,6 @@
 .design-view-head {
   flex: 1;
   min-width: 0;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 0.75rem 1rem;
-}
-
-/* New / Page heading, Compact variant. */
-.design-view-head .page-header {
-  min-width: 0;
-}
-
-.design-view-head .page-header h1 {
-  font-size: var(--type-heading-compact);
-  overflow-wrap: anywhere;
-}
-
-.design-view-head .page-subtitle {
-  margin-top: 0.25rem;
-}
-
-.design-view-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 0.75rem;
-  padding-top: 0.25rem;
-}
-
-/* View/Edit switch (Design viewer board): two 68 x 36 options on a 4px track, the current one filled. */
-.design-view-actions .choice-group {
-  flex-wrap: nowrap;
-  gap: 0.25rem;
-  padding: 0.25rem;
-  border: 0;
-  border-radius: var(--radius-control);
-  background: var(--bg-field);
-}
-
-.design-view-actions .choice-group-option {
-  justify-content: center;
-  min-width: 4.25rem;
-  min-height: 2.25rem;
-  padding: 0 0.875rem;
-  border-radius: var(--radius-control-alt);
-  color: var(--text-soft);
-  font-size: var(--type-body);
-  font-weight: 500;
-  transition: background-color var(--duration-micro) var(--ease-out), color var(--duration-micro) var(--ease-out);
-}
-
-.design-view-actions .choice-group-option.is-selected {
-  background: var(--bg-selected);
-  box-shadow: none;
-  color: var(--text-primary);
-  font-weight: 600;
-}
-
-.design-view-actions .choice-group-option:has(input:focus-visible) {
-  outline: 2px solid var(--ring);
-  outline-offset: 2px;
 }
 
 /* Framed stage (Design viewer board): the toolbar docks on top of the canvas it controls. */
@@ -139,6 +73,8 @@
 /* Board name | zoom, Zoom to fit ........ review state, Approve, Needs changes | Preview, Present. */
 .design-viewer-label {
   flex: none;
+  display: flex;
+  align-items: center;
   flex-wrap: wrap;
   gap: 0.5rem;
   min-height: 3.25rem;
@@ -146,8 +82,11 @@
   border-bottom: 1px solid var(--border-strong);
 }
 
-.design-viewer-label > :first-child {
+.design-viewer-name {
   min-width: 0;
+  color: var(--text-soft);
+  font-size: var(--type-label);
+  font-weight: 600;
   overflow-wrap: anywhere;
 }
 
@@ -187,30 +126,6 @@
   margin-right: 0.25rem;
 }
 
-/* Board buttons are 36px tall. */
-.design-viewer-label .btn {
-  min-height: 2.25rem;
-}
-
-.design-viewer-label .design-zoom-value {
-  min-width: 3.5rem;
-  min-height: 2.25rem;
-  margin: 0;
-  padding: 0 0.875rem;
-  border-radius: var(--radius-control);
-  color: var(--text-soft);
-  font-size: var(--type-body);
-}
-
-.design-viewer-label .design-zoom-value:focus-visible {
-  outline: 2px solid var(--ring);
-  outline-offset: 2px;
-}
-
-.design-viewer-label .icon-btn-quiet {
-  color: var(--text-soft);
-}
-
 .design-viewer-canvas {
   position: relative;
   flex: 1;
@@ -238,18 +153,16 @@
 }
 
 .design-viewer-tray {
+  display: flex;
+  flex-direction: column;
   min-height: 0;
-  overflow: auto;
-  border-radius: var(--radius-blob);
-  background: var(--glow-dialog), var(--bg-panel);
-  box-shadow: var(--shadow-dialog);
 }
 
-/* Pages rail (ViewRail): New / Label and New / List row on the frame colours. */
+/* Pages rail (ViewRail) on the navy frame. */
 .view-rail {
   display: flex;
   flex-direction: column;
-  gap: 1.25rem;
+  gap: 20px;
   height: 100%;
   min-height: 0;
 }
@@ -257,217 +170,31 @@
 .view-rail-back {
   flex: none;
   align-self: flex-start;
-  margin-bottom: -0.25rem;
-  color: var(--frame-text);
 }
 
-/* The shared page browser (folders, tags, filters) fills the rail; Boards stays below it. */
+/* The shared page browser sizes to the tree, so Boards follows it; a long tree shrinks and scrolls. */
 .view-rail-pages {
   display: flex;
-  /* Sizes to the tree, so Boards follows it; a long tree shrinks and scrolls. */
   flex: 0 1 auto;
   flex-direction: column;
   min-height: 8rem;
 }
 
-.view-rail .design-pages {
+.view-rail-pages > .design-pages {
   flex: 1;
-  /* Rows reach 8px past the rail's padding (Design viewer board); the scroller spans that width. */
-  margin: 0 -0.5rem;
-  max-height: none;
-  border: 0;
-  background: transparent;
-  color: var(--frame-text);
-}
-
-.view-rail .design-pages .design-panel-head {
-  min-height: 1.25rem;
-  padding: 0 0.75rem;
-  border: 0;
-  background: var(--frame-bg);
-}
-
-.view-rail .design-pages .design-panel-head h2 {
-  color: var(--frame-text);
-  font-size: var(--type-label);
-}
-
-.view-rail .design-pages .design-page-tools {
-  flex-wrap: nowrap;
-  gap: 0.5rem;
-  padding: 0.5rem 0.5rem 0.75rem;
-}
-
-.view-rail .design-pages .design-organize {
-  padding: 0 0.5rem 0.75rem;
-}
-
-/* Page tree rows (Design viewer board): 32px, 12px per level, chevrons only, full rail width. */
-.view-rail .design-page-list {
-  padding: 0;
-}
-
-.view-rail .design-page-row {
-  position: relative;
-  padding-inline-start: calc(var(--depth, 0) * 0.75rem);
-  border-radius: 8px;
-  color: var(--frame-text);
-  transition: background-color var(--transition-fast);
-}
-
-.view-rail .design-page-main {
-  gap: 0.5rem;
-  min-height: 2rem;
-  padding: 0 0.75rem;
-}
-
-.view-rail .design-page-main > svg {
-  width: 1rem;
-  height: 1rem;
-  color: var(--frame-icon);
-}
-
-/* Folders show their chevron, pages keep the chevron's slot so names line up. */
-.view-rail .design-page-main[aria-expanded] > svg:not(:first-child) {
-  display: none;
-}
-
-.view-rail .design-page-main:not([aria-expanded]) > svg {
-  visibility: hidden;
-}
-
-.view-rail .design-folder-count {
-  color: var(--frame-icon);
-  font-weight: 500;
-}
-
-.view-rail .design-page-main:focus-visible {
-  outline: 2px solid var(--frame-focus);
-  outline-offset: -2px;
-  border-radius: 8px;
-}
-
-/* The page options button appears with its row (hover or keyboard focus) so the tree reads as names. */
-@media (hover: hover) and (pointer: fine) {
-  .view-rail .design-page-row:not(:hover, :focus-within) .design-menu:not([open]) {
-    opacity: 0;
-  }
-}
-
-.view-rail .design-menu summary {
-  color: var(--frame-icon);
 }
 
 .view-rail-section {
   display: flex;
   flex: 0 0 auto;
-  max-height: 40%;
   flex-direction: column;
-  gap: 0.5rem;
+  gap: 8px;
+  max-height: 40%;
   min-height: 0;
 }
 
-.view-rail-section + .view-rail-section {
-  margin-top: 0.75rem;
-}
-
-.view-rail .group-label > :first-child {
-  color: var(--frame-text);
-}
-
-.view-rail .group-label-count {
-  color: var(--frame-icon);
-}
-
-.view-rail-list {
-  min-height: 0;
-  margin: 0 -0.5rem;
-  padding: 0;
+.view-rail-section > .design-page-list {
   overflow: auto;
-  list-style: none;
-}
-
-.view-rail .list-row {
-  position: relative;
-  padding: 0.5rem 1rem;
-  border-bottom-color: var(--frame-divider);
-  border-radius: 8px;
-  transition: background-color var(--transition-fast);
-}
-
-/* Current page and board (Design viewer board): filled, accent bar, bolder name; hover is lighter, no bar. */
-.view-rail .design-page-row.is-current,
-.view-rail .list-row[aria-current='true'] {
-  background: var(--frame-selected);
-  box-shadow: none;
-}
-
-.view-rail .list-row[aria-current='true'] {
-  border-bottom-color: transparent;
-}
-
-.view-rail .design-page-row.is-current::before,
-.view-rail .list-row[aria-current='true']::before {
-  content: '';
-  position: absolute;
-  top: 0.375rem;
-  bottom: 0.375rem;
-  left: 0;
-  width: 3px;
-  border-radius: 2px;
-  background: var(--link);
-}
-
-.view-rail .list-row[aria-current='true']::before {
-  top: 0.625rem;
-  bottom: 0.625rem;
-}
-
-.view-rail .design-page-row.is-current .design-page-name {
-  color: var(--frame-text-strong);
-  font-weight: 600;
-}
-
-.view-rail .list-row[aria-current='true'] :is(.list-row-detail, .view-rail-here) {
-  color: var(--frame-text);
-}
-
-.view-rail .list-row-title {
-  color: var(--frame-text-strong);
-}
-
-.view-rail .list-row-detail {
-  color: var(--frame-icon);
-}
-
-.view-rail .list-row-meta {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-.view-rail-here {
-  color: var(--frame-focus);
-}
-
-.view-rail-empty {
-  padding: 0 0.25rem;
-  color: var(--frame-icon);
-  font-size: var(--type-label);
-}
-
-.view-rail .list-row:focus-visible,
-.view-rail-back:focus-visible {
-  outline-color: var(--frame-focus);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .view-rail :is(a, button).list-row:hover:not([aria-current]),
-  .view-rail .design-page-row:not(.is-current):hover,
-  .view-rail-back.btn-quiet:hover:not(:disabled) {
-    background: var(--frame-hover);
-    color: var(--frame-text-strong);
-  }
 }
 
 /* Motion (#arc-1059). Only transform and opacity move; tokens from tokens.css. */
@@ -479,7 +206,7 @@
 }
 
 .design-viewer-tray[data-state='open'],
-.design-editor-body > :last-child:not(.design-center) {
+.design-work > :last-child:not(.design-center) {
   animation: design-side-in-end var(--duration-overlay) var(--ease-out);
 }
 
@@ -541,25 +268,6 @@
   }
 }
 
-/* Boards of the open page, under the page browser in View and Edit. */
-.design-boards {
-  flex-shrink: 0;
-  border-top: 1px solid var(--border);
-}
-
-.design-left .design-boards {
-  max-height: 30%;
-  overflow: auto;
-}
-
-.design-board-size {
-  flex: none;
-  margin-left: auto;
-  color: var(--text-muted);
-  font-size: var(--type-meta);
-  font-variant-numeric: tabular-nums;
-}
-
 .design-viewer-canvas {
   position: relative;
   display: flex;
@@ -575,196 +283,28 @@
   z-index: var(--z-banner);
 }
 
-/* Ask AI tray card (Design viewer board): label-style head, New / Field notes, buttons in the footer. */
-.design-viewer-tray .review-tray-head {
-  padding: 0.75rem 0.75rem 0.25rem 1rem;
-  border-bottom: 0;
-}
-
-.design-viewer-tray .review-tray-head h2,
-.design-viewer-tray .review-tray h3,
-.design-viewer-tray .review-tray-label,
-.design-viewer-tray .design-comment-form label,
-.design-viewer-tray .review-tray-more summary,
-.design-viewer-tray .design-review-pin-name {
-  margin: 0;
-  color: var(--text-soft);
-  font-size: var(--type-label);
-  font-weight: 600;
-  line-height: 1.5;
-}
-
-.design-viewer-tray .review-tray-body {
-  gap: 1.25rem;
-  padding: 0.75rem 1rem 1rem;
-}
-
-.design-viewer-tray .design-review-pins {
-  gap: 1.25rem;
-  margin: 0;
-}
-
-.design-viewer-tray .design-review-pins > li,
-.design-viewer-tray .design-comment-form {
-  display: flex;
-  flex-direction: column;
-  gap: 0.375rem;
-}
-
-.design-viewer-tray .design-review-pin-head {
-  margin-bottom: 0.25rem;
-}
-
-.design-viewer-tray .design-review-pin-name {
-  padding: 0;
-}
-
-.design-viewer-tray .design-review-num {
-  width: 1.5rem;
-  height: 1.5rem;
-  background: var(--link);
-  color: var(--bg-page);
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-}
-
-.design-viewer-tray .design-review-note,
-.design-viewer-tray .design-comment-form :is(input, textarea) {
-  min-height: var(--field-height);
-  padding: 0.5rem 0.75rem;
-  border: 1px solid transparent;
-  border-radius: var(--radius-control-alt);
-  background: var(--bg-field);
-  font-size: 1rem;
-  line-height: 1.25;
-}
-
-.design-viewer-tray .design-comment-form textarea {
-  min-height: 6rem;
-  padding: 0.625rem 0.75rem;
-}
-
-.design-viewer-tray .design-review-note:focus,
-.design-viewer-tray .design-comment-form :is(input, textarea):focus {
-  border-color: var(--link);
-  box-shadow: 0 0 0 1px var(--link);
-}
-
-.design-viewer-tray .review-tray-live {
-  gap: 0.75rem;
-}
-
-.design-viewer-tray .review-tray-agent:empty {
-  display: none;
-}
-
-.design-viewer-tray .review-tray-live .design-check {
-  margin: 0;
-}
-
-.design-viewer-tray .review-tray-head h2 {
-  margin-right: auto;
-}
-
-.design-viewer-tray .review-tray-head .review-tray-meta {
-  margin-right: 0;
-}
-
-.design-viewer-tray .design-tabs {
-  gap: 0.25rem;
-}
-
-.design-viewer-tray .design-tabs .btn {
-  min-width: 6.25rem;
-}
-
-.design-viewer-tray .review-tray-more summary {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  min-height: 1.25rem;
-  padding: 0 0.25rem;
-  list-style: none;
-  cursor: pointer;
-}
-
-.design-viewer-tray .review-tray-more summary::-webkit-details-marker {
-  display: none;
-}
-
-.design-viewer-tray .review-tray-more summary .review-tray-meta {
-  margin: 0;
-  font-weight: 500;
-}
-
-.design-viewer-tray .review-tray-foot {
-  gap: 0.75rem;
-  padding: 1rem;
-  border-top: 0;
-  background: var(--bg-panel);
-}
-
-.design-viewer-tray .review-tray-foot .review-tray-row > .btn {
-  flex: 1;
-}
-
 /* Ask AI tray (#arc-1057): pins, request, agent status and actions. Shared by View and Edit's Review panel. */
 .review-tray {
-  display: flex;
-  flex-direction: column;
-  min-height: 100%;
-}
-
-.review-tray-head,
-.review-tray-row {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-.review-tray-head {
-  padding: 0.5rem 0.5rem 0.5rem 0.75rem;
-  border-bottom: 1px solid var(--border);
-}
-
-.review-tray-head h2,
-.review-tray h3 {
-  margin: 0;
-  font-size: var(--type-body);
-  font-weight: 600;
-}
-
-.review-tray-meta {
-  margin-right: auto;
-  color: var(--text-muted);
-  font-size: var(--type-meta);
-}
-
-.review-tray-count {
   flex: 1;
-  min-height: 2.75rem;
-  padding: 0 0.25rem;
-  border: 0;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  font-size: var(--type-body);
-  font-weight: 600;
-  text-align: left;
-  cursor: pointer;
+}
+
+.design-review {
+  display: flex;
 }
 
 .review-tray-body {
-  flex: 1;
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
-  padding: 0.75rem;
+  gap: 20px;
 }
 
-/* The collapsed sheet hides body and footer; display: flex above would otherwise override [hidden]. */
+/* The folded sheet hides body and footer; display: flex above would otherwise override [hidden]. */
 .review-tray-body[hidden],
 .review-tray-foot[hidden] {
+  display: none;
+}
+
+.review-tray.is-folded > :last-child {
   display: none;
 }
 
@@ -772,25 +312,14 @@
   animation: review-tray-in var(--duration-overlay) var(--ease-out);
 }
 
-.review-tray-empty p {
-  margin: 0.25rem 0 0;
-  color: var(--text-muted);
-  font-size: var(--type-body);
-}
-
-.review-tray-live {
+.review-tray-row {
   display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
+  align-items: center;
+  gap: 8px;
 }
 
-.review-tray-live .review-tray-row {
-  justify-content: space-between;
-}
-
-.review-tray-live > :not(.review-tray-row),
-.review-tray-more[open] > :not(summary) {
-  animation: design-rise-in var(--duration-micro) var(--ease-out);
+.review-tray-foot > .review-tray-row > button {
+  flex: 1;
 }
 
 /* A new pin's row fades in with its canvas badge; a removed row fades out, then the list closes the gap. */
@@ -802,14 +331,13 @@
   animation: design-fade-out var(--duration-overlay-exit) var(--ease-in) forwards;
 }
 
-.design-agent-status,
-.review-tray-live .badge {
-  transition: background-color var(--duration-micro) var(--ease-out), color var(--duration-micro) var(--ease-out);
+.review-tray-agent:empty {
+  display: none;
 }
 
 .review-tray-agent p {
   margin: 0;
-  font-size: var(--type-body);
+  font-size: var(--type-label);
   overflow-wrap: anywhere;
 }
 
@@ -823,24 +351,10 @@
   bottom: 0;
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
-  padding: 0.5rem 0.75rem;
-  border-top: 1px solid var(--border);
-  background: var(--bg-shell);
-}
-
-.review-tray-foot .design-panel-error {
-  padding: 0;
-}
-
-.review-tray-accept {
-  width: 100%;
-}
-
-.design-review .review-tray {
-  flex: 1;
-  min-height: 0;
-  overflow: auto;
+  gap: 12px;
+  margin: 0 -20px -20px;
+  padding: 16px 20px 20px;
+  background: var(--bg-panel);
 }
 
 @keyframes review-tray-in {
@@ -859,8 +373,6 @@
   margin: 0;
   padding: 1rem;
   border: 0;
-  background: var(--frame-bg);
-  color: var(--frame-text);
   opacity: 0;
   transform: translateX(-1.5rem);
   transition: opacity var(--duration-overlay-exit) var(--ease-in),
@@ -893,7 +405,6 @@
   position: absolute;
   top: 1rem;
   right: 1rem;
-  color: var(--frame-text);
 }
 
 /* Phone (Design viewer 375): title and board with Pages, agent status, full-width canvas, tray sheet. */
@@ -915,18 +426,6 @@
     padding: 1.25rem 1rem 0;
   }
 
-  .design-view-head {
-    flex-direction: column;
-  }
-
-  .design-view-actions {
-    padding-top: 0;
-  }
-
-  .design-view-actions {
-    justify-content: flex-start;
-  }
-
   .design-viewer-stage {
     margin-top: 1rem;
   }
@@ -944,10 +443,6 @@
 
   .design-viewer-tray {
     max-height: 50dvh;
-  }
-
-  .design-viewer-tray .review-tray.is-compact > .review-tray-head:has(.review-tray-count) {
-    padding: 1.5rem 1rem;
   }
 
   /* Bottom sheet: rises from the bottom edge; closed it leaves the layout. */
@@ -969,19 +464,11 @@
 
 /* Reduced motion: no travel, scale or pan; only opacity fades of at most --duration-micro. */
 @media (prefers-reduced-motion: reduce) {
-  .view-rail .list-row,
-  .view-rail .design-page-row,
-  .design-view-actions .choice-group-option {
-    transition: none;
-  }
-
   .review-tray-body:not([hidden]),
   .design-viewer-rail,
   .design-left,
   .design-viewer-tray[data-state='open'],
-  .design-editor-body > :last-child:not(.design-center),
-  .review-tray-live > :not(.review-tray-row),
-  .review-tray-more[open] > :not(summary),
+  .design-work > :last-child:not(.design-center),
   .design-review-pins > li {
     animation-name: review-tray-fade;
     animation-duration: var(--duration-micro);
@@ -1053,11 +540,6 @@
   min-width: 0;
 }
 
-.design-change-badge {
-  flex: none;
-  margin-left: 0.5rem;
-}
-
 @media (prefers-reduced-motion: reduce) {
   @starting-style {
     .design-change-banner {
@@ -1081,8 +563,7 @@
   min-width: 0;
 }
 
-.design-review-state .badge,
-.design-page-review {
+.design-review-state > :first-child {
   animation: design-badge-in var(--duration-micro) var(--ease-out);
 }
 
@@ -1095,98 +576,21 @@
   white-space: nowrap;
 }
 
-.design-review-popover {
-  position: fixed;
-  inset: auto;
-  margin: 0;
-  width: min(20rem, calc(100vw - 1rem));
-  padding: 0.75rem;
-  border: 0;
-  border-radius: var(--radius-md);
-  background: var(--bg-panel);
-  box-shadow: var(--shadow-dialog);
-  color: var(--text-primary);
-  z-index: var(--z-banner);
-  transform-origin: top right;
-  animation: design-popover-in var(--duration-overlay) var(--ease-out);
-}
-
-.design-review-filter {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.25rem 0.75rem;
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
-
-.design-review-filter legend {
-  padding: 0;
-  font-weight: 600;
-}
-
-.design-page-review {
-  flex-shrink: 0;
-}
-
 /* Checks: automatic layout findings in the tray. */
-.design-checks-count {
-  margin-left: 0.5rem;
-  color: var(--text-muted);
-  font-size: var(--type-meta);
-  font-variant-numeric: tabular-nums;
-}
-
-.design-checks-body {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-  padding-top: 0.5rem;
-}
-
 .design-checks-board {
   margin: 0;
+  color: var(--text-soft);
   font-size: var(--type-meta);
   font-weight: 600;
 }
 
-.design-checks-group ul {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.design-checks-finding {
-  width: 100%;
-  min-height: var(--control-height);
-  padding: 0.25rem 0.5rem;
-  border: 0;
-  border-radius: var(--radius-control);
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  font-size: var(--type-body);
-  text-align: left;
-  cursor: pointer;
-  transition: background-color var(--duration-micro) var(--ease-out);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .design-checks-finding:hover {
-    background: var(--bg-control);
-  }
-}
-
-.design-checks-finding:focus-visible {
-  outline: 2px solid var(--ring);
-  outline-offset: -2px;
+.design-checks-board > span {
+  color: var(--text-muted);
+  font-weight: 500;
 }
 
 /* Skeleton appears only when loading takes longer than 300ms. */
 .design-checks-skeleton {
-  height: var(--control-height);
-  border-radius: var(--radius-control);
-  background: var(--bg-control);
   opacity: 0;
   animation: design-checks-show 0s 300ms forwards;
 }
@@ -1204,21 +608,6 @@
   }
 }
 
-@keyframes design-popover-in {
-  from {
-    opacity: 0;
-    transform: scale(0.95);
-  }
-}
-
-@media (max-width: 639px) {
-  .design-review-popover {
-    left: 0.5rem;
-    right: 0.5rem !important;
-    width: auto;
-  }
-}
-
 @media (max-width: 1023px) {
   .design-review-state-note {
     display: none;
@@ -1226,9 +615,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .design-review-state .badge,
-  .design-page-review,
-  .design-review-popover {
+  .design-review-state > :first-child {
     animation-name: review-tray-fade;
   }
 }

@@ -17,11 +17,6 @@ const cardPreview = readFileSync(
   resolve(here, '../components/WireframeCardPreview.tsx'),
   'utf8',
 );
-const modal = readFileSync(resolve(here, '../components/Modal.tsx'), 'utf8');
-const confirm = readFileSync(
-  resolve(here, '../components/ConfirmDialog.tsx'),
-  'utf8',
-);
 
 describe('wireframe pages UI floor (#arc-766)', () => {
   it('renders one h1 per view, no h2 page title', () => {
@@ -52,12 +47,17 @@ describe('wireframe pages UI floor (#arc-766)', () => {
   });
 
   it('returns focus to the trigger when a modal closes', () => {
-    expect(modal).toContain('document.activeElement');
-    expect(modal).toContain('trigger.focus()');
+    // The library dialog returns it; Modal.focus.test.tsx checks the behavior.
+    for (const page of [hub, project, preview]) {
+      expect(page).toMatch(/import \{[^}]*\bDialog\b[^}]*\} from 'arc-frontend\/react'/);
+      expect(page).toContain('<Dialog');
+    }
   });
 
   it('focuses Cancel first in a destructive confirm', () => {
-    expect(confirm).toContain("autoFocus={variant === 'danger'}");
-    expect(confirm).toContain("autoFocus={variant !== 'danger'}");
+    // The library focuses Cancel when the dialog is marked as danger.
+    for (const page of [hub, project, preview]) {
+      expect(page).toMatch(/<ConfirmDialog[\s\S]*?\n\s+danger\r?\n/);
+    }
   });
 });

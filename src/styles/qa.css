@@ -3,17 +3,12 @@
 .task-qa-parent-owned-notice {
   margin: 0 0 0.75rem;
   padding: 0.65rem 0.75rem;
-  border-radius: 6px;
-  border: 1px solid var(--border-color, #d8dde6);
-  background: var(--surface-muted, rgba(0, 0, 0, 0.03));
-  color: var(--text-secondary, #5a6472);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--bg-elevated);
+  color: var(--text-muted);
   font-size: 0.9rem;
   line-height: 1.4;
-}
-
-.task-details-parent-qa-hint {
-  margin-top: -0.35rem;
-  margin-bottom: 0.75rem;
 }
 
 .task-qa-section {
@@ -60,21 +55,12 @@
 .task-qa-bug-reason,
 .task-qa-improvement-reason {
   display: grid;
-  gap: 0.35rem;
+  gap: 0.75rem;
   margin-bottom: 0.75rem;
 }
 
-.task-qa-bug-reason label,
-.task-qa-improvement-reason label {
-  display: grid;
-  gap: 0.35rem;
-}
-
-.task-qa-bug-reason input,
-.task-qa-bug-reason textarea,
-.task-qa-improvement-reason input,
-.task-qa-improvement-reason textarea {
-  width: 100%;
+:is(.task-qa-bug-reason, .task-qa-improvement-reason) > :is(label, button) {
+  justify-self: start;
 }
 
 .task-qa-improvement-list,
@@ -148,8 +134,21 @@
   font-size: 0.85rem;
 }
 
+.task-qa-upload-btn {
+  position: relative;
+}
+
+/* Out of sight, but still reachable with Tab. */
 .task-qa-upload-btn input[type='file'] {
-  display: none;
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.task-qa-upload-btn:focus-within {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
 }
 
 .task-qa-evidence-list {
@@ -260,8 +259,10 @@
   word-break: break-word;
 }
 
-.task-qa-evidence-lightbox-modal {
-  max-width: min(92vw, 56rem);
+@media (min-width: 641px) {
+  .task-qa-evidence-lightbox-modal {
+    max-width: min(92vw, 56rem);
+  }
 }
 
 .task-qa-evidence-lightbox-img {
@@ -309,37 +310,6 @@
   gap: 0.25rem;
 }
 
-.task-qa-checklist-help-toggle {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  width: 100%;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  font-weight: 650;
-  text-align: left;
-  cursor: pointer;
-}
-
-.task-qa-checklist-help-toggle::before {
-  content: '';
-  display: inline-block;
-  width: 0.4rem;
-  height: 0.4rem;
-  border-right: 2px solid currentColor;
-  border-bottom: 2px solid currentColor;
-  transform: rotate(-45deg);
-  flex-shrink: 0;
-}
-
-.task-qa-checklist-help-toggle[aria-expanded='true']::before {
-  transform: rotate(45deg);
-}
-
 .qa-info-section :is(h2, h3) {
   margin: 0 0 0.5rem;
   font-size: var(--type-section);
@@ -382,4 +352,8 @@
 .qa-info-page .extension-download,
 .download-page .extension-download {
   max-width: 42rem;
+}
+
+.qa-info-form-lede a {
+  color: var(--link);
 }

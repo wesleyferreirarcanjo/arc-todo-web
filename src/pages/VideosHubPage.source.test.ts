@@ -49,7 +49,7 @@ describe('videos hub board standard (#arc-689)', () => {
     expect(page).toContain('Clear filters');
     expect(page).toContain('code={errorCode}');
     expect(page).toContain('useDeferredDelete');
-    expect(page).toContain('UndoToast');
+    expect(page).toContain('actionLabel="Undo"');
     expect(layout).toContain('isTightPagePath(location.pathname)');
     expect(helper).toContain("'/videos'");
     expect(page).toContain(

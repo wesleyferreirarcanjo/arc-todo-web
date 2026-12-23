@@ -34,17 +34,13 @@
   }
 }
 
-/* Forms: Field primitive labels, one column on phone, two on desktop. */
+/* Forms: one column on phone, two on desktop. */
 .settings-form {
   display: grid;
   gap: 1rem;
 }
 
-.settings-form > label {
-  margin-top: 0;
-}
-
-.settings-form:not(.settings-form-grid) > label {
+.settings-form:not(.settings-form-grid) > [class*='arc-field'] {
   max-width: 20.5rem;
 }
 
@@ -62,9 +58,9 @@
   }
 }
 
-.settings-form > .switch {
+/* Switch rows. */
+.settings-form > label {
   justify-self: start;
-  margin-top: 0.5rem;
 }
 
 @media (max-width: 1023px) {
@@ -72,11 +68,11 @@
     gap: 0.75rem;
   }
 
-  .settings-form:not(.settings-form-grid) > label {
+  .settings-form:not(.settings-form-grid) > [class*='arc-field'] {
     max-width: none;
   }
 
-  .settings-form-actions .btn-primary {
+  .settings-form-actions button {
     width: 100%;
   }
 }
@@ -98,13 +94,13 @@
   gap: 1rem;
 }
 
-.settings-stat-grid > .stat-tile {
+.settings-stat-grid > * {
   flex: 0 1 auto;
   min-width: min(100%, 16.5rem);
 }
 
 @media (max-width: 1023px) {
-  .settings-stat-grid > .stat-tile {
+  .settings-stat-grid > * {
     flex-grow: 1;
   }
 }
@@ -115,10 +111,6 @@
   flex-direction: column;
   gap: 0.5rem;
   margin-top: 0.5rem;
-}
-
-.settings-tool-group > .switch {
-  align-self: start;
 }
 
 .settings-tool-cost code {
@@ -351,11 +343,9 @@
 
 /* Admin users (New · Admin users): the create form sits inline on the page, not in a card. */
 .users-page .entity-form {
-  display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
   align-items: start;
-  gap: 1rem;
-  max-width: none;
+  max-width: 56rem;
   padding: 0;
   border: 0;
   border-radius: 0;
@@ -363,8 +353,12 @@
   box-shadow: none;
 }
 
-.users-page .entity-form > :is(.user-form-header, .alert, .checkbox-field, fieldset, .user-form-actions) {
+.users-page .entity-form > :is(.user-form-header, .user-form-wide, [role='alert'], .project-access, .user-form-actions) {
   grid-column: 1 / -1;
+}
+
+.users-page .entity-form > .user-form-wide {
+  justify-self: start;
 }
 
 .users-page .user-form-header {
@@ -373,16 +367,15 @@
   gap: 0.5rem;
 }
 
-.users-page .user-form-header h2,
-.users-page .project-assignment-fieldset legend {
+.users-page .user-form-header h2 {
   margin: 0;
   padding: 0 0.25rem;
-  color: var(--text-primary);
+  color: var(--text-soft);
   font-family: var(--font-body);
   font-size: var(--type-label);
-  font-weight: 500;
+  font-weight: 600;
+  line-height: 1.5;
   letter-spacing: 0;
-  text-transform: none;
 }
 
 .users-page .user-form-description {
@@ -394,44 +387,45 @@
   line-height: 1.55;
 }
 
-.users-page .project-assignment-fieldset {
-  margin: 0;
-}
-
-.users-page .project-assignment-group-title {
-  padding: 0 0.25rem;
-}
-
-.users-page .project-assignment-list {
-  flex-direction: row;
-  flex-wrap: wrap;
-  gap: 0.5rem 2rem;
-}
-
-.users-page .user-form-actions .btn-primary {
-  margin-top: 0;
-}
-
 .users-page .entity-list {
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
   gap: 1rem;
 }
 
-.users-page .entity-scope-badge {
-  margin: 0;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: var(--text-muted);
-  font-size: var(--type-meta);
-  font-weight: 500;
-  letter-spacing: 0;
-  text-transform: none;
+.users-page .management-card .entity-meta {
+  overflow-wrap: anywhere;
 }
 
 .users-page .entity-actions {
   justify-content: space-between;
   align-items: center;
+  margin-top: auto;
+  padding-top: 0.5rem;
   border-top: 0;
-  padding-top: 0;
+}
+
+/* Devices and Cloud servers on phones: one card each instead of the table. */
+.phone-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
+  gap: 0.875rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.phone-cards .hub-card-dot {
+  background: var(--text-muted);
+}
+
+.phone-cards .hub-card-dot.is-online {
+  background: var(--success-text);
+}
+
+.devices-card-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: auto;
+  padding-top: 0.5rem;
 }

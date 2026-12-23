@@ -1,10 +1,9 @@
 import { useEffect, useState } from 'react';
-import { CaretLeft, CaretRight, Check, X } from '@phosphor-icons/react';
 import { ApiError } from '../../lib/api/client';
 import { listWorkflows, type WorkflowRevision, type WorkflowSummary } from '../../lib/workflows/library';
 import type { WorkflowMap } from '../../lib/workflows/map';
 import { actionLabel, resultKey, resultLabels } from '../../lib/workflows/areas';
-import { Button } from '../Button';
+import { Button, Icon, IconButton, ListRow } from 'arc-frontend/react';
 import { StepSettings } from './StepSettings';
 import { numberedSteps } from './SystemMap';
 
@@ -55,11 +54,11 @@ export function WorkflowHead({ group, revision, summary, page, onRun, onOffline,
   const count = numberedSteps(revision?.draft).length;
   return <header className="wm-head">
     <Heading>{group.title}</Heading>
-    {onClose && <Button variant="quiet" className="wm-close" aria-label="Close workflow" onClick={onClose}><X aria-hidden /></Button>}
+    {onClose && <IconButton icon="close" label="Close workflow" variant="quiet" className="wm-close" onClick={onClose} />}
     <p>{[count && (count === 1 ? '1 step' : count + ' steps'), 'revision ' + group.revision, label.toLowerCase()].filter(Boolean).join(', ')}</p>
     <div className="wm-actions">
-      <Button onClick={onRun}>Run workflow</Button>
-      <Button variant="secondary" onClick={onOffline}>Run offline</Button>
+      <Button variant="primary" onClick={onRun}>Run workflow</Button>
+      <Button onClick={onOffline}>Run offline</Button>
     </div>
     {current?.lastRunId && <Button variant="link" className="wm-last"
       onClick={() => onOpenRun(current.lastRunId!, current.lastResult === 'failed')}>
@@ -92,28 +91,27 @@ export function StepPanel({ revision, map, stepId, onStep, onOpen, onDetails, on
     const member = g.workflowId !== revision.workflowId && state?.members?.find(m => m.workflowId === g.workflowId);
     return member ? [{ group: g, step: member.stepIds[0] }] : [];
   });
-  const checks = (title: string, items: string[], Icon: typeof Check) => items.length > 0 && <>
+  const checks = (title: string, items: string[], icon: 'check' | 'close') => items.length > 0 && <>
     <h4>{title}</h4>
-    <ul className="wm-checks">{items.map(item => <li key={item}><Icon aria-hidden />{item}</li>)}</ul>
+    <ul className="wm-checks">{items.map(item => <li key={item}><Icon name={icon} />{item}</li>)}</ul>
   </>;
   return <section className="wm-step" key={step.id}>
     <header>
       <h3 aria-live="polite">{index + 1}. {actionLabel(step.action, step.target)}</h3>
-      <Button variant="secondary" className="wm-edit" onClick={() => setEditing(true)}>Edit step</Button>
+      <Button className="wm-edit" onClick={() => setEditing(true)}>Edit step</Button>
     </header>
-    {checks('Should appear', step.outcome.expected, Check)}
-    {checks('Must not appear', step.outcome.forbidden, X)}
+    {checks('Should appear', step.outcome.expected, 'check')}
+    {checks('Must not appear', step.outcome.forbidden, 'close')}
     {others.length > 0 && <>
       <h4>This screen is also in</h4>
       <ul className="wm-others">{others.map(({ group, step }) => <li key={group.workflowId}>
-        <button type="button" onClick={() => onOpen(group.workflowId, group.revision, step)}>
-          <strong>{group.title}</strong><small>{group.module}</small>
-        </button>
+        <ListRow title={group.title} detail={group.module} inset="none"
+          onClick={() => onOpen(group.workflowId, group.revision, step)} />
       </li>)}</ul>
     </>}
     <footer>
-      <Button variant="secondary" aria-label="Previous step" disabled={!index} onClick={() => onStep(steps[index - 1].id)}><CaretLeft aria-hidden /></Button>
-      <Button variant="secondary" aria-label="Next step" disabled={index === steps.length - 1} onClick={() => onStep(steps[index + 1].id)}><CaretRight aria-hidden /></Button>
+      <IconButton icon="chevron-left" label="Previous step" disabled={!index} onClick={() => onStep(steps[index - 1].id)} />
+      <IconButton icon="chevron-right" label="Next step" disabled={index === steps.length - 1} onClick={() => onStep(steps[index + 1].id)} />
       <Button variant="link" onClick={() => onDetails(step.id)}>Evidence and changes</Button>
     </footer>
   </section>;

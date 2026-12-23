@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { ErrorAlert } from '../components/ErrorAlert';
-import { BrandMarkIcon, CheckIcon } from '../components/icons';
+import { Button, Icon, Notice } from 'arc-frontend/react';
 import {
   authorizeMachineConnect,
   getMachineConnectStatus,
@@ -168,7 +167,7 @@ export function ConnectMachinePage() {
     <main className="login-page">
       <div className="login-stage">
         <div className="login-card">
-          <BrandMarkIcon className="arc-icon login-mark" />
+          <Icon name="brand" className="login-mark" />
           <h1>Connect this machine</h1>
 
           {phase === 'waiting' ? (
@@ -190,11 +189,11 @@ export function ConnectMachinePage() {
               aria-live="polite"
             >
               <p className="connect-machine-success">
-                <CheckIcon className="arc-icon connect-machine-check" />
+                <Icon name="check" className="connect-machine-check" />
                 <span>{connected.name} is connected</span>
               </p>
               <p className="subtitle">{remoteLine}</p>
-              <Link className="btn btn-secondary" to="/devices">
+              <Link className="arc-btn" to="/devices">
                 Open Devices
               </Link>
             </div>
@@ -209,12 +208,12 @@ export function ConnectMachinePage() {
                 Reconnects this PC if it was connected before.
               </p>
               {phase === 'timeout' ? (
-                <ErrorAlert>
-                  {displayName} did not finish connecting. Open the Arc Windows
-                  tray and choose Connect this machine… again.
-                </ErrorAlert>
+                <Notice
+                  tone="danger"
+                  title={`${displayName} did not finish connecting. Open the Arc Windows tray and choose Connect this machine… again.`}
+                />
               ) : null}
-              {error && <ErrorAlert code={errorCode}>{error}</ErrorAlert>}
+              {error && <Notice tone="danger" title={error} data-error-code={errorCode} />}
               {phase === 'authorizing' ? (
                 <p
                   className="status-message"
@@ -224,19 +223,18 @@ export function ConnectMachinePage() {
                   Connecting…
                 </p>
               ) : null}
-              <button
+              <Button
                 ref={continueRef}
-                className="btn btn-primary"
-                type="button"
+                variant="primary"
                 autoFocus={ready}
-                aria-busy={phase === 'authorizing'}
+                busy={phase === 'authorizing'}
                 disabled={!ready || phase === 'authorizing'}
                 onClick={() => void continueToMachine()}
               >
                 {phase === 'authorizing'
                   ? 'Connecting…'
                   : 'Connect this machine'}
-              </button>
+              </Button>
             </div>
           )}
         </div>

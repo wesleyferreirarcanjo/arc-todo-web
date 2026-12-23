@@ -33,11 +33,11 @@ describe('project diagrams list (#arc-665)', () => {
     expect(page).toContain('No diagrams yet. Create the first whiteboard for this project.');
   });
 
-  it('uses ErrorAlert ERR-ARC-ACL-02 for forbidden', () => {
+  it('uses a danger Notice ERR-ARC-ACL-02 for forbidden', () => {
     const forbiddenStart = page.indexOf('if (forbidden)');
     const mainReturn = page.indexOf('\n  return (', forbiddenStart);
     const forbidden = page.slice(forbiddenStart, mainReturn);
-    expect(forbidden).toContain('ErrorAlert');
+    expect(forbidden).toContain('<Notice tone="danger"');
     expect(forbidden).toContain('ERR-ARC-ACL-02');
   });
 });

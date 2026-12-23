@@ -1,138 +1,5 @@
 /* overlays.css — imported from src/index.css; keep cascade order. */
 
-.modal-overlay {
-  position: fixed;
-  inset: 0;
-  z-index: var(--z-modal);
-  display: grid;
-  place-items: center;
-  padding: 1.5rem;
-  background: var(--scrim);
-}
-
-/* Dialog primitive (New / Dialog + New / Scrim). Works on the Modal.tsx
-   panel and on a native <dialog class="modal"> opened with showModal(). */
-.modal {
-  width: min(100%, 45rem);
-  max-height: min(90dvh, 860px);
-  display: flex;
-  flex-direction: column;
-  background: var(--glow-dialog), var(--bg-panel);
-  color: var(--text-primary);
-  border: 0;
-  border-radius: var(--radius-blob);
-  box-shadow: var(--shadow-dialog);
-  overflow: hidden;
-}
-
-dialog.modal {
-  padding: 0;
-  margin: auto;
-  opacity: 0;
-  transform: translateY(0.75rem) scale(0.97);
-  transition: opacity var(--duration-overlay-exit) var(--ease-in),
-    transform var(--duration-overlay-exit) var(--ease-in),
-    overlay var(--duration-overlay-exit) allow-discrete,
-    display var(--duration-overlay-exit) allow-discrete;
-}
-
-dialog.modal[open] {
-  opacity: 1;
-  transform: none;
-  transition: opacity var(--duration-overlay) var(--ease-out),
-    transform var(--duration-overlay) var(--ease-out),
-    overlay var(--duration-overlay) allow-discrete,
-    display var(--duration-overlay) allow-discrete;
-}
-
-@starting-style {
-  dialog.modal[open] {
-    opacity: 0;
-    transform: translateY(0.75rem) scale(0.97);
-  }
-}
-
-dialog.modal::backdrop {
-  background: var(--scrim);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  dialog.modal,
-  dialog.modal[open] {
-    transform: none;
-  }
-
-  @starting-style {
-    dialog.modal[open] {
-      transform: none;
-    }
-  }
-}
-
-.modal-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 1rem;
-  padding: 1.5rem 1.5rem 0;
-  background: transparent;
-  position: relative;
-  z-index: 1;
-}
-
-.modal-header-copy {
-  display: flex;
-  flex-direction: column;
-  gap: 0.4rem;
-  min-width: 0;
-}
-
-/* Dialog title = compact Page heading (New / Dialog): display face, no divider under it. */
-.modal-header h2 {
-  font-family: var(--font-display);
-  font-size: var(--type-heading-compact);
-  font-weight: 500;
-  font-optical-sizing: auto;
-  line-height: 1.22;
-  letter-spacing: -0.01em;
-}
-
-/* Confirm dialog (New · Delete task): narrow, Cancel then the action at the end;
-   on phones the sheet stacks the action above Cancel at full width. */
-.modal.confirm-dialog {
-  width: min(100%, 30rem);
-}
-
-.modal-header + .modal-body {
-  padding-top: 1rem;
-}
-
-.confirm-dialog-description {
-  margin: 0;
-  color: var(--text-soft);
-  font-size: var(--type-body);
-  line-height: 1.6;
-}
-
-.confirm-dialog-actions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 0.5rem;
-  margin-top: 0.5rem;
-}
-
-@media (max-width: 640px) {
-  .confirm-dialog .modal-body {
-    flex: 1;
-  }
-
-  .confirm-dialog-actions {
-    flex-direction: column-reverse;
-    margin-top: auto;
-  }
-}
-
 .modal-identity {
   display: flex;
   flex-wrap: wrap;
@@ -145,164 +12,6 @@ dialog.modal::backdrop {
   height: 1.15rem;
 }
 
-.modal-close {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  width: var(--icon-btn-size);
-  height: var(--icon-btn-size);
-  border: 0;
-  border-radius: var(--radius-control);
-  background: transparent;
-  color: var(--text-soft);
-  font-size: 1.35rem;
-  line-height: 1;
-  cursor: pointer;
-  transition: color var(--duration-micro) var(--ease-out),
-    background-color var(--duration-micro) var(--ease-out),
-    transform var(--duration-micro) var(--ease-out);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .modal-close:hover {
-    background: var(--bg-control);
-    color: var(--text-primary);
-  }
-}
-
-.modal-close:active {
-  transform: scale(0.96);
-}
-
-.modal-body {
-  padding: 1.5rem;
-  overflow-y: auto;
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
-  position: relative;
-  z-index: 1;
-}
-
-/* Small screens: dialogs become full-screen sheets. */
-@media (max-width: 640px) {
-  .modal-overlay {
-    padding: 0;
-    place-items: stretch;
-  }
-
-  .modal,
-  .modal.has-accent,
-  dialog.modal {
-    width: 100%;
-    max-width: none;
-    height: 100dvh;
-    max-height: 100dvh;
-    margin: 0;
-    border: none;
-    border-radius: 0;
-  }
-
-  .modal-header {
-    padding: max(1rem, env(safe-area-inset-top, 0px)) 1.25rem 0;
-  }
-
-  .modal-body {
-    padding: 1.25rem 1.25rem max(1.25rem, env(safe-area-inset-bottom, 0px));
-  }
-}
-
-.modal.has-accent {
-  position: relative;
-  border-radius: var(--radius-blob-alt);
-  border-color: color-mix(
-    in srgb,
-    var(--entity-accent, var(--border)) 55%,
-    var(--border)
-  );
-  background: var(--bg-panel);
-  box-shadow: var(--shadow-dialog), var(--entity-corner-glow);
-  --scatter-mx: 50%;
-  --scatter-my: 50%;
-  --scatter-flee: 0;
-  --scatter-flee-cap: 1;
-  --scatter-scale: 1.1;
-  --scatter-light-opacity: 0.2;
-}
-
-.modal.has-accent::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  pointer-events: none;
-  z-index: 0;
-  background: radial-gradient(
-    ellipse 18rem 14rem at 100% 0%,
-    var(--entity-accent, var(--accent-secondary)),
-    transparent 72%
-  );
-  opacity: var(--entity-corner-opacity);
-}
-
-.modal.has-accent .modal-header,
-.modal.has-accent .modal-body {
-  z-index: auto;
-}
-
-.modal.has-accent .modal-header {
-  background: transparent;
-}
-
-.modal.has-accent .task-card-scatter-lights {
-  z-index: 0;
-}
-
-@media (hover: hover) {
-  .modal.has-accent.has-scatter-lights:hover {
-    --scatter-flee: var(--scatter-flee-cap, 1);
-  }
-}
-
-.modal.has-accent .modal-body {
-  scrollbar-width: thin;
-  scrollbar-color: color-mix(
-      in srgb,
-      var(--entity-accent, var(--text-muted)) 55%,
-      var(--text-muted)
-    )
-    transparent;
-}
-
-.modal.has-accent .modal-body::-webkit-scrollbar {
-  width: 0.55rem;
-}
-
-.modal.has-accent .modal-body::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-.modal.has-accent .modal-body::-webkit-scrollbar-thumb {
-  border: 0.15rem solid transparent;
-  border-radius: 999px;
-  background: color-mix(
-    in srgb,
-    var(--entity-accent, var(--text-muted)) 55%,
-    var(--text-muted)
-  );
-  background-clip: padding-box;
-}
-
-/* has-accent sets its own radius above; keep the full-screen sheet at 640. */
-@media (max-width: 640px) {
-  .modal.has-accent {
-    border-radius: 0;
-  }
-}
-
-
-
 .quick-create-context {
   display: flex;
   flex-wrap: wrap;
@@ -310,7 +19,13 @@ dialog.modal::backdrop {
   align-items: end;
 }
 
+.task-create-modal .quick-create-context {
+  margin-bottom: 1rem;
+}
+
 .task-create-modal .task-form {
+  display: grid;
+  gap: 1rem;
   max-width: none;
   width: 100%;
   padding: 0;
@@ -324,21 +39,16 @@ dialog.modal::backdrop {
   display: none;
 }
 
-.task-create-modal .task-form > label:first-of-type {
-  margin-top: 0;
-}
-
 /* New · New task / Edit task: three-up fields, action at the end. */
 .task-create-modal .form-row,
 .task-edit-modal .form-row {
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 12rem), 1fr));
-  gap: 0 1rem;
+  gap: 1rem;
 }
 
-.task-create-modal .task-form > .btn-primary {
-  display: flex;
-  width: fit-content;
-  margin-left: auto;
+.task-create-modal .task-form > button {
+  justify-self: end;
+  margin-top: 0.25rem;
 }
 
 .board-filters {
@@ -478,11 +188,6 @@ dialog.modal::backdrop {
   min-width: 0;
 }
 
-
-.board-column-visibility {
-  position: relative;
-}
-
 .board-column-visibility-trigger {
   position: relative;
   display: inline-flex;
@@ -505,30 +210,9 @@ dialog.modal::backdrop {
   line-height: 1;
 }
 
-.board-column-visibility-panel {
-  position: absolute;
-  top: calc(100% + 0.45rem);
-  right: 0;
-  z-index: 30;
-  min-width: 15rem;
-  padding: 0.75rem;
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-md);
-  background: var(--bg-elevated);
-  box-shadow: var(--shadow-lift);
-}
-
-.board-column-visibility-heading {
-  margin: 0 0 0.35rem;
-  font-size: 0.68rem;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--text-muted);
-}
-
-.board-column-visibility-heading:not(:first-child) {
-  margin-top: 0.75rem;
+/* The groups say what is visible, so a checked row needs no fill. */
+.board-column-visibility-panel [aria-checked='true'] {
+  background: transparent;
 }
 
 .board-column-visibility-list {
@@ -540,49 +224,10 @@ dialog.modal::backdrop {
   gap: 0.25rem;
 }
 
-.board-column-visibility-item {
-  width: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-  padding: 0.45rem 0.55rem;
-  border: 1px solid transparent;
-  border-radius: var(--radius-sm);
-  background: transparent;
-  color: var(--text-primary);
-  font-size: 0.82rem;
-  text-align: left;
-  cursor: pointer;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .board-column-visibility-item:hover:not(:disabled) {
-    background: color-mix(in srgb, var(--accent) 10%, var(--bg-surface));
-    border-color: var(--border);
-  }
-}
-
-.board-column-visibility-item:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
-}
-
-.board-column-visibility-item.is-hidden {
-  color: var(--text-muted);
-}
-
-.board-column-visibility-action {
-  font-size: 0.68rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--accent);
-}
-
 .board-column-visibility-hint {
-  margin: 0.65rem 0 0;
-  font-size: 0.72rem;
+  margin: 0.25rem 0 0;
+  padding: 0 0.75rem 0.25rem;
+  font-size: var(--type-meta);
   line-height: 1.45;
   color: var(--text-muted);
 }
@@ -656,25 +301,6 @@ dialog.modal::backdrop {
   padding: 0 0.25rem;
 }
 
-.task-list-header.has-select,
-.task-list-row.has-select {
-  grid-template-columns:
-    1.75rem 6.5rem minmax(0, 2.5fr) 7.875rem 6rem 6rem minmax(0, 1fr);
-}
-
-.task-list-col-select {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.task-list-col-select input {
-  width: 0.95rem;
-  height: 0.95rem;
-  accent-color: var(--accent);
-  cursor: pointer;
-}
-
 .task-list-header {
   min-height: 2.25rem;
   border-bottom: 1px solid var(--divider);
@@ -719,19 +345,10 @@ dialog.modal::backdrop {
   border-left: 2px solid var(--entity-accent, var(--divider));
 }
 
-.task-list-col-status .select-field {
-  min-width: 0;
-}
-
 /* Status reads as text (New · Task list); the select stays operable. */
-.task-list-col-status .select-trigger {
+.task-list-row .task-list-col-status button {
   min-height: var(--control-height);
-  padding: 0.2rem 0.5rem;
-  margin-left: -0.5rem;
-  border-color: transparent;
-  background: transparent;
-  color: inherit;
-  font-size: var(--type-body);
+  padding-right: 1.75rem;
 }
 
 .task-list-col-id {
@@ -940,67 +557,6 @@ dialog.modal::backdrop {
   display: none;
 }
 
-.task-import-export-panel {
-  position: absolute;
-  top: calc(100% + 0.35rem);
-  right: 0;
-  z-index: 30;
-  min-width: 12rem;
-  max-height: 24rem;
-  overflow: auto;
-  padding: 0.5rem;
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-md);
-  background: var(--bg-elevated);
-  box-shadow: var(--shadow-soft);
-}
-
-.task-import-export-heading {
-  margin: 0.35rem 0 0.25rem;
-  padding: 0 0.5rem;
-  font-size: 0.7rem;
-  font-weight: 700;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  color: var(--text-muted);
-}
-
-.task-import-export-heading:first-child {
-  margin-top: 0;
-}
-
-.task-import-export-item {
-  display: block;
-  width: 100%;
-  border: none;
-  border-radius: calc(var(--radius-md) - 4px);
-  padding: 0.55rem 0.65rem;
-  background: transparent;
-  color: var(--text-primary);
-  font-size: 0.875rem;
-  font-weight: 600;
-  text-align: left;
-  cursor: pointer;
-  transition: background var(--transition-fast), color var(--transition-fast);
-}
-
-.task-import-export-item:focus-visible {
-  background: color-mix(in srgb, var(--bg-surface) 82%, var(--accent) 18%);
-  outline: none;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .task-import-export-item:hover:not(:disabled) {
-    background: color-mix(in srgb, var(--bg-surface) 82%, var(--accent) 18%);
-    outline: none;
-  }
-}
-
-.task-import-export-item:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-}
-
 .task-import-export-status,
 .task-import-export-error {
   position: absolute;
@@ -1030,62 +586,23 @@ dialog.modal::backdrop {
 }
 
 .board-filter-field {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
   flex: 1 1 12rem;
   min-width: min(100%, 10rem);
   max-width: 24rem;
-  font-size: var(--type-label);
-  font-weight: 600;
-  color: var(--text-primary);
 }
 
-.board-filter-field:has(:disabled) {
-  color: var(--text-muted);
-}
-
-/* Label typography must not cascade into nested controls (font: inherit on inputs). */
-.board-filter-field > input,
-.board-filter-field .select-trigger,
-.board-filter-field .select-value {
-  font-size: 1rem;
-  font-weight: 500;
-  letter-spacing: normal;
-  text-transform: none;
-  line-height: 1.2;
-  color: var(--text-primary);
-}
-
-.board-filter-field .select-value.is-placeholder {
-  color: var(--text-muted);
-}
-
-.board-filters .board-filter-field > input,
-.board-filters .board-filter-field .select-trigger {
-  box-sizing: border-box;
-  min-height: var(--field-height);
-  height: var(--field-height);
-  padding-top: 0;
-  padding-bottom: 0;
-}
-
-.board-filters .board-filter-field > input {
-  padding-left: 0.75rem;
-  padding-right: 0.75rem;
+/* The full-screen dialog is the panel here. */
+.mobile-filters-overlay .board-filters {
+  padding: 0;
+  background: none;
+  border-radius: 0;
+  box-shadow: none;
 }
 
 .board-filter-field.board-filter-search {
   flex: 1.6 1 16rem;
   min-width: min(100%, 12rem);
   max-width: 32rem;
-}
-
-.board-filter-checkbox {
-  min-width: auto;
-  max-width: none;
-  flex: 0 0 auto;
-  align-self: center;
 }
 
 .board-search-status {
@@ -1100,8 +617,4 @@ dialog.modal::backdrop {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
   gap: 1.25rem;
-}
-
-.entity-list > .alert {
-  grid-column: 1 / -1;
 }

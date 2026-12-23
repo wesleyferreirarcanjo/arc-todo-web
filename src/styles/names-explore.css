@@ -158,26 +158,6 @@
   margin-top: 1.1rem;
 }
 
-.names-reaction-controls button {
-  min-height: 3.4rem;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-control);
-  background: var(--bg-surface);
-  font-weight: 700;
-}
-
-.names-reaction-controls .is-pass {
-  color: var(--danger-text);
-}
-
-.names-reaction-controls .is-like {
-  color: var(--link);
-}
-
-.names-reaction-controls .is-love {
-  color: var(--success-text);
-}
-
 @media (min-width: 1024px) {
   .names-explore-layout {
     grid-template-columns: minmax(0, 1fr) minmax(16rem, 22rem);
@@ -200,13 +180,6 @@
 
   .names-reaction-controls {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-@media (hover: none) {
-  .names-reaction-controls button,
-  .names-deck-sound button {
-    min-height: 2.75rem;
   }
 }
 
@@ -295,11 +268,6 @@
 .names-batch-start {
   display: grid;
   gap: 0.45rem;
-}
-
-.names-batch-start .btn {
-  width: 100%;
-  min-height: 2.75rem;
 }
 
 .names-batch-champion,

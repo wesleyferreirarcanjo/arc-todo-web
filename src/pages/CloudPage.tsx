@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { Button, Notice, Tabs } from 'arc-frontend/react';
 import { AddServerModal } from '../components/cloud/AddServerModal';
 import { AppsTab } from '../components/cloud/AppsTab';
 import { GitHubAppModal } from '../components/cloud/GitHubAppModal';
 import { isProxyBusy, ServersTab } from '../components/cloud/ServersTab';
-import { ErrorAlert } from '../components/ErrorAlert';
 import { userMessage, WEB_ERROR } from '../lib/errors/messages';
 import { getProxyStatus, getServers } from '../lib/api/cloud';
 import type { CloudServer } from '../types/cloud';
@@ -118,61 +118,57 @@ export function CloudPage() {
           <h1>Cloud</h1>
         </div>
         <div className="analytics-toolbar-actions">
-          <button
-            type="button"
-            className="btn btn-secondary"
+          <Button
             onClick={() => setGhOpen(true)}
           >
             GitHub App
-          </button>
+          </Button>
           {pageTab === 'servers' ? (
-            <button
-              type="button"
-              className="btn btn-primary"
+            <Button
+              variant="primary"
               onClick={() => {
                 setFormEpoch((n) => n + 1);
                 setFormOpen(true);
               }}
             >
               Add server
-            </button>
+            </Button>
           ) : null}
         </div>
         <div className="analytics-tabs">
-          <div className="analytics-tab-group" role="group" aria-label="Cloud sections">
-            <button
-              type="button"
-              className="btn btn-quiet"
-              aria-pressed={pageTab === 'servers'}
-              onClick={() => patchParams({ tab: 'servers' })}
-            >
-              Servers
-            </button>
-            <button
-              type="button"
-              className="btn btn-quiet"
-              aria-pressed={pageTab === 'apps'}
-              onClick={() => patchParams({ tab: 'apps' })}
-            >
-              Apps
-            </button>
-          </div>
+          <Tabs
+            label="Cloud sections"
+            idBase="cloud"
+            tabs={[
+              { id: 'servers', label: 'Servers' },
+              { id: 'apps', label: 'Apps' },
+            ]}
+            selected={pageTab}
+            onSelect={(tab) => patchParams({ tab })}
+          />
         </div>
       </header>
 
-      {error ? <ErrorAlert>{error}</ErrorAlert> : null}
+      {error ? <Notice tone="danger" title={error} /> : null}
 
-      {pageTab === 'apps' ? <AppsTab servers={servers} /> : null}
-
-      {pageTab === 'servers' ? (
-        <ServersTab
-          servers={servers}
-          loading={loading}
-          error={error}
-          onServersChange={setServers}
-          onError={setError}
-        />
-      ) : null}
+      <div
+        className="section-panel"
+        role="tabpanel"
+        id={`cloud-${pageTab}-panel`}
+        aria-labelledby={`cloud-${pageTab}`}
+      >
+        {pageTab === 'apps' ? (
+          <AppsTab servers={servers} />
+        ) : (
+          <ServersTab
+            servers={servers}
+            loading={loading}
+            error={error}
+            onServersChange={setServers}
+            onError={setError}
+          />
+        )}
+      </div>
 
       <AddServerModal
         key={formEpoch}

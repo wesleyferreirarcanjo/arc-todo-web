@@ -1,10 +1,7 @@
 import { useEffect, useRef, useState, type MouseEvent, type ReactNode, type RefObject } from 'react';
-import { Button } from '../Button';
-import { ChoiceGroup } from '../ChoiceGroup';
+import { Button, IconButton, Segmented } from 'arc-frontend/react';
 import type { CanvasHandle } from './Canvas';
 import type { DesignMode } from './useDesignLocation';
-import { CornersOut } from '@phosphor-icons/react';
-import { CloseIcon, MenuIcon } from '../icons';
 import { SHELL_MOBILE_QUERY, useMediaQuery } from '../../hooks/useMediaQuery';
 
 const TRAY_KEY = 'arc.design.tray';
@@ -27,10 +24,10 @@ export function ModeSwitch({ value, onChange }: { value: DesignMode; onChange: (
   useEffect(() => {
     if (!refocusSwitch) return;
     refocusSwitch = false;
-    document.querySelector<HTMLInputElement>('input[name="design-mode"]:checked')?.focus();
+    document.querySelector<HTMLInputElement>('[data-mode-switch] input:checked')?.focus();
   }, []);
-  return <ChoiceGroup name="design-mode" label="Mode" value={value} options={MODES}
-    onChange={(next) => {
+  return <Segmented data-mode-switch label="Mode" value={value} options={MODES}
+    onSelect={(next) => {
       refocusSwitch = true;
       onChange(next === 'edit' ? 'edit' : 'view');
     }} />;
@@ -40,20 +37,24 @@ export function ModeSwitch({ value, onChange }: { value: DesignMode; onChange: (
 export function ZoomControls({ canvas, zoom }: { canvas: RefObject<CanvasHandle | null>; zoom: number }) {
   return (
     <div className="design-header-group" role="group" aria-label="Zoom">
-      <Button size="sm" variant="secondary" onClick={() => canvas.current?.zoomBy(1 / 1.25)}>
-        −<span className="sr-only">Zoom out</span>
-      </Button>
-      <button type="button" className="design-zoom-value" onClick={() => canvas.current?.zoomTo100()} title="Zoom to 100% (Shift+0)">
-        {Math.round(zoom * 100)}%
-      </button>
-      <Button size="sm" variant="secondary" onClick={() => canvas.current?.zoomBy(1.25)}>
-        +<span className="sr-only">Zoom in</span>
-      </Button>
-      <Button size="sm" variant="secondary" onClick={() => canvas.current?.fit()} title="Zoom to fit (Shift+1)">
-        Fit
-      </Button>
+      <IconButton variant="quiet" icon="minus" label="Zoom out" onClick={() => canvas.current?.zoomBy(1 / 1.25)} />
+      <ZoomValue canvas={canvas} zoom={zoom} />
+      <IconButton variant="quiet" icon="plus" label="Zoom in" onClick={() => canvas.current?.zoomBy(1.25)} />
+      <ZoomToFit canvas={canvas} />
     </div>
   );
+}
+
+function ZoomValue({ canvas, zoom }: { canvas: RefObject<CanvasHandle | null>; zoom: number }) {
+  return (
+    <Button variant="quiet" className="design-zoom-value" title="Zoom to 100% (Shift+0)" onClick={() => canvas.current?.zoomTo100()}>
+      {Math.round(zoom * 100)}%
+    </Button>
+  );
+}
+
+function ZoomToFit({ canvas }: { canvas: RefObject<CanvasHandle | null> }) {
+  return <IconButton variant="quiet" icon="fit" label="Zoom to fit" title="Zoom to fit (Shift+1)" onClick={() => canvas.current?.fit()} />;
 }
 
 /**
@@ -75,48 +76,39 @@ export function DesignViewer({ header, banner, rail, canvas, tray, trayOpen, onT
   // Picking a page or board, or clicking the backdrop, closes the drawer; focus returns to the Pages button.
   const closeOnPick = (e: MouseEvent<HTMLDialogElement>) => {
     const target = e.target as HTMLElement;
-    // Page rows in the browser are `.design-page-main` without aria-expanded (folders toggle instead).
-    if (target === e.currentTarget || target.closest('[data-rail-pick], .design-page-main:not([aria-expanded])')) drawer.current?.close();
+    // Page rows have no aria-expanded; folder rows do, and only fold.
+    if (target === e.currentTarget || target.closest('[data-rail-pick], [data-page-key]:not([aria-expanded])')) drawer.current?.close();
   };
   return (
     <div className={`design-viewer${trayOpen && tray ? '' : ' is-tray-closed'}`}>
       {small ? (
-        <dialog ref={drawer} className="design-viewer-drawer" aria-label="Pages" onClick={closeOnPick}
+        // arc-frontend-allow: a full-height navy drawer on the start edge, which Dialog has no variant for.
+        <dialog ref={drawer} className="arc-frame design-viewer-drawer" aria-label="Pages" onClick={closeOnPick}
           onClose={() => opener.current?.focus()}>
-          <button type="button" className="icon-btn icon-btn-quiet design-viewer-drawer-close" aria-label="Close pages"
-            onClick={() => drawer.current?.close()}>
-            <CloseIcon className="icon-btn-glyph" />
-          </button>
+          <IconButton variant="quiet" icon="close" label="Close pages" className="design-viewer-drawer-close"
+            onClick={() => drawer.current?.close()} />
           {rail}
         </dialog>
       ) : (
         <nav className="design-viewer-rail" aria-label="Pages">{rail}</nav>
       )}
-      <div className="design-viewer-work">
+      <div className="arc-work-area design-viewer-work">
         <div className="design-viewer-main">
           <div className="design-viewer-top">
             {header}
             {small && (
-              <button ref={opener} type="button" className="icon-btn" aria-label="Pages" onClick={() => drawer.current?.showModal()}>
-                <MenuIcon className="icon-btn-glyph" />
-              </button>
+              <IconButton ref={opener} icon="menu" label="Pages" onClick={() => drawer.current?.showModal()} />
             )}
           </div>
           {banner}
           {/* Framed stage (Design viewer board): the toolbar docks on top of the canvas it controls. */}
           <div className="design-viewer-stage">
-            <div className="group-label design-viewer-label" role="toolbar" aria-label="Board">
-              <span>{label}</span>
+            <div className="design-viewer-label" role="toolbar" aria-label="Board">
+              <span className="design-viewer-name">{label}</span>
               <span className="design-viewer-divider" aria-hidden />
               <span className="design-viewer-zoom" role="group" aria-label="Zoom">
-                <button type="button" className="design-zoom-value" onClick={() => canvasRef.current?.zoomTo100()}
-                  title="Zoom to 100% (Shift+0)">
-                  {Math.round(zoom * 100)}%
-                </button>
-                <button type="button" className="icon-btn icon-btn-quiet" aria-label="Zoom to fit" title="Zoom to fit (Shift+1)"
-                  onClick={() => canvasRef.current?.fit()}>
-                  <CornersOut aria-hidden className="icon-btn-glyph" />
-                </button>
+                <ZoomValue canvas={canvasRef} zoom={zoom} />
+                <ZoomToFit canvas={canvasRef} />
               </span>
               {labelActions && <span className="design-viewer-label-actions">{labelActions}</span>}
             </div>
@@ -126,7 +118,7 @@ export function DesignViewer({ header, banner, rail, canvas, tray, trayOpen, onT
         {/* The tray stays mounted so it can slide out; closed it is inert and hidden by CSS. */}
         {tray && <aside className="design-viewer-tray" data-state={trayOpen ? 'open' : 'closed'} inert={!trayOpen}>{tray}</aside>}
         {tray && !trayOpen && (
-          <Button size="sm" variant="secondary" className="design-viewer-tray-open" onClick={() => onTrayOpen(true)}>Ask AI</Button>
+          <Button className="design-viewer-tray-open" onClick={() => onTrayOpen(true)}>Ask AI</Button>
         )}
       </div>
     </div>

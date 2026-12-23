@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Button, Field, Notice } from 'arc-frontend/react';
 import { visibleBrandSources } from '../../lib/names/brandSources';
 import type { BrandResult, NameCandidate } from '../../types/name-session';
 import { NamesSignalHeading } from './NamesSignalHeading';
@@ -67,20 +68,18 @@ export function BrandFootprintBlock(props: {
                 </a>
                 {showChoice ? (
                   <span className="names-check-choice">
-                    <button
-                      type="button"
-                      className="btn btn-secondary btn-sm"
+                    <Button
+                      size="sm"
                       onClick={() => setResult(source.id, 'clear', href)}
                     >
                       Clear
-                    </button>
-                    <button
-                      type="button"
-                      className="btn btn-secondary btn-sm"
+                    </Button>
+                    <Button
+                      size="sm"
                       onClick={() => setResult(source.id, 'collision', href)}
                     >
                       Collision
-                    </button>
+                    </Button>
                   </span>
                 ) : null}
               </li>
@@ -107,15 +106,13 @@ export function BrandFootprintBlock(props: {
           </p>
         </details>
       ) : null}
-      <label className="form-field">
-        <span>Note</span>
-        <input
-          value={brandNote}
-          onChange={(event) => setBrandNote(event.target.value)}
-        />
-      </label>
+      <Field
+        label="Note"
+        value={brandNote}
+        onChange={(event) => setBrandNote(event.target.value)}
+      />
       {(candidate.brandChecks ?? []).some((item) => item.result === 'collision') && (
-        <div className="alert">Exact collision recorded. This is not legal clearance.</div>
+        <Notice tone="warning" title="Exact collision recorded. This is not legal clearance." />
       )}
     </div>
   );

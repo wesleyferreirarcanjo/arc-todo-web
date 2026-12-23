@@ -69,7 +69,7 @@ describe('ChatbotSettingsNav', () => {
     const user = userEvent.setup();
     renderNav('/settings/chatbot/testing');
 
-    const picker = screen.getByRole('button', { name: 'Settings' });
+    const picker = screen.getByRole('combobox', { name: /^Settings/ });
     expect(picker).toHaveTextContent('Testing');
 
     await user.click(picker);

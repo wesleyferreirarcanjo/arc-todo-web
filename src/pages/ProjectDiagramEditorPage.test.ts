@@ -31,9 +31,9 @@ describe('diagram editor board-standard polish (#arc-667)', () => {
     expect(css).not.toContain('.diagram-editor-title:focus {\n  outline: none');
   });
 
-  it('announces save status and uses ErrorAlert for save and forbidden', () => {
+  it('announces save status and uses a danger Notice for save and forbidden', () => {
     expect(page).toContain('role="status"');
-    expect(page).toContain('ErrorAlert');
+    expect(page).toContain('<Notice tone="danger"');
     expect(page).toContain('ERR-ARC-ACL-02');
     expect(page).toContain('code={WEB_ERROR.SAVE}');
   });
@@ -41,7 +41,7 @@ describe('diagram editor board-standard polish (#arc-667)', () => {
   it('keeps 2s autosave, Save, and dirty beforeunload', () => {
     expect(page).toContain('const AUTOSAVE_DELAY_MS = 2000');
     expect(page).toContain("window.addEventListener('beforeunload', handleBeforeUnload)");
-    expect(page).toContain("className=\"btn btn-primary\"");
+    expect(page).toContain('variant="primary"');
     expect(page).toContain("{saveStatus === 'saving' ? 'Saving...' : 'Save'}");
   });
 });
@@ -56,7 +56,7 @@ describe('diagram editor standalone shell UI floor (#arc-765)', () => {
 
   it('keeps the back control and a busy-aware Save in the header', () => {
     expect(page).toContain('← Diagrams');
-    expect(page).toContain("aria-busy={saveStatus === 'saving'}");
+    expect(page).toContain("busy={saveStatus === 'saving'}");
     expect(page).toContain('aria-label="Diagram title"');
   });
 });

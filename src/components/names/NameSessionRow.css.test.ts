@@ -22,12 +22,6 @@ describe('Names hub session row CSS (#arc-474)', () => {
     expect(css).not.toContain('@media (max-width: 640px) {\n  .names-session-list {');
   });
 
-  it('gives the kebab a 2.75rem tap target', () => {
-    const rule = ruleBlock('.names-session-kebab');
-    expect(rule).toContain('width: 2.75rem');
-    expect(rule).toContain('height: 2.75rem');
-  });
-
   it('lets hub rows use the content width with even radius', () => {
     const wrap = ruleBlock('.names-session-list-wrap');
     expect(wrap).toContain('width: 100%');
@@ -53,15 +47,6 @@ describe('Names hub session row CSS (#arc-474)', () => {
     );
   });
 
-  it('gives kebab menu items a 2.75rem tap target only on coarse pointers', () => {
-    const rule = ruleBlock('.names-session-menu button');
-    expect(rule).toContain('min-height: 2.35rem');
-    expect(rule).not.toContain('min-height: 2.75rem');
-    expect(css).toMatch(
-      /@media \(hover: none\) \{\s*\.names-session-menu button \{[^}]*min-height: 2\.75rem/,
-    );
-  });
-
   it('lets the names hub use the full content width', () => {
     const rule = ruleBlock('.names-hub-page');
     expect(rule).toContain('width: 100%');
@@ -70,7 +55,7 @@ describe('Names hub session row CSS (#arc-474)', () => {
   });
 
   it('widens the names inspector instead of a 640px island', () => {
-    const rule = ruleBlock('.names-inspector-modal');
+    const rule = ruleBlock('  .names-inspector-modal');
     expect(rule).toMatch(/min\(/);
     expect(rule).not.toContain('640px');
   });

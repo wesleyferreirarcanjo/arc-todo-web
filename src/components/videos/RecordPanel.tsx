@@ -1,7 +1,6 @@
 import { useState, useSyncExternalStore } from 'react';
 import { useLocation, useParams } from 'react-router-dom';
-import { ErrorAlert } from '../ErrorAlert';
-import { VideosIcon } from '../icons';
+import { Button, Checkbox, Icon, Notice, Radio } from 'arc-frontend/react';
 import { userMessage, WEB_ERROR } from '../../lib/errors/messages';
 import { recordingSession } from '../../lib/videos/recordingSession';
 import type { RecordingSource } from '../../lib/videos/recorder';
@@ -63,7 +62,7 @@ export function RecordPanel({ previousFrame, onCancel }: RecordPanelProps) {
   return (
     <div className="video-record-empty diagrams-empty record-panel">
       <span className="hub-empty-glyph" aria-hidden="true">
-        <VideosIcon className="arc-icon-empty" />
+        <Icon name="videos" />
       </span>
       <p className="status-message">
         Record your screen, then trim, zoom, and export the result.
@@ -75,53 +74,41 @@ export function RecordPanel({ previousFrame, onCancel }: RecordPanelProps) {
           aria-label="Recording source"
         >
           {supportsThisTab && (
-            <label className="record-panel-option">
-              <input
-                type="radio"
-                name="record-source"
-                checked={source === 'this-tab'}
-                onChange={() => setSource('this-tab')}
-              />
-              This tab
-            </label>
-          )}
-          <label className="record-panel-option">
-            <input
-              type="radio"
+            <Radio
+              label="This tab"
               name="record-source"
-              checked={source === 'other'}
-              onChange={() => setSource('other')}
+              checked={source === 'this-tab'}
+              onChange={() => setSource('this-tab')}
             />
-            Screen or window
-          </label>
-        </div>
-        <label className="record-panel-option">
-          <input
-            type="checkbox"
-            checked={microphone}
-            onChange={(event) => setMicrophone(event.target.checked)}
+          )}
+          <Radio
+            label="Screen or window"
+            name="record-source"
+            checked={source === 'other'}
+            onChange={() => setSource('other')}
           />
-          Microphone
-        </label>
+        </div>
+        <Checkbox
+          label="Microphone"
+          checked={microphone}
+          onChange={(event) => setMicrophone(event.target.checked)}
+        />
       </div>
-      {error && <ErrorAlert>{error}</ErrorAlert>}
+      {error && <Notice tone="danger" title={error} />}
       <div className="record-panel-actions">
-        <button
-          type="button"
-          className="btn btn-primary"
+        <Button
+          variant="primary"
           disabled={!supportsDisplayCapture || pending || busy}
           onClick={() => void handleRecord()}
         >
           {pending ? 'Starting…' : busy ? 'Recording…' : 'Record'}
-        </button>
+        </Button>
         {onCancel && (
-          <button
-            type="button"
-            className="btn btn-secondary"
+          <Button
             onClick={onCancel}
           >
             Cancel
-          </button>
+          </Button>
         )}
       </div>
       {!supportsDisplayCapture && (

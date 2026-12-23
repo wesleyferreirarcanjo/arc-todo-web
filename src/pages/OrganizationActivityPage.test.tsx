@@ -107,7 +107,7 @@ describe('OrganizationActivityPage', () => {
 
     expect(await screen.findByText('Created a task')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Filters' }));
-    await user.click(screen.getByRole('button', { name: 'Filter by user' }));
+    await user.click(screen.getByRole('combobox', { name: /^Filter by user/ }));
     await user.click(screen.getByRole('option', { name: 'alice' }));
 
     await waitFor(() => {

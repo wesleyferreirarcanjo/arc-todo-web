@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef } from 'react';
+import { Button } from 'arc-frontend/react';
 import type { VideoEditorState } from '../../pages/ProjectVideoEditorPage';
 import {
   buildCameraTrack,
@@ -307,14 +308,12 @@ export function VideoPreview({ editor }: VideoPreviewProps) {
         <p className="status-message">Loading preview…</p>
       )}
       <div className="video-preview-controls">
-        <button
-          type="button"
-          className="btn btn-secondary"
+        <Button
           disabled={!editState}
           onClick={() => editor.setPlaying(!playing)}
         >
           {playing ? 'Pause' : 'Play'}
-        </button>
+        </Button>
         <span className="video-preview-time">
           {formatPlaybackMs(playheadMs)} / {formatPlaybackMs(totalMs)}
         </span>

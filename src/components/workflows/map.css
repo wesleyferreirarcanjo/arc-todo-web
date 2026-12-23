@@ -2,13 +2,12 @@
 .wm { display: flex; flex-direction: column; flex: 1; min-width: 0; min-height: 0; gap: var(--wf-gutter); }
 .wm .wf-head { margin: 0; align-items: center; }
 .wm-bar { display: flex; flex-wrap: wrap; align-items: end; gap: 12px 16px; }
-.wm-search { display: grid; gap: 6px; flex: 0 1 24.5rem; margin: 0; font-size: var(--type-label); }
-.wm-search input { min-width: 0; min-height: var(--field-height); font-size: 1rem; }
-.wm-filter { width: auto; min-width: 8.5rem; min-height: var(--field-height); }
+.wm-search { flex: 0 1 24.5rem; }
+
+.wm-filter { width: 11rem; }
 .wm-zoom { display: flex; align-items: center; gap: 4px; margin-inline-start: auto; font-variant-numeric: tabular-nums; }
-.wm-zoom .btn { width: var(--touch-target); min-height: var(--touch-target); padding: 0; margin: 0; }
+
 .wm-zoom output { min-width: 6ch; text-align: center; font-size: var(--type-label); }
-.wm-bar .wm-all { width: auto; margin: 0; }
 .wm-viewport { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; scrollbar-gutter: stable; scrollbar-width: thin; scrollbar-color: var(--border-strong) transparent; }
 .wm-scene { display: flex; flex-wrap: wrap; align-content: start; gap: 16px; padding-bottom: 16px; transform-origin: top left; }
 
@@ -99,24 +98,9 @@
 
 .wm-found, .wm-others, .wm-checks { list-style: none; margin: 0; padding: 0; }
 .wm-found { flex: 0 0 100%; }
-.wm-found button, .wm-others button {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 0 12px;
-  width: 100%;
-  min-height: var(--touch-target);
-  padding: 8px 4px;
-  border: 0;
-  border-bottom: 1px solid var(--divider);
-  background: transparent;
-  color: var(--text);
-  font: inherit;
-  text-align: start;
-  cursor: pointer;
-  transition: background-color var(--transition-fast);
-}
-.wm-found small, .wm-others small { grid-column: 1; color: var(--text-muted); font: 400 var(--type-label)/1.5 var(--font-body); }
-.wm-found span { grid-area: 1 / 2 / span 2; align-self: center; color: var(--text-muted); font-size: var(--type-label); }
+.wm-found li, .wm-others li { border-bottom: 1px solid var(--divider); }
+.wm-found [data-tone] { font-size: var(--type-label); }
+.wm-found [data-tone=neutral] { color: var(--text-muted); }
 .wm-none { margin: 0; }
 
 /* Selected workflow: heading, then the checks of one step. */
@@ -124,24 +108,21 @@
 .wm-head :is(h1, h2) { margin: 0; font: 700 var(--type-card)/1.5 var(--font-body); letter-spacing: normal; overflow-wrap: anywhere; }
 .wm-head :is(h1, h2):focus { outline: none; }
 .wm-head p { grid-column: 1 / -1; margin: 0; color: var(--text-muted); font: 600 var(--type-meta)/1.35 var(--font-body); }
-.wm-head .wm-close { width: var(--touch-target); min-height: var(--touch-target); margin: -10px -12px 0 0; padding: 0; }
+.wm-close { margin: -5px -8px 0 0; }
 .wm-actions { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.wm-actions .btn { width: auto; margin: 0; padding-inline: 8px; }
-.wm-head .wm-last { justify-self: start; width: auto; margin: 0; padding-inline: 0; }
+
+.wm-last { justify-self: start; }
 .wm-step { margin-top: 8px; }
 .wm-step header { display: flex; align-items: start; justify-content: space-between; gap: 12px; }
 .wm-step h3 { margin: 5px 0 0; font: 700 var(--type-card)/1.5 var(--font-body); }
-.wm-step header .btn { width: auto; flex-shrink: 0; margin: 0; }
+
 .wm-step h4 { margin: 20px 0 6px; color: var(--text-soft); font: 600 var(--type-label)/1.5 var(--font-body); }
 .wm-checks li { display: flex; gap: 8px; padding-block: 4px; font-weight: 400; line-height: 1.4; }
 .wm-checks svg { flex-shrink: 0; margin-top: 2px; color: var(--text-muted); }
-.wm-others button { padding-inline: 0; }
 .wm-step footer { display: flex; align-items: center; gap: 8px; margin-top: 24px; }
-.wm-step footer .btn { width: auto; margin: 0; }
-.wm-step footer .btn-secondary { width: var(--touch-target); min-height: var(--touch-target); padding: 0; }
 
 @media (hover: hover) and (pointer: fine) {
-  .wm-area-head:hover, .wm-found button:hover, .wm-others button:hover { background-color: var(--bg-control); }
+  .wm-area-head:hover { background-color: var(--bg-control); }
   .wm-card:hover { background: var(--bg-control); }
 }
 .wm-card:active, .wm-area-head:active { background: var(--bg-selected); }
@@ -158,16 +139,15 @@
 @media (max-width: 63.99em) {
   .wm-bar { gap: 12px 8px; }
   .wm-search, .wm-filter { flex: 1 1 100%; }
-  .wm-filter { min-height: var(--touch-target); }
   .wm-viewport { overflow: visible; }
   .wm-scene { gap: 12px; padding-bottom: 0; }
   .wm-area { flex-basis: 100%; }
-  .wm-head .btn, .wm-step .btn { min-height: var(--touch-target); }
+
   .wf-page[data-panel=path] .wf-panel { border-radius: var(--radius-md); }
 }
 
 /* Pages view: page pictures on an open dotted canvas, joined by branching lines. */
-.wm-bar .board-view-toggle { align-self: end; min-height: var(--field-height); }
+
 .wm-viewport[data-canvas] {
   border-radius: var(--radius-md);
   background: radial-gradient(circle, var(--bg-control) 1px, transparent 1.25px) 0 0 / 28px 28px local;
@@ -257,10 +237,7 @@
   .wm-page-path, .wm-picture img { animation: wf-panel-fade var(--duration-micro) ease-out; }
   .wm-page:hover .wm-picture { transform: none; }
 }
-@media (max-width: 63.99em) {
-  .wm-bar .board-view-toggle { flex: 1 1 100%; }
-  .wm-bar .board-view-toggle-btn { flex: 1; min-height: var(--touch-target); }
-}
+
 @media (max-width: 22.5em) {
   .wm-card[data-picture=true] { padding-inline-start: 5rem; }
   .wm-card[data-picture=true] .wm-picture { width: 4rem; }

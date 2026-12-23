@@ -37,10 +37,10 @@ describe('wireframes hub board standard (#arc-675)', () => {
     expect(page).toContain('Clear filters');
   });
 
-  it('passes ErrorAlert codes on load/create/rename/delete', () => {
-    expect(page).toContain('<ErrorAlert code={errorCode}>');
-    expect(page).toContain('<ErrorAlert code={createErrorCode}>');
-    expect(page).toContain('<ErrorAlert code={renameErrorCode}>');
+  it('passes a danger Notice codes on load/create/rename/delete', () => {
+    expect(page).toContain('data-error-code={errorCode}');
+    expect(page).toContain('data-error-code={createErrorCode}');
+    expect(page).toContain('data-error-code={renameErrorCode}');
     expect(page).toContain('WEB_ERROR.DELETE');
   });
 
@@ -48,7 +48,7 @@ describe('wireframes hub board standard (#arc-675)', () => {
     expect(page).toContain('useDeferredDelete');
     expect(page).toContain('title="Delete wireframe"');
     expect(page).toContain('This cannot be undone.');
-    expect(page).toContain('UndoToast');
+    expect(page).toContain('actionLabel="Undo"');
     expect(page).toContain('message="Wireframe deleted"');
   });
 });
@@ -58,14 +58,14 @@ describe('wireframe markup delete (#arc-675)', () => {
     expect(markup).toContain('useDeferredDelete');
     expect(markup).toContain('title="Delete markup"');
     expect(markup).toContain('This cannot be undone.');
-    expect(markup).toContain('UndoToast');
+    expect(markup).toContain('actionLabel="Undo"');
     expect(markup).toContain('message="Markup deleted"');
     expect(markup).toContain('markupDelete.confirmOpen');
     expect(markup).not.toContain('open={Boolean(deleteTarget)}');
   });
 
-  it('passes ErrorAlert codes', () => {
-    expect(markup).toContain('<ErrorAlert code={errorCode}>');
-    expect(markup).toContain('<ErrorAlert code={nameErrorCode}>');
+  it('passes a danger Notice codes', () => {
+    expect(markup).toContain('data-error-code={errorCode}');
+    expect(markup).toContain('data-error-code={nameErrorCode}');
   });
 });

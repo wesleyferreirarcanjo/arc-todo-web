@@ -2,11 +2,10 @@ import { WEB_ERROR } from '../lib/errors/messages';
 import { useCallback, useState } from 'react';
 import { Link, Navigate, useParams } from 'react-router-dom';
 import { createProject } from '../lib/api/projects';
-import { ErrorAlert } from '../components/ErrorAlert';
 import { PageFiltersToolbar } from '../components/PageFiltersToolbar';
 import { ProjectForm } from '../components/ProjectForm';
 import { ProjectList } from '../components/ProjectList';
-import { OrganizationsIcon } from '../components/icons';
+import { EmptyState, Notice } from 'arc-frontend/react';
 import {
   entityAccentStyle,
   useWorkspaceAccent,
@@ -52,7 +51,7 @@ export function OrganizationProjectsPage() {
   return (
     <div className="page-shell hub-page org-projects-page" style={entityAccentStyle(color)}>
       <header className="page-header">
-        <Link to="/organizations" className="btn btn-link hub-back-link">
+        <Link to="/organizations" data-variant="link" className="arc-btn hub-back-link">
           Organizations
         </Link>
         <h1>{currentOrganization?.name ?? 'Projects'}</h1>
@@ -70,7 +69,7 @@ export function OrganizationProjectsPage() {
       </header>
 
       {projectsError && (
-        <ErrorAlert code={WEB_ERROR.LOAD}>{projectsError}</ErrorAlert>
+        <Notice tone="danger" title={projectsError} data-error-code={WEB_ERROR.LOAD} />
       )}
 
       {isAdmin && (
@@ -92,16 +91,10 @@ export function OrganizationProjectsPage() {
       )}
 
       {!loadingProjects && projects.length === 0 && (
-        <div className="diagrams-empty">
-          <span className="hub-empty-glyph" aria-hidden="true">
-            <OrganizationsIcon className="arc-icon-empty" />
-          </span>
-          <p className="status-message">
-            {isAdmin
-              ? 'No projects yet. Select Filters to create your first project.'
-              : 'No projects assigned in this organization yet.'}
-          </p>
-        </div>
+        <EmptyState
+          icon="organizations"
+          title={isAdmin ? 'No projects yet. Select Filters to create your first project.' : 'No projects assigned in this organization yet.'}
+        />
       )}
 
       {!loadingProjects && projects.length > 0 && (

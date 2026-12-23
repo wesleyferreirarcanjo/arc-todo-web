@@ -121,7 +121,7 @@ describe('ProjectQaInfoForm', () => {
       notes: 'Menu lateral: All tasks.',
     });
     expect(screen.queryByLabelText('Password')).not.toBeInTheDocument();
-    expect(await screen.findByRole('status')).toHaveTextContent('Saved.');
+    expect(await screen.findByText('Saved.')).toHaveAttribute('role', 'status');
     },
     15_000,
   );

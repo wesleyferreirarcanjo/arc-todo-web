@@ -1,4 +1,4 @@
-import { Modal } from '../Modal';
+import { Button, Checkbox, Dialog, Field, Input, Notice } from 'arc-frontend/react';
 import type { NamingReviewRow } from '../../lib/names/smartCopy';
 import { GENERATE_MAX, selectedReviewNames } from '../../lib/names/smartCopy';
 
@@ -10,33 +10,31 @@ export function NamesPasteDialog(props: {
   onCancel: () => void;
 }) {
   return (
-    <Modal
+    <Dialog
       open={props.open}
       onClose={props.onCancel}
       title="Paste AI response"
-      titleId="names-paste-title"
     >
       <p className="names-disclaimer">
         Paste JSON, a NAMES list, or a numbered list. Nothing is added until you review
         and confirm.
       </p>
-      <label className="form-field">
-        <span>AI response</span>
-        <textarea
-          rows={10}
-          value={props.text}
-          onChange={(event) => props.onChange(event.target.value)}
-        />
-      </label>
+      <Field
+        label="AI response"
+        as="textarea"
+        rows={10}
+        value={props.text}
+        onChange={(event) => props.onChange(event.target.value)}
+      />
       <div className="names-review-actions">
-        <button type="button" className="btn btn-primary" onClick={props.onReview}>
+        <Button variant="primary" onClick={props.onReview}>
           Review names
-        </button>
-        <button type="button" className="btn btn-secondary" onClick={props.onCancel}>
+        </Button>
+        <Button onClick={props.onCancel}>
           Cancel
-        </button>
+        </Button>
       </div>
-    </Modal>
+    </Dialog>
   );
 }
 
@@ -54,11 +52,10 @@ export function CandidateReviewDialog(props: {
   const tooMany = selected.length > GENERATE_MAX;
 
   return (
-    <Modal
+    <Dialog
       open={props.open}
       onClose={props.onCancel}
       title="Review suggested names"
-      titleId="names-review-title"
       className="names-review-modal"
     >
       <p className="names-disclaimer">
@@ -66,14 +63,13 @@ export function CandidateReviewDialog(props: {
         clearance.
       </p>
       {props.error ? (
-        <p className="alert alert-error" role="alert">
-          {props.error}
-        </p>
+        <Notice tone="danger" title={props.error} />
       ) : null}
       {tooMany || overflowSelected ? (
-        <p className="alert" role="status">
-          Select at most {GENERATE_MAX} new names. Deselect extras before adding them.
-        </p>
+        <Notice
+          tone="warning"
+          title={`Select at most ${GENERATE_MAX} new names. Deselect extras before adding them.`}
+        />
       ) : null}
       <div className="names-review-table-wrap">
         <table className="names-review-table">
@@ -91,18 +87,18 @@ export function CandidateReviewDialog(props: {
               return (
                 <tr key={row.id} className={row.overflow ? 'is-overflow' : undefined}>
                   <td>
-                    <input
-                      type="checkbox"
+                    <Checkbox
+                      label={`Add ${row.name || 'this name'}`}
+                      hideLabel
                       checked={row.selected}
                       disabled={blocked}
-                      aria-label={`Add ${row.name || 'this name'}`}
                       onChange={(event) =>
                         props.onRowChange(row.id, { selected: event.target.checked })
                       }
                     />
                   </td>
                   <td>
-                    <input
+                    <Input
                       value={row.name}
                       aria-label={`Name for ${row.name || 'this row'}`}
                       onChange={(event) =>
@@ -111,7 +107,7 @@ export function CandidateReviewDialog(props: {
                     />
                   </td>
                   <td>
-                    <input
+                    <Input
                       value={row.rationale}
                       aria-label={`Rationale for ${row.name || 'this row'}`}
                       onChange={(event) =>
@@ -135,18 +131,17 @@ export function CandidateReviewDialog(props: {
         </table>
       </div>
       <div className="names-review-actions">
-        <button
-          type="button"
-          className="btn btn-primary"
+        <Button
+          variant="primary"
           disabled={props.busy || selected.length === 0 || tooMany}
           onClick={props.onConfirm}
         >
           Add selected names
-        </button>
-        <button type="button" className="btn btn-secondary" onClick={props.onCancel}>
+        </Button>
+        <Button onClick={props.onCancel}>
           Cancel
-        </button>
+        </Button>
       </div>
-    </Modal>
+    </Dialog>
   );
 }

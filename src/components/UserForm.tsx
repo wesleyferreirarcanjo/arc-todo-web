@@ -1,7 +1,8 @@
-import { ErrorAlert } from './ErrorAlert';
 import { userMessage, WEB_ERROR } from '../lib/errors/messages';
 import { FormEvent, useState } from 'react';
+import { Button, Checkbox, Field, Notice } from 'arc-frontend/react';
 import { PasswordInput } from './PasswordInput';
+import { ProjectAccessFieldset } from './ProjectAccessFieldset';
 import { ApiError } from '../lib/api/client';
 import type { CreateUserInput, ProjectOption } from '../types/user';
 
@@ -18,15 +19,6 @@ export function UserForm({ projectOptions, onSubmit }: UserFormProps) {
   const [projectIds, setProjectIds] = useState<string[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-
-  const groupedProjects = projectOptions.reduce<
-    Record<string, ProjectOption[]>
-  >((groups, project) => {
-    const key = project.organizationName;
-    groups[key] ??= [];
-    groups[key].push(project);
-    return groups;
-  }, {});
 
   function toggleProject(projectId: string) {
     setProjectIds((current) =>
@@ -84,84 +76,54 @@ export function UserForm({ projectOptions, onSubmit }: UserFormProps) {
         </p>
       </div>
 
-      {error && <ErrorAlert>{error}</ErrorAlert>}
+      {error && <Notice tone="danger" title={error} />}
 
-      <label>
-        Username
-        <input
-          type="text"
-          value={username}
-          onChange={(event) => setUsername(event.target.value)}
-          placeholder="jane"
-          required
-          autoComplete="off"
-        />
-      </label>
+      <Field
+        label="Username"
+        value={username}
+        onChange={(event) => setUsername(event.target.value)}
+        placeholder="jane"
+        required
+        autoComplete="off"
+      />
 
-      <label>
-        SSO assign (Google email)
-        <input
-          type="email"
-          value={ssoAssign}
-          onChange={(event) => setSsoAssign(event.target.value)}
-          placeholder="jane@gmail.com"
-          autoComplete="off"
-        />
-      </label>
+      <Field
+        label="SSO assign (Google email)"
+        type="email"
+        value={ssoAssign}
+        onChange={(event) => setSsoAssign(event.target.value)}
+        placeholder="jane@gmail.com"
+        autoComplete="off"
+      />
 
-      <label>
-        Password (optional)
-        <PasswordInput
-          value={password}
-          onChange={(event) => setPassword(event.target.value)}
-          placeholder="Leave blank under SSO-only"
-          minLength={6}
-          autoComplete="new-password"
-        />
-      </label>
+      <PasswordInput
+        label="Password (optional)"
+        value={password}
+        onChange={(event) => setPassword(event.target.value)}
+        placeholder="Leave blank under SSO-only"
+        minLength={6}
+        autoComplete="new-password"
+      />
 
-      <label className="checkbox-field">
-        <input
-          type="checkbox"
-          checked={isAdmin}
-          onChange={(event) => setIsAdmin(event.target.checked)}
-        />
-        System admin
-      </label>
+      <Checkbox
+        className="user-form-wide"
+        label="System admin"
+        checked={isAdmin}
+        onChange={(event) => setIsAdmin(event.target.checked)}
+      />
 
       {!isAdmin && (
-        <fieldset className="project-assignment-fieldset">
-          <legend>Project access</legend>
-          {projectOptions.length === 0 ? (
-            <p className="status-message">No projects available yet.</p>
-          ) : (
-            Object.entries(groupedProjects).map(([organizationName, projects]) => (
-              <div key={organizationName} className="project-assignment-group">
-                <p className="project-assignment-group-title">{organizationName}</p>
-                <ul className="project-assignment-list">
-                  {projects.map((project) => (
-                    <li key={project.id}>
-                      <label className="checkbox-field">
-                        <input
-                          type="checkbox"
-                          checked={projectIds.includes(project.id)}
-                          onChange={() => toggleProject(project.id)}
-                        />
-                        {project.name}
-                      </label>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ))
-          )}
-        </fieldset>
+        <ProjectAccessFieldset
+          projectOptions={projectOptions}
+          selectedIds={projectIds}
+          onToggle={toggleProject}
+        />
       )}
 
       <div className="user-form-actions">
-        <button type="submit" className="btn btn-primary" disabled={loading}>
+        <Button type="submit" variant="primary" disabled={loading}>
           {loading ? 'Creating...' : 'Create user'}
-        </button>
+        </Button>
       </div>
     </form>
   );

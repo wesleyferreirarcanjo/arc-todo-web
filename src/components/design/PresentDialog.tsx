@@ -1,11 +1,11 @@
 import { useState } from 'react';
 import { formatAnalyticsRelativeTime } from '../../lib/analytics/formatRelative';
+import { useMediaQuery } from '../../hooks/useMediaQuery';
 import type { DesignPresentationLinkSecret } from '../../types/design';
-import { Button } from '../Button';
-import { BackIcon } from '../icons';
-import { Modal } from '../Modal';
+import { Badge, Button, Dialog, EmptyState, Field, GroupLabel, ListRow, Notice } from 'arc-frontend/react';
 import { LinkCreatedPanel, PresentationLinks } from './PresentationLinks';
 import { PresentationSlides, SlideImage, SlidePicker, slideName } from './PresentationSlides';
+import { SaveIndicator } from './SaveIndicator';
 import { useBoardCatalog, usePresentations, type PresentPage } from './usePresentations';
 import '../../styles/design-present.css';
 
@@ -29,6 +29,7 @@ export function PresentDialog({ open, onClose, orgId, projectId, pages }: Presen
   const [linkForm, setLinkForm] = useState(false);
   const [busy, setBusy] = useState<'open' | 'create' | 'pdf' | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const phone = useMediaQuery('(max-width: 40em)');
   const current = deck.current;
 
   async function run(kind: 'open' | 'create' | 'pdf', job: () => Promise<void>, fallback: string) {
@@ -59,47 +60,46 @@ export function PresentDialog({ open, onClose, orgId, projectId, pages }: Presen
   const title = view === 'created' ? 'Link created' : view === 'deck' ? current!.title || 'Untitled presentation' : 'Presentations';
   const fresh = Boolean(current?.built_at && !current.stale);
   const source = { orgId, projectId, presentationId: current?.id ?? '', builtAt: fresh ? current!.built_at : null };
-  const status = deck.save.status;
+  const slideCount = (n: number) => (n === 1 ? '1 slide' : `${n} slides`);
+  const changed = view === 'deck' && current!.built_at && current!.stale
+    ? <Badge tone="warning">Changed since last update</Badge> : undefined;
+  const description = secret ? `Expires ${new Date(secret.expires_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}`
+    : current ? `${slideCount(current.slides.length)} · ${updated(current.built_at)}` : undefined;
 
   return (
-    <Modal open={open} onClose={() => void close()} title={title} titleId="present-dialog-title" className="present-dialog">
+    <Dialog open={open} onClose={() => void close()} title={title} description={description}
+      size={view === 'created' ? 'sm' : undefined} className={view === 'deck' ? 'present-dialog' : undefined}
+      header={phone ? undefined : changed}
+      footer={view === 'created' ? <Button variant="primary" onClick={() => setSecret(null)}>Done</Button> : undefined}>
       <div key={view} className="present-view">
-        {view === 'created' && <LinkCreatedPanel secret={secret!} onDone={() => setSecret(null)} />}
+        {view === 'created' && <LinkCreatedPanel secret={secret!} />}
 
         {view === 'list' && (
           <>
-            {deck.list === null && !deck.listError && <p className="status-message" role="status">Loading presentations…</p>}
+            {deck.list === null && !deck.listError && <p className="present-note" role="status">Loading presentations…</p>}
             {deck.listError && (
-              <div className="alert alert-error" role="alert">
-                {deck.listError} <Button variant="link" size="sm" onClick={() => void deck.loadList()}>Retry</Button>
-              </div>
+              <Notice tone="danger" title={deck.listError}
+                actions={<Button size="sm" onClick={() => void deck.loadList()}>Retry</Button>} />
             )}
             {deck.list && deck.list.length === 0 && (
-              <div className="present-empty">
-                <h3>No presentations yet</h3>
-                <p>Pick boards, put them in order, and share them as a PDF or a link.</p>
-              </div>
+              <EmptyState icon="present" level={3} title="No presentations yet"
+                body="Pick boards, put them in order, and share them as a PDF or a link." />
             )}
             {deck.list && deck.list.length > 0 && (
               <ul className="present-list">
                 {deck.list.map((p) => (
                   <li key={p.id}>
-                    <button type="button" className="present-list-item" disabled={busy === 'open'}
-                      onClick={() => void run('open', () => deck.openPresentation(p.id), 'The presentation could not be opened.')}>
-                      <span className="present-list-title">{p.title || 'Untitled presentation'}</span>
-                      <span className="present-meta">
-                        {p.slide_count === 1 ? '1 slide' : `${p.slide_count} slides`} · {updated(p.built_at)}
-                        {p.stale && p.built_at ? ' · Changed since last update' : ''}
-                      </span>
-                    </button>
+                    <ListRow title={p.title || 'Untitled presentation'} disabled={busy === 'open'}
+                      detail={`${slideCount(p.slide_count)} · ${updated(p.built_at)}${p.stale && p.built_at ? ' · Changed since last update' : ''}`}
+                      onClick={() => void run('open', () => deck.openPresentation(p.id), 'The presentation could not be opened.')} />
                   </li>
                 ))}
               </ul>
             )}
-            {error && <p className="alert alert-error" role="alert">{error}</p>}
+            {error && <Notice tone="danger" title={error} />}
             {deck.list && (
               <div className="present-actions">
-                <Button disabled={busy === 'create'} aria-busy={busy === 'create'}
+                <Button variant="primary" busy={busy === 'create'}
                   onClick={() => void run('create', () => deck.create('Untitled presentation'), 'The presentation could not be created.')}>
                   New presentation
                 </Button>
@@ -110,94 +110,80 @@ export function PresentDialog({ open, onClose, orgId, projectId, pages }: Presen
 
         {view === 'deck' && current && (
           <>
+            {phone && changed && <div>{changed}</div>}
             <div className="present-bar">
-              <Button variant="quiet" size="sm" onClick={() => void deck.closePresentation()}>
-                <BackIcon /> All presentations
-              </Button>
-              <span className={`design-save design-save-${status === 'error' ? 'error' : status}`} role="status" aria-live="polite">
-                <span className="design-save-dot" aria-hidden="true" />
-                {status === 'saving' ? 'Saving…' : status === 'saved' ? 'Saved' : 'Not saved'}
-              </span>
+              <Button variant="quiet" size="sm" icon="arrow-left" onClick={() => void deck.closePresentation()}>All presentations</Button>
+              <SaveIndicator status={deck.save.status === 'error' ? 'conflict' : deck.save.status} />
             </div>
-            {status === 'error' && (
-              <div className="alert alert-error" role="alert">
-                {deck.save.error} <Button variant="link" size="sm" onClick={() => void deck.flush()}>Retry</Button>
-              </div>
+            {deck.save.status === 'error' && (
+              <Notice tone="danger" title={deck.save.error}
+                actions={<Button size="sm" onClick={() => void deck.flush()}>Retry</Button>} />
             )}
 
-            <label>
-              Title
-              <input value={current.title} maxLength={120} onChange={(e) => deck.edit({ title: e.target.value })} />
-            </label>
+            <Field label="Title" value={current.title} maxLength={120} onChange={(e) => deck.edit({ title: e.target.value })} />
 
             {current.warnings.length > 0 && (
               <ul className="present-warnings" aria-label="Warnings">
-                {current.warnings.map((w) => <li key={w}>{w}</li>)}
+                {current.warnings.map((w) => <li key={w}><Notice tone="warning" title={w} /></li>)}
               </ul>
             )}
 
-            <section className="present-workspace" aria-labelledby="present-slides-heading">
-              <div className="present-slides-col">
-                <h3 id="present-slides-heading">Slides</h3>
+            <div className="present-workspace">
+              <section className="present-column" aria-label="Slides">
+                <GroupLabel level={3} text="Slides" meta={String(current.slides.length)} />
                 <PresentationSlides slides={current.slides} catalog={catalog} source={source} selected={selected}
                   onSelect={setSelected} onChange={(slides) => deck.edit({ slides })} />
                 {picking ? (
                   <SlidePicker catalog={catalog} error={catalogError} slides={current.slides} onCancel={() => setPicking(false)}
                     onAdd={(added) => { deck.edit({ slides: [...current.slides, ...added] }); setPicking(false); }} />
                 ) : (
-                  <Button variant="secondary" size="sm" onClick={() => setPicking(true)}>Add slides</Button>
+                  <Button variant="quiet" size="sm" icon="plus" onClick={() => setPicking(true)}>Add slides</Button>
                 )}
-              </div>
-              <div className="present-preview" aria-label="Selected slide">
+              </section>
+              <section className="present-column" aria-label="Selected slide">
+                <GroupLabel level={3} text="Preview"
+                  meta={current.slides[selected] ? `${selected + 1} / ${current.slides.length}` : undefined} />
                 {current.slides[selected]
                   ? <SlideImage className="present-preview-image" source={source} n={selected + 1}
                       label={slideName(current.slides[selected], catalog)} />
                   : <span className="present-preview-image is-placeholder">Add slides to see a preview</span>}
-              </div>
-            </section>
-
-            {deck.buildError && (
-              <div className="alert alert-error" role="alert">
-                {deck.buildError} <Button variant="link" size="sm" onClick={() => void deck.build()}>Retry</Button>
-              </div>
-            )}
-            {error && <p className="alert alert-error" role="alert">{error}</p>}
-
-            <div className="present-actions">
-              {!fresh && (
-                <Button className="present-busy" disabled={deck.building || current.slides.length === 0}
-                  aria-busy={deck.building} onClick={() => void deck.build()}>
-                  <span>{deck.building ? 'Updating…' : 'Update presentation'}</span>
-                  <span aria-hidden="true">Update presentation</span>
-                </Button>
-              )}
-              {current.built_at && (
-                <Button variant={fresh ? 'primary' : 'secondary'} onClick={() => setLinkForm(true)}>Create link</Button>
-              )}
-              <Button variant="secondary" className="present-busy" disabled={!current.built_at || busy === 'pdf'}
-                aria-busy={busy === 'pdf'} aria-describedby={current.built_at ? undefined : 'present-pdf-hint'}
-                onClick={() => void run('pdf', deck.downloadPdf, 'The PDF could not be downloaded.')}>
-                <span>{busy === 'pdf' ? 'Downloading…' : 'Download PDF'}</span>
-                <span aria-hidden="true">Downloading…</span>
-              </Button>
-              <span className="present-meta" id="present-pdf-hint">
-                {!current.built_at ? 'Update the presentation first'
-                  : current.stale ? 'Changed since last update' : updated(current.built_at)}
-              </span>
+                {deck.buildError && (
+                  <Notice tone="danger" title={deck.buildError}
+                    actions={<Button size="sm" onClick={() => void deck.build()}>Retry</Button>} />
+                )}
+                {error && <Notice tone="danger" title={error} />}
+                <div className="present-actions present-build">
+                  {!fresh && (
+                    <Button variant="primary" disabled={current.slides.length === 0} busy={deck.building}
+                      onClick={() => void deck.build()}>
+                      Update presentation
+                    </Button>
+                  )}
+                  <Button disabled={!current.built_at} busy={busy === 'pdf'}
+                    aria-describedby={current.built_at ? undefined : 'present-pdf-hint'}
+                    onClick={() => void run('pdf', deck.downloadPdf, 'The PDF could not be downloaded.')}>
+                    Download PDF
+                  </Button>
+                  {!current.built_at && <span className="present-meta" id="present-pdf-hint">Update the presentation first</span>}
+                </div>
+              </section>
             </div>
 
-            <section className="present-links-section" aria-labelledby="present-links-heading">
-              <h3 id="present-links-heading">Links</h3>
+            <section className="present-column" aria-label="Links">
+              <GroupLabel level={3} text="Links" meta={deck.links.length ? String(deck.links.length) : undefined} />
               <PresentationLinks links={deck.links} formOpen={linkForm} onFormOpenChange={setLinkForm}
                 onRevoke={deck.revoke}
                 onCreate={async (input) => {
                   setSecret(await deck.createLink(input));
                   setLinkForm(false);
                 }} />
+              {current.built_at && !linkForm && (
+                <Button variant={fresh ? 'primary' : 'secondary'} onClick={() => setLinkForm(true)}>Create link</Button>
+              )}
             </section>
           </>
         )}
       </div>
-    </Modal>
+    </Dialog>
   );
 }

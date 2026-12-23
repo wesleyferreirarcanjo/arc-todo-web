@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { ConfirmDialog } from '../ConfirmDialog';
-import { ErrorAlert } from '../ErrorAlert';
+import { ConfirmDialog, Notice, Tabs } from 'arc-frontend/react';
 import { userMessage, WEB_ERROR } from '../../lib/errors/messages';
 import {
   appAction,
@@ -36,6 +35,7 @@ import { AppDetailEnvironment } from './AppDetailEnvironment';
 import { AppDetailLogs } from './AppDetailLogs';
 import { AppDetailOverview } from './AppDetailOverview';
 import { AppDetailSource } from './AppDetailSource';
+import { focusAfterDelete } from '../../lib/ui/focusAfterDelete';
 
 
 export type Tab = 'overview' | 'source' | 'deployments' | 'environment' | 'logs';
@@ -466,134 +466,135 @@ export function AppDetail({ app, servers, onChanged, onDeleted }: Props) {
   return (
     <section className="cloud-containers cloud-app-detail" aria-label={`App ${app.name}`}>
       <h2>{app.name}</h2>
-      {error ? <ErrorAlert>{error}</ErrorAlert> : null}
+      {error ? <Notice tone="danger" title={error} /> : null}
 
-      <div className="board-view-toggle" role="group" aria-label="App sections">
-        {(
-          [
-            ['overview', 'Overview'],
-            ['source', 'Source'],
-            ['deployments', 'Deployments'],
-            ['environment', 'Environment'],
-            ['logs', 'Logs'],
-          ] as [Tab, string][]
-        ).map(([key, label]) => (
-          <button
-            key={key}
-            type="button"
-            className={`board-view-toggle-btn${tab === key ? ' is-active' : ''}`}
-            aria-pressed={tab === key}
-            onClick={() => patchParams({ section: key })}
-          >
-            {label}
-          </button>
-        ))}
+      <Tabs
+        className="cloud-app-tabs"
+        label="App sections"
+        idBase="cloud-app"
+        tabs={[
+          { id: 'overview', label: 'Overview' },
+          { id: 'source', label: 'Source' },
+          { id: 'deployments', label: 'Deployments' },
+          { id: 'environment', label: 'Environment' },
+          { id: 'logs', label: 'Logs' },
+        ]}
+        selected={tab}
+        onSelect={(section) => patchParams({ section })}
+      />
+
+      <div
+        role="tabpanel"
+        id={`cloud-app-${tab}-panel`}
+        aria-labelledby={`cloud-app-${tab}`}
+      >
+
+        {tab === 'overview' ? (
+          <AppDetailOverview
+            app={app}
+            server={server}
+            isDraft={isDraft}
+            stats={stats}
+            busy={busy}
+            gitRef={gitRef}
+            imageRef={imageRef}
+            onGitRefChange={setGitRef}
+            onImageRefChange={setImageRef}
+            onConfirmImport={() => void handleConfirmImport()}
+            onDeploy={() => void handleDeploy()}
+            onLifecycle={(verb) => void handleLifecycle(verb)}
+            onRollback={() => void handleRollback()}
+            onDelete={() => setDeleteOpen(true)}
+            onRefresh={() => void refreshApp()}
+          />
+        ) : null}
+
+        {tab === 'source' ? (
+          <AppDetailSource
+            app={app}
+            gitProvider={gitProvider}
+            repo={repo}
+            branch={branch}
+            dockerfile={dockerfile}
+            context={context}
+            autoDeploy={autoDeploy}
+            registryRepo={registryRepo}
+            registryUser={registryUser}
+            registryPass={registryPass}
+            buildPolicy={buildPolicy}
+            allowed={allowed}
+            checkoutPaths={checkoutPaths}
+            newKey={newKey}
+            busy={busy}
+            buildMachines={buildMachines}
+            onGitProviderChange={setGitProvider}
+            onRepoChange={setRepo}
+            onBranchChange={setBranch}
+            onDockerfileChange={setDockerfile}
+            onContextChange={setContext}
+            onAutoDeployChange={setAutoDeploy}
+            onRegistryRepoChange={setRegistryRepo}
+            onRegistryUserChange={setRegistryUser}
+            onRegistryPassChange={setRegistryPass}
+            onBuildPolicyChange={setPolicy}
+            onToggleAllowed={toggleAllowed}
+            onCheckoutPathChange={(serverId, value) =>
+              setCheckoutPaths((cur) => ({ ...cur, [serverId]: value }))
+            }
+            onSaveSource={() => void handleSaveSource()}
+            onDeployKey={() => void handleDeployKey()}
+            onSavePolicy={() => void handleSavePolicy()}
+            onSaveCheckout={(serverId) => void handleSaveCheckout(serverId)}
+            onSaveRegistry={() => void handleSaveRegistry()}
+          />
+        ) : null}
+
+        {tab === 'deployments' ? (
+          <AppDetailDeployments
+            deployments={deployments}
+            openLog={openLog}
+            liveDeploymentId={liveDep.current}
+            liveLines={liveLines}
+            liveStatus={liveStatus}
+            logText={logText}
+            onToggleLog={(dep) => void toggleLog(dep)}
+          />
+        ) : null}
+
+        {tab === 'environment' ? (
+          <AppDetailEnvironment
+            env={env}
+            revealed={revealed}
+            envEditing={envEditing}
+            envText={envText}
+            busy={busy}
+            onReveal={() => void handleReveal()}
+            onStartEdit={startEnvEdit}
+            onEnvTextChange={setEnvText}
+            onSave={() => void handleSaveEnv()}
+            onCancel={() => setEnvEditing(false)}
+          />
+        ) : null}
+
+        {tab === 'logs' ? (
+          <AppDetailLogs
+            tail={tail}
+            appLogLines={appLogLines}
+            loading={logsLoading}
+            onTailChange={setTail}
+            onRefresh={() => void loadAppLogs()}
+          />
+        ) : null}
       </div>
-
-      {tab === 'overview' ? (
-        <AppDetailOverview
-          app={app}
-          server={server}
-          isDraft={isDraft}
-          stats={stats}
-          busy={busy}
-          gitRef={gitRef}
-          imageRef={imageRef}
-          onGitRefChange={setGitRef}
-          onImageRefChange={setImageRef}
-          onConfirmImport={() => void handleConfirmImport()}
-          onDeploy={() => void handleDeploy()}
-          onLifecycle={(verb) => void handleLifecycle(verb)}
-          onRollback={() => void handleRollback()}
-          onDelete={() => setDeleteOpen(true)}
-          onRefresh={() => void refreshApp()}
-        />
-      ) : null}
-
-      {tab === 'source' ? (
-        <AppDetailSource
-          app={app}
-          gitProvider={gitProvider}
-          repo={repo}
-          branch={branch}
-          dockerfile={dockerfile}
-          context={context}
-          autoDeploy={autoDeploy}
-          registryRepo={registryRepo}
-          registryUser={registryUser}
-          registryPass={registryPass}
-          buildPolicy={buildPolicy}
-          allowed={allowed}
-          checkoutPaths={checkoutPaths}
-          newKey={newKey}
-          busy={busy}
-          buildMachines={buildMachines}
-          onGitProviderChange={setGitProvider}
-          onRepoChange={setRepo}
-          onBranchChange={setBranch}
-          onDockerfileChange={setDockerfile}
-          onContextChange={setContext}
-          onAutoDeployChange={setAutoDeploy}
-          onRegistryRepoChange={setRegistryRepo}
-          onRegistryUserChange={setRegistryUser}
-          onRegistryPassChange={setRegistryPass}
-          onBuildPolicyChange={setPolicy}
-          onToggleAllowed={toggleAllowed}
-          onCheckoutPathChange={(serverId, value) =>
-            setCheckoutPaths((cur) => ({ ...cur, [serverId]: value }))
-          }
-          onSaveSource={() => void handleSaveSource()}
-          onDeployKey={() => void handleDeployKey()}
-          onSavePolicy={() => void handleSavePolicy()}
-          onSaveCheckout={(serverId) => void handleSaveCheckout(serverId)}
-          onSaveRegistry={() => void handleSaveRegistry()}
-        />
-      ) : null}
-
-      {tab === 'deployments' ? (
-        <AppDetailDeployments
-          deployments={deployments}
-          openLog={openLog}
-          liveDeploymentId={liveDep.current}
-          liveLines={liveLines}
-          liveStatus={liveStatus}
-          logText={logText}
-          onToggleLog={(dep) => void toggleLog(dep)}
-        />
-      ) : null}
-
-      {tab === 'environment' ? (
-        <AppDetailEnvironment
-          env={env}
-          revealed={revealed}
-          envEditing={envEditing}
-          envText={envText}
-          busy={busy}
-          onReveal={() => void handleReveal()}
-          onStartEdit={startEnvEdit}
-          onEnvTextChange={setEnvText}
-          onSave={() => void handleSaveEnv()}
-          onCancel={() => setEnvEditing(false)}
-        />
-      ) : null}
-
-      {tab === 'logs' ? (
-        <AppDetailLogs
-          tail={tail}
-          appLogLines={appLogLines}
-          loading={logsLoading}
-          onTailChange={setTail}
-          onRefresh={() => void loadAppLogs()}
-        />
-      ) : null}
 
       <ConfirmDialog
         open={deleteOpen}
         title="Delete app"
         description={`Delete ${app.name}? Its container/compose stack is stopped and removed, and deployment history is deleted.`}
         confirmLabel="Delete"
-        variant="danger"
-        loading={busy === 'delete'}
+        danger
+        returnFocus={focusAfterDelete}
+        busy={busy === 'delete'}
         onConfirm={() => void handleDelete()}
         onCancel={() => setDeleteOpen(false)}
       />

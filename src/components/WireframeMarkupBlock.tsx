@@ -1,10 +1,7 @@
-import { ErrorAlert } from './ErrorAlert';
 import { userMessage, catalogMessage, WEB_ERROR } from '../lib/errors/messages';
 import { useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ConfirmDialog } from './ConfirmDialog';
-import { Modal } from './Modal';
-import { UndoToast } from './UndoToast';
+import { Button, ConfirmDialog, Dialog, Field, Notice, Toast } from 'arc-frontend/react';
 import { useDeferredDelete } from '../hooks/useDeferredDelete';
 import { ApiError } from '../lib/api/client';
 import {
@@ -14,6 +11,7 @@ import {
 import { fetchProjectWireframe } from '../lib/api/wireframes';
 import { createWireframeMarkupDiagram } from '../lib/wireframes/createMarkup';
 import type { ProjectDiagramSummary } from '../types/diagram';
+import { focusAfterDelete } from '../lib/ui/focusAfterDelete';
 
 interface WireframeMarkupBlockProps {
   orgId: string;
@@ -24,7 +22,8 @@ interface WireframeMarkupBlockProps {
   diagrams: ProjectDiagramSummary[];
   disabled?: boolean;
   onDiagramsChange: () => void;
-  markUpClassName?: string;
+  /** The page's main action, instead of a small tool beside the frame. */
+  markUpPrimary?: boolean;
   showButton?: boolean;
   showList?: boolean;
 }
@@ -40,7 +39,7 @@ export function WireframeMarkupBlock({
   diagrams,
   disabled = false,
   onDiagramsChange,
-  markUpClassName = 'btn btn-secondary btn-sm',
+  markUpPrimary = false,
   showButton = true,
   showList = true,
 }: WireframeMarkupBlockProps) {
@@ -69,13 +68,11 @@ export function WireframeMarkupBlock({
     try {
       await deleteProjectDiagram(orgId, projectId, target.id);
       deleteTargetRef.current = null;
-      setDeleteTarget(null);
       onDiagramsChange();
     } catch (err) {
       setError(userMessage(err, WEB_ERROR.DELETE, { thing: 'this markup' }));
       setErrorCode(WEB_ERROR.DELETE);
       deleteTargetRef.current = null;
-      setDeleteTarget(null);
     } finally {
       setDeleting(false);
     }
@@ -188,17 +185,17 @@ export function WireframeMarkupBlock({
     <div className="wireframe-markup">
       {showButton && (
         <div className="wireframe-markup-toolbar">
-          <button
-            type="button"
-            className={markUpClassName}
+          <Button
+            variant={markUpPrimary ? 'primary' : 'secondary'}
+            size={markUpPrimary ? undefined : 'sm'}
             disabled={disabled || capturing}
             onClick={openMarkupName}
           >
             {capturing ? 'Capturing...' : 'Mark up'}
-          </button>
+          </Button>
         </div>
       )}
-      {error && <ErrorAlert code={errorCode}>{error}</ErrorAlert>}
+      {error && <Notice tone="danger" title={error} data-error-code={errorCode} />}
       {showList && diagrams.length > 0 && (
         <ul className="wireframe-markup-list">
           {diagrams.map((diagram) => (
@@ -215,92 +212,86 @@ export function WireframeMarkupBlock({
                 )}
                 <span className="wireframe-markup-title">{diagram.title}</span>
               </Link>
-              <button
-                type="button"
-                className="btn btn-secondary btn-sm"
+              <Button
+                size="sm"
                 onClick={() => openRename(diagram)}
               >
                 Rename
-              </button>
-              <button
-                type="button"
-                className="btn btn-danger btn-sm"
+              </Button>
+              <Button
+                variant="danger" size="sm"
                 onClick={() => requestMarkupDelete(diagram)}
               >
                 Delete
-              </button>
+              </Button>
             </li>
           ))}
         </ul>
       )}
-      <Modal
+      <Dialog
         open={Boolean(nameMode)}
         onClose={closeNameModal}
+        dismissible={!nameBusy}
         title={nameMode === 'rename' ? 'Rename markup' : 'New markup'}
-        titleId="markup-name-title"
+        footer={
+          <>
+            <Button
+              disabled={nameBusy}
+              onClick={closeNameModal}
+            >
+              Cancel
+            </Button>
+            <Button
+              variant="primary"
+              disabled={nameBusy}
+              onClick={() => void handleConfirmName()}
+            >
+              {nameMode === 'rename'
+                ? savingName
+                  ? 'Saving...'
+                  : 'Save'
+                : capturing
+                  ? 'Capturing...'
+                  : 'Create'}
+            </Button>
+          </>
+        }
       >
-        <label className="form-field">
-          <span>Name</span>
-          <input
-            type="text"
-            value={nameValue}
-            onChange={(event) => setNameValue(event.target.value)}
-            placeholder="e.g. Checkout markup"
-            autoFocus
-            onKeyDown={(event) => {
-              if (event.key === 'Enter') {
-                event.preventDefault();
-                void handleConfirmName();
-              }
-            }}
-          />
-        </label>
-        {nameError && <ErrorAlert code={nameErrorCode}>{nameError}</ErrorAlert>}
-        <div className="hub-actions">
-          <button
-            type="button"
-            className="btn btn-primary"
-            disabled={nameBusy}
-            onClick={() => void handleConfirmName()}
-          >
-            {nameMode === 'rename'
-              ? savingName
-                ? 'Saving...'
-                : 'Save'
-              : capturing
-                ? 'Capturing...'
-                : 'Create'}
-          </button>
-          <button
-            type="button"
-            className="btn btn-secondary"
-            disabled={nameBusy}
-            onClick={closeNameModal}
-          >
-            Cancel
-          </button>
-        </div>
-      </Modal>
+        <Field
+          label="Name"
+          value={nameValue}
+          onChange={(event) => setNameValue(event.target.value)}
+          placeholder="e.g. Checkout markup"
+          data-autofocus
+          onKeyDown={(event) => {
+            if (event.key === 'Enter') {
+              event.preventDefault();
+              void handleConfirmName();
+            }
+          }}
+        />
+        {nameError && <Notice tone="danger" title={nameError} data-error-code={nameErrorCode} />}
+      </Dialog>
       <ConfirmDialog
         open={markupDelete.confirmOpen}
         title="Delete markup"
         description={`Delete "${deleteTarget?.title ?? 'this markup'}"? This cannot be undone.`}
         confirmLabel="Delete"
-        variant="danger"
-        loading={deleting}
+        danger
+        returnFocus={focusAfterDelete}
+        busy={deleting}
         onConfirm={markupDelete.confirm}
         onCancel={() => {
           deleteTargetRef.current = null;
-          setDeleteTarget(null);
           markupDelete.cancel();
         }}
       />
-      <UndoToast
+      <Toast
         open={markupDelete.toastOpen}
         message="Markup deleted"
-        onUndo={() => {
+        actionLabel="Undo"
+        onAction={() => {
           deleteTargetRef.current = null;
-          setDeleteTarget(null);
           markupDelete.undo();
         }}
         onDismiss={markupDelete.dismiss}

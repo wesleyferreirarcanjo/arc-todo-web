@@ -105,9 +105,9 @@
 }
 
 @media (hover: none) {
-  .logs-filters .btn,
+  .logs-filters button,
   .logs-filters input,
-  .logs-actions .btn {
+  .logs-actions button {
     min-height: 2.75rem;
   }
 }

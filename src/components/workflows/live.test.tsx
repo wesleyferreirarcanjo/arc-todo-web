@@ -257,8 +257,10 @@ it('pins the chosen revision and pauses only future runs', async () => {
   try {
     fireEvent.click(await screen.findByText('Schedule run'));
     fireEvent.change(await screen.findByLabelText('First run'), { target: { value: '2099-01-01T00:00' } });
-    fireEvent.change(screen.getByLabelText('Time zone'), { target: { value: 'UTC' } });
-    fireEvent.change(screen.getByLabelText('Repeat'), { target: { value: 'daily' } });
+    for (const [field, option] of [['Time zone', 'UTC'], ['Repeat', 'Daily']]) {
+      fireEvent.click(screen.getByRole('combobox', { name: field }));
+      fireEvent.click(screen.getByRole('option', { name: option, hidden: true }));
+    }
     fireEvent.click(screen.getByText('Enable schedule'));
     fireEvent.click(await screen.findByText('Pause schedule'));
     await screen.findByText('Resume schedule');

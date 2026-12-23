@@ -15,6 +15,9 @@ const api = vi.hoisted(() => ({
 }));
 vi.mock('../../lib/api/design', () => api);
 
+/** Live paste sits in a fold of the tray's More fold. */
+const openPaste = () => ['More', 'Live paste'].forEach((name) => fireEvent.click(screen.getByRole('button', { name })));
+
 const text = createNode('text', { id: 't1', name: 'Title', text: { ...createNode('text').text!, content: 'Hello' } });
 const doc: DesignDoc = { schema: 1, nodes: [createNode('board', { id: 'b1', name: 'Home', children: [text] })] };
 
@@ -64,6 +67,7 @@ it('adds a pasted proposal to the draft and commits only on Accept', async () =>
   const onAccept = vi.fn();
   render(<Harness selection={[]} onAccept={onAccept} />);
   await waitFor(() => expect(api.fetchDesignReview).toHaveBeenCalled());
+  openPaste();
   const proposal = { arcDesignProposal: 1, baseVersion: 3, label: 'New title', ops: [{ op: 'update', id: 't1', patch: { text: { content: 'Welcome' } } }] };
   fireEvent.change(screen.getByLabelText('Agent reply or HTML and CSS'), { target: { value: JSON.stringify(proposal) } });
   fireEvent.click(screen.getByRole('button', { name: 'Add to draft' }));
@@ -119,6 +123,7 @@ it('reports Accept and Reject of agent proposals back to the agent', async () =>
 it('shows a paste error inline and keeps the input', async () => {
   render(<Harness selection={[]} onAccept={() => undefined} />);
   await waitFor(() => expect(api.fetchDesignReview).toHaveBeenCalled());
+  openPaste();
   const input = screen.getByLabelText('Agent reply or HTML and CSS') as HTMLTextAreaElement;
   fireEvent.change(input, { target: { value: '{"arcDesignProposal":1,"ops":[{"op":"nope"}]}' } });
   fireEvent.click(screen.getByRole('button', { name: 'Add to draft' }));

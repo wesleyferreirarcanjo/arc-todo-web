@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { nodeToCss, nodeToSvg } from '../../lib/design/inspect';
 import type { DesignNode } from '../../types/design';
-import { Button } from '../Button';
+import { Button, GroupLabel } from 'arc-frontend/react';
 
 const MAX_NODES = 10;
 const COPIED_MS = 1500;
@@ -29,12 +29,10 @@ function CodeBlock({ title, code }: { title: string; code: string }) {
 
   return (
     <section className="design-section" aria-label={title}>
-      <div className="design-section-head">
-        <h3>{title}</h3>
-        <Button size="sm" variant="secondary" onClick={() => void copy()} aria-label={`Copy ${title}`}>
+      <GroupLabel level={3} inset="none" text={title} actions={
+        <Button size="sm" onClick={() => void copy()} aria-label={`Copy ${title}`}>
           {copied ? 'Copied' : 'Copy'}
-        </Button>
-      </div>
+        </Button>} />
       <pre className="design-code" tabIndex={0}>
         {code}
       </pre>
@@ -50,7 +48,7 @@ export function InspectTab({ items }: { items: InspectItem[] }) {
     return <p className="design-panel-empty">Select fewer layers to inspect them.</p>;
   }
   return (
-    <div className="design-props-body">
+    <>
       {items.map(({ node, parent }) => {
         const svg = nodeToSvg(node);
         return (
@@ -65,6 +63,6 @@ export function InspectTab({ items }: { items: InspectItem[] }) {
           </div>
         );
       })}
-    </div>
+    </>
   );
 }

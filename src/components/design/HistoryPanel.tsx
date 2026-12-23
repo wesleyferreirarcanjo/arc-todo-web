@@ -1,6 +1,6 @@
-import { useId, useState } from 'react';
+import { useState } from 'react';
 import type { DesignVersionSummary } from '../../types/design';
-import { Button } from '../Button';
+import { Button, Field, ListRow, Notice, Panel } from 'arc-frontend/react';
 import { formatWhen } from './CommentThread';
 
 interface HistoryPanelProps {
@@ -11,79 +11,62 @@ interface HistoryPanelProps {
   saving: boolean;
   onSelect: (id: string) => void;
   onSave: (name: string) => Promise<void>;
+  onClose: () => void;
 }
 
-export function HistoryPanel({ versions, loading, error, selectedId, saving, onSelect, onSave }: HistoryPanelProps) {
+export function HistoryPanel({ versions, loading, error, selectedId, saving, onSelect, onSave, onClose }: HistoryPanelProps) {
   const [naming, setNaming] = useState(false);
   const [name, setName] = useState('');
-  const fieldId = useId();
 
   return (
-    <aside className="design-panel design-props design-panel-swap" aria-label="History">
-      <header className="design-panel-head">
-        <h2>History</h2>
-        {!naming && (
-          <Button
-            size="sm"
-            variant="secondary"
-            onClick={() => {
-              setName(`Version ${formatWhen(new Date().toISOString())}`);
-              setNaming(true);
-            }}
-          >
-            Save version
-          </Button>
-        )}
-      </header>
-      <div className="design-props-body">
+    <Panel className="design-side design-panel-swap" role="complementary" title="History" onClose={onClose} closeLabel="Close history"
+      actions={!naming && (
+        <Button
+          size="sm"
+          className="design-panel-action"
+          onClick={() => {
+            setName(`Version ${formatWhen(new Date().toISOString())}`);
+            setNaming(true);
+          }}
+        >
+          Save version
+        </Button>
+      )}>
+      <div className="design-stack">
         {naming && (
           <form
-            className="design-comment-form design-section"
+            className="design-stack"
             onSubmit={(e) => {
               e.preventDefault();
               void onSave(name.trim()).then(() => setNaming(false));
             }}
           >
-            <label htmlFor={fieldId}>Version name</label>
-            <input id={fieldId} value={name} autoFocus onChange={(e) => setName(e.target.value)} />
-            <div className="design-comment-actions">
-              <Button size="sm" type="submit" disabled={saving || !name.trim()}>
+            <Field size="sm" label="Version name" value={name} autoFocus onChange={(e) => setName(e.target.value)} />
+            <div className="design-chips">
+              <Button variant="primary" size="sm" type="submit" disabled={saving || !name.trim()}>
                 Save
               </Button>
-              <Button size="sm" variant="secondary" onClick={() => setNaming(false)}>
+              <Button size="sm" variant="quiet" onClick={() => setNaming(false)}>
                 Cancel
               </Button>
             </div>
           </form>
         )}
-        {error && (
-          <p className="design-panel-error" role="alert">
-            {error}
-          </p>
-        )}
+        {error && <Notice tone="danger" title={error} />}
         {loading && <p className="design-panel-empty">Loading versions...</p>}
         {!loading && versions.length === 0 && !error && (
           <p className="design-panel-empty">No versions yet. Edits are saved here automatically.</p>
         )}
-        <ul className="design-comment-list" aria-busy={loading}>
+        <ul className="design-page-list" aria-busy={loading}>
           {versions.map((v) => (
             <li key={v.id}>
-              <button
-                type="button"
-                className="design-comment-row"
-                aria-current={v.id === selectedId ? 'true' : undefined}
-                onClick={() => onSelect(v.id)}
-              >
-                <strong>{v.name ?? 'Autosaved'}</strong>
-                <span>
-                  {v.agent_name ?? v.author_name ?? 'Unknown'}{v.task_ref && ` · ${v.task_ref}`} · {formatWhen(v.created_at)}
-                </span>
-              </button>
+              <ListRow title={v.name ?? 'Autosaved'} inset="sm" selected={v.id === selectedId} onClick={() => onSelect(v.id)}
+                detail={[v.agent_name ?? v.author_name ?? 'Unknown', v.task_ref, formatWhen(v.created_at)].filter(Boolean).join(' · ')} />
             </li>
           ))}
         </ul>
       </div>
-    </aside>
+    </Panel>
   );
 }
 
@@ -94,10 +77,10 @@ export function HistoryPreviewBar({ name, restoring, onRestore, onBack }: {
   return (
     <div className="design-preview-bar" role="status">
       <span>Viewing {name ?? 'Autosaved version'}</span>
-      <Button size="sm" disabled={restoring} onClick={onRestore}>
+      <Button variant="primary" size="sm" disabled={restoring} onClick={onRestore}>
         {restoring ? 'Restoring...' : 'Restore this version'}
       </Button>
-      <Button size="sm" variant="secondary" onClick={onBack}>
+      <Button size="sm" variant="quiet" onClick={onBack}>
         Back to current
       </Button>
     </div>

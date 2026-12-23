@@ -7,13 +7,13 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "test": "vitest run"
+    "test": "arc-frontend-check src && vitest run"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",
     "@dnd-kit/utilities": "^3.2.2",
     "@excalidraw/excalidraw": "^0.18.1",
-    "@phosphor-icons/react": "^2.1.10",
+    "arc-frontend": "file:vendor/arc-frontend-0.3.2.tgz",
     "framer-motion": "^12.40.0",
     "paper": "^0.17.0",
     "react": "^19.0.0",

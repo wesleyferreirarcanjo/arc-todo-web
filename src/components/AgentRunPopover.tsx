@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState, type FormEvent, type SyntheticEvent } from 'react';
 import { sendAgentRunMessage, type AgentRun, type AgentRunMessageKind } from '../lib/api/agentRuns';
-import { Button } from './Button';
+import { Button, Input, Popover, Pressable } from 'arc-frontend/react';
 
 type SendState =
   | { phase: 'idle' }
@@ -22,7 +22,7 @@ const stop = (event: SyntheticEvent) => event.stopPropagation();
 /**
  * "AI working" trigger plus its panel: agent, last tool, and (owner only) Stop and Redirect,
  * delivered with the agent's next Arc Todo MCP call (BR-AGENT-02, BR-AGENT-03).
- * Escape and outside click close it; focus returns to the trigger.
+ * The library popover closes it on Escape or an outside press and returns focus to the trigger.
  */
 export function AgentRunPopover({
   run,
@@ -42,30 +42,14 @@ export function AgentRunPopover({
   const [text, setText] = useState('');
   const [invalid, setInvalid] = useState(false);
   const [send, setSend] = useState<SendState>({ phase: 'idle' });
-  const rootRef = useRef<HTMLSpanElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
-  const panelId = useId();
   const inputId = useId();
   const errorId = useId();
 
   useEffect(() => {
     if (!open) return;
     const tick = setInterval(() => setNow(Date.now()), 1000);
-    function onPointer(event: MouseEvent) {
-      if (!rootRef.current?.contains(event.target as Node)) setOpen(false);
-    }
-    function onKey(event: KeyboardEvent) {
-      if (event.key !== 'Escape') return;
-      setOpen(false);
-      triggerRef.current?.focus();
-    }
-    document.addEventListener('mousedown', onPointer);
-    document.addEventListener('keydown', onKey);
-    return () => {
-      clearInterval(tick);
-      document.removeEventListener('mousedown', onPointer);
-      document.removeEventListener('keydown', onKey);
-    };
+    return () => clearInterval(tick);
   }, [open]);
 
   async function deliver(kind: AgentRunMessageKind, body?: string) {
@@ -105,22 +89,25 @@ export function AgentRunPopover({
           : '';
 
   return (
-    <span className="agent-run" ref={rootRef} onPointerDown={stop} onClick={stop}>
-      <button
+    <span className="agent-run" onPointerDown={stop} onClick={stop}>
+      <Pressable
         ref={triggerRef}
-        type="button"
         className={`badge badge-warning agent-run-trigger ${className}`.trim()}
         aria-expanded={open}
-        aria-controls={panelId}
         onClick={() => {
           setNow(Date.now());
           setOpen((current) => !current);
         }}
       >
         {label}
-      </button>
+      </Pressable>
       {open ? (
-        <div className="agent-run-pop" id={panelId} role="group" aria-label={`${run.agent_name} is working`}>
+        <Popover
+          label={`${run.agent_name} is working`}
+          anchor={triggerRef}
+          onClose={() => setOpen(false)}
+          className="agent-run-pop"
+        >
           <p className="agent-run-name">{run.agent_name}</p>
           <p className="agent-run-meta">
             Last: {run.last_tool} · {ago(run.last_seen_at, now)}
@@ -130,7 +117,7 @@ export function AgentRunPopover({
               <form className="agent-run-redirect" onSubmit={onRedirect} noValidate>
                 <label htmlFor={inputId}>Redirect</label>
                 <span className="agent-run-row">
-                  <input
+                  <Input
                     id={inputId}
                     value={text}
                     maxLength={REDIRECT_MAX}
@@ -139,7 +126,7 @@ export function AgentRunPopover({
                     aria-describedby={invalid ? errorId : undefined}
                     onChange={(event) => setText(event.target.value)}
                   />
-                  <Button size="sm" type="submit" disabled={send.phase === 'sending'}>
+                  <Button variant="primary" size="sm" type="submit" disabled={send.phase === 'sending'}>
                     Send
                   </Button>
                 </span>
@@ -151,7 +138,6 @@ export function AgentRunPopover({
               </form>
               <Button
                 size="sm"
-                variant="secondary"
                 disabled={send.phase === 'sending'}
                 onClick={() => void deliver('stop')}
               >
@@ -164,7 +150,7 @@ export function AgentRunPopover({
           <p className="agent-run-status" role="status">
             {status}
           </p>
-        </div>
+        </Popover>
       ) : null}
     </span>
   );

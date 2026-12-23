@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
+import { Button, Popover, Pressable } from 'arc-frontend/react';
 import type { TaskStatus } from '../types/todo';
 import {
   TASK_STATUS_OPTIONS,
@@ -15,32 +16,9 @@ export function BoardColumnVisibilityMenu({
   hiddenColumns,
   onChange,
 }: BoardColumnVisibilityMenuProps) {
-  const menuRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
   const hiddenSet = new Set(hiddenColumns);
-
-  useEffect(() => {
-    if (!open) return;
-
-    function handlePointerDown(event: MouseEvent) {
-      if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
-        setOpen(false);
-      }
-    }
-
-    function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === 'Escape') {
-        setOpen(false);
-      }
-    }
-
-    document.addEventListener('mousedown', handlePointerDown);
-    document.addEventListener('keydown', handleKeyDown);
-    return () => {
-      document.removeEventListener('mousedown', handlePointerDown);
-      document.removeEventListener('keydown', handleKeyDown);
-    };
-  }, [open]);
 
   function toggleColumn(status: TaskStatus) {
     if (hiddenSet.has(status)) {
@@ -55,10 +33,11 @@ export function BoardColumnVisibilityMenu({
   const hiddenOptions = TASK_STATUS_OPTIONS.filter(({ value }) => hiddenSet.has(value));
 
   return (
-    <div className="board-column-visibility" ref={menuRef}>
-      <button
-        type="button"
-        className="btn btn-secondary board-column-visibility-trigger"
+    <div className="board-column-visibility">
+      <Button
+        ref={triggerRef}
+        iconEnd="chevron-down"
+        className="board-column-visibility-trigger"
         aria-expanded={open}
         aria-haspopup="menu"
         onClick={() => setOpen((current) => !current)}
@@ -69,24 +48,25 @@ export function BoardColumnVisibilityMenu({
             {hiddenColumns.length}
           </span>
         )}
-      </button>
+      </Button>
 
       {open && (
-        <div
-          className="board-column-visibility-panel"
+        <Popover
           role="menu"
-          aria-label="Board column visibility"
+          label="Board column visibility"
+          anchor={triggerRef}
+          onClose={() => setOpen(false)}
+          className="board-column-visibility-panel"
         >
-          <p className="board-column-visibility-heading">Visible columns</p>
+          <p className="arc-menu-group">Visible columns</p>
           <ul className="board-column-visibility-list">
             {visibleOptions.map(({ value, label }) => {
               const hideAllowed = canHideColumn(value, hiddenColumns);
               return (
                 <li key={value}>
-                  <button
-                    type="button"
+                  <Pressable
                     role="menuitemcheckbox"
-                    className="board-column-visibility-item"
+                    className="arc-menu-item"
                     aria-checked
                     disabled={!hideAllowed}
                     title={
@@ -96,9 +76,9 @@ export function BoardColumnVisibilityMenu({
                     }
                     onClick={() => toggleColumn(value)}
                   >
-                    <span>{label}</span>
-                    <span className="board-column-visibility-action">Hide</span>
-                  </button>
+                    <span className="arc-menu-text">{label}</span>
+                    <span className="arc-menu-hint">Hide</span>
+                  </Pressable>
                 </li>
               );
             })}
@@ -106,20 +86,19 @@ export function BoardColumnVisibilityMenu({
 
           {hiddenOptions.length > 0 && (
             <>
-              <p className="board-column-visibility-heading">Hidden columns</p>
+              <p className="arc-menu-group">Hidden columns</p>
               <ul className="board-column-visibility-list">
                 {hiddenOptions.map(({ value }) => (
                   <li key={value}>
-                    <button
-                      type="button"
+                    <Pressable
                       role="menuitemcheckbox"
-                      className="board-column-visibility-item is-hidden"
+                      className="arc-menu-item"
                       aria-checked={false}
                       onClick={() => toggleColumn(value)}
                     >
-                      <span>{formatTaskStatusLabel(value)}</span>
-                      <span className="board-column-visibility-action">Show</span>
-                    </button>
+                      <span className="arc-menu-text">{formatTaskStatusLabel(value)}</span>
+                      <span className="arc-menu-hint">Show</span>
+                    </Pressable>
                   </li>
                 ))}
               </ul>
@@ -131,7 +110,7 @@ export function BoardColumnVisibilityMenu({
               Tasks in hidden columns remain in list view and are not deleted.
             </p>
           )}
-        </div>
+        </Popover>
       )}
     </div>
   );

@@ -1,5 +1,6 @@
 import { userMessage, WEB_ERROR } from '../lib/errors/messages';
 import { useEffect, useState } from 'react';
+import { Button, ConfirmDialog, Dialog, Field, Notice, Textarea } from 'arc-frontend/react';
 import { useAuth } from '../context/AuthContext';
 import type { CodingTaskMetadata } from '../lib/tasks/taskCategory';
 import { formatTaskCategoryLabel } from '../lib/tasks/taskCategory';
@@ -21,11 +22,10 @@ import {
   type ClipboardMediaKind,
 } from '../lib/tasks/clipboardImage';
 import { copyTaskSmartToClipboard, copyTaskToClipboard } from '../lib/taskCopy';
-import { ConfirmDialog } from './ConfirmDialog';
-import { ErrorAlert } from './ErrorAlert';
 import { MarkdownContent } from './MarkdownContent';
-import { Modal } from './Modal';
 import { TaskQaSection } from './TaskQaSection';
+import { entityAccentStyle } from './WorkspaceChrome';
+import { focusAfterDelete } from '../lib/ui/focusAfterDelete';
 
 function TaskDescriptionView({
   content,
@@ -456,13 +456,14 @@ export function TaskDetailsModal({
   });
 
   return (
-    <Modal
+    <Dialog
       open={open}
       onClose={onClose}
       title="Task details"
-      titleId={`task-details-modal-${task.id}`}
+      hideTitle
       className="task-details-modal"
       accentColor={identity.accentColor}
+      style={entityAccentStyle(identity.accentColor)}
       eyebrow={
         <TaskModalIdentity
           organizationName={identity.organizationName}
@@ -480,34 +481,31 @@ export function TaskDetailsModal({
             className="task-details-title-edit"
             onSubmit={(event) => void handleSaveTitle(event)}
           >
-            <label>
-              Title
-              <input
-                type="text"
-                value={titleDraft}
-                onChange={(event) => setTitleDraft(event.target.value)}
-                autoFocus
-                required
-                disabled={savingTitle}
-                aria-label="Task title"
-              />
-            </label>
+            <Field
+              label="Title"
+              type="text"
+              value={titleDraft}
+              onChange={(event) => setTitleDraft(event.target.value)}
+              autoFocus
+              required
+              disabled={savingTitle}
+              aria-label="Task title"
+            />
             <div className="task-details-title-edit-actions">
-              <button
+              <Button
                 type="submit"
-                className="btn btn-primary btn-sm"
+                variant="primary" size="sm"
                 disabled={savingTitle || !titleDraft.trim()}
               >
                 {savingTitle ? 'Saving...' : 'Save title'}
-              </button>
-              <button
-                type="button"
-                className="btn btn-secondary btn-sm"
+              </Button>
+              <Button
+                size="sm"
                 disabled={savingTitle}
                 onClick={handleCancelTitleEdit}
               >
                 Cancel
-              </button>
+              </Button>
             </div>
           </form>
         ) : (
@@ -535,17 +533,15 @@ export function TaskDetailsModal({
           </div>
           <div className="task-details-actions">
             {isSmartCopyStatus(task.status) && (
-              <button
-                type="button"
-                className="btn btn-secondary btn-sm task-details-smart-copy-btn"
+              <Button
+                size="sm" className="task-details-smart-copy-btn"
                 onClick={() => void handleSmartCopy()}
               >
                 Smart copy
-              </button>
+              </Button>
             )}
-            <button
-              type="button"
-              className="btn btn-secondary btn-sm"
+            <Button
+              size="sm"
               onClick={() => {
                 setEditingTitle(true);
                 setTitleDraft(task.title);
@@ -553,11 +549,11 @@ export function TaskDetailsModal({
               disabled={editingTitle}
             >
               Rename
-            </button>
+            </Button>
             {onEdit && (
-              <button type="button" className="btn btn-secondary btn-sm" onClick={onEdit}>
+              <Button size="sm" onClick={onEdit}>
                 Edit
-              </button>
+              </Button>
             )}
           </div>
         </div>
@@ -578,7 +574,7 @@ export function TaskDetailsModal({
             Clipboard copy failed.
           </p>
         )}
-        {error && <ErrorAlert>{error}</ErrorAlert>}
+        {error && <Notice tone="danger" title={error} />}
 
         {parentDisplayId && (
           <p className="task-details-parent">Subtask of {parentDisplayId}</p>
@@ -606,25 +602,23 @@ export function TaskDetailsModal({
             />
           </div>
           {descriptionFields.businessDescription && (
-            <button
-              type="button"
-              className="btn btn-secondary btn-sm"
+            <Button
+              size="sm"
               onClick={() => setBusinessExpanded((open) => !open)}
             >
               {businessExpanded ? 'Show less' : 'Show more'}
-            </button>
+            </Button>
           )}
         </section>
 
         {hasPlanCode && (
           <div className="task-details-plan-code-actions">
-            <button
-              type="button"
-              className="btn btn-secondary btn-sm"
+            <Button
+              size="sm"
               onClick={() => setPlanCodeOpen(true)}
             >
               Ver plano / código
-            </button>
+            </Button>
           </div>
         )}
 
@@ -653,7 +647,7 @@ export function TaskDetailsModal({
                   <li key={comment.id} className="task-comment-item">
                     {isEditing ? (
                       <div className="task-comment-edit">
-                        <textarea
+                        <Textarea
                           value={editDraft}
                           onChange={(event) => setEditDraft(event.target.value)}
                           rows={3}
@@ -661,22 +655,20 @@ export function TaskDetailsModal({
                           aria-label="Edit comment"
                         />
                         <div className="task-comment-actions">
-                          <button
-                            type="button"
-                            className="btn btn-primary btn-sm"
+                          <Button
+                            variant="primary" size="sm"
                             disabled={savingComment || !editDraft.trim()}
                             onClick={() => void handleSaveComment(comment)}
                           >
                             {savingComment ? 'Saving...' : 'Save'}
-                          </button>
-                          <button
-                            type="button"
-                            className="btn btn-secondary btn-sm"
+                          </Button>
+                          <Button
+                            size="sm"
                             disabled={savingComment}
                             onClick={handleCancelEditComment}
                           >
                             Cancel
-                          </button>
+                          </Button>
                         </div>
                       </div>
                     ) : (
@@ -697,20 +689,20 @@ export function TaskDetailsModal({
                           </div>
                           {showActions && (
                             <div className="task-comment-actions">
-                              <button
-                                type="button"
-                                className="task-comment-action"
+                              <Button
+                                variant="quiet"
+                                size="sm"
                                 onClick={() => handleStartEditComment(comment)}
                               >
                                 Edit
-                              </button>
-                              <button
-                                type="button"
-                                className="task-comment-action is-danger"
+                              </Button>
+                              <Button
+                                variant="quiet-danger"
+                                size="sm"
                                 onClick={() => setCommentPendingDelete(comment)}
                               >
                                 Delete
-                              </button>
+                              </Button>
                             </div>
                           )}
                         </div>
@@ -723,39 +715,37 @@ export function TaskDetailsModal({
           )}
 
           <form className="task-comment-form" onSubmit={(event) => void handlePostComment(event)}>
-            <label>
-              Add comment
-              <textarea
-                value={commentBody}
-                onChange={(event) => setCommentBody(event.target.value)}
-                rows={3}
-                placeholder="Write a comment..."
-              />
-            </label>
+            <Field
+              as="textarea"
+              label="Add comment"
+              value={commentBody}
+              onChange={(event) => setCommentBody(event.target.value)}
+              rows={3}
+              placeholder="Write a comment..."
+            />
             {commentPasteCue && (
               <p className="task-comment-paste-cue" role="status">
                 {evidencePasteCueMessage(commentPasteCue)}
               </p>
             )}
-            <button
+            <Button
               type="submit"
-              className="btn btn-primary btn-sm"
+              variant="primary" size="sm"
               disabled={postingComment || !commentBody.trim()}
             >
               {postingComment ? 'Posting...' : 'Post comment'}
-            </button>
+            </Button>
           </form>
         </section>
 
         <details className="task-details-more">
           <summary>More details</summary>
-          <button
-            type="button"
-            className="btn btn-secondary btn-sm"
+          <Button
+            size="sm"
             onClick={() => void handleCopy()}
           >
             Copy title + description
-          </button>
+          </Button>
           <dl className="task-details-meta-grid">
             <div>
               <dt>Category</dt>
@@ -904,11 +894,10 @@ export function TaskDetailsModal({
       </div>
 
       {hasPlanCode && (
-        <Modal
+        <Dialog
           open={planCodeOpen}
           onClose={() => setPlanCodeOpen(false)}
           title="Plan / code description"
-          titleId={`task-plan-code-modal-${task.id}`}
           className="task-plan-code-modal"
           accentColor={identity.accentColor}
         >
@@ -916,7 +905,7 @@ export function TaskDetailsModal({
             content={descriptionFields.planCodeDescription}
             emptyLabel="No plan / code description"
           />
-        </Modal>
+        </Dialog>
       )}
 
       <ConfirmDialog
@@ -924,8 +913,9 @@ export function TaskDetailsModal({
         title="Delete comment"
         description="Delete this comment? This cannot be undone."
         confirmLabel="Delete"
-        variant="danger"
-        loading={deletingComment}
+        danger
+        returnFocus={focusAfterDelete}
+        busy={deletingComment}
         onConfirm={() => void handleConfirmDeleteComment()}
         onCancel={() => {
           if (!deletingComment) {
@@ -933,6 +923,6 @@ export function TaskDetailsModal({
           }
         }}
       />
-    </Modal>
+    </Dialog>
   );
 }

@@ -55,7 +55,8 @@ it('finds workflows by name and filters by latest result', () => {
   fireEvent.click(within(screen.getByRole('list', { name: 'Matching workflows' })).getByRole('button'));
   expect(onOpen).toHaveBeenCalledWith('buy', 2);
   fireEvent.change(screen.getByRole('searchbox'), { target: { value: '' } });
-  fireEvent.change(screen.getByRole('combobox', { name: 'Result' }), { target: { value: 'passed' } });
+  fireEvent.click(screen.getByRole('combobox', { name: 'Result' }));
+  fireEvent.click(screen.getByRole('option', { name: 'Passed', hidden: true }));
   expect(card('Checkout bag').dataset.muted).toBe('false');
   fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'nothing' } });
   fireEvent.click(screen.getByRole('button', { name: 'Clear search' }));
@@ -93,7 +94,7 @@ it('shows page pictures as one path for the selected workflow', () => {
   expect(container.querySelectorAll('.wm-page-path g')).toHaveLength(1);
   fireEvent.click(page('Checkout payment'));
   expect(onOpen).toHaveBeenCalledWith('buy', 2, 'b2');
-  fireEvent.click(screen.getByRole('button', { name: 'Areas' }));
+  fireEvent.click(screen.getByRole('radio', { name: 'Areas' }));
   expect(onLook).toHaveBeenCalledWith('areas');
 
   rerender(<SystemMap {...props} look="pages" selected="look" step="l1" />);

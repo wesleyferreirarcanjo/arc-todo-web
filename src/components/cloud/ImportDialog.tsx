@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ErrorAlert } from '../ErrorAlert';
-import { Modal } from '../Modal';
+import { Button, Dialog, Field, Notice, Select } from 'arc-frontend/react';
 import {
   confirmImport,
   getPanels,
@@ -184,10 +183,10 @@ export function ImportDialog({ panel, servers, open, onClose, onImported }: Prop
   const summary = result?.summary ?? null;
 
   return (
-    <Modal open={open} onClose={onClose} title={`Import from ${PANEL_NAME[panel]}`}>
+    <Dialog open={open} onClose={onClose} title={`Import from ${PANEL_NAME[panel]}`}>
       {open ? (
         <div className="cloud-add-form">
-          {error ? <ErrorAlert>{error}</ErrorAlert> : null}
+          {error ? <Notice tone="danger" title={error} /> : null}
 
           {configured === false ? (
             <>
@@ -196,92 +195,81 @@ export function ImportDialog({ panel, servers, open, onClose, onImported }: Prop
                 stored encrypted and only ever used for GET requests. The API
                 URL defaults to the master's configured value.
               </p>
-              <label className="board-filter-field">
-                API URL (optional override)
-                <input
-                  type="text"
-                  value={apiUrl}
-                  onChange={(e) => setApiUrl(e.target.value)}
-                  autoComplete="off"
-                  spellCheck={false}
-                  placeholder={
-                    panel === 'coolify'
-                      ? 'https://coolify.example.com/api/v1'
-                      : 'https://panel.example.com/api'
-                  }
-                />
-              </label>
-              <label className="board-filter-field">
-                API token
-                <input
-                  type="password"
-                  value={token}
-                  onChange={(e) => setToken(e.target.value)}
-                  autoComplete="off"
-                />
-              </label>
+              <Field
+                label="API URL (optional override)"
+                value={apiUrl}
+                onChange={(e) => setApiUrl(e.target.value)}
+                autoComplete="off"
+                spellCheck={false}
+                placeholder={
+                  panel === 'coolify'
+                    ? 'https://coolify.example.com/api/v1'
+                    : 'https://panel.example.com/api'
+                }
+              />
+              <Field
+                label="API token"
+                type="password"
+                value={token}
+                onChange={(e) => setToken(e.target.value)}
+                autoComplete="off"
+              />
               <div className="hub-actions">
-                <button
-                  type="button"
-                  className="btn btn-primary"
+                <Button
+                  variant="primary"
                   disabled={busy}
                   onClick={() => void savePanel()}
                 >
                   Save token
-                </button>
+                </Button>
               </div>
             </>
           ) : null}
 
           {configured === true && !result ? (
             <>
-              <label className="board-filter-field">
-                {PANEL_NAME[panel]} app
-                <select value={picked} onChange={(e) => setPicked(e.target.value)}>
-                  <option value="">Pick an app…</option>
-                  {list.map((i) => (
-                    <option key={i.key} value={i.key} disabled={i.imported}>
-                      {i.label} ({i.detail})
-                      {i.imported ? ' — already imported' : ''}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label className="board-filter-field">
-                Target server
-                <select value={serverId} onChange={(e) => setServerId(e.target.value)}>
-                  <option value="">Pick a target server…</option>
-                  {targets.map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {s.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label className="board-filter-field">
-                App name (optional — defaults to the panel name)
-                <input
-                  type="text"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  autoComplete="off"
-                  spellCheck={false}
-                  placeholder="my-app"
-                />
-              </label>
+              <Select
+                label={`${PANEL_NAME[panel]} app`}
+                value={picked}
+                onSelect={setPicked}
+                options={[
+                  { value: '', label: 'Pick an app…' },
+                  ...list.map((i) => ({
+                    value: i.key,
+                    label: `${i.label} (${i.detail})${i.imported ? ' — already imported' : ''}`,
+                    disabled: i.imported,
+                  })),
+                ]}
+              />
+              <Select
+                label="Target server"
+                value={serverId}
+                onSelect={setServerId}
+                options={[
+                  { value: '', label: 'Pick a target server…' },
+                  ...targets.map((s) => ({ value: s.id, label: s.name })),
+                ]}
+              />
+              <Field
+                label="App name (optional — defaults to the panel name)"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                autoComplete="off"
+                spellCheck={false}
+                placeholder="my-app"
+              />
               <p className="status-message">
                 Importing only creates a draft — nothing is deployed and no
                 domains are claimed until you confirm and deploy.
               </p>
               <div className="hub-actions">
-                <button
-                  type="button"
-                  className="btn btn-primary"
+                <Button
+                  variant="primary"
                   disabled={busy}
                   onClick={() => void handleImport()}
                 >
                   Import
-                </button>
+                </Button>
               </div>
             </>
           ) : null}
@@ -321,35 +309,29 @@ export function ImportDialog({ panel, servers, open, onClose, onImported }: Prop
                     .join(', ')}
                 </p>
               ) : null}
-              {summary.warnings.length > 0 ? (
-                <ErrorAlert>
-                  {summary.warnings.map((w) => (
-                    <div key={w}>{w}</div>
-                  ))}
-                </ErrorAlert>
-              ) : null}
+              {summary.warnings.map((w) => (
+                <Notice key={w} tone="danger" title={w} />
+              ))}
               <div className="hub-actions">
-                <button
-                  type="button"
-                  className="btn btn-primary"
+                <Button
+                  variant="primary"
                   disabled={busy}
                   onClick={() => void handleConfirm()}
                 >
                   Confirm import
-                </button>
-                <button
-                  type="button"
-                  className="btn"
+                </Button>
+                <Button
+                  variant="quiet"
                   disabled={busy}
                   onClick={keepDraft}
                 >
                   Keep as draft
-                </button>
+                </Button>
               </div>
             </>
           ) : null}
         </div>
       ) : null}
-    </Modal>
+    </Dialog>
   );
 }

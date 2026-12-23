@@ -11,12 +11,11 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
+import { Button, EmptyState, Notice } from 'arc-frontend/react';
 import { AnalyticsClockChip, AnalyticsKpiCard } from '../components/analytics/AnalyticsKpiCard';
 import { AnalyticsMetricInfo } from '../components/analytics/AnalyticsMetricInfo';
 import { AnalyticsToolbar } from '../components/analytics/AnalyticsToolbar';
 import { useChartColors } from '../components/analytics/useChartColors';
-import { ErrorAlert } from '../components/ErrorAlert';
-import { AnalyticsIcon } from '../components/icons';
 import {
   ANALYTICS_DEFAULT_PERIOD,
   ANALYTICS_PERIOD_OPTIONS,
@@ -181,23 +180,15 @@ function AnalyticsEmpty({
 }) {
   if (filtersActive) {
     return (
-      <div className="diagrams-empty">
-        <p className="status-message" role="status">
-          {filterMiss}
-        </p>
-        <button type="button" className="btn btn-secondary" onClick={onClear}>
-          Clear
-        </button>
-      </div>
+      <EmptyState
+        role="status"
+        title={filterMiss}
+        action={<Button onClick={onClear}>Clear</Button>}
+      />
     );
   }
   return (
-    <div className="diagrams-empty">
-      <div className="hub-empty-glyph" aria-hidden="true">
-        <AnalyticsIcon className="arc-icon arc-icon-empty" />
-      </div>
-      <p className="status-message">{nextStep}</p>
-    </div>
+    <EmptyState icon="analytics" title={nextStep} />
   );
 }
 
@@ -361,7 +352,7 @@ export function AnalyticsPage() {
         onChange={setFilters}
       />
 
-      {error && <ErrorAlert>{error}</ErrorAlert>}
+      {error && <Notice tone="danger" title={error} />}
       {pendingDates && !error ? (
         <p className="status-message">
           Pick a From date and a To date to see this window.

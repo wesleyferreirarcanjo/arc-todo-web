@@ -1,13 +1,17 @@
-import { ErrorAlert } from '../components/ErrorAlert';
 import { userMessage, catalogMessage, WEB_ERROR } from '../lib/errors/messages';
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
-import { ConfirmDialog } from '../components/ConfirmDialog';
-import { Modal } from '../components/Modal';
+import {
+  Button,
+  ConfirmDialog,
+  Dialog,
+  Field,
+  Icon,
+  Notice,
+  Select,
+  Toast,
+} from 'arc-frontend/react';
 import { PageFiltersToolbar } from '../components/PageFiltersToolbar';
-import { Select } from '../components/Select';
-import { UndoToast } from '../components/UndoToast';
-import { VideosIcon } from '../components/icons';
 import { VideoCard } from '../components/videos/VideoCard';
 import { WorkspaceEyebrow } from '../components/WorkspaceChrome';
 import { useWorkspace } from '../context/WorkspaceContext';
@@ -25,6 +29,7 @@ import { useDeferredDelete } from '../hooks/useDeferredDelete';
 import { usePageTitle } from '../hooks/useDocumentChrome';
 import { SHELL_MOBILE_QUERY, useMediaQuery } from '../hooks/useMediaQuery';
 import type { ProjectVideoSummary } from '../types/video';
+import { focusAfterDelete } from '../lib/ui/focusAfterDelete';
 
 type VideoSort = 'updated_desc' | 'updated_asc' | 'title_asc' | 'title_desc';
 
@@ -152,7 +157,6 @@ export function ProjectVideosPage() {
       setErrorCode(codeOf(err, WEB_ERROR.DELETE));
     } finally {
       deleteTargetRef.current = null;
-      setDeleteTarget(null);
       setDeleting(false);
     }
   }, [orgId, projectId]);
@@ -262,7 +266,7 @@ export function ProjectVideosPage() {
       <div className="page-shell">
         <header className="page-header">
           <h1>Videos</h1>
-          <ErrorAlert code={FORBIDDEN_CODE}>{FORBIDDEN_COPY}</ErrorAlert>
+          <Notice tone="danger" title={FORBIDDEN_COPY} data-error-code={FORBIDDEN_CODE} />
           <div className="page-links">
             <Link to="/organizations" className="text-link">
               Back to organizations
@@ -276,28 +280,25 @@ export function ProjectVideosPage() {
   const filterPanel = (
     <>
       <div className="diagrams-filters">
-        <label className="board-filter-field board-filter-search">
-          Search
-          <input
-            type="search"
-            value={searchQuery}
-            onChange={(event) => setSearchQuery(event.target.value)}
-            placeholder="Filter by title"
-            aria-label="Filter videos by title"
-          />
-        </label>
-        <label className="board-filter-field">
-          Sort by
-          <Select
-            value={sort}
-            onChange={(value) => setSort(value as VideoSort)}
-            options={SORT_OPTIONS}
-          />
-        </label>
+        <Field
+          className="board-filter-field board-filter-search"
+          label="Search"
+          type="search"
+          value={searchQuery}
+          onChange={(event) => setSearchQuery(event.target.value)}
+          placeholder="Filter by title"
+          aria-label="Filter videos by title"
+        />
+        <Select
+          className="board-filter-field"
+          label="Sort by"
+          value={sort}
+          onSelect={(value) => setSort(value as VideoSort)}
+          options={SORT_OPTIONS}
+        />
       </div>
-      <button
-        type="button"
-        className="btn btn-primary"
+      <Button
+        variant="primary"
         onClick={() => {
           setCreateOpen(true);
           setNewTitle('');
@@ -306,7 +307,7 @@ export function ProjectVideosPage() {
         }}
       >
         New video
-      </button>
+      </Button>
     </>
   );
 
@@ -333,19 +334,18 @@ export function ProjectVideosPage() {
       </header>
 
       {loading && <p className="status-message">Loading videos…</p>}
-      {error && <ErrorAlert code={errorCode}>{error}</ErrorAlert>}
+      {error && <Notice tone="danger" title={error} data-error-code={errorCode} />}
 
       {!loading && !error && videos.length === 0 && (
         <div className="diagrams-empty">
           <span className="hub-empty-glyph" aria-hidden="true">
-            <VideosIcon className="arc-icon-empty" />
+            <Icon name="videos" />
           </span>
           <p className="status-message">
             No videos yet. Create the first video for this project.
           </p>
-          <button
-            type="button"
-            className="btn btn-primary"
+          <Button
+            variant="primary"
             onClick={() => {
               setCreateOpen(true);
               setNewTitle('');
@@ -354,7 +354,7 @@ export function ProjectVideosPage() {
             }}
           >
             New video
-          </button>
+          </Button>
         </div>
       )}
 
@@ -368,9 +368,8 @@ export function ProjectVideosPage() {
           onMobileOverlayOpenChange={setMobileFiltersOpen}
         >
           {isMobileShell ? (
-            <button
-              type="button"
-              className={`btn btn-secondary board-chrome-toggle${mobileFiltersOpen ? ' is-open' : ''}`}
+            <Button
+              className={`board-chrome-toggle${mobileFiltersOpen ? ' is-open' : ''}`}
               aria-expanded={mobileFiltersOpen}
               onClick={() => setMobileFiltersOpen(true)}
             >
@@ -380,7 +379,7 @@ export function ProjectVideosPage() {
                   {activeFilterCount}
                 </span>
               ) : null}
-            </button>
+            </Button>
           ) : null}
         </PageFiltersToolbar>
       )}
@@ -399,13 +398,11 @@ export function ProjectVideosPage() {
 
       {!loading && !error && videos.length > 0 && visibleVideos.length === 0 && (
         <div className="diagrams-empty">
-          <button
-            type="button"
-            className="btn btn-secondary"
+          <Button
             onClick={() => setSearchQuery('')}
           >
             Clear filters
-          </button>
+          </Button>
         </div>
       )}
 
@@ -442,110 +439,104 @@ export function ProjectVideosPage() {
         </ul>
       )}
 
-      <Modal
+      <Dialog
         open={createOpen}
-        onClose={() => (creating ? undefined : setCreateOpen(false))}
+        onClose={() => setCreateOpen(false)}
+        dismissible={!creating}
         title="New video"
-        titleId="new-video-title"
+        footer={
+          <>
+            <Button
+              disabled={creating}
+              onClick={() => setCreateOpen(false)}
+            >
+              Cancel
+            </Button>
+            <Button
+              variant="primary"
+              disabled={creating}
+              onClick={() => void handleCreate()}
+            >
+              {creating ? 'Creating…' : 'Create'}
+            </Button>
+          </>
+        }
       >
-        <label className="form-field">
-          <span>Name</span>
-          <input
-            type="text"
-            value={newTitle}
-            onChange={(event) => setNewTitle(event.target.value)}
-            placeholder="e.g. Onboarding walkthrough"
-            autoFocus
-            onKeyDown={(event) => {
-              if (event.key === 'Enter') {
-                event.preventDefault();
-                void handleCreate();
-              }
-            }}
-          />
-        </label>
+        <Field
+          label="Name"
+          value={newTitle}
+          onChange={(event) => setNewTitle(event.target.value)}
+          placeholder="e.g. Onboarding walkthrough"
+          data-autofocus
+          onKeyDown={(event) => {
+            if (event.key === 'Enter') {
+              event.preventDefault();
+              void handleCreate();
+            }
+          }}
+        />
         {createError && (
-          <ErrorAlert code={createErrorCode}>{createError}</ErrorAlert>
+          <Notice tone="danger" title={createError} data-error-code={createErrorCode} />
         )}
-        <div className="hub-actions">
-          <button
-            type="button"
-            className="btn btn-primary"
-            disabled={creating}
-            onClick={() => void handleCreate()}
-          >
-            {creating ? 'Creating…' : 'Create'}
-          </button>
-          <button
-            type="button"
-            className="btn btn-secondary"
-            disabled={creating}
-            onClick={() => setCreateOpen(false)}
-          >
-            Cancel
-          </button>
-        </div>
-      </Modal>
+      </Dialog>
 
-      <Modal
+      <Dialog
         open={Boolean(renameTarget)}
-        onClose={() => (renaming ? undefined : setRenameTarget(null))}
+        onClose={() => setRenameTarget(null)}
+        dismissible={!renaming}
         title="Rename video"
-        titleId="rename-video-title"
+        footer={
+          <>
+            <Button
+              disabled={renaming}
+              onClick={() => setRenameTarget(null)}
+            >
+              Cancel
+            </Button>
+            <Button
+              variant="primary"
+              disabled={renaming}
+              onClick={() => void handleRename()}
+            >
+              {renaming ? 'Saving…' : 'Save'}
+            </Button>
+          </>
+        }
       >
-        <label className="form-field">
-          <span>Name</span>
-          <input
-            type="text"
-            value={renameTitle}
-            onChange={(event) => setRenameTitle(event.target.value)}
-            autoFocus
-            onKeyDown={(event) => {
-              if (event.key === 'Enter') {
-                event.preventDefault();
-                void handleRename();
-              }
-            }}
-          />
-        </label>
+        <Field
+          label="Name"
+          value={renameTitle}
+          onChange={(event) => setRenameTitle(event.target.value)}
+          data-autofocus
+          onKeyDown={(event) => {
+            if (event.key === 'Enter') {
+              event.preventDefault();
+              void handleRename();
+            }
+          }}
+        />
         {renameError && (
-          <ErrorAlert code={renameErrorCode}>{renameError}</ErrorAlert>
+          <Notice tone="danger" title={renameError} data-error-code={renameErrorCode} />
         )}
-        <div className="hub-actions">
-          <button
-            type="button"
-            className="btn btn-primary"
-            disabled={renaming}
-            onClick={() => void handleRename()}
-          >
-            {renaming ? 'Saving…' : 'Save'}
-          </button>
-          <button
-            type="button"
-            className="btn btn-secondary"
-            disabled={renaming}
-            onClick={() => setRenameTarget(null)}
-          >
-            Cancel
-          </button>
-        </div>
-      </Modal>
+      </Dialog>
 
       <ConfirmDialog
         open={deferredDelete.confirmOpen}
         title="Delete video"
         description={`Delete "${deleteTarget?.title ?? 'this video'}"? This cannot be undone.`}
         confirmLabel="Delete"
-        variant="danger"
-        loading={deleting}
+        danger
+        returnFocus={focusAfterDelete}
+        busy={deleting}
         onConfirm={() => void deferredDelete.confirm()}
         onCancel={() => deferredDelete.undo()}
       />
 
-      <UndoToast
+      <Toast
         open={deferredDelete.toastOpen}
         message="Video deleted"
-        onUndo={() => deferredDelete.undo()}
+        actionLabel="Undo"
+        onAction={() => deferredDelete.undo()}
         onDismiss={() => void deferredDelete.dismiss()}
       />
     </div>

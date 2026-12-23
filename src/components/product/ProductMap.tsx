@@ -1,3 +1,4 @@
+import { Button, Pressable } from 'arc-frontend/react';
 import type { ProductIndexItem, ProductKind } from '../../types/product';
 
 export const KIND_LABELS: Record<ProductKind, string> = {
@@ -61,14 +62,14 @@ function Connections({
       {links.map((link) => (
         <li key={`${link.type}-${link.to}`}>
           <span className="product-meta">{LINK_VERBS[link.type]}</span>{' '}
-          <button
-            type="button"
-            className="text-link"
+          <Button
+            variant="link"
+            size="sm"
             data-record-id={link.to}
             onClick={() => onOpen(link.to)}
           >
             {byId.get(link.to)!.title}
-          </button>
+          </Button>
           <span className="product-meta"> · {link.reason}</span>
         </li>
       ))}
@@ -95,14 +96,13 @@ export function ProductMap({
             <header className="product-map-head">
               <span className="product-kind">{KIND_LABELS[root.kind]}</span>
               <h2 id={`map-${root.id}`}>
-                <button
-                  type="button"
+                <Pressable
                   className="product-map-title"
                   data-record-id={root.id}
                   onClick={() => onOpen(root.id)}
                 >
                   {root.title}
-                </button>
+                </Pressable>
               </h2>
               {root.summary ? <p className="product-summary">{root.summary}</p> : null}
               <Connections item={root} byId={byId} onOpen={onOpen} />
@@ -114,27 +114,26 @@ export function ProductMap({
                   return (
                     <li key={node.id} className="product-map-node">
                       <span className="product-kind">{KIND_LABELS[node.kind]}</span>
-                      <button
-                        type="button"
+                      <Pressable
                         className="product-node-title"
                         data-record-id={node.id}
                         onClick={() => onOpen(node.id)}
                       >
                         {node.title}
-                      </button>
+                      </Pressable>
                       {node.summary ? <p className="product-summary">{node.summary}</p> : null}
                       {leaves.length > 0 ? (
                         <ul className="product-map-leaves" aria-label={`${node.title} contents`}>
                           {leaves.map((leaf) => (
                             <li key={leaf.id}>
-                              <button
-                                type="button"
-                                className="text-link"
+                              <Button
+                                variant="link"
+                                size="sm"
                                 data-record-id={leaf.id}
                                 onClick={() => onOpen(leaf.id)}
                               >
                                 {leaf.title}
-                              </button>
+                              </Button>
                             </li>
                           ))}
                         </ul>
@@ -170,14 +169,13 @@ export function ProductList({
     <ul className="product-list">
       {rows.map(({ item, path }) => (
         <li key={item.id} className="product-list-row">
-          <button
-            type="button"
+          <Pressable
             className="product-node-title"
             data-record-id={item.id}
             onClick={() => onOpen(item.id)}
           >
             {item.title}
-          </button>
+          </Pressable>
           <span className="product-kind">{KIND_LABELS[item.kind]}</span>
           {path.length > 1 ? (
             <span className="product-meta">

@@ -1,4 +1,3 @@
-import { ErrorAlert } from '../components/ErrorAlert';
 import { catalogMessage, userMessage, WEB_ERROR } from '../lib/errors/messages';
 import {
   Excalidraw,
@@ -7,6 +6,7 @@ import {
 import '@excalidraw/excalidraw/index.css';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, Navigate, useParams } from 'react-router-dom';
+import { Button, Input, Notice } from 'arc-frontend/react';
 import { useTheme } from '../context/ThemeContext';
 import { useDocumentChrome } from '../hooks/useDocumentChrome';
 import { ApiError } from '../lib/api/client';
@@ -251,9 +251,7 @@ export function ProjectDiagramEditorPage() {
       <main className="page-shell">
         <header className="page-header">
           <h1>Diagrams</h1>
-          <ErrorAlert code="ERR-ARC-ACL-02">
-            You do not have access to this project. Ask an administrator to add you.
-          </ErrorAlert>
+          <Notice tone="danger" title="You do not have access to this project. Ask an administrator to add you." data-error-code="ERR-ARC-ACL-02" />
           <div className="page-links">
             <Link to="/organizations" className="text-link">
               Back to organizations
@@ -282,9 +280,8 @@ export function ProjectDiagramEditorPage() {
           >
             ← Diagrams
           </Link>
-          <input
+          <Input
             className="diagram-editor-title"
-            type="text"
             value={title}
             onChange={(event) => handleTitleChange(event.target.value)}
             aria-label="Diagram title"
@@ -292,9 +289,7 @@ export function ProjectDiagramEditorPage() {
         </div>
         <div className="diagram-editor-header-actions">
           {saveStatus === 'error' ? (
-            <ErrorAlert code={WEB_ERROR.SAVE}>
-              {catalogMessage(WEB_ERROR.SAVE, { thing: 'this diagram' })}
-            </ErrorAlert>
+            <Notice tone="danger" title={catalogMessage(WEB_ERROR.SAVE, { thing: 'this diagram' })} data-error-code={WEB_ERROR.SAVE} />
           ) : (
             statusLabel[saveStatus] && (
               <span
@@ -305,20 +300,19 @@ export function ProjectDiagramEditorPage() {
               </span>
             )
           )}
-          <button
-            type="button"
-            className="btn btn-primary"
+          <Button
+            variant="primary"
             disabled={saveStatus === 'saving' || loading || !diagram}
-            aria-busy={saveStatus === 'saving'}
+            busy={saveStatus === 'saving'}
             onClick={() => void handleSave()}
           >
             {saveStatus === 'saving' ? 'Saving...' : 'Save'}
-          </button>
+          </Button>
         </div>
       </header>
 
       {loading && <p className="status-message">Loading diagram...</p>}
-      {error && <ErrorAlert code={WEB_ERROR.LOAD}>{error}</ErrorAlert>}
+      {error && <Notice tone="danger" title={error} data-error-code={WEB_ERROR.LOAD} />}
 
       {!loading && !error && diagram && initialData && (
         <div className="diagram-editor-canvas">

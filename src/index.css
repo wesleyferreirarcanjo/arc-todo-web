@@ -1,5 +1,6 @@
 /* Arc Todo global CSS barrel. Files are split for editing; order is cascade. */
 
+@import 'arc-frontend/styles.css';
 @import './styles/tokens.css';
 @import './styles/shell.css';
 @import './styles/overlays.css';

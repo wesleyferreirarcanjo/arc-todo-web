@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Button, Pressable } from 'arc-frontend/react';
 import type { MetricsResource } from '../../types/metrics';
 import {
   emptyMetric,
@@ -138,35 +139,30 @@ export function MetricsResourceTable({
   return (
     <div className="metrics-resource-table">
       <div className="metrics-table-toolbar">
-        <button
-          type="button"
-          className="btn btn-secondary"
+        <Button
           aria-pressed={allColumns}
           onClick={onToggleColumns}
         >
           {allColumns ? 'Fewer columns' : 'All columns'}
-        </button>
+        </Button>
         {filtered.length > TOP_N ? (
-          <button
-            type="button"
-            className="btn btn-secondary"
+          <Button
             onClick={() => setShowAll((current) => !current)}
           >
             {showAll ? 'Show top 15' : `Show all ${filtered.length} apps`}
-          </button>
+          </Button>
         ) : null}
       </div>
       {filtered.length === 0 ? (
         resources.length > 0 ? (
           <p className="status-message" role="status">
             No apps match this filter.{' '}
-            <button
-              type="button"
-              className="btn btn-link"
+            <Button
+              variant="link"
               onClick={onClearFilter}
             >
               Clear
-            </button>
+            </Button>
           </p>
         ) : emptyLabel ? (
           <p className="status-message">{emptyLabel}</p>
@@ -195,8 +191,7 @@ export function MetricsResourceTable({
                     {columns.map((column) =>
                       column === 'App' ? (
                         <th key={column} scope="row">
-                          <button
-                            type="button"
+                          <Pressable
                             className="analytics-row-name"
                             aria-pressed={selected}
                             onClick={(event) => {
@@ -206,7 +201,7 @@ export function MetricsResourceTable({
                             }}
                           >
                             {cell(row, column)}
-                          </button>
+                          </Pressable>
                         </th>
                       ) : (
                         <td key={column} data-label={column}>

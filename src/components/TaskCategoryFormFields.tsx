@@ -4,7 +4,7 @@ import {
   TASK_CATEGORIES,
   TASK_CATEGORY_LABELS,
 } from '../lib/tasks/taskCategory';
-import { Select } from './Select';
+import { Field, Select } from 'arc-frontend/react';
 
 interface CategorySelectProps {
   category: TaskCategory;
@@ -14,8 +14,9 @@ interface CategorySelectProps {
 export function CategorySelect({ category, onCategoryChange }: CategorySelectProps) {
   return (
     <Select
+      label="Category"
       value={category}
-      onChange={(nextCategory) => onCategoryChange(nextCategory as TaskCategory)}
+      onSelect={(nextCategory) => onCategoryChange(nextCategory as TaskCategory)}
       options={TASK_CATEGORIES.map((value) => ({
         value,
         label: TASK_CATEGORY_LABELS[value],
@@ -42,77 +43,63 @@ export function TaskCategoryFormFields({
   return (
     <>
       {showCategorySelect && (
-        <label>
-          Category
-          <CategorySelect category={category} onCategoryChange={onCategoryChange} />
-        </label>
+        <CategorySelect category={category} onCategoryChange={onCategoryChange} />
       )}
 
       {category === 'coding' && (
         <fieldset className="task-coding-metadata-fields">
           <legend>Code metadata</legend>
 
-          <label>
-            Repository URL
-            <input
-              type="url"
-              value={coding.repositoryUrl}
-              onChange={(event) => onCodingChange('repositoryUrl', event.target.value)}
-              placeholder="https://github.com/org/repo"
-            />
-          </label>
+          <Field
+            label="Repository URL"
+            type="url"
+            value={coding.repositoryUrl}
+            onChange={(event) => onCodingChange('repositoryUrl', event.target.value)}
+            placeholder="https://github.com/org/repo"
+          />
 
-          <label>
-            Branch
-            <input
-              type="text"
-              value={coding.branch}
-              onChange={(event) => onCodingChange('branch', event.target.value)}
-              placeholder="main"
-            />
-          </label>
+          <Field
+            label="Branch"
+            type="text"
+            value={coding.branch}
+            onChange={(event) => onCodingChange('branch', event.target.value)}
+            placeholder="main"
+          />
 
-          <label>
-            Commits
-            <input
-              type="text"
-              value={coding.commits}
-              onChange={(event) => onCodingChange('commits', event.target.value)}
-              placeholder="abc123, def456"
-            />
-          </label>
+          <Field
+            label="Commits"
+            type="text"
+            value={coding.commits}
+            onChange={(event) => onCodingChange('commits', event.target.value)}
+            placeholder="abc123, def456"
+          />
 
-          <label>
-            Pull request URL
-            <input
-              type="url"
-              value={coding.pullRequestUrl}
-              onChange={(event) => onCodingChange('pullRequestUrl', event.target.value)}
-              placeholder="https://github.com/org/repo/pull/1"
-            />
-          </label>
+          <Field
+            label="Pull request URL"
+            type="url"
+            value={coding.pullRequestUrl}
+            onChange={(event) => onCodingChange('pullRequestUrl', event.target.value)}
+            placeholder="https://github.com/org/repo/pull/1"
+          />
 
-          <label>
-            Deployment URL
-            <input
-              type="url"
-              value={coding.deploymentUrl}
-              onChange={(event) => onCodingChange('deploymentUrl', event.target.value)}
-              placeholder="https://app.example.com"
-            />
-          </label>
+          <Field
+            label="Deployment URL"
+            type="url"
+            value={coding.deploymentUrl}
+            onChange={(event) => onCodingChange('deploymentUrl', event.target.value)}
+            placeholder="https://app.example.com"
+          />
 
-          <label>
-            Implementation notes
-            <textarea
-              value={coding.implementationNotes}
-              onChange={(event) =>
-                onCodingChange('implementationNotes', event.target.value)
-              }
-              rows={3}
-              placeholder="Optional engineering notes"
-            />
-          </label>
+          <Field
+            as="textarea"
+            label="Implementation notes"
+            value={coding.implementationNotes}
+            onChange={(event) =>
+              onCodingChange('implementationNotes', event.target.value)
+            }
+            rows={3}
+            placeholder="Optional engineering notes"
+          />
         </fieldset>
       )}
     </>

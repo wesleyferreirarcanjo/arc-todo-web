@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';
-import { ErrorAlert } from '../ErrorAlert';
+import { Checkbox, Input, Notice, Segmented, Select } from 'arc-frontend/react';
 import type { VideoEditorState } from '../../pages/ProjectVideoEditorPage';
 import { uploadProjectVideoFile } from '../../lib/api/videos';
 import { userMessage, WEB_ERROR } from '../../lib/errors/messages';
@@ -23,6 +23,15 @@ const ASPECTS: Array<{ value: FrameAspect; label: string }> = [
   { value: '1:1', label: '1:1' },
   { value: '4:3', label: '4:3' },
 ];
+
+const BACKGROUND_KINDS: Array<{ value: FrameBackground['kind']; label: string }> = [
+  { value: 'solid', label: 'Solid' },
+  { value: 'gradient', label: 'Gradient' },
+  { value: 'image', label: 'Image' },
+];
+
+// arc-frontend-allow: starting colours of the frame drawn into the video
+const FRAME_START = { from: '#1f2937', to: '#4b5563' };
 
 const MIN_CROP = 0.2;
 
@@ -72,13 +81,13 @@ export function FramePanel({ editor }: FramePanelProps) {
     if (kind === 'solid') {
       background = {
         kind: 'solid',
-        color: fallback.kind === 'solid' ? fallback.color : '#1f2937',
+        color: fallback.kind === 'solid' ? fallback.color : FRAME_START.from,
       };
     } else if (kind === 'gradient') {
       background =
         fallback.kind === 'gradient'
           ? { ...fallback }
-          : { kind: 'gradient', from: '#1f2937', to: '#4b5563', angleDeg: 135 };
+          : { kind: 'gradient', ...FRAME_START, angleDeg: 135 };
     } else {
       background = { kind: 'image' };
     }
@@ -149,26 +158,16 @@ export function FramePanel({ editor }: FramePanelProps) {
 
   return (
     <div className="video-panel">
-      <div className="form-field">
-        <span>Background</span>
-        <div className="frame-bg-kinds">
-          {(['solid', 'gradient', 'image'] as const).map((kind) => (
-            <button
-              key={kind}
-              type="button"
-              className={`frame-bg-kind${frame.background.kind === kind ? ' is-active' : ''}`}
-              onClick={() => setBackgroundKind(kind)}
-            >
-              {kind === 'solid'
-                ? 'Solid'
-                : kind === 'gradient'
-                  ? 'Gradient'
-                  : 'Image'}
-            </button>
-          ))}
-        </div>
+      <div className="video-panel-field">
+        <span className="video-panel-label">Background</span>
+        <Segmented
+          label="Background"
+          options={BACKGROUND_KINDS}
+          value={frame.background.kind}
+          onSelect={(kind) => setBackgroundKind(kind as FrameBackground['kind'])}
+        />
         {frame.background.kind === 'solid' && (
-          <input
+          <Input
             type="color"
             value={frame.background.color}
             aria-label="Background color"
@@ -180,7 +179,7 @@ export function FramePanel({ editor }: FramePanelProps) {
         )}
         {frame.background.kind === 'gradient' && (
           <div className="frame-gradient-controls">
-            <input
+            <Input
               type="color"
               value={frame.background.from}
               aria-label="Gradient start color"
@@ -189,7 +188,7 @@ export function FramePanel({ editor }: FramePanelProps) {
               }
               {...sliderCommit}
             />
-            <input
+            <Input
               type="color"
               value={frame.background.to}
               aria-label="Gradient end color"
@@ -198,7 +197,7 @@ export function FramePanel({ editor }: FramePanelProps) {
               }
               {...sliderCommit}
             />
-            <input
+            <Input
               type="range"
               min={0}
               max={360}
@@ -214,7 +213,7 @@ export function FramePanel({ editor }: FramePanelProps) {
         )}
         {frame.background.kind === 'image' && (
           <div className="frame-image-controls">
-            <input
+            <Input
               type="file"
               accept="image/png,image/jpeg,image/webp"
               disabled={uploading}
@@ -227,10 +226,10 @@ export function FramePanel({ editor }: FramePanelProps) {
         )}
       </div>
 
-      <div className="form-field">
-        <span>Padding</span>
+      <div className="video-panel-field">
+        <span className="video-panel-label">Padding</span>
         <div className="video-panel-slider">
-          <input
+          <Input
             type="range"
             min={0}
             max={0.3}
@@ -248,10 +247,10 @@ export function FramePanel({ editor }: FramePanelProps) {
         </div>
       </div>
 
-      <div className="form-field">
-        <span>Corners</span>
+      <div className="video-panel-field">
+        <span className="video-panel-label">Corners</span>
         <div className="video-panel-slider">
-          <input
+          <Input
             type="range"
             min={0}
             max={48}
@@ -267,10 +266,10 @@ export function FramePanel({ editor }: FramePanelProps) {
         </div>
       </div>
 
-      <div className="form-field">
-        <span>Shadow</span>
+      <div className="video-panel-field">
+        <span className="video-panel-label">Shadow</span>
         <div className="video-panel-slider">
-          <input
+          <Input
             type="range"
             min={0}
             max={1}
@@ -288,24 +287,15 @@ export function FramePanel({ editor }: FramePanelProps) {
         </div>
       </div>
 
-      <div className="form-field">
-        <span>Aspect</span>
-        <select
-          value={frame.aspect}
-          onChange={(event) =>
-            patchFrame({ aspect: event.target.value as FrameAspect })
-          }
-        >
-          {ASPECTS.map((aspect) => (
-            <option key={aspect.value} value={aspect.value}>
-              {aspect.label}
-            </option>
-          ))}
-        </select>
-      </div>
+      <Select
+        label="Aspect"
+        value={frame.aspect}
+        onSelect={(value) => patchFrame({ aspect: value as FrameAspect })}
+        options={ASPECTS}
+      />
 
-      <div className="form-field">
-        <span>Crop</span>
+      <div className="video-panel-field">
+        <span className="video-panel-label">Crop</span>
         {(
           [
             ['x', 'Left', 0, 1 - MIN_CROP],
@@ -315,7 +305,7 @@ export function FramePanel({ editor }: FramePanelProps) {
           ] as const
         ).map(([key, label, min, max]) => (
           <div className="video-panel-slider" key={key}>
-            <input
+            <Input
               type="range"
               min={min}
               max={max}
@@ -334,21 +324,18 @@ export function FramePanel({ editor }: FramePanelProps) {
         ))}
       </div>
 
-      <label className="video-panel-check">
-        <input
-          type="checkbox"
-          checked={state.cursor.visible}
-          onChange={(event) =>
-            editor.setEditState({
-              ...state,
-              cursor: { ...state.cursor, visible: event.target.checked },
-            })
-          }
-        />
-        Show cursor
-      </label>
+      <Checkbox
+        label="Show cursor"
+        checked={state.cursor.visible}
+        onChange={(event) =>
+          editor.setEditState({
+            ...state,
+            cursor: { ...state.cursor, visible: event.target.checked },
+          })
+        }
+      />
 
-      {error && <ErrorAlert>{error}</ErrorAlert>}
+      {error && <Notice tone="danger" title={error} />}
     </div>
   );
 }

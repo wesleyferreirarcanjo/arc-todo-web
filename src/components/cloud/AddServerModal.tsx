@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { flushSync } from 'react-dom';
-import { ErrorAlert } from '../ErrorAlert';
-import { Modal } from '../Modal';
+import { Button, Checkbox, Dialog, Field, Notice, Segmented } from 'arc-frontend/react';
 import { userMessage, WEB_ERROR } from '../../lib/errors/messages';
 import {
   agentInstallCommand,
@@ -114,31 +113,27 @@ export function AddServerModal({ open, onClose, onCreated }: Props) {
   }
 
   return (
-    <Modal open={open} onClose={closeForm} title="Add server">
+    <Dialog open={open} onClose={closeForm} title="Add server">
       {open && agentToken ? (
         <div className="cloud-agent-once">
-          <label className="board-filter-field">
-            Master URL
-            <input
-              type="text"
-              value={masterUrl}
-              onChange={(event) => setMasterUrl(event.target.value)}
-              autoComplete="off"
-              spellCheck={false}
-            />
-          </label>
+          <Field
+            label="Master URL"
+            value={masterUrl}
+            onChange={(event) => setMasterUrl(event.target.value)}
+            autoComplete="off"
+            spellCheck={false}
+          />
           <p className="cloud-agent-command">
             {agentInstallCommand(masterUrl, agentToken)}
           </p>
-          <button
-            type="button"
-            className="btn btn-primary"
+          <Button
+            variant="primary"
             onClick={() =>
               void handleCopy(agentInstallCommand(masterUrl, agentToken))
             }
           >
             {copied ? 'Copied' : 'Copy install command'}
-          </button>
+          </Button>
           {copied ? (
             <p className="status-message" role="status">
               Copied to clipboard.
@@ -157,89 +152,62 @@ export function AddServerModal({ open, onClose, onCreated }: Props) {
             void handleCreate();
           }}
         >
-          {formError ? <ErrorAlert>{formError}</ErrorAlert> : null}
-          <div
-            className="board-view-toggle"
-            role="group"
-            aria-label="Connection type"
-          >
-            <button
-              type="button"
-              className={`board-view-toggle-btn${transport === 'ssh' ? ' is-active' : ''}`}
-              aria-pressed={transport === 'ssh'}
-              onClick={() => setTransport('ssh')}
-            >
-              SSH
-            </button>
-            <button
-              type="button"
-              className={`board-view-toggle-btn${transport === 'agent' ? ' is-active' : ''}`}
-              aria-pressed={transport === 'agent'}
-              onClick={() => setTransport('agent')}
-            >
-              Agent
-            </button>
-          </div>
-          <label className="board-filter-field">
-            Server name
-            <input
-              type="text"
-              value={formName}
-              onChange={(event) => setFormName(event.target.value)}
-              autoComplete="off"
-              spellCheck={false}
-            />
-          </label>
-          <label className="cloud-build-toggle">
-            <input
-              type="checkbox"
-              checked={buildMachine}
-              onChange={(event) => setBuildMachine(event.target.checked)}
-            />
-            Build machine only (never a deploy target)
-          </label>
+          {formError ? <Notice tone="danger" title={formError} /> : null}
+          <Segmented
+            className="cloud-choice"
+            label="Connection type"
+            value={transport}
+            onSelect={(value) => setTransport(value as TransportChoice)}
+            options={[
+              { value: 'ssh', label: 'SSH' },
+              { value: 'agent', label: 'Agent' },
+            ]}
+          />
+          <Field
+            label="Server name"
+            value={formName}
+            onChange={(event) => setFormName(event.target.value)}
+            autoComplete="off"
+            spellCheck={false}
+          />
+          <Checkbox
+            label="Build machine only (never a deploy target)"
+            checked={buildMachine}
+            onChange={(event) => setBuildMachine(event.target.checked)}
+          />
           {transport === 'ssh' ? (
             <>
-              <label className="board-filter-field">
-                Host
-                <input
-                  type="text"
-                  value={sshHost}
-                  onChange={(event) => setSshHost(event.target.value)}
-                  autoComplete="off"
-                  spellCheck={false}
-                />
-              </label>
-              <label className="board-filter-field">
-                Port
-                <input
-                  type="number"
-                  value={sshPort}
-                  onChange={(event) => setSshPort(event.target.value)}
-                  min={1}
-                  max={65535}
-                />
-              </label>
-              <label className="board-filter-field">
-                User
-                <input
-                  type="text"
-                  value={sshUser}
-                  onChange={(event) => setSshUser(event.target.value)}
-                  autoComplete="off"
-                  spellCheck={false}
-                />
-              </label>
-              <label className="board-filter-field">
-                Private key
-                <textarea
-                  value={sshKey}
-                  onChange={(event) => setSshKey(event.target.value)}
-                  rows={6}
-                  autoComplete="off"
-                  spellCheck={false}
-                />
-              </label>
+              <Field
+                label="Host"
+                value={sshHost}
+                onChange={(event) => setSshHost(event.target.value)}
+                autoComplete="off"
+                spellCheck={false}
+              />
+              <Field
+                label="Port"
+                type="number"
+                value={sshPort}
+                onChange={(event) => setSshPort(event.target.value)}
+                min={1}
+                max={65535}
+              />
+              <Field
+                label="User"
+                value={sshUser}
+                onChange={(event) => setSshUser(event.target.value)}
+                autoComplete="off"
+                spellCheck={false}
+              />
+              <Field
+                label="Private key"
+                as="textarea"
+                value={sshKey}
+                onChange={(event) => setSshKey(event.target.value)}
+                rows={6}
+                autoComplete="off"
+                spellCheck={false}
+              />
             </>
           ) : (
             <p className="status-message">
@@ -248,9 +216,9 @@ export function AddServerModal({ open, onClose, onCreated }: Props) {
             </p>
           )}
           <div className="hub-actions">
-            <button
+            <Button
               type="submit"
-              className="btn btn-primary"
+              variant="primary"
               disabled={saving}
             >
               {saving
@@ -258,10 +226,10 @@ export function AddServerModal({ open, onClose, onCreated }: Props) {
                 : transport === 'ssh'
                   ? 'Save server'
                   : 'Create agent token'}
-            </button>
+            </Button>
           </div>
         </form>
       ) : null}
-    </Modal>
+    </Dialog>
   );
 }

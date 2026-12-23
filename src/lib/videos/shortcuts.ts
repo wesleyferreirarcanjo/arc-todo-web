@@ -20,6 +20,8 @@ function isEditableTarget(target: EventTarget | null): boolean {
   if (editable && editable.getAttribute('contenteditable') !== 'false') {
     return true;
   }
+  // An open or focused list keeps Space and letters for itself.
+  if (target.closest('[role="combobox"], [role="listbox"]')) return true;
   const tag = target.tagName;
   return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
 }

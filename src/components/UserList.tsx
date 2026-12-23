@@ -1,12 +1,12 @@
-import { ErrorAlert } from './ErrorAlert';
 import { userMessage, WEB_ERROR } from '../lib/errors/messages';
 import { FormEvent, useRef, useState } from 'react';
+import { Button, Checkbox, ConfirmDialog, Field, Notice, Toast } from 'arc-frontend/react';
 import { useDeferredDelete } from '../hooks/useDeferredDelete';
 import { PasswordInput } from './PasswordInput';
+import { ProjectAccessFieldset } from './ProjectAccessFieldset';
 import { ApiError } from '../lib/api/client';
 import type { ManagedUser, ProjectOption, UpdateUserInput } from '../types/user';
-import { ConfirmDialog } from './ConfirmDialog';
-import { UndoToast } from './UndoToast';
+import { focusAfterDelete } from '../lib/ui/focusAfterDelete';
 
 interface UserListProps {
   users: ManagedUser[];
@@ -43,15 +43,6 @@ export function UserList({
   const [error, setError] = useState<string | null>(null);
   const [pendingDelete, setPendingDelete] = useState<ManagedUser | null>(null);
   const pendingDeleteRef = useRef<ManagedUser | null>(null);
-
-  const groupedProjects = projectOptions.reduce<
-    Record<string, ProjectOption[]>
-  >((groups, project) => {
-    const key = project.organizationName;
-    groups[key] ??= [];
-    groups[key].push(project);
-    return groups;
-  }, {});
 
   function startEdit(user: ManagedUser) {
     setEditingId(user.id);
@@ -146,7 +137,7 @@ export function UserList({
 
   return (
     <div className="entity-list">
-      {error && <ErrorAlert>{error}</ErrorAlert>}
+      {error && <Notice tone="danger" title={error} />}
       {visibleUsers.map((user) => {
         const isEditing = editingId === user.id;
         const isSelf = user.id === currentUserId;
@@ -160,118 +151,86 @@ export function UserList({
               >
                 <h3>{user.username}</h3>
 
-                <label>
-                  SSO assign (Google email)
-                  <input
-                    type="email"
-                    value={ssoAssign}
-                    onChange={(event) => setSsoAssign(event.target.value)}
-                    placeholder="Clear to disable Google sign-in"
-                    autoComplete="off"
-                  />
-                </label>
+                <Field
+                  label="SSO assign (Google email)"
+                  type="email"
+                  value={ssoAssign}
+                  onChange={(event) => setSsoAssign(event.target.value)}
+                  placeholder="Clear to disable Google sign-in"
+                  autoComplete="off"
+                />
 
-                <label>
-                  New password
-                  <PasswordInput
-                    value={password}
-                    onChange={(event) => setPassword(event.target.value)}
-                    placeholder="Leave blank to keep current password"
-                    minLength={6}
-                    autoComplete="new-password"
-                  />
-                </label>
+                <PasswordInput
+                  label="New password"
+                  value={password}
+                  onChange={(event) => setPassword(event.target.value)}
+                  placeholder="Leave blank to keep current password"
+                  minLength={6}
+                  autoComplete="new-password"
+                />
 
-                <label className="checkbox-field">
-                  <input
-                    type="checkbox"
-                    checked={isAdmin}
-                    disabled={isSelf && isAdmin}
-                    onChange={(event) => setIsAdmin(event.target.checked)}
-                  />
-                  System admin
-                </label>
+                <Checkbox
+                  label="System admin"
+                  checked={isAdmin}
+                  disabled={isSelf && isAdmin}
+                  onChange={(event) => setIsAdmin(event.target.checked)}
+                />
 
                 {!isAdmin && (
-                  <fieldset className="project-assignment-fieldset">
-                    <legend>Project access</legend>
-                    {Object.entries(groupedProjects).map(
-                      ([organizationName, projects]) => (
-                        <div
-                          key={organizationName}
-                          className="project-assignment-group"
-                        >
-                          <p className="project-assignment-group-title">
-                            {organizationName}
-                          </p>
-                          <ul className="project-assignment-list">
-                            {projects.map((project) => (
-                              <li key={project.id}>
-                                <label className="checkbox-field">
-                                  <input
-                                    type="checkbox"
-                                    checked={projectIds.includes(project.id)}
-                                    onChange={() => toggleProject(project.id)}
-                                  />
-                                  {project.name}
-                                </label>
-                              </li>
-                            ))}
-                          </ul>
-                        </div>
-                      ),
-                    )}
-                  </fieldset>
+                  <ProjectAccessFieldset
+                    projectOptions={projectOptions}
+                    selectedIds={projectIds}
+                    onToggle={toggleProject}
+                  />
                 )}
 
                 <div className="entity-edit-actions">
-                  <button
+                  <Button
                     type="submit"
-                    className="btn btn-primary"
+                    variant="primary"
                     disabled={loading}
                   >
                     {loading ? 'Saving...' : 'Save'}
-                  </button>
-                  <button
-                    type="button"
-                    className="btn btn-secondary"
+                  </Button>
+                  <Button
                     disabled={loading}
                     onClick={cancelEdit}
                   >
                     Cancel
-                  </button>
+                  </Button>
                 </div>
               </form>
             ) : (
               <>
-                <div className="entity-card-header">
-                  <h2>{user.username}</h2>
-                  <span className="entity-scope-badge">
-                    {user.isAdmin ? 'Admin' : 'User'}
-                  </span>
-                </div>
-                <p className="entity-meta">{projectSummary(user)}</p>
+                <h2 className="hub-card-title">
+                  <span
+                    className={`hub-card-dot${user.isAdmin ? '' : ' is-muted'}`}
+                    aria-hidden="true"
+                  />
+                  {user.username}
+                </h2>
                 <p className="entity-meta">
-                  SSO:{' '}
-                  {user.ssoAssign ? user.ssoAssign : 'not assigned'}
+                  {[
+                    user.isAdmin ? 'Admin' : 'User',
+                    projectSummary(user),
+                    `SSO: ${user.ssoAssign || 'not assigned'}`,
+                  ].join(' · ')}
                 </p>
                 <div className="entity-actions">
-                  <button
-                    type="button"
-                    className="btn btn-link"
+                  <Button
+                    variant="link"
                     onClick={() => startEdit(user)}
                   >
                     Edit
-                  </button>
+                  </Button>
                   {!isSelf && (
-                    <button
-                      type="button"
-                      className="btn btn-danger"
+                    <Button
+                      variant="quiet-danger"
                       disabled={loading}
                       onClick={() => void handleDelete(user)}
                     >
                       Delete
-                    </button>
+                    </Button>
                   )}
                 </div>
               </>
@@ -284,15 +243,17 @@ export function UserList({
         title="Delete user"
         description={`Delete user "${pendingDelete?.username ?? ''}"? This cannot be undone.`}
         confirmLabel="Delete"
-        variant="danger"
-        loading={loading}
+        danger
+        returnFocus={focusAfterDelete}
+        busy={loading}
         onConfirm={deferredDelete.confirm}
         onCancel={deferredDelete.cancel}
       />
-      <UndoToast
+      <Toast
         open={deferredDelete.toastOpen}
         message="User deleted"
-        onUndo={deferredDelete.undo}
+        actionLabel="Undo"
+        onAction={deferredDelete.undo}
         onDismiss={deferredDelete.dismiss}
       />
     </div>

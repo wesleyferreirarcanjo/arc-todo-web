@@ -155,7 +155,7 @@ describe('AllTasksBoardPage chrome', () => {
     const toolbar = document.querySelector('.board-chrome-toolbar');
     expect(toolbar).toBeInTheDocument();
     const actions = document.querySelector('.board-chrome-actions');
-    const tabs = document.querySelector('.board-chrome-toolbar .board-view-toggle');
+    const tabs = document.querySelector('.board-chrome-toolbar .board-quick-filters');
     expect(actions).toBeInTheDocument();
     expect(tabs).toBeInTheDocument();
     expect(actions).toContainElement(screen.getByRole('button', { name: 'Filters' }));
@@ -176,7 +176,7 @@ describe('AllTasksBoardPage chrome', () => {
     expect(document.querySelector('details.board-filters-disclosure')).not.toBeInTheDocument();
     expect(screen.queryByLabelText('Filter tasks by title or ID')).not.toBeInTheDocument();
     const header = document.querySelector('.page-header');
-    expect(header).toContainElement(screen.getByRole('button', { name: 'Board' }));
+    expect(header).toContainElement(screen.getByRole('radio', { name: 'Board' }));
     expect(header).toContainElement(screen.getByRole('button', { name: 'New task' }));
     expect(screen.getByText('0 open tasks in 0 projects')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Weekly cycle' })).not.toBeInTheDocument();
@@ -192,14 +192,14 @@ describe('AllTasksBoardPage chrome', () => {
     });
 
     const toolbar = document.querySelector('.board-chrome-toolbar');
-    const tabs = document.querySelector('.board-chrome-toolbar .board-view-toggle');
+    const tabs = document.querySelector('.board-chrome-toolbar .board-quick-filters');
     const actions = document.querySelector('.board-chrome-actions');
     expect(toolbar).toContainElement(screen.getByRole('button', { name: 'All' }));
     expect(tabs).toContainElement(screen.getByRole('button', { name: 'All' }));
     expect(actions).toBeInTheDocument();
     expect(actions).toContainElement(screen.getByRole('link', { name: 'QA extension' }));
     expect(actions).toContainElement(screen.getByRole('button', { name: 'Filters' }));
-    expect(screen.getByRole('button', { name: 'Board' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('radio', { name: 'Board' })).toBeChecked();
     expect(screen.queryByRole('button', { name: 'New task' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Weekly cycle' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Sprint history' })).not.toBeInTheDocument();
@@ -215,7 +215,7 @@ describe('AllTasksBoardPage chrome', () => {
 
     const toolbar = document.querySelector('.board-chrome-toolbar');
     const actions = document.querySelector('.board-chrome-actions');
-    const tabs = document.querySelector('.board-chrome-toolbar .board-view-toggle');
+    const tabs = document.querySelector('.board-chrome-toolbar .board-quick-filters');
     expect(toolbar).toContainElement(screen.getByRole('button', { name: 'All' }));
     expect(actions).toBeInTheDocument();
     expect(tabs).toContainElement(screen.getByRole('button', { name: 'All' }));

@@ -16,24 +16,6 @@ export function getTransition(
   return { duration, ease: easeOut };
 }
 
-export const overlayVariants: Variants = {
-  hidden: { opacity: 0 },
-  visible: { opacity: 1 },
-  exit: { opacity: 0 },
-};
-
-export const modalPanelVariants: Variants = {
-  hidden: { opacity: 0, scale: 0.97, y: 12 },
-  visible: { opacity: 1, scale: 1, y: 0 },
-  exit: { opacity: 0, scale: 0.97, y: 12 },
-};
-
-export const dropdownVariants: Variants = {
-  hidden: { opacity: 0, y: -4 },
-  visible: { opacity: 1, y: 0 },
-  exit: { opacity: 0, y: -4 },
-};
-
 export const expandVariants: Variants = {
   hidden: { opacity: 0 },
   visible: { opacity: 1 },

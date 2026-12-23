@@ -1,3 +1,4 @@
+import { Button, Field, Select } from 'arc-frontend/react';
 import type { BoardQuickFilter } from '../lib/tasks/taskQuickFilter';
 import {
   TASK_SORT_DIRECTION_OPTIONS,
@@ -11,7 +12,6 @@ import type { TaskCriticity, TaskStatus, TaskWithContext } from '../types/todo';
 import type { ListTasksQuery } from '../types/todo';
 import { BoardColumnVisibilityMenu } from './BoardColumnVisibilityMenu';
 import { BoardQuickFilterChips } from './BoardQuickFilterChips';
-import { Select } from './Select';
 import { TaskImportExportMenu } from './TaskImportExportMenu';
 
 const PRIORITY_FILTER_OPTIONS: { value: TaskCriticity | ''; label: string }[] = [
@@ -78,77 +78,71 @@ export function BoardFiltersControls({
 }: BoardFiltersControlsProps) {
   return (
     <>
-      <label className="board-filter-field board-filter-search">
-        Title / ID
-        <input
-          type="search"
-          value={searchQuery}
-          onChange={(event) => onSearchQueryChange(event.target.value)}
-          placeholder="Filter by title or ID"
-          aria-label="Filter tasks by title or ID"
-        />
-      </label>
+      <Field
+        className="board-filter-field board-filter-search"
+        label="Title / ID"
+        type="search"
+        value={searchQuery}
+        onChange={(event) => onSearchQueryChange(event.target.value)}
+        placeholder="Filter by title or ID"
+        aria-label="Filter tasks by title or ID"
+      />
 
-      <label className="board-filter-field">
-        Priority
-        <Select
-          value={priorityFilter}
-          placeholder="All priorities"
-          onChange={(value) => onPriorityFilterChange(value as TaskCriticity | '')}
-          options={PRIORITY_FILTER_OPTIONS}
-        />
-      </label>
+      <Select
+        className="board-filter-field"
+        label="Priority"
+        value={priorityFilter}
+        placeholder="All priorities"
+        onSelect={(value) => onPriorityFilterChange(value as TaskCriticity | '')}
+        options={PRIORITY_FILTER_OPTIONS}
+      />
 
-      <label className="board-filter-field">
-        Sort by
-        <Select
-          value={sortField}
-          onChange={onSortFieldChange}
-          options={TASK_SORT_FIELD_OPTIONS}
-        />
-      </label>
+      <Select
+        className="board-filter-field"
+        label="Sort by"
+        value={sortField}
+        onSelect={onSortFieldChange}
+        options={TASK_SORT_FIELD_OPTIONS}
+      />
 
-      <label className="board-filter-field">
-        Order
-        <Select
-          value={sortDirection}
-          onChange={onSortDirectionChange}
-          options={TASK_SORT_DIRECTION_OPTIONS}
-        />
-      </label>
+      <Select
+        className="board-filter-field"
+        label="Order"
+        value={sortDirection}
+        onSelect={onSortDirectionChange}
+        options={TASK_SORT_DIRECTION_OPTIONS}
+      />
 
-      <label className="board-filter-field">
-        Organization
-        <Select
-          value={organizationId ?? ''}
-          placeholder="All organizations"
-          onChange={onOrganizationChange}
-          options={[
-            { value: '', label: 'All organizations' },
-            ...organizations.map((organization) => ({
-              value: organization.id,
-              label: organization.name,
-            })),
-          ]}
-        />
-      </label>
+      <Select
+        className="board-filter-field"
+        label="Organization"
+        value={organizationId ?? ''}
+        placeholder="All organizations"
+        onSelect={onOrganizationChange}
+        options={[
+          { value: '', label: 'All organizations' },
+          ...organizations.map((organization) => ({
+            value: organization.id,
+            label: organization.name,
+          })),
+        ]}
+      />
 
-      <label className="board-filter-field">
-        Project
-        <Select
-          value={projectId ?? ''}
-          placeholder="All projects"
-          disabled={!organizationId}
-          onChange={onProjectChange}
-          options={[
-            { value: '', label: 'All projects' },
-            ...projects.map((project) => ({
-              value: project.id,
-              label: project.name,
-            })),
-          ]}
-        />
-      </label>
+      <Select
+        className="board-filter-field"
+        label="Project"
+        value={projectId ?? ''}
+        placeholder="All projects"
+        disabled={!organizationId}
+        onSelect={onProjectChange}
+        options={[
+          { value: '', label: 'All projects' },
+          ...projects.map((project) => ({
+            value: project.id,
+            label: project.name,
+          })),
+        ]}
+      />
 
       {showQuickFilters ? (
         <BoardQuickFilterChips
@@ -158,13 +152,12 @@ export function BoardFiltersControls({
       ) : null}
 
       {hasFilters ? (
-        <button
-          type="button"
-          className="btn btn-secondary board-filter-clear"
+        <Button
+          className="board-filter-clear"
           onClick={onClearFocus}
         >
           Clear focus
-        </button>
+        </Button>
       ) : null}
 
       <div className="board-filter-actions">

@@ -40,6 +40,7 @@ export function PreviewControl({ node, preview }: { node: DesignNode; preview: P
   if (kind === 'dropdown') {
     const selected = typeof value === 'string' ? value : firstLabel(node) ?? '';
     return (
+      // arc-frontend-allow: draws user content
       <select className="design-play-select" aria-label={label} disabled={disabled} value={selected}
         onChange={(e) => preview.set(node.id, e.target.value)}>
         {[...new Set([selected, ...options])].map((option) => <option key={option}>{option}</option>)}
@@ -49,6 +50,7 @@ export function PreviewControl({ node, preview }: { node: DesignNode; preview: P
   const disclosure = kind === 'disclosure';
   return (
     <>
+      {/* arc-frontend-allow: draws user content */}
       <button type="button" aria-label={label} disabled={disabled}
         aria-pressed={kind === 'tab' || kind === 'toggle' ? on : undefined}
         aria-expanded={disclosure ? on : undefined}

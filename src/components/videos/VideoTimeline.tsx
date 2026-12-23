@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { Button, Select } from 'arc-frontend/react';
 import type { VideoEditorState } from '../../pages/ProjectVideoEditorPage';
 import {
   deleteClip,
@@ -198,9 +199,7 @@ export function VideoTimeline({ editor }: VideoTimelineProps) {
   return (
     <div className="video-timeline">
       <div className="video-timeline-toolbar">
-        <button
-          type="button"
-          className="btn btn-secondary"
+        <Button
           disabled={!playheadClip}
           onClick={() => {
             if (playheadClip) {
@@ -211,34 +210,31 @@ export function VideoTimeline({ editor }: VideoTimelineProps) {
           }}
         >
           Split
-        </button>
-        <label className="video-timeline-speed">
-          Speed
-          <select
-            value={selectedClip?.speed ?? 1}
+        </Button>
+        <div className="video-timeline-speed">
+          <span aria-hidden="true">Speed</span>
+          <Select
+            aria-label="Speed"
+            value={String(selectedClip?.speed ?? 1)}
             disabled={!selectedClip}
-            onChange={(event) => {
+            onSelect={(value) => {
               if (selectedClip) {
                 editor.setEditState(
                   setClipSpeed(
                     editState,
                     selectedClip.id,
-                    Number(event.target.value),
+                    Number(value),
                   ),
                 );
               }
             }}
-          >
-            {SPEEDS.map((speed) => (
-              <option key={speed} value={speed}>
-                {speed}x
-              </option>
-            ))}
-          </select>
-        </label>
-        <button
-          type="button"
-          className="btn btn-secondary"
+            options={SPEEDS.map((speed) => ({
+              value: String(speed),
+              label: `${speed}x`,
+            }))}
+          />
+        </div>
+        <Button
           disabled={!selectedClip || editState.clips.length <= 1}
           onClick={() => {
             if (selectedClip) {
@@ -248,24 +244,20 @@ export function VideoTimeline({ editor }: VideoTimelineProps) {
           }}
         >
           Delete clip
-        </button>
+        </Button>
         <span className="video-timeline-toolbar-gap" />
-        <button
-          type="button"
-          className="btn btn-secondary"
+        <Button
           disabled={!editor.canUndoEdit}
           onClick={editor.undoEditState}
         >
           Undo
-        </button>
-        <button
-          type="button"
-          className="btn btn-secondary"
+        </Button>
+        <Button
           disabled={!editor.canRedoEdit}
           onClick={editor.redoEditState}
         >
           Redo
-        </button>
+        </Button>
       </div>
 
       <div className="video-timeline-tracks" ref={tracksRef}>

@@ -2,6 +2,7 @@ import { userMessage, WEB_ERROR } from '../lib/errors/messages';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { apiRequest } from '../lib/api/client';
 import { Link } from 'react-router-dom';
+import { Button, Checkbox, ConfirmDialog, Dialog, Field, Icon, Input, Pressable } from 'arc-frontend/react';
 import {
   createProjectTask,
   deleteTaskEvidence,
@@ -37,11 +38,11 @@ import {
   updateChecklistItemBugNote,
 } from '../lib/tasks/taskQaChecklist';
 import type { QaChecklistState, Task, TaskEvidence, TaskLog } from '../types/todo';
-import { ConfirmDialog } from './ConfirmDialog';
 import { MarkdownContent } from './MarkdownContent';
-import { Modal } from './Modal';
 import { ProjectQaInfoForm } from './ProjectQaInfoForm';
 import { SessionLogInlineView } from './SessionLogInlineView';
+import { entityAccentStyle } from './WorkspaceChrome';
+import { focusAfterDelete } from '../lib/ui/focusAfterDelete';
 
 interface TaskQaChecklistModalProps {
   open: boolean;
@@ -94,82 +95,6 @@ function isSameChecklistState(a: QaChecklistState, b: QaChecklistState): boolean
 
 function isImageEvidence(item: TaskEvidence): boolean {
   return item.mimeType.startsWith('image/');
-}
-
-function BugIcon() {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      width="14"
-      height="14"
-      aria-hidden="true"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="M9 5.5V4a3 3 0 0 1 6 0v1.5" />
-      <rect x="6" y="8" width="12" height="10.5" rx="5" />
-      <path d="M6 12H3M21 12h-3M6 16.5 3.5 18M18 16.5l2.5 1.5M6 8.5 4 6.5M18 8.5 20 6.5M12 8.5v10.5" />
-    </svg>
-  );
-}
-
-function CheckIcon() {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      width="14"
-      height="14"
-      aria-hidden="true"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2.2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="M4 12.5 9.5 18 20 6" />
-    </svg>
-  );
-}
-
-function CheckAllIcon() {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      width="14"
-      height="14"
-      aria-hidden="true"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2.2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="M2 12.5 6.5 17 15 7" />
-      <path d="M11 12.5 15.5 17 22 7" />
-    </svg>
-  );
-}
-
-function MelhoriaIcon() {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      width="14"
-      height="14"
-      aria-hidden="true"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1" />
-      <circle cx="12" cy="12" r="3.5" />
-    </svg>
-  );
 }
 
 export function TaskQaChecklistModal({
@@ -793,13 +718,13 @@ export function TaskQaChecklistModal({
 
   return (
     <>
-    <Modal
+    <Dialog
       open={open}
       onClose={() => void persistAndClose()}
       title={task.title.trim() || 'Checklist de QA'}
-      titleId={`task-qa-checklist-${task.id}`}
       className="task-qa-checklist-modal"
       accentColor={accentColor}
+      style={entityAccentStyle(accentColor)}
       eyebrow={
         <p className="task-qa-checklist-kicker">
           {task.displayId ? (
@@ -811,14 +736,15 @@ export function TaskQaChecklistModal({
     >
       <section className="task-qa-checklist-help" aria-label="QA info">
         <div className="task-qa-checklist-help-summary">
-          <button
-            type="button"
-            className="task-qa-checklist-help-toggle"
+          <Button
+            variant="quiet"
+            size="sm"
+            iconEnd="chevron-down"
             aria-expanded={qaInfoOpen}
             onClick={() => setQaInfoOpen((current) => !current)}
           >
             QA info
-          </button>
+          </Button>
           <p className="qa-info-form-lede">
             Saved for this whole project, not only this task.{' '}
             <Link
@@ -852,7 +778,7 @@ export function TaskQaChecklistModal({
         <p role="alert">Couldn’t load human checks. Reopen the task to retry.</p>
       )}
       {checks.map((href, index) => (
-        <a className="btn btn-secondary" key={href} href={href} target="_blank" rel="noopener noreferrer">
+        <a className="arc-btn" key={href} href={href} target="_blank" rel="noopener noreferrer">
           Open human check{checks.length > 1 ? ' ' + (index + 1) : ''}
         </a>
       ))}
@@ -889,15 +815,14 @@ export function TaskQaChecklistModal({
                   onClick={() => setLastIdleItemId(item.id)}
                   onFocusCapture={() => setLastIdleItemId(item.id)}
                 >
-                  <label className="task-qa-checklist-check">
-                    <input
-                      type="checkbox"
-                      aria-label={`Marcar ${formatChecklistLabel(item.label)} como verificado`}
-                      checked={checkedIds.has(item.id)}
-                      disabled={saving}
-                      onChange={() => handleToggleChecklistItem(item.id)}
-                    />
-                  </label>
+                  <Checkbox
+                    className="task-qa-checklist-check"
+                    label={`Marcar ${formatChecklistLabel(item.label)} como verificado`}
+                    hideLabel
+                    checked={checkedIds.has(item.id)}
+                    disabled={saving}
+                    onChange={() => handleToggleChecklistItem(item.id)}
+                  />
                   <div className="task-qa-checklist-main">
                     <p className="task-qa-checklist-label">
                       {formatChecklistLabel(item.label)}
@@ -914,37 +839,34 @@ export function TaskQaChecklistModal({
                           >
                             {isEditingNote ? (
                               <div className="task-qa-checklist-bug-note-edit">
-                                <label>
-                                  Motivo do bug
-                                  <textarea
-                                    value={editNoteDraft}
-                                    onChange={(event) =>
-                                      setEditNoteDraft(event.target.value)
-                                    }
-                                    rows={3}
-                                    disabled={saving}
-                                    autoFocus
-                                  />
-                                </label>
+                                <Field
+                                  as="textarea"
+                                  label="Motivo do bug"
+                                  value={editNoteDraft}
+                                  onChange={(event) =>
+                                    setEditNoteDraft(event.target.value)
+                                  }
+                                  rows={3}
+                                  disabled={saving}
+                                  autoFocus
+                                />
                                 <div className="task-qa-checklist-bug-note-actions">
-                                  <button
-                                    type="button"
-                                    className="btn btn-primary btn-sm"
+                                  <Button
+                                    variant="primary" size="sm"
                                     disabled={saving || !editNoteDraft.trim()}
                                     onClick={() =>
                                       handleSaveEditNote(item.id, noteIndex)
                                     }
                                   >
                                     Salvar
-                                  </button>
-                                  <button
-                                    type="button"
-                                    className="btn btn-secondary btn-sm"
+                                  </Button>
+                                  <Button
+                                    size="sm"
                                     disabled={saving}
                                     onClick={handleCancelEditNote}
                                   >
                                     Cancelar
-                                  </button>
+                                  </Button>
                                 </div>
                               </div>
                             ) : (
@@ -958,9 +880,8 @@ export function TaskQaChecklistModal({
                                   {note}
                                 </p>
                                 <div className="task-qa-checklist-bug-note-actions">
-                                  <button
-                                    type="button"
-                                    className="btn btn-secondary btn-sm"
+                                  <Button
+                                    size="sm"
                                     disabled={saving}
                                     onClick={() =>
                                       handleStartEditNote(
@@ -971,10 +892,9 @@ export function TaskQaChecklistModal({
                                     }
                                   >
                                     Editar
-                                  </button>
-                                  <button
-                                    type="button"
-                                    className="btn btn-danger btn-sm"
+                                  </Button>
+                                  <Button
+                                    variant="danger" size="sm"
                                     disabled={saving}
                                     onClick={() =>
                                       setNotePendingDelete({
@@ -984,18 +904,17 @@ export function TaskQaChecklistModal({
                                     }
                                   >
                                     Excluir
-                                  </button>
-                                  <button
-                                    type="button"
-                                    className="btn btn-secondary btn-sm task-qa-checklist-resolve-btn"
+                                  </Button>
+                                  <Button
+                                    size="sm" className="task-qa-checklist-resolve-btn"
                                     disabled={saving}
                                     onClick={() =>
                                       handleSolveItemNote(item.id, noteIndex)
                                     }
                                   >
-                                    <CheckIcon />
+                                    <Icon name="check" />
                                     Resolvido
-                                  </button>
+                                  </Button>
                                 </div>
                               </>
                             )}
@@ -1021,8 +940,7 @@ export function TaskQaChecklistModal({
                           const thumbUrl = thumbUrls[row.id];
                           return (
                             <li key={row.id}>
-                              <button
-                                type="button"
+                              <Pressable
                                 className="task-qa-checklist-evidence-btn"
                                 onClick={() => void handleOpenEvidence(row)}
                               >
@@ -1034,17 +952,16 @@ export function TaskQaChecklistModal({
                                   />
                                 ) : null}
                                 <span>{row.originalFilename}</span>
-                              </button>
-                              <button
-                                type="button"
-                                className="btn btn-secondary btn-sm"
+                              </Pressable>
+                              <Button
+                                size="sm"
                                 disabled={saving}
                                 onClick={() =>
                                   void handleDeleteItemEvidence(row.id)
                                 }
                               >
                                 Remover
-                              </button>
+                              </Button>
                             </li>
                           );
                         })}
@@ -1061,20 +978,18 @@ export function TaskQaChecklistModal({
                           return (
                             <li key={row.id}>
                               <div className="task-qa-checklist-log-row">
-                                <button
-                                  type="button"
+                                <Pressable
                                   className="task-qa-checklist-evidence-btn"
                                   onClick={() => void handleOpenLog(row)}
                                 >
                                   <span>{row.originalFilename}</span>
-                                </button>
-                                <button
-                                  type="button"
-                                  className="btn btn-secondary btn-sm"
+                                </Pressable>
+                                <Button
+                                  size="sm"
                                   onClick={() => void handleToggleLogView(row)}
                                 >
                                   {expanded ? 'Hide' : 'View'}
-                                </button>
+                                </Button>
                               </div>
                               {expanded && loading ? (
                                 <p className="task-details-muted task-qa-session-log-loading">
@@ -1095,54 +1010,50 @@ export function TaskQaChecklistModal({
                       >
                         {isImprovementReport ? (
                           <>
-                            <label>
-                              Título da melhoria (obrigatório)
-                              <input
-                                type="text"
-                                value={reportTitle}
-                                onChange={(event) =>
-                                  setReportTitle(event.target.value)
-                                }
-                                placeholder="Ex.: Atalho de teclado neste passo"
-                                disabled={saving || uploadingItemId === item.id}
-                                autoFocus
-                              />
-                            </label>
-                            <label>
-                              Descrição da melhoria (obrigatório)
-                              <textarea
-                                value={reportNote}
-                                onChange={(event) =>
-                                  setReportNote(event.target.value)
-                                }
-                                placeholder="Descreva a melhoria neste item"
-                                disabled={saving || uploadingItemId === item.id}
-                                rows={3}
-                              />
-                            </label>
-                          </>
-                        ) : (
-                          <label>
-                            Motivo do bug (obrigatório)
-                            <textarea
+                            <Field
+                              label="Título da melhoria (obrigatório)"
+                              type="text"
+                              value={reportTitle}
+                              onChange={(event) =>
+                                setReportTitle(event.target.value)
+                              }
+                              placeholder="Ex.: Atalho de teclado neste passo"
+                              disabled={saving || uploadingItemId === item.id}
+                              autoFocus
+                            />
+                            <Field
+                              as="textarea"
+                              label="Descrição da melhoria (obrigatório)"
                               value={reportNote}
                               onChange={(event) =>
                                 setReportNote(event.target.value)
                               }
-                              placeholder="Descreva o problema neste item"
+                              placeholder="Descreva a melhoria neste item"
                               disabled={saving || uploadingItemId === item.id}
                               rows={3}
-                              autoFocus
                             />
-                          </label>
+                          </>
+                        ) : (
+                          <Field
+                            as="textarea"
+                            label="Motivo do bug (obrigatório)"
+                            value={reportNote}
+                            onChange={(event) =>
+                              setReportNote(event.target.value)
+                            }
+                            placeholder="Descreva o problema neste item"
+                            disabled={saving || uploadingItemId === item.id}
+                            rows={3}
+                            autoFocus
+                          />
                         )}
-                        <label className="btn btn-secondary btn-sm task-qa-upload-btn">
+                        <label data-size="sm" className="arc-btn task-qa-upload-btn">
                           {uploadingItemId === item.id
                             ? 'Enviando...'
                             : reportFiles.length > 0
                               ? `${reportFiles.length} arquivo(s)`
                               : 'Imagens opcionais'}
-                          <input
+                          <Input
                             type="file"
                             accept="image/*,video/*"
                             multiple
@@ -1167,9 +1078,8 @@ export function TaskQaChecklistModal({
                             {reportFiles.map((file, index) => (
                               <li key={`${file.name}-${index}`}>
                                 <span>{file.name}</span>
-                                <button
-                                  type="button"
-                                  className="btn btn-secondary btn-sm"
+                                <Button
+                                  size="sm"
                                   disabled={
                                     saving || uploadingItemId === item.id
                                   }
@@ -1180,7 +1090,7 @@ export function TaskQaChecklistModal({
                                   }
                                 >
                                   Remover
-                                </button>
+                                </Button>
                               </li>
                             ))}
                           </ul>
@@ -1206,9 +1116,8 @@ export function TaskQaChecklistModal({
                           </p>
                         )}
                         <div className="task-qa-checklist-report-actions">
-                          <button
-                            type="button"
-                            className="btn btn-primary btn-sm"
+                          <Button
+                            variant="primary" size="sm"
                             disabled={
                               saving ||
                               !canConfirmReport ||
@@ -1219,15 +1128,14 @@ export function TaskQaChecklistModal({
                             {isImprovementReport
                               ? 'Confirmar melhoria'
                               : 'Confirmar bug'}
-                          </button>
-                          <button
-                            type="button"
-                            className="btn btn-secondary btn-sm"
+                          </Button>
+                          <Button
+                            size="sm"
                             disabled={saving || uploadingItemId === item.id}
                             onClick={cancelReportItem}
                           >
                             Cancelar
-                          </button>
+                          </Button>
                         </div>
                       </div>
                     )}
@@ -1236,13 +1144,13 @@ export function TaskQaChecklistModal({
                     {!isReporting && (
                       <>
                         <label
-                          className="btn btn-secondary btn-sm task-qa-upload-btn"
+                          data-size="sm" className="arc-btn task-qa-upload-btn"
                           title="Paste image (Ctrl+V) onto this item"
                         >
                           {uploadingItemId === item.id
                             ? 'Sending...'
                             : 'Send image'}
-                          <input
+                          <Input
                             type="file"
                             accept="image/*"
                             aria-label={`Send image for ${formatChecklistLabel(item.label)}`}
@@ -1256,9 +1164,8 @@ export function TaskQaChecklistModal({
                             }}
                           />
                         </label>
-                        <button
-                          type="button"
-                          className={`btn btn-secondary btn-sm task-qa-checklist-bug-btn${isBugged ? ' is-active' : ''}`}
+                        <Button
+                          size="sm" className={`task-qa-checklist-bug-btn${isBugged ? ' is-active' : ''}`}
                           disabled={saving}
                           onClick={() => startReportItem(item.id, 'bug')}
                           title={
@@ -1267,34 +1174,32 @@ export function TaskQaChecklistModal({
                               : 'Marcar como bug'
                           }
                         >
-                          <BugIcon />
+                          <Icon name="bug" />
                           {isBugged ? '+ Bug' : 'Bug'}
-                        </button>
-                        <button
-                          type="button"
-                          className={`btn btn-secondary btn-sm task-qa-checklist-improvement-btn${itemImprovements.length > 0 ? ' is-active' : ''}`}
+                        </Button>
+                        <Button
+                          size="sm" className={`task-qa-checklist-improvement-btn${itemImprovements.length > 0 ? ' is-active' : ''}`}
                           disabled={saving}
                           onClick={() =>
                             startReportItem(item.id, 'improvement')
                           }
                           title="Criar tarefa de melhoria a partir deste item"
                         >
-                          <MelhoriaIcon />
+                          <Icon name="sun" />
                           Melhoria
-                        </button>
+                        </Button>
                       </>
                     )}
                     {isBugged && notes.length > 1 && !isReporting && (
-                      <button
-                        type="button"
-                        className="btn btn-secondary btn-sm task-qa-checklist-resolve-btn"
+                      <Button
+                        size="sm" className="task-qa-checklist-resolve-btn"
                         disabled={saving}
                         onClick={() => handleSolveItem(item.id)}
                         title="Marcar todos os motivos deste item como resolvidos"
                       >
-                        <CheckAllIcon />
+                        <Icon name="check-all" />
                         Resolver todos
-                      </button>
+                      </Button>
                     )}
                   </div>
                 </li>
@@ -1314,20 +1219,18 @@ export function TaskQaChecklistModal({
                   return (
                     <li key={row.id}>
                       <div className="task-qa-checklist-log-row">
-                        <button
-                          type="button"
+                        <Pressable
                           className="task-qa-checklist-evidence-btn"
                           onClick={() => void handleOpenLog(row)}
                         >
                           <span>{row.originalFilename}</span>
-                        </button>
-                        <button
-                          type="button"
-                          className="btn btn-secondary btn-sm"
+                        </Pressable>
+                        <Button
+                          size="sm"
                           onClick={() => void handleToggleLogView(row)}
                         >
                           {expanded ? 'Hide' : 'View'}
-                        </button>
+                        </Button>
                       </div>
                       {expanded && loading ? (
                         <p className="task-details-muted task-qa-session-log-loading">
@@ -1350,7 +1253,7 @@ export function TaskQaChecklistModal({
           )}
         </div>
       )}
-    </Modal>
+    </Dialog>
 
       <ConfirmDialog
         open={Boolean(notePendingDelete)}
@@ -1358,7 +1261,8 @@ export function TaskQaChecklistModal({
         description="Excluir este motivo de bug? O item sai da lista de bugs abertos se não restar nenhum motivo."
         confirmLabel="Excluir"
         cancelLabel="Cancelar"
-        variant="danger"
+        danger
+        returnFocus={focusAfterDelete}
         onConfirm={handleConfirmDeleteNote}
         onCancel={() => setNotePendingDelete(null)}
       />

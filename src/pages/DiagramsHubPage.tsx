@@ -1,13 +1,17 @@
-import { ErrorAlert } from '../components/ErrorAlert';
 import { userMessage, catalogMessage, WEB_ERROR } from '../lib/errors/messages';
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ConfirmDialog } from '../components/ConfirmDialog';
-import { Modal } from '../components/Modal';
+import {
+  Button,
+  ConfirmDialog,
+  Dialog,
+  Field,
+  Icon,
+  Notice,
+  Select,
+  Toast,
+} from 'arc-frontend/react';
 import { PageFiltersToolbar } from '../components/PageFiltersToolbar';
-import { Select } from '../components/Select';
-import { UndoToast } from '../components/UndoToast';
-import { DiagramsIcon } from '../components/icons';
 import { useBoardMobileShell } from '../context/BoardMobileShellContext';
 import { getProjectColor } from '../lib/color/entityColor';
 import { distinctProjectCount, hubCountLabel } from '../lib/ui/hubCount';
@@ -23,6 +27,7 @@ import { useDeferredDelete } from '../hooks/useDeferredDelete';
 import type { ProjectDiagramSummary } from '../types/diagram';
 import type { Organization } from '../types/organization';
 import type { Project } from '../types/project';
+import { focusAfterDelete } from '../lib/ui/focusAfterDelete';
 
 interface HubDiagram {
   diagram: ProjectDiagramSummary;
@@ -208,7 +213,6 @@ export function DiagramsHubPage() {
       setErrorCode(WEB_ERROR.DELETE);
     } finally {
       deleteTargetRef.current = null;
-      setDeleteTarget(null);
       setDeleting(false);
     }
   }, []);
@@ -343,51 +347,47 @@ export function DiagramsHubPage() {
 
   const filterPanel = (
     <>
-      <label className="board-filter-field board-filter-search">
-        Search
-        <input
-          type="search"
-          value={searchQuery}
-          onChange={(event) => setSearchQuery(event.target.value)}
-          placeholder="Filter by title"
-          aria-label="Filter diagrams by title"
-        />
-      </label>
-      <label className="board-filter-field">
-        Organization
-        <Select
-          value={orgFilter}
-          placeholder="All organizations"
-          onChange={handleOrgFilterChange}
-          options={[
-            { value: '', label: 'All organizations' },
-            ...organizations.map((org) => ({ value: org.id, label: org.name })),
-          ]}
-        />
-      </label>
-      <label className="board-filter-field">
-        Project
-        <Select
-          value={projectFilter}
-          placeholder="All projects"
-          onChange={setProjectFilter}
-          options={[
-            { value: '', label: 'All projects' },
-            ...projectOptions.map((project) => ({
-              value: project.id,
-              label: project.name,
-            })),
-          ]}
-        />
-      </label>
-      <label className="board-filter-field">
-        Sort by
-        <Select
-          value={sort}
-          onChange={(value) => setSort(value as DiagramSort)}
-          options={SORT_OPTIONS}
-        />
-      </label>
+      <Field
+        className="board-filter-field board-filter-search"
+        label="Search"
+        type="search"
+        value={searchQuery}
+        onChange={(event) => setSearchQuery(event.target.value)}
+        placeholder="Filter by title"
+        aria-label="Filter diagrams by title"
+      />
+      <Select
+        className="board-filter-field"
+        label="Organization"
+        value={orgFilter}
+        placeholder="All organizations"
+        onSelect={handleOrgFilterChange}
+        options={[
+          { value: '', label: 'All organizations' },
+          ...organizations.map((org) => ({ value: org.id, label: org.name })),
+        ]}
+      />
+      <Select
+        className="board-filter-field"
+        label="Project"
+        value={projectFilter}
+        placeholder="All projects"
+        onSelect={setProjectFilter}
+        options={[
+          { value: '', label: 'All projects' },
+          ...projectOptions.map((project) => ({
+            value: project.id,
+            label: project.name,
+          })),
+        ]}
+      />
+      <Select
+        className="board-filter-field"
+        label="Sort by"
+        value={sort}
+        onSelect={(value) => setSort(value as DiagramSort)}
+        options={SORT_OPTIONS}
+      />
     </>
   );
 
@@ -407,12 +407,12 @@ export function DiagramsHubPage() {
       </header>
 
       {loading && <p className="status-message">Loading diagrams...</p>}
-      {error && <ErrorAlert code={errorCode}>{error}</ErrorAlert>}
+      {error && <Notice tone="danger" title={error} data-error-code={errorCode} />}
 
       {!loading && !error && canvasCount === 0 && (
         <div className="diagrams-empty">
           <span className="hub-empty-glyph" aria-hidden="true">
-            <DiagramsIcon className="arc-icon-empty" />
+            <Icon name="diagrams" />
           </span>
           <p className="status-message">
             No diagrams yet.{' '}
@@ -428,13 +428,12 @@ export function DiagramsHubPage() {
             )}
           </p>
           {canCreate && (
-            <button
-              type="button"
-              className="btn btn-primary"
+            <Button
+              variant="primary"
               onClick={openCreate}
             >
               New diagram
-            </button>
+            </Button>
           )}
         </div>
       )}
@@ -451,9 +450,9 @@ export function DiagramsHubPage() {
             showToggleOnMobile
           >
             {canCreate && (
-              <button type="button" className="btn btn-primary" onClick={openCreate}>
+              <Button variant="primary" onClick={openCreate}>
                 New diagram
-              </button>
+              </Button>
             )}
           </PageFiltersToolbar>
 
@@ -462,13 +461,11 @@ export function DiagramsHubPage() {
               <p className="status-message">
                 No diagrams match these filters. {visibleItems.length} of {canvasCount}
               </p>
-              <button
-                type="button"
-                className="btn btn-secondary"
+              <Button
                 onClick={clearFilters}
               >
                 Clear filters
-              </button>
+              </Button>
             </div>
           ) : (
             <ul className="diagrams-grid">
@@ -494,9 +491,8 @@ export function DiagramsHubPage() {
                         <span className="hub-card-open" aria-hidden="true">
                           Open diagram
                         </span>
-                        <button
-                          type="button"
-                          className="btn btn-quiet btn-sm"
+                        <Button
+                          variant="quiet" size="sm"
                           onClick={() => {
                             setRenameTarget(row);
                             setRenameTitle(diagram.title);
@@ -505,14 +501,13 @@ export function DiagramsHubPage() {
                           }}
                         >
                           Rename
-                        </button>
-                        <button
-                          type="button"
-                          className="btn btn-quiet btn-sm"
+                        </Button>
+                        <Button
+                          variant="quiet" size="sm"
                           onClick={() => requestHubDelete(row)}
                         >
                           Delete
-                        </button>
+                        </Button>
                       </div>
                     </div>
                   </li>
@@ -523,142 +518,130 @@ export function DiagramsHubPage() {
         </>
       )}
 
-      <Modal
+      <Dialog
         open={createOpen}
-        onClose={() => (creating ? undefined : setCreateOpen(false))}
+        onClose={() => setCreateOpen(false)}
+        dismissible={!creating}
         title="New diagram"
-        titleId="new-diagram-hub-title"
+        footer={
+          <>
+            <Button
+              disabled={creating}
+              onClick={() => setCreateOpen(false)}
+            >
+              Cancel
+            </Button>
+            <Button
+              variant="primary"
+              disabled={creating}
+              onClick={() => void handleCreate()}
+            >
+              {creating ? 'Creating...' : 'Create'}
+            </Button>
+          </>
+        }
       >
-        <div className="form-field">
-          <span>Organization</span>
-          <Select
-            value={createOrgId}
-            onChange={handleCreateOrgChange}
-            options={[
-              { value: '', label: 'Select organization' },
-              ...organizations.map((org) => ({
-                value: org.id,
-                label: org.name,
-              })),
-            ]}
-          />
-        </div>
-        <div className="form-field">
-          <span>Project</span>
-          <Select
-            value={createProjectId}
-            onChange={setCreateProjectId}
-            disabled={!createOrgId}
-            options={[
-              { value: '', label: 'Select project' },
-              ...createProjectOptions.map((project) => ({
-                value: project.id,
-                label: project.name,
-              })),
-            ]}
-          />
-        </div>
-        <label className="form-field">
-          <span>Name</span>
-          <input
-            type="text"
-            value={newTitle}
-            onChange={(event) => setNewTitle(event.target.value)}
-            placeholder="e.g. Architecture"
-            autoFocus
-            onKeyDown={(event) => {
-              if (event.key === 'Enter') {
-                event.preventDefault();
-                void handleCreate();
-              }
-            }}
-          />
-        </label>
-        {createError && <ErrorAlert code={createErrorCode}>{createError}</ErrorAlert>}
-        <div className="hub-actions">
-          <button
-            type="button"
-            className="btn btn-primary"
-            disabled={creating}
-            onClick={() => void handleCreate()}
-          >
-            {creating ? 'Creating...' : 'Create'}
-          </button>
-          <button
-            type="button"
-            className="btn btn-secondary"
-            disabled={creating}
-            onClick={() => setCreateOpen(false)}
-          >
-            Cancel
-          </button>
-        </div>
-      </Modal>
+        <Select
+          label="Organization"
+          value={createOrgId}
+          onSelect={handleCreateOrgChange}
+          options={[
+            { value: '', label: 'Select organization' },
+            ...organizations.map((org) => ({
+              value: org.id,
+              label: org.name,
+            })),
+          ]}
+        />
+        <Select
+          label="Project"
+          value={createProjectId}
+          onSelect={setCreateProjectId}
+          disabled={!createOrgId}
+          options={[
+            { value: '', label: 'Select project' },
+            ...createProjectOptions.map((project) => ({
+              value: project.id,
+              label: project.name,
+            })),
+          ]}
+        />
+        <Field
+          label="Name"
+          value={newTitle}
+          onChange={(event) => setNewTitle(event.target.value)}
+          placeholder="e.g. Architecture"
+          data-autofocus
+          onKeyDown={(event) => {
+            if (event.key === 'Enter') {
+              event.preventDefault();
+              void handleCreate();
+            }
+          }}
+        />
+        {createError && <Notice tone="danger" title={createError} data-error-code={createErrorCode} />}
+      </Dialog>
 
-      <Modal
+      <Dialog
         open={Boolean(renameTarget)}
-        onClose={() => (renaming ? undefined : setRenameTarget(null))}
+        onClose={() => setRenameTarget(null)}
+        dismissible={!renaming}
         title="Rename diagram"
-        titleId="rename-diagram-hub-title"
+        footer={
+          <>
+            <Button
+              disabled={renaming}
+              onClick={() => setRenameTarget(null)}
+            >
+              Cancel
+            </Button>
+            <Button
+              variant="primary"
+              disabled={renaming}
+              onClick={() => void handleRename()}
+            >
+              {renaming ? 'Saving...' : 'Save'}
+            </Button>
+          </>
+        }
       >
-        <label className="form-field">
-          <span>Name</span>
-          <input
-            type="text"
-            value={renameTitle}
-            onChange={(event) => setRenameTitle(event.target.value)}
-            autoFocus
-            onKeyDown={(event) => {
-              if (event.key === 'Enter') {
-                event.preventDefault();
-                void handleRename();
-              }
-            }}
-          />
-        </label>
-        {renameError && <ErrorAlert code={renameErrorCode}>{renameError}</ErrorAlert>}
-        <div className="hub-actions">
-          <button
-            type="button"
-            className="btn btn-primary"
-            disabled={renaming}
-            onClick={() => void handleRename()}
-          >
-            {renaming ? 'Saving...' : 'Save'}
-          </button>
-          <button
-            type="button"
-            className="btn btn-secondary"
-            disabled={renaming}
-            onClick={() => setRenameTarget(null)}
-          >
-            Cancel
-          </button>
-        </div>
-      </Modal>
+        <Field
+          label="Name"
+          value={renameTitle}
+          onChange={(event) => setRenameTitle(event.target.value)}
+          data-autofocus
+          onKeyDown={(event) => {
+            if (event.key === 'Enter') {
+              event.preventDefault();
+              void handleRename();
+            }
+          }}
+        />
+        {renameError && <Notice tone="danger" title={renameError} data-error-code={renameErrorCode} />}
+      </Dialog>
 
       <ConfirmDialog
         open={deferredDelete.confirmOpen}
         title="Delete diagram"
         description={`Delete "${deleteTarget?.diagram.title ?? 'this diagram'}"? This cannot be undone.`}
         confirmLabel="Delete"
-        variant="danger"
-        loading={deleting}
+        danger
+        returnFocus={focusAfterDelete}
+        busy={deleting}
         onConfirm={() => void deferredDelete.confirm()}
         onCancel={() => {
           deferredDelete.cancel();
           deleteTargetRef.current = null;
-          setDeleteTarget(null);
         }}
       />
 
-      <UndoToast
+      <Toast
         open={deferredDelete.toastOpen}
         message="Diagram deleted"
-        onUndo={() => {
+        actionLabel="Undo"
+        onAction={() => {
           deferredDelete.undo();
           deleteTargetRef.current = null;
-          setDeleteTarget(null);
         }}
         onDismiss={() => {
           void deferredDelete.dismiss();

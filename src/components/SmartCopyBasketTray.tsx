@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Button, IconButton } from 'arc-frontend/react';
 import { useSmartCopyBasket } from '../context/SmartCopyBasketContext';
 
 export function SmartCopyBasketTray() {
@@ -37,33 +38,28 @@ export function SmartCopyBasketTray() {
           {items.map((item) => (
             <li key={item.task.id} className="smart-copy-basket-tray-chip">
               <span title={item.task.title}>{item.task.displayId}</span>
-              <button
-                type="button"
-                className="smart-copy-basket-tray-chip-remove"
-                aria-label={`Remove ${item.task.displayId} from Smart Copy batch`}
+              <IconButton
+                icon="close"
+                size="xs"
+                variant="quiet"
+                label={`Remove ${item.task.displayId} from Smart Copy batch`}
                 onClick={() => removeTask(item.task.id)}
-              >
-                ×
-              </button>
+              />
             </li>
           ))}
         </ul>
       </div>
       <div className="smart-copy-basket-tray-actions">
-        <button
-          type="button"
-          className="smart-copy-basket-tray-btn smart-copy-basket-tray-btn-primary"
+        <Button
+          variant="primary"
+          size="sm"
           onClick={() => void handleCopy()}
         >
           {copyLabel}
-        </button>
-        <button
-          type="button"
-          className="smart-copy-basket-tray-btn"
-          onClick={clear}
-        >
+        </Button>
+        <Button size="sm" onClick={clear}>
           Clear
-        </button>
+        </Button>
       </div>
     </div>
   );

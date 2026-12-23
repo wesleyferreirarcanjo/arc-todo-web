@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { Button } from 'arc-frontend/react';
 import { SHELL_MOBILE_QUERY, useMediaQuery } from '../hooks/useMediaQuery';
 import { MobileBoardFiltersOverlay } from './MobileBoardFiltersOverlay';
 
@@ -36,9 +37,8 @@ export function PageFiltersToolbar({
       <div className="board-chrome-toolbar">
         <div className="board-chrome-actions">
           {showToggle ? (
-            <button
-              type="button"
-              className={`btn btn-secondary board-chrome-toggle${toggleOpen ? ' is-open' : ''}`}
+            <Button
+              className={`board-chrome-toggle${toggleOpen ? ' is-open' : ''}`}
               aria-expanded={toggleOpen}
               aria-controls={!isMobileShell && open ? 'board-chrome-panel' : undefined}
               onClick={() => {
@@ -55,7 +55,7 @@ export function PageFiltersToolbar({
                   {activeFilterCount}
                 </span>
               ) : null}
-            </button>
+            </Button>
           ) : null}
           {children}
         </div>

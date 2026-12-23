@@ -1,5 +1,5 @@
 import type { DesignConflict } from '../../types/design';
-import { Button } from '../Button';
+import { Button, Notice } from 'arc-frontend/react';
 
 function formatTime(value: string): string {
   const d = new Date(value);
@@ -16,19 +16,15 @@ export function ConflictBanner({ conflict, onReload, onKeepMine }: ConflictBanne
   const who = conflict.updated_by_name ? `${conflict.updated_by_name} saved` : 'Saved';
   const when = formatTime(conflict.updated_at);
   return (
-    <div className="design-conflict" role="alert">
-      <div className="design-conflict-text">
-        <strong>This page changed somewhere else.</strong>
-        <span>{when ? `${who} at ${when}.` : `${who}.`}</span>
-      </div>
-      <div className="design-conflict-actions">
-        <Button size="sm" variant="secondary" onClick={onReload}>
-          Reload
-        </Button>
-        <Button size="sm" variant="primary" onClick={onKeepMine}>
-          Keep mine
-        </Button>
-      </div>
-    </div>
+    <Notice tone="warning" role="alert" className="design-conflict" title="This page changed somewhere else." actions={<>
+      <Button size="sm" variant="primary" onClick={onKeepMine}>
+        Keep mine
+      </Button>
+      <Button size="sm" onClick={onReload}>
+        Reload
+      </Button>
+    </>}>
+      {when ? `${who} at ${when}.` : `${who}.`}
+    </Notice>
   );
 }

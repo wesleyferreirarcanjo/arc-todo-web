@@ -1,8 +1,14 @@
 import { userMessage, WEB_ERROR } from '../lib/errors/messages';
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  Button,
+  Checkbox,
+  EmptyState,
+  Notice,
+  StatTile,
+  Switch,
+} from 'arc-frontend/react';
 import { ChatbotSettingsNav } from '../components/ChatbotSettingsNav';
-import { ErrorAlert } from '../components/ErrorAlert';
-import { McpIcon } from '../components/icons';
 import { SettingsPageShell } from '../components/SettingsPageShell';
 import {
   bulkUpdateMcpToolSettings,
@@ -192,24 +198,18 @@ export function McpToolsSettingsPage() {
       </p>
 
       <div className="settings-stat-grid">
-        <article className="stat-tile">
-          <span className="stat-tile-label">Enabled tools</span>
-          <strong className="stat-tile-value">
-            {localTokenSummary.enabledToolCount} / {localTokenSummary.totalToolCount}
-          </strong>
-        </article>
-        <article className="stat-tile">
-          <span className="stat-tile-label">Startup cost</span>
-          <strong className="stat-tile-value">
-            {formatTokenCount(localTokenSummary.enabledStartupTokens)} tokens
-          </strong>
-        </article>
-        <article className="stat-tile">
-          <span className="stat-tile-label">Execution cost</span>
-          <strong className="stat-tile-value">
-            {formatTokenCount(localTokenSummary.enabledExecutionTokens)} tokens
-          </strong>
-        </article>
+        <StatTile
+          label="Enabled tools"
+          value={`${localTokenSummary.enabledToolCount} / ${localTokenSummary.totalToolCount}`}
+        />
+        <StatTile
+          label="Startup cost"
+          value={`${formatTokenCount(localTokenSummary.enabledStartupTokens)} tokens`}
+        />
+        <StatTile
+          label="Execution cost"
+          value={`${formatTokenCount(localTokenSummary.enabledExecutionTokens)} tokens`}
+        />
       </div>
       <p className="settings-note">
         All tools enabled: {formatTokenCount(localTokenSummary.totalStartupTokens)} startup
@@ -218,15 +218,13 @@ export function McpToolsSettingsPage() {
         Estimates use chars/4 on compact JSON payloads.
       </p>
 
-      {error ? <ErrorAlert>{error}</ErrorAlert> : null}
+      {error ? <Notice tone="danger" title={error} /> : null}
       {!loading && error && groups.length === 0 ? (
-        <button
-          type="button"
-          className="btn btn-secondary"
+        <Button
           onClick={() => void loadSettings()}
         >
           Try again
-        </button>
+        </Button>
       ) : null}
       {saved ? (
         <p className="status-message" role="status">
@@ -240,15 +238,10 @@ export function McpToolsSettingsPage() {
       ) : null}
 
       {!loading && !error && groups.length === 0 ? (
-        <div className="diagrams-empty">
-          <span className="hub-empty-glyph" aria-hidden="true">
-            <McpIcon className="arc-icon-empty" />
-          </span>
-          <p className="status-message">
-            No MCP tool groups yet. Groups appear here when the MCP catalog has
-            tools.
-          </p>
-        </div>
+        <EmptyState
+          icon="mcp"
+          title="No MCP tool groups yet. Groups appear here when the MCP catalog has tools."
+        />
       ) : null}
 
       {!loading && groups.length > 0
@@ -258,7 +251,7 @@ export function McpToolsSettingsPage() {
             return (
               <section key={group.group} className="settings-tool-group">
                 <div className="group-label">
-                  <h2 id={`mcp-group-name-${group.group}`}>
+                  <h2>
                     {MCP_TOOL_GROUP_LABELS[group.group]}
                   </h2>
                   <p className="group-label-count">
@@ -270,30 +263,23 @@ export function McpToolsSettingsPage() {
                     {formatTokenCount(group.totalExecutionTokens)}
                   </p>
                 </div>
-                {/* Group stays a plain checkbox (no role="switch") so the mixed state is announced. */}
-                <label className="switch">
-                  <input
-                    type="checkbox"
-                    checked={groupEnabled}
-                    aria-labelledby={`mcp-group-toggle-${group.group} mcp-group-name-${group.group}`}
-                    ref={(input) => {
-                      if (input) {
-                        input.indeterminate = groupMixed;
-                      }
-                    }}
-                    disabled={savingGroup === group.group}
-                    onChange={(event) =>
-                      void handleGroupToggle(group.group, event.target.checked)
-                    }
-                  />
-                  <span id={`mcp-group-toggle-${group.group}`}>Group</span>
-                </label>
+                {/* Group stays a plain checkbox (not a Switch) so the mixed state is announced. */}
+                <Checkbox
+                  label="Group"
+                  aria-label={`Group ${MCP_TOOL_GROUP_LABELS[group.group]}`}
+                  checked={groupEnabled}
+                  mixed={groupMixed}
+                  disabled={savingGroup === group.group}
+                  onChange={(event) =>
+                    void handleGroupToggle(group.group, event.target.checked)
+                  }
+                />
 
                 <div>
                   {group.tools.map((tool) => (
                     <article key={tool.key} className="list-row">
                       <div className="list-row-text">
-                        <strong className="list-row-title" id={`mcp-tool-name-${tool.key}`}>
+                        <strong className="list-row-title">
                           {tool.displayName}
                         </strong>
                         <span className="list-row-detail">{tool.description}</span>
@@ -304,21 +290,16 @@ export function McpToolsSettingsPage() {
                           {tool.enabled ? null : ' · disabled'}
                         </span>
                       </div>
-                      <label className="switch settings-tool-switch">
-                        <input
-                          type="checkbox"
-                          role="switch"
-                          checked={tool.enabled}
-                          aria-labelledby={`mcp-tool-toggle-${tool.key} mcp-tool-name-${tool.key}`}
-                          disabled={savingKey === tool.key}
-                          onChange={(event) =>
-                            void handleToolToggle(tool.key, event.target.checked)
-                          }
-                        />
-                        <span id={`mcp-tool-toggle-${tool.key}`}>
-                          {tool.enabled ? 'On' : 'Off'}
-                        </span>
-                      </label>
+                      <Switch
+                        className="settings-tool-switch"
+                        label={tool.enabled ? 'On' : 'Off'}
+                        aria-label={`${tool.enabled ? 'On' : 'Off'} ${tool.displayName}`}
+                        checked={tool.enabled}
+                        disabled={savingKey === tool.key}
+                        onChange={(event) =>
+                          void handleToolToggle(tool.key, event.target.checked)
+                        }
+                      />
                     </article>
                   ))}
                 </div>

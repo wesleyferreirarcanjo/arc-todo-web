@@ -1,12 +1,9 @@
 import { useCallback, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
+import { Button, ConfirmDialog, Dialog, EmptyState, Field, Notice, Toast } from 'arc-frontend/react';
 import { useDeferredDelete } from '../../hooks/useDeferredDelete';
-import { ConfirmDialog } from '../ConfirmDialog';
-import { ErrorAlert } from '../ErrorAlert';
-import { AnalyticsIcon } from '../icons';
-import { Modal } from '../Modal';
-import { UndoToast } from '../UndoToast';
 import type { MetricsAgentToken, MetricsCreatedToken } from '../../types/metrics';
+import { focusAfterDelete } from '../../lib/ui/focusAfterDelete';
 
 export function MetricsTokenPanel({
   tokens,
@@ -99,9 +96,8 @@ export function MetricsTokenPanel({
     <section className="metrics-token-panel" aria-label="Agent tokens">
       <div className="page-header-with-actions">
         <h2>Agent tokens</h2>
-        <button
-          type="button"
-          className="btn btn-primary"
+        <Button
+          variant="primary"
           onClick={() => {
             setCreated(null);
             setServerName('');
@@ -110,18 +106,14 @@ export function MetricsTokenPanel({
           }}
         >
           New agent token
-        </button>
+        </Button>
       </div>
 
       {tokens.length === 0 ? (
-        <div className="diagrams-empty">
-          <span className="hub-empty-glyph" aria-hidden="true">
-            <AnalyticsIcon className="arc-icon arc-icon-empty" />
-          </span>
-          <p className="status-message">
-            No servers yet. Create an agent token and install the agent on a server.
-          </p>
-        </div>
+        <EmptyState
+          icon="analytics"
+          title="No servers yet. Create an agent token and install the agent on a server."
+        />
       ) : (
         <div className="analytics-table-wrap">
           <table className="analytics-table">
@@ -143,13 +135,12 @@ export function MetricsTokenPanel({
                   <td data-label="Status">{token.revokedAt ? 'Revoked' : 'Active'}</td>
                   <td data-label="Actions">
                     {token.revokedAt ? null : (
-                      <button
-                        type="button"
-                        className="btn btn-secondary"
+                      <Button
+                        variant="quiet-danger"
                         onClick={() => requestRevoke(token)}
                       >
                         Revoke
-                      </button>
+                      </Button>
                     )}
                   </td>
                 </tr>
@@ -159,13 +150,13 @@ export function MetricsTokenPanel({
         </div>
       )}
 
-      <Modal open={formOpen} onClose={closeForm} title="New agent token">
+      <Dialog open={formOpen} onClose={closeForm} title="New agent token">
         {formOpen && created ? (
           <div className="metrics-token-once">
             <p className="metrics-token-value">{created.token}</p>
-            <button type="button" className="btn btn-primary" onClick={() => void handleCopy()}>
+            <Button variant="primary" onClick={() => void handleCopy()}>
               {copied ? 'Copied' : 'Copy token'}
-            </button>
+            </Button>
             {copied ? (
               <p className="status-message" role="status">
                 Copied to clipboard.
@@ -184,47 +175,46 @@ export function MetricsTokenPanel({
               void handleCreate();
             }}
           >
-            {formError ? <ErrorAlert>{formError}</ErrorAlert> : null}
-            <label className="board-filter-field">
-              Server name
-              <input
-                type="text"
-                value={serverName}
-                onChange={(event) => setServerName(event.target.value)}
-                autoComplete="off"
-                spellCheck={false}
-              />
-            </label>
+            {formError ? <Notice tone="danger" title={formError} /> : null}
+            <Field
+              label="Server name"
+              value={serverName}
+              onChange={(event) => setServerName(event.target.value)}
+              autoComplete="off"
+              spellCheck={false}
+            />
             <div className="hub-actions">
-              <button
+              <Button
                 type="submit"
-                className="btn btn-primary"
+                variant="primary"
                 disabled={saving}
               >
                 {saving ? 'Creating…' : 'Create token'}
-              </button>
+              </Button>
             </div>
           </form>
         ) : null}
-      </Modal>
+      </Dialog>
 
       <ConfirmDialog
         open={deferredRevoke.confirmOpen}
         title="Revoke token"
         description={`Revoke token for ${revokeTarget?.serverName ?? ''}? Its agent will stop reporting.`}
         confirmLabel="Revoke"
-        variant="danger"
-        loading={revoking}
+        danger
+        returnFocus={focusAfterDelete}
+        busy={revoking}
         onConfirm={deferredRevoke.confirm}
         onCancel={() => {
           deferredRevoke.cancel();
           clearPendingRevoke();
         }}
       />
-      <UndoToast
+      <Toast
         open={deferredRevoke.toastOpen}
         message="Token revoked"
-        onUndo={() => {
+        actionLabel="Undo"
+        onAction={() => {
           deferredRevoke.undo();
           clearPendingRevoke();
         }}

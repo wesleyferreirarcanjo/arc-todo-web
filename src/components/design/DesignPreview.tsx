@@ -6,9 +6,7 @@ import { resolveMatches } from '../../lib/design/motionMatches';
 import { previewRoot } from '../../lib/design/preview';
 import { DesignPageBrowser } from './DesignPageBrowser';
 import type { DesignFolder, DesignPageSummary, DesignTag, DesignDoc, DesignInteraction, DesignMotionPreset, DesignNode } from '../../types/design';
-import { Button } from '../Button';
-import { Modal } from '../Modal';
-import { Select } from '../Select';
+import { Button, Dialog, Field, Select } from 'arc-frontend/react';
 import { DesignViewContext, NodeView } from './NodeView';
 import { PreviewContext } from './PreviewControl';
 import { NumField } from './PropertiesPanel';
@@ -29,37 +27,27 @@ export function InteractionFields({ node, update }: { node: DesignNode; update: 
   return (
     <section className="design-section" aria-label="Variants and preview">
       {node.variants?.length && copy ? (
-        <div className="design-field">
-          <span>Variant</span>
-          <Select aria-label="Variant" value={node.variant ?? ''} options={variantOptions(node)}
-            onChange={(variant) => {
-              const change = node.variants?.find((v) => v.name === variant)?.changes[node.view!.rootKey!];
-              update({ variant, opacity: change?.opacity ?? 1 });
-            }} />
-        </div>
+        <Select label="Variant" size="sm" value={node.variant ?? ''} options={variantOptions(node)}
+          onSelect={(variant) => {
+            const change = node.variants?.find((v) => v.name === variant)?.changes[node.view!.rootKey!];
+            update({ variant, opacity: change?.opacity ?? 1 });
+          }} />
       ) : null}
       {!copy && <>
-        <div className="design-field">
-          <span>Preview action</span>
-          <Select aria-label="Preview action" value={action?.kind ?? ''}
-            options={[{ value: '', label: 'None' }, ...kinds.map((value) => ({ value, label: value[0].toUpperCase() + value.slice(1) }))]}
-            onChange={(kind) => update({ interaction: kind ? { kind: kind as DesignInteraction['kind'] } : undefined })} />
-        </div>
+        <Select label="Preview action" size="sm" value={action?.kind ?? ''}
+          options={[{ value: '', label: 'None' }, ...kinds.map((value) => ({ value, label: value[0].toUpperCase() + value.slice(1) }))]}
+          onSelect={(kind) => update({ interaction: kind ? { kind: kind as DesignInteraction['kind'] } : undefined })} />
         {(action?.kind === 'dropdown' || action?.kind === 'disclosure') &&
-          <label className="design-field">Items, one per line
-            <textarea key={node.id} defaultValue={action.options?.join('\n')} onBlur={(e) => {
+          <Field as="textarea" size="sm" label="Items, one per line" key={node.id} defaultValue={action.options?.join('\n')}
+            onBlur={(e) => {
               if (e.target.value !== (action.options ?? []).join('\n')) {
                 update({ interaction: { ...action, options: e.target.value.split('\n').map((s) => s.trim()).filter(Boolean) } });
               }
-            }} />
-          </label>}
-        {action?.pageId && <div className="design-field">
-          <span>Screen transition</span>
-          <Select aria-label="Screen transition" value={action.transition ?? ''}
-            options={[{ value: '', label: 'Instant' }, { value: 'dissolve', label: 'Dissolve' }, { value: 'slide', label: 'Slide' },
-              { value: 'push', label: 'Push' }, { value: 'smart', label: 'Smart Animate' }]}
-            onChange={(t) => update({ interaction: { ...action, transition: (t || undefined) as DesignInteraction['transition'] } })} />
-        </div>}
+            }} />}
+        {action?.pageId && <Select label="Screen transition" size="sm" value={action.transition ?? ''}
+          options={[{ value: '', label: 'Instant' }, { value: 'dissolve', label: 'Dissolve' }, { value: 'slide', label: 'Slide' },
+            { value: 'push', label: 'Push' }, { value: 'smart', label: 'Smart Animate' }]}
+          onSelect={(t) => update({ interaction: { ...action, transition: (t || undefined) as DesignInteraction['transition'] } })} />}
         {node.variants?.length ? <p className="design-hint">Open Preview to try {node.variants.length + 1} variants.</p> : null}
       </>}
     </section>
@@ -247,22 +235,22 @@ function Stage({ orgId, projectId, doc, selectedId, components, liveMains, motio
   }
   return <>
     <div className="design-play-actions">
-      {!!pages.length && <Button id="preview-pages-toggle" size="sm" variant="secondary" aria-expanded={browsing}
+      {!!pages.length && <Button id="preview-pages-toggle" size="sm" aria-expanded={browsing}
         aria-controls="preview-pages" onClick={() => setBrowsing(!browsing)}>Pages</Button>}
       {board && root && <>
-        <Select aria-label="Preview board" value={board.id} options={boards.map((n) => ({ value: n.id, label: n.name }))}
-        onChange={reset} />
-        {root.variants?.length ? <Select aria-label="Preview variant" value={variant ?? root.variant ?? ''}
-        options={variantOptions(root)} onChange={(v) => { setValues(new Map()); setVariant(v); }} /> : null}
+        <Select size="sm" aria-label="Preview board" value={board.id} options={boards.map((n) => ({ value: n.id, label: n.name }))}
+          onSelect={reset} />
+        {root.variants?.length ? <Select size="sm" aria-label="Preview variant" value={variant ?? root.variant ?? ''}
+          options={variantOptions(root)} onSelect={(v) => { setValues(new Map()); setVariant(v); }} /> : null}
         <NumField label="Width" value={root.w} min={1} max={4096} suffix="px" onCommit={setWidth} />
       </>}
-      <Button size="sm" variant="secondary" onClick={() => { setPage(doc); setCurrentId(pageId); reset(openingBoard); }}>Reset</Button>
+      <Button size="sm" onClick={() => { setPage(doc); setCurrentId(pageId); reset(openingBoard); }}>Reset</Button>
       {hasMotion && <>
-        <Button size="sm" variant="secondary" disabled={player.state === 'idle'}
+        <Button size="sm" disabled={player.state === 'idle'}
           onClick={player.state === 'paused' ? player.resume : player.pause}>
           {player.state === 'paused' ? 'Play' : 'Pause'}
         </Button>
-        <Button size="sm" variant="secondary" onClick={() => player.hasRuns() ? player.replay() : fire({ kind: 'load' })}>Replay</Button>
+        <Button size="sm" onClick={() => player.hasRuns() ? player.replay() : fire({ kind: 'load' })}>Replay</Button>
       </>}
     </div>
     <div role="status">{status}
@@ -301,8 +289,8 @@ function Stage({ orgId, projectId, doc, selectedId, components, liveMains, motio
 
 export function DesignPreview(props: Props) {
   return (
-    <Modal open={props.open} onClose={props.onClose} title="Preview" className="design-play-modal">
-      {props.open && <Stage {...props} />}
-    </Modal>
+    <Dialog open={props.open} onClose={props.onClose} title="Preview" className="design-play-modal">
+      <Stage {...props} />
+    </Dialog>
   );
 }

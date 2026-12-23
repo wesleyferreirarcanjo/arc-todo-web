@@ -1,13 +1,8 @@
-import { ErrorAlert } from '../components/ErrorAlert';
 import { catalogMessage, userMessage, WEB_ERROR } from '../lib/errors/messages';
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { ConfirmDialog } from '../components/ConfirmDialog';
-import { Modal } from '../components/Modal';
+import { Button, ConfirmDialog, Dialog, EmptyState, Field, Notice, Select, Toast } from 'arc-frontend/react';
 import { PageFiltersToolbar } from '../components/PageFiltersToolbar';
-import { Select } from '../components/Select';
-import { UndoToast } from '../components/UndoToast';
-import { SeoIcon } from '../components/icons';
 import { useRegisterBoardMobileActions } from '../context/BoardMobileShellContext';
 import { fetchOrganizations } from '../lib/api/organizations';
 import { fetchProjects } from '../lib/api/projects';
@@ -18,6 +13,7 @@ import { useDeferredDelete } from '../hooks/useDeferredDelete';
 import type { Organization } from '../types/organization';
 import type { Project } from '../types/project';
 import type { SeoSite } from '../types/seo';
+import { focusAfterDelete } from '../lib/ui/focusAfterDelete';
 
 interface HubSite {
   site: SeoSite;
@@ -194,16 +190,15 @@ export function SeoHubPage() {
 
   const filterPanel = (
     <>
-      <label className="board-filter-field board-filter-search">
-        Search
-        <input
-          type="search"
-          value={searchQuery}
-          onChange={(event) => setSearchQuery(event.target.value)}
-          placeholder="Filter by title"
-          aria-label="Filter SEO sites by title"
-        />
-      </label>
+      <Field
+        label="Search"
+        className="board-filter-field board-filter-search"
+        type="search"
+        value={searchQuery}
+        onChange={(event) => setSearchQuery(event.target.value)}
+        placeholder="Filter by title"
+        aria-label="Filter SEO sites by title"
+      />
     </>
   );
 
@@ -217,32 +212,29 @@ export function SeoHubPage() {
       </header>
 
       {loading && <p className="status-message">Loading SEO sites...</p>}
-      {error && <ErrorAlert>{error}</ErrorAlert>}
+      {error && <Notice tone="danger" title={error} />}
 
       {!loading && !error && items.length === 0 && (
-        <div className="diagrams-empty">
-          <span className="hub-empty-glyph" aria-hidden="true">
-            <SeoIcon className="arc-icon-empty" />
-          </span>
-          <p className="status-message">
-            {canCreate ? (
-              'No SEO sites yet. Add a public site address to run an audit.'
+        <EmptyState
+          icon="seo"
+          title="No SEO sites yet."
+          body={
+            canCreate
+              ? 'Add a public site address to run an audit.'
+              : 'Join an organization to add a site, or open a project you already belong to.'
+          }
+          action={
+            canCreate ? (
+              <Button variant="primary" onClick={openCreate}>
+                New SEO site
+              </Button>
             ) : (
-              <>
-                Join an organization to add a site, or{' '}
-                <Link to="/organizations" className="text-link">
-                  open a project
-                </Link>{' '}
-                you already belong to.
-              </>
-            )}
-          </p>
-          {canCreate && (
-            <button type="button" className="btn btn-primary" onClick={openCreate}>
-              New SEO site
-            </button>
-          )}
-        </div>
+              <Link to="/organizations" className="text-link">
+                Open a project
+              </Link>
+            )
+          }
+        />
       )}
 
       {!loading && !error && items.length > 0 && (
@@ -257,25 +249,18 @@ export function SeoHubPage() {
             showToggleOnMobile
           >
             {canCreate && (
-              <button type="button" className="btn btn-primary" onClick={openCreate}>
+              <Button variant="primary" onClick={openCreate}>
                 New SEO site
-              </button>
+              </Button>
             )}
           </PageFiltersToolbar>
 
           {visibleItems.length === 0 ? (
-            <div className="diagrams-empty" role="status">
-              <p className="status-message">
-                No SEO sites match these filters. {visibleItems.length} of {items.length}
-              </p>
-              <button
-                type="button"
-                className="btn btn-secondary"
-                onClick={() => setSearchQuery('')}
-              >
-                Clear filters
-              </button>
-            </div>
+            <EmptyState
+              role="status"
+              title={`No SEO sites match these filters. 0 of ${items.length}`}
+              action={<Button onClick={() => setSearchQuery('')}>Clear filters</Button>}
+            />
           ) : (
             <div className="names-session-list-wrap">
               <ul className="names-session-list">
@@ -302,13 +287,12 @@ export function SeoHubPage() {
                       </span>
                     </div>
                     <div className="names-session-row-actions">
-                      <button
-                        type="button"
-                        className="btn btn-quiet btn-sm"
+                      <Button
+                        variant="quiet-danger" size="sm"
                         onClick={() => requestHubDelete(item)}
                       >
                         Delete
-                      </button>
+                      </Button>
                     </div>
                   </li>
                 ))}
@@ -318,89 +302,79 @@ export function SeoHubPage() {
         </>
       )}
 
-      <Modal
+      <Dialog
         open={createOpen}
         onClose={() => (creating ? undefined : setCreateOpen(false))}
         title="New SEO site"
-        titleId="new-seo-site-title"
       >
         <div className="names-create-form">
-          <div className="form-field">
-            <span>Organization</span>
-            <Select
-              aria-label="Organization"
-              value={createOrgId}
-              onChange={(value) => {
-                setCreateOrgId(value);
-                setCreateProjectId('');
-              }}
-              options={[
-                { value: '', label: 'Select organization' },
-                ...organizations.map((org) => ({ value: org.id, label: org.name })),
-              ]}
-            />
-          </div>
-          <div className="form-field">
-            <span>Project</span>
-            <Select
-              aria-label="Project"
-              value={createProjectId}
-              onChange={setCreateProjectId}
-              disabled={!createOrgId}
-              options={[
-                { value: '', label: 'Select project' },
-                ...createProjectOptions.map((project) => ({
-                  value: project.id,
-                  label: project.name,
-                })),
-              ]}
-            />
-          </div>
-          <label className="form-field">
-            <span>Site address</span>
-            <input
-              type="text"
-              value={hostname}
-              onChange={(event) => setHostname(event.target.value)}
-              placeholder="example.com"
-              autoFocus
-              onKeyDown={(event) => {
-                if (event.key === 'Enter') {
-                  event.preventDefault();
-                  void handleCreate();
-                }
-              }}
-            />
-          </label>
-          {createError && <ErrorAlert>{createError}</ErrorAlert>}
+          <Select
+            label="Organization"
+            aria-label="Organization"
+            value={createOrgId}
+            onSelect={(value) => {
+              setCreateOrgId(value);
+              setCreateProjectId('');
+            }}
+            options={[
+              { value: '', label: 'Select organization' },
+              ...organizations.map((org) => ({ value: org.id, label: org.name })),
+            ]}
+          />
+          <Select
+            label="Project"
+            aria-label="Project"
+            value={createProjectId}
+            onSelect={setCreateProjectId}
+            disabled={!createOrgId}
+            options={[
+              { value: '', label: 'Select project' },
+              ...createProjectOptions.map((project) => ({
+                value: project.id,
+                label: project.name,
+              })),
+            ]}
+          />
+          <Field
+            label="Site address"
+            value={hostname}
+            onChange={(event) => setHostname(event.target.value)}
+            placeholder="example.com"
+            data-autofocus
+            onKeyDown={(event) => {
+              if (event.key === 'Enter') {
+                event.preventDefault();
+                void handleCreate();
+              }
+            }}
+          />
+          {createError && <Notice tone="danger" title={createError} />}
           <div className="hub-actions">
-            <button
-              type="button"
-              className="btn btn-primary"
+            <Button
+              variant="primary"
               disabled={creating}
               onClick={() => void handleCreate()}
             >
               {creating ? 'Creating...' : 'Create'}
-            </button>
-            <button
-              type="button"
-              className="btn btn-secondary"
+            </Button>
+            <Button
               disabled={creating}
               onClick={() => setCreateOpen(false)}
             >
               Cancel
-            </button>
+            </Button>
           </div>
         </div>
-      </Modal>
+      </Dialog>
 
       <ConfirmDialog
         open={deferredDelete.confirmOpen}
         title="Delete SEO site"
         description={`Delete "${deleteTarget?.site.hostname ?? 'this site'}"? This cannot be undone.`}
         confirmLabel="Delete"
-        variant="danger"
-        loading={deleting}
+        danger
+        returnFocus={focusAfterDelete}
+        busy={deleting}
         onConfirm={() => void deferredDelete.confirm()}
         onCancel={() => {
           deferredDelete.cancel();
@@ -409,18 +383,21 @@ export function SeoHubPage() {
         }}
       />
 
-      <UndoToast
-        open={deferredDelete.toastOpen}
-        message="SEO site deleted"
-        onUndo={() => {
-          deferredDelete.undo();
-          deleteTargetRef.current = null;
-          setDeleteTarget(null);
-        }}
-        onDismiss={() => {
-          void deferredDelete.dismiss();
-        }}
-      />
+      {deferredDelete.toastOpen ? (
+        <Toast
+          open
+          message="SEO site deleted"
+          actionLabel="Undo"
+          onAction={() => {
+            deferredDelete.undo();
+            deleteTargetRef.current = null;
+            setDeleteTarget(null);
+          }}
+          onDismiss={() => {
+            void deferredDelete.dismiss();
+          }}
+        />
+      ) : null}
     </div>
   );
 }

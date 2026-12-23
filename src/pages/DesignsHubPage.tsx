@@ -1,9 +1,6 @@
 import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ErrorAlert } from '../components/ErrorAlert';
-import { Modal } from '../components/Modal';
-import { Select } from '../components/Select';
-import { DesignIcon } from '../components/icons';
+import { Button, Dialog, Icon, Notice, Select } from 'arc-frontend/react';
 import { getProjectColor } from '../lib/color/entityColor';
 import { distinctProjectCount, hubCountLabel } from '../lib/ui/hubCount';
 import {
@@ -178,19 +175,19 @@ export function DesignsHubPage() {
           )}
         </div>
         {!loading && !error && items.length > 0 && canCreate && (
-          <button type="button" className="btn btn-primary" onClick={openCreate}>
+          <Button variant="primary" onClick={openCreate}>
             New design
-          </button>
+          </Button>
         )}
       </header>
 
       {loading && <p className="status-message">Loading designs...</p>}
-      {error && <ErrorAlert code={errorCode}>{error}</ErrorAlert>}
+      {error && <Notice tone="danger" title={error} data-error-code={errorCode} />}
 
       {!loading && !error && items.length === 0 && (
         <div className="diagrams-empty">
           <span className="hub-empty-glyph" aria-hidden="true">
-            <DesignIcon className="arc-icon-empty" />
+            <Icon name="design" />
           </span>
           <p className="status-message">
             No designs yet.{' '}
@@ -206,9 +203,9 @@ export function DesignsHubPage() {
             )}
           </p>
           {canCreate && (
-            <button type="button" className="btn btn-primary" onClick={openCreate}>
+            <Button variant="primary" onClick={openCreate}>
               New design
-            </button>
+            </Button>
           )}
         </div>
       )}
@@ -249,63 +246,46 @@ export function DesignsHubPage() {
         </ul>
       )}
 
-      <Modal
+      <Dialog
         open={createOpen}
-        onClose={() => (creating ? undefined : setCreateOpen(false))}
+        onClose={() => setCreateOpen(false)}
+        dismissible={!creating}
         title="New design"
-        titleId="new-design-title"
+        footer={
+          <>
+            <Button disabled={creating} onClick={() => setCreateOpen(false)}>
+              Cancel
+            </Button>
+            <Button variant="primary" disabled={creating} onClick={() => void handleCreate()}>
+              {creating ? 'Creating...' : 'Create'}
+            </Button>
+          </>
+        }
       >
-        <div className="form-field">
-          <span>Organization</span>
-          <Select
-            value={createOrgId}
-            onChange={(value) => {
-              setCreateOrgId(value);
-              setCreateProjectId('');
-            }}
-            options={[
-              { value: '', label: 'Select organization' },
-              ...createOrgOptions.map((org) => ({ value: org.id, label: org.name })),
-            ]}
-          />
-        </div>
-        <div className="form-field">
-          <span>Project</span>
-          <Select
-            value={createProjectId}
-            onChange={setCreateProjectId}
-            disabled={!createOrgId}
-            options={[
-              { value: '', label: 'Select project' },
-              ...createProjectOptions.map((project) => ({
-                value: project.id,
-                label: project.name,
-              })),
-            ]}
-          />
-        </div>
-        {createError && (
-          <ErrorAlert code={createErrorCode}>{createError}</ErrorAlert>
-        )}
-        <div className="hub-actions">
-          <button
-            type="button"
-            className="btn btn-primary"
-            disabled={creating}
-            onClick={() => void handleCreate()}
-          >
-            {creating ? 'Creating...' : 'Create'}
-          </button>
-          <button
-            type="button"
-            className="btn btn-secondary"
-            disabled={creating}
-            onClick={() => setCreateOpen(false)}
-          >
-            Cancel
-          </button>
-        </div>
-      </Modal>
+        <Select
+          label="Organization"
+          value={createOrgId}
+          onSelect={(value) => {
+            setCreateOrgId(value);
+            setCreateProjectId('');
+          }}
+          options={[
+            { value: '', label: 'Select organization' },
+            ...createOrgOptions.map((org) => ({ value: org.id, label: org.name })),
+          ]}
+        />
+        <Select
+          label="Project"
+          value={createProjectId}
+          onSelect={setCreateProjectId}
+          disabled={!createOrgId}
+          options={[
+            { value: '', label: 'Select project' },
+            ...createProjectOptions.map((project) => ({ value: project.id, label: project.name })),
+          ]}
+        />
+        {createError && <Notice tone="danger" title={createError} data-error-code={createErrorCode} />}
+      </Dialog>
     </div>
   );
 }

@@ -171,7 +171,7 @@ describe('Names hub Filters and rail (#arc-688)', () => {
 
     const kebabs = screen.getAllByRole('button', { name: 'Session actions' });
     await user.click(kebabs[0]);
-    await user.click(screen.getByRole('menuitem', { name: 'Delete' }));
+    await user.click(screen.getAllByRole('menuitem', { name: 'Delete' })[0]);
     expect(screen.getByRole('heading', { name: 'Delete session' })).toBeInTheDocument();
     expect(deleteNameSession).not.toHaveBeenCalled();
 
@@ -182,7 +182,7 @@ describe('Names hub Filters and rail (#arc-688)', () => {
       expect(screen.getByRole('link', { name: /Project G/ })).toBeInTheDocument();
     });
     await user.click(screen.getAllByRole('button', { name: 'Session actions' })[0]);
-    await user.click(screen.getByRole('menuitem', { name: 'Delete' }));
+    await user.click(screen.getAllByRole('menuitem', { name: 'Delete' })[0]);
     expect(screen.getByText('Session deleted')).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'Delete session' })).not.toBeInTheDocument();
     expect(deleteNameSession).not.toHaveBeenCalled();

@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { Link, Navigate, useLocation, useNavigationType, useParams, useSearchParams } from 'react-router-dom';
-import { ErrorAlert } from '../components/ErrorAlert';
-import { Modal } from '../components/Modal';
+import { Button, Dialog, EmptyState, Field, Notice } from 'arc-frontend/react';
 import { WorkspaceEyebrow } from '../components/WorkspaceChrome';
 import { FeatureDetail } from '../components/product/FeatureDetail';
 import { ProductList, ProductMap, pathOf } from '../components/product/ProductMap';
@@ -263,7 +262,7 @@ export function ProjectProductPage() {
       <div className="page-shell">
         <header className="page-header">
           <h1>Product</h1>
-          <ErrorAlert code={FORBIDDEN_CODE}>{catalogMessage(FORBIDDEN_CODE)}</ErrorAlert>
+          <Notice tone="danger" title={catalogMessage(FORBIDDEN_CODE)} data-error-code={FORBIDDEN_CODE} />
           <div className="page-links">
             <Link to="/organizations" className="text-link">
               Back to organizations
@@ -316,19 +315,19 @@ export function ProjectProductPage() {
         <nav className="product-trail" aria-label="Product path">
           {selected ? (
             <>
-              <button
-                type="button"
-                className="text-link"
+              <Button
+                variant="link"
+                size="sm"
                 onClick={() => updateParams({ id: null, case: null }, true)}
               >
                 Product
-              </button>
+              </Button>
               {path.slice(0, -1).map((step) => (
                 <span key={step.id} className="product-trail-step">
                   <span aria-hidden="true">/</span>
-                  <button type="button" className="text-link" onClick={() => openRecord(step.id)}>
+                  <Button variant="link" size="sm" onClick={() => openRecord(step.id)}>
                     {step.title}
-                  </button>
+                  </Button>
                 </span>
               ))}
               <span className="product-trail-step">
@@ -340,31 +339,29 @@ export function ProjectProductPage() {
             <span aria-current="page">Product</span>
           )}
         </nav>
-        <label className="board-filter-field board-filter-search product-search">
-          Search
-          <input
-            type="search"
-            value={query}
-            onChange={(event) => updateParams({ q: event.target.value || null }, false)}
-            placeholder="Features, rules, terms, limits"
-          />
-        </label>
+        <Field
+          label="Search"
+          className="board-filter-field board-filter-search product-search"
+          type="search"
+          value={query}
+          onChange={(event) => updateParams({ q: event.target.value || null }, false)}
+          placeholder="Features, rules, terms, limits"
+        />
         <div className="product-view-toggle" role="group" aria-label="Layout">
           {(['map', 'list'] as const).map((value) => (
-            <button
+            <Button
               key={value}
-              type="button"
-              className="btn btn-secondary btn-sm"
+              size="sm"
               aria-pressed={view === value}
               onClick={() => updateParams({ view: value === 'map' ? null : value, id: null }, true)}
             >
               {value === 'map' ? 'Map' : 'List'}
-            </button>
+            </Button>
           ))}
         </div>
-        <button type="button" className="btn btn-secondary btn-sm" onClick={() => setExtendOpen(true)}>
+        <Button size="sm" onClick={() => setExtendOpen(true)}>
           Extend map
-        </button>
+        </Button>
       </div>
 
       {loading && records.length === 0 ? (
@@ -374,25 +371,30 @@ export function ProjectProductPage() {
       ) : null}
 
       {error ? (
-        <div className="product-inline-error">
-          <ErrorAlert>{error}</ErrorAlert>
-          <button type="button" className="btn btn-secondary btn-sm" onClick={() => setReloadKey((k) => k + 1)}>
-            Try again
-          </button>
-        </div>
+        <Notice
+          tone="danger"
+          title={error}
+          actions={
+            <Button size="sm" onClick={() => setReloadKey((k) => k + 1)}>
+              Try again
+            </Button>
+          }
+        />
       ) : null}
 
       <div className="product-stage" aria-busy={loading}>
         {!loading && !error && records.length === 0 ? (
-          <div className="diagrams-empty">
-            <h2>No Product map yet</h2>
-            <p className="status-message">
-              Describe what readers should understand, then run the prompt with the arc-todo-product skill.
-            </p>
-            <button type="button" className="btn btn-primary" onClick={() => setExtendOpen(true)}>
-              Extend map
-            </button>
-          </div>
+          <EmptyState
+            icon="product"
+            title="No Product map yet"
+            level={2}
+            body="Describe what readers should understand, then run the prompt with the arc-todo-product skill."
+            action={
+              <Button variant="primary" onClick={() => setExtendOpen(true)}>
+                Extend map
+              </Button>
+            }
+          />
         ) : null}
 
         {searchActive && records.length > 0 ? (
@@ -410,9 +412,9 @@ export function ProjectProductPage() {
               <ProductList items={visibleMatches} byId={byId} onOpen={openRecord} />
             ) : null}
             {!searching && visibleMatches.length === 0 ? (
-              <button type="button" className="btn btn-secondary btn-sm" onClick={() => updateParams({ q: null }, false)}>
+              <Button size="sm" onClick={() => updateParams({ q: null }, false)}>
                 Clear search
-              </button>
+              </Button>
             ) : null}
           </section>
         ) : null}
@@ -438,12 +440,16 @@ export function ProjectProductPage() {
         ) : null}
 
         {!searchActive && !selected && selectedId && records.length > 0 ? (
-          <div className="product-inline-error" role="alert">
-            <p>This part of the map is no longer in the Product.</p>
-            <button type="button" className="btn btn-secondary btn-sm" onClick={() => updateParams({ id: null }, true)}>
-              Show the map
-            </button>
-          </div>
+          <Notice
+            tone="warning"
+            role="alert"
+            title="This part of the map is no longer in the Product."
+            actions={
+              <Button size="sm" onClick={() => updateParams({ id: null }, true)}>
+                Show the map
+              </Button>
+            }
+          />
         ) : null}
 
         {!searchActive && !selectedId && records.length > 0 ? (
@@ -468,49 +474,46 @@ export function ProjectProductPage() {
         onNavigate={openRecord}
       />
 
-      <Modal
+      <Dialog
         open={extendOpen}
         onClose={() => setExtendOpen(false)}
         title="Extend map"
-        titleId="product-extend-title"
         accentColor={accent}
       >
         <div className="names-create-form">
-          <label className="form-field">
-            <span>What should readers understand?</span>
-            <textarea
-              value={extendText}
-              onChange={(event) => setExtendText(event.target.value)}
-              rows={3}
-              autoFocus
-            />
-          </label>
-          <label className="form-field">
-            <span>Prompt for your agent</span>
-            <textarea value={extendPrompt} readOnly rows={4} />
-          </label>
+          <Field
+            label="What should readers understand?"
+            as="textarea"
+            value={extendText}
+            onChange={(event) => setExtendText(event.target.value)}
+            rows={3}
+            data-autofocus
+          />
+          <Field
+            label="Prompt for your agent"
+            as="textarea"
+            value={extendPrompt} readOnly rows={4}
+          />
           {copied ? (
             <p className="status-message" role="status">
               Copied
             </p>
           ) : null}
           <div className="hub-actions">
-            <button type="button" className="btn btn-primary" onClick={() => void copyPrompt()}>
+            <Button variant="primary" onClick={() => void copyPrompt()}>
               Copy prompt
-            </button>
-            <button
-              type="button"
-              className="btn btn-secondary"
+            </Button>
+            <Button
               onClick={() => {
                 setExtendOpen(false);
                 setReloadKey((k) => k + 1);
               }}
             >
               Refresh map
-            </button>
+            </Button>
           </div>
         </div>
-      </Modal>
+      </Dialog>
     </div>
   );
 }

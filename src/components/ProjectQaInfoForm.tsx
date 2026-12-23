@@ -1,8 +1,6 @@
 import { useEffect, useId, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ConfirmDialog } from './ConfirmDialog';
-import { ErrorAlert } from './ErrorAlert';
-import { UndoToast } from './UndoToast';
+import { Button, ConfirmDialog, Field, Notice, Toast } from 'arc-frontend/react';
 import { useDeferredDelete } from '../hooks/useDeferredDelete';
 import { userMessage, WEB_ERROR } from '../lib/errors/messages';
 import { fetchProjectQaInfo, updateProjectQaInfo } from '../lib/api/qaInfo';
@@ -14,6 +12,7 @@ import {
   type QaUserDraft,
 } from '../lib/qaInfo/validate';
 import type { ProjectQaInfo } from '../types/qaInfo';
+import { focusAfterDelete } from '../lib/ui/focusAfterDelete';
 
 let draftKey = 0;
 function nextKey(): string {
@@ -201,7 +200,7 @@ export function ProjectQaInfoForm({
       )}
 
       {loading && <p className="status-message">Loading QA info...</p>}
-      {error && <ErrorAlert>{error}</ErrorAlert>}
+      {error && <Notice tone="danger" title={error} />}
       {saved && !error && (
         <p className="status-message" role="status">
           Saved.
@@ -212,80 +211,68 @@ export function ProjectQaInfoForm({
         <SectionHeading id={`${formId}-environments`}>Environments</SectionHeading>
         {environments.map((item, index) => (
           <div className="qa-info-row" key={item.key}>
-            <label className="form-field">
-              <span>Name</span>
-              <input
-                type="text"
-                value={item.name}
-                onChange={(event) =>
-                  setEnvironments((prev) =>
-                    prev.map((row) =>
-                      row.key === item.key
-                        ? { ...row, name: event.target.value }
-                        : row,
-                    ),
-                  )
-                }
-              />
-            </label>
-            <label className="form-field">
-              <span>URL</span>
-              <input
-                type="text"
-                inputMode="url"
-                autoComplete="url"
-                value={item.url}
-                onChange={(event) =>
-                  setEnvironments((prev) =>
-                    prev.map((row) =>
-                      row.key === item.key
-                        ? { ...row, url: event.target.value }
-                        : row,
-                    ),
-                  )
-                }
-              />
-            </label>
-            <label className="form-field">
-              <span>Notes</span>
-              <input
-                type="text"
-                value={item.notes}
-                onChange={(event) =>
-                  setEnvironments((prev) =>
-                    prev.map((row) =>
-                      row.key === item.key
-                        ? { ...row, notes: event.target.value }
-                        : row,
-                    ),
-                  )
-                }
-              />
-            </label>
+            <Field
+              label="Name"
+              value={item.name}
+              onChange={(event) =>
+                setEnvironments((prev) =>
+                  prev.map((row) =>
+                    row.key === item.key
+                      ? { ...row, name: event.target.value }
+                      : row,
+                  ),
+                )
+              }
+            />
+            <Field
+              label="URL"
+              inputMode="url"
+              autoComplete="url"
+              value={item.url}
+              onChange={(event) =>
+                setEnvironments((prev) =>
+                  prev.map((row) =>
+                    row.key === item.key
+                      ? { ...row, url: event.target.value }
+                      : row,
+                  ),
+                )
+              }
+            />
+            <Field
+              label="Notes"
+              value={item.notes}
+              onChange={(event) =>
+                setEnvironments((prev) =>
+                  prev.map((row) =>
+                    row.key === item.key
+                      ? { ...row, notes: event.target.value }
+                      : row,
+                  ),
+                )
+              }
+            />
             <div className="qa-info-row-actions">
-              <button
-                type="button"
-                className="text-link"
+              <Button
+                variant="quiet-danger"
                 onClick={() =>
                   requestRemove({ kind: 'environment', key: item.key })
                 }
               >
                 Remove
-              </button>
+              </Button>
             </div>
             <span className="sr-only">Environment {index + 1}</span>
           </div>
         ))}
         <div className="qa-info-section-actions">
-          <button
-            type="button"
-            className="btn btn-secondary"
+          <Button
             onClick={() =>
               setEnvironments((prev) => [...prev, emptyEnvironmentDraft(nextKey())])
             }
           >
             Add environment
-          </button>
+          </Button>
         </div>
       </section>
 
@@ -293,109 +280,95 @@ export function ProjectQaInfoForm({
         <SectionHeading id={`${formId}-users`}>Test users</SectionHeading>
         {users.map((item, index) => (
           <div className="qa-info-row" key={item.key}>
-            <label className="form-field">
-              <span>Label</span>
-              <input
-                type="text"
-                value={item.label}
-                onChange={(event) =>
-                  setUsers((prev) =>
-                    prev.map((row) =>
-                      row.key === item.key
-                        ? { ...row, label: event.target.value }
-                        : row,
-                    ),
-                  )
-                }
-              />
-            </label>
-            <label className="form-field">
-              <span>Email</span>
-              <input
-                type="email"
-                value={item.email}
-                onChange={(event) =>
-                  setUsers((prev) =>
-                    prev.map((row) =>
-                      row.key === item.key
-                        ? { ...row, email: event.target.value }
-                        : row,
-                    ),
-                  )
-                }
-              />
-            </label>
-            <label className="form-field">
-              <span>How to sign in</span>
-              <input
-                type="text"
-                value={item.howToSignIn}
-                onChange={(event) =>
-                  setUsers((prev) =>
-                    prev.map((row) =>
-                      row.key === item.key
-                        ? { ...row, howToSignIn: event.target.value }
-                        : row,
-                    ),
-                  )
-                }
-              />
-            </label>
-            <label className="form-field">
-              <span>Notes</span>
-              <input
-                type="text"
-                value={item.notes}
-                onChange={(event) =>
-                  setUsers((prev) =>
-                    prev.map((row) =>
-                      row.key === item.key
-                        ? { ...row, notes: event.target.value }
-                        : row,
-                    ),
-                  )
-                }
-              />
-            </label>
+            <Field
+              label="Label"
+              value={item.label}
+              onChange={(event) =>
+                setUsers((prev) =>
+                  prev.map((row) =>
+                    row.key === item.key
+                      ? { ...row, label: event.target.value }
+                      : row,
+                  ),
+                )
+              }
+            />
+            <Field
+              label="Email"
+              type="email"
+              value={item.email}
+              onChange={(event) =>
+                setUsers((prev) =>
+                  prev.map((row) =>
+                    row.key === item.key
+                      ? { ...row, email: event.target.value }
+                      : row,
+                  ),
+                )
+              }
+            />
+            <Field
+              label="How to sign in"
+              value={item.howToSignIn}
+              onChange={(event) =>
+                setUsers((prev) =>
+                  prev.map((row) =>
+                    row.key === item.key
+                      ? { ...row, howToSignIn: event.target.value }
+                      : row,
+                  ),
+                )
+              }
+            />
+            <Field
+              label="Notes"
+              value={item.notes}
+              onChange={(event) =>
+                setUsers((prev) =>
+                  prev.map((row) =>
+                    row.key === item.key
+                      ? { ...row, notes: event.target.value }
+                      : row,
+                  ),
+                )
+              }
+            />
             <div className="qa-info-row-actions">
-              <button
-                type="button"
-                className="text-link"
+              <Button
+                variant="quiet-danger"
                 onClick={() => requestRemove({ kind: 'user', key: item.key })}
               >
                 Remove
-              </button>
+              </Button>
             </div>
             <span className="sr-only">Test user {index + 1}</span>
           </div>
         ))}
         <div className="qa-info-section-actions">
-          <button
-            type="button"
-            className="btn btn-secondary"
+          <Button
             onClick={() => setUsers((prev) => [...prev, emptyUserDraft(nextKey())])}
           >
             Add user
-          </button>
+          </Button>
         </div>
       </section>
 
       <section className="qa-info-section" aria-labelledby={`${formId}-notes`}>
         <SectionHeading id={`${formId}-notes`}>Notes</SectionHeading>
-        <label className="form-field">
-          <span className="sr-only">Notes</span>
-          <textarea
-            rows={compact ? 3 : 5}
-            value={notes}
-            onChange={(event) => setNotes(event.target.value)}
-          />
-        </label>
+        <Field
+          label="Notes"
+          hideLabel
+          as="textarea"
+          rows={compact ? 3 : 5}
+          value={notes}
+          onChange={(event) => setNotes(event.target.value)}
+        />
       </section>
 
       <div className="qa-info-form-actions">
-        <button type="submit" className="btn btn-primary" disabled={loading || saving}>
+        <Button type="submit" variant="primary" disabled={loading || saving}>
           {saving ? 'Saving...' : 'Save'}
-        </button>
+        </Button>
       </div>
 
       {deferredRemove.confirmOpen ? (
@@ -404,7 +377,8 @@ export function ProjectQaInfoForm({
           title={removeCopyForTarget.title}
           description={removeCopyForTarget.description}
           confirmLabel="Remove"
-          variant="danger"
+          danger
+          returnFocus={focusAfterDelete}
           onConfirm={deferredRemove.confirm}
           onCancel={() => {
             deferredRemove.cancel();
@@ -413,10 +387,11 @@ export function ProjectQaInfoForm({
         />
       ) : null}
 
-      <UndoToast
+      <Toast
         open={deferredRemove.toastOpen}
         message={removeCopyForTarget.toast}
-        onUndo={() => {
+        actionLabel="Undo"
+        onAction={() => {
           deferredRemove.undo();
           setRemoveTarget(null);
         }}

@@ -1,9 +1,8 @@
 import { userMessage as formatUserError, WEB_ERROR } from '../lib/errors/messages';
-import { useCallback, useEffect, useRef, useState, type MouseEvent, type Ref } from 'react';
+import { useCallback, useEffect, useRef, useState, type Ref } from 'react';
 import { AnimatePresence, LayoutGroup, motion } from 'framer-motion';
 import { streamChatMessage } from '../lib/api/chat';
 import type { ChatMessage } from '../lib/api/chat';
-import type { ConversationSummary } from '../lib/api/conversations';
 import { useChat } from '../context/ChatContext';
 import { useWorkspace } from '../context/WorkspaceContext';
 import { useMotionTransition } from '../lib/motion/useMotionTransition';
@@ -20,8 +19,18 @@ import {
 } from '../lib/motion/variants';
 import { SHELL_MOBILE_QUERY, useMediaQuery } from '../hooks/useMediaQuery';
 import { ChatComposer, type ChatComposerHandle } from './ChatComposer';
-import { Button } from './Button';
-import { EmptyState } from './EmptyState';
+import {
+  Button,
+  ChatMessage as ChatBubble,
+  EmptyState,
+  Icon,
+  IconButton,
+  MenuRow,
+  Notice,
+  Popover,
+  Pressable,
+  Tabs,
+} from 'arc-frontend/react';
 import { IosHapticHit } from './IosHapticHit';
 
 function AssistantIcon() {
@@ -44,52 +53,8 @@ function AssistantIcon() {
   );
 }
 
-function CloseIcon() {
-  return (
-    <svg
-      className="chat-widget-close-icon"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      aria-hidden="true"
-    >
-      <path d="M18 6L6 18M6 6l12 12" />
-    </svg>
-  );
-}
-
-function PlusIcon() {
-  return (
-    <svg
-      className="chat-widget-tab-icon"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      aria-hidden="true"
-    >
-      <path d="M12 5v14M5 12h14" />
-    </svg>
-  );
-}
-
-function MoreIcon() {
-  return (
-    <svg
-      className="chat-widget-tab-icon"
-      viewBox="0 0 24 24"
-      fill="currentColor"
-      aria-hidden="true"
-    >
-      <circle cx="5" cy="12" r="1.75" />
-      <circle cx="12" cy="12" r="1.75" />
-      <circle cx="19" cy="12" r="1.75" />
-    </svg>
-  );
-}
+const MotionPressable = motion.create(Pressable);
+const TAB_ID_BASE = 'chat-conversation';
 
 function TypingIndicator() {
   return (
@@ -119,9 +84,8 @@ function ChatLauncherButton({
   buttonRef,
 }: ChatLauncherButtonProps) {
   return (
-    <motion.button
+    <MotionPressable
       ref={buttonRef}
-      type="button"
       layout
       layoutId="chat-widget-launcher"
       className={`chat-widget-fab${chatOpen ? ' is-open' : ' is-closed'} ios-haptic-host`}
@@ -147,7 +111,7 @@ function ChatLauncherButton({
             exit={{ opacity: 0, rotate: 120, scale: 0.65 }}
             transition={fabIconTransition}
           >
-            <CloseIcon />
+            <Icon name="close" className="chat-widget-close-icon" />
           </motion.span>
         ) : (
           <motion.span
@@ -163,7 +127,7 @@ function ChatLauncherButton({
         )}
       </AnimatePresence>
       <IosHapticHit />
-    </motion.button>
+    </MotionPressable>
   );
 }
 
@@ -179,14 +143,14 @@ function MessageBody({ content }: { content: string }) {
 
   if (parts.length === 0 && messageHasTaskRefTokens(content)) {
     return (
-      <p className="chat-widget-message-body">
+      <p>
         <span className="chat-message-ref">Task reference</span>
       </p>
     );
   }
 
   return (
-    <p className="chat-widget-message-body">
+    <p>
       {parts.map((part, index) =>
         part.type === 'text' ? (
           part.value ? <span key={`text-${index}`}>{part.value}</span> : null
@@ -241,7 +205,7 @@ export function ChatWidget() {
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const composerRef = useRef<ChatComposerHandle>(null);
-  const overflowRef = useRef<HTMLDivElement>(null);
+  const overflowTriggerRef = useRef<HTMLButtonElement>(null);
   const launcherRef = useRef<HTMLButtonElement>(null);
   const wasOpenRef = useRef(chatOpen);
   const panelId = 'chat-widget-panel';
@@ -295,7 +259,11 @@ export function ChatWidget() {
   }, [chatOpen, setChatOpen]);
 
   useEffect(() => {
-    if (chatOpen) {
+    // Moving between conversations with the arrow keys must keep the focus on the tabs.
+    const onTabsByKeyboard = document.activeElement?.matches(
+      '.chat-widget-tab-list [role="tab"]:focus-visible',
+    );
+    if (chatOpen && !onTabsByKeyboard) {
       composerRef.current?.focus();
     }
   }, [chatOpen, activeConversationId]);
@@ -316,24 +284,6 @@ export function ChatWidget() {
 
     return () => window.clearTimeout(timeoutId);
   }, [chatOpen, reducedMotion]);
-
-  useEffect(() => {
-    if (!overflowOpen) {
-      return;
-    }
-
-    function handlePointerDown(event: globalThis.MouseEvent) {
-      if (
-        overflowRef.current &&
-        !overflowRef.current.contains(event.target as Node)
-      ) {
-        setOverflowOpen(false);
-      }
-    }
-
-    document.addEventListener('mousedown', handlePointerDown);
-    return () => document.removeEventListener('mousedown', handlePointerDown);
-  }, [overflowOpen]);
 
   async function handleSubmit() {
     const { text, taskRefs } = composerRef.current?.getContent() ?? {
@@ -395,13 +345,7 @@ export function ChatWidget() {
     ? fast
     : { type: 'spring' as const, stiffness: 520, damping: 28, mass: 0.7 };
 
-  async function handleCloseConversation(
-    event: MouseEvent<HTMLButtonElement>,
-    conversationId: string,
-  ) {
-    event.preventDefault();
-    event.stopPropagation();
-
+  async function handleCloseConversation(conversationId: string) {
     if (closingConversationId) {
       return;
     }
@@ -416,39 +360,6 @@ export function ChatWidget() {
     } finally {
       setClosingConversationId(null);
     }
-  }
-
-  function renderConversationTab(conversation: ConversationSummary) {
-    return (
-      <div
-        key={conversation.id}
-        className={
-          conversation.id === activeConversationId
-            ? 'chat-widget-tab is-active'
-            : 'chat-widget-tab'
-        }
-      >
-        <button
-          type="button"
-          role="tab"
-          aria-selected={conversation.id === activeConversationId}
-          className="chat-widget-tab-button"
-          onClick={() => void selectConversation(conversation.id)}
-        >
-          {formatConversationDisplayTitle(conversation.title)}
-        </button>
-        <button
-          type="button"
-          className="chat-widget-tab-close"
-          aria-label={`Close ${formatConversationDisplayTitle(conversation.title)}`}
-          disabled={closingConversationId === conversation.id}
-          onMouseDown={(event) => event.stopPropagation()}
-          onClick={(event) => void handleCloseConversation(event, conversation.id)}
-        >
-          <CloseIcon />
-        </button>
-      </div>
-    );
   }
 
   return (
@@ -475,72 +386,78 @@ export function ChatWidget() {
             >
             {isMobileShell ? (
               <div className="chat-widget-mobile-header">
-                <button
-                  type="button"
+                <Button
+                  variant="quiet"
+                  icon="chevron-left"
                   className="chat-widget-back ios-haptic-host"
                   onClick={() => setChatOpen(false)}
                 >
                   Back
                   <IosHapticHit />
-                </button>
+                </Button>
                 <span className="chat-widget-mobile-title">Chatbot</span>
               </div>
             ) : null}
-            <div className="chat-widget-tabs" role="tablist" aria-label="Conversations">
-              <div className="chat-widget-tab-list">
-                {loadingConversations ? (
-                  <span className="chat-widget-tab-placeholder">Loading...</span>
-                ) : (
-                  visibleConversations.map((conversation) =>
-                    renderConversationTab(conversation),
-                  )
-                )}
-              </div>
+            <div className="chat-widget-tabs">
+              {loadingConversations ? (
+                <span className="chat-widget-tab-placeholder">Loading...</span>
+              ) : (
+                <Tabs
+                  className="chat-widget-tab-list"
+                  size="sm"
+                  label="Conversations"
+                  idBase={TAB_ID_BASE}
+                  tabs={visibleConversations.map((conversation) => ({
+                    id: conversation.id,
+                    label: formatConversationDisplayTitle(conversation.title),
+                  }))}
+                  selected={activeConversationId ?? ''}
+                  onSelect={(id) => void selectConversation(id)}
+                  onClose={(id) => void handleCloseConversation(id)}
+                />
+              )}
 
               {overflowConversations.length > 0 ? (
-                <div className="chat-widget-tab-overflow" ref={overflowRef}>
-                  <button
-                    type="button"
-                    className="chat-widget-tab-overflow-trigger"
-                    aria-label="More conversations"
+                <>
+                  <IconButton
+                    ref={overflowTriggerRef}
+                    icon="more-vertical"
+                    label="More conversations"
+                    variant="quiet"
+                    size="sm"
+                    aria-haspopup="menu"
                     aria-expanded={overflowOpen}
                     onClick={() => setOverflowOpen((open) => !open)}
-                  >
-                    <MoreIcon />
-                  </button>
-
+                  />
                   {overflowOpen ? (
-                    <div className="chat-widget-tab-overflow-menu">
+                    <Popover
+                      role="menu"
+                      label="More conversations"
+                      anchor={overflowTriggerRef}
+                      onClose={() => setOverflowOpen(false)}
+                    >
                       {overflowConversations.map((conversation) => (
-                        <button
+                        <MenuRow
                           key={conversation.id}
-                          type="button"
-                          className={
-                            conversation.id === activeConversationId
-                              ? 'chat-widget-tab-overflow-item is-active'
-                              : 'chat-widget-tab-overflow-item'
-                          }
-                          onClick={() => {
+                          label={formatConversationDisplayTitle(conversation.title)}
+                          onSelect={() => {
                             setOverflowOpen(false);
                             void selectOverflowConversation(conversation.id);
                           }}
-                        >
-                          {formatConversationDisplayTitle(conversation.title)}
-                        </button>
+                        />
                       ))}
-                    </div>
+                    </Popover>
                   ) : null}
-                </div>
+                </>
               ) : null}
 
-              <button
-                type="button"
-                className="chat-widget-tab-new"
-                aria-label="New conversation"
+              <IconButton
+                icon="plus"
+                label="New conversation"
+                variant="quiet"
+                size="sm"
                 onClick={() => void createNewConversation()}
-              >
-                <PlusIcon />
-              </button>
+              />
               {!isMobileShell ? (
                 <ChatLauncherButton
                   chatOpen={chatOpen}
@@ -552,7 +469,17 @@ export function ChatWidget() {
               ) : null}
             </div>
 
-            <div className="chat-widget-messages" aria-live="polite">
+            <div
+              className="chat-widget-messages"
+              aria-live="polite"
+              {...(activeConversationId
+                ? {
+                    role: 'tabpanel',
+                    id: `${TAB_ID_BASE}-${activeConversationId}-panel`,
+                    'aria-labelledby': `${TAB_ID_BASE}-${activeConversationId}`,
+                  }
+                : null)}
+            >
               {loadingMessages ? (
                 <p className="chat-widget-loading">Loading conversation...</p>
               ) : messages.length === 0 ? (
@@ -569,27 +496,26 @@ export function ChatWidget() {
                     index === messages.length - 1;
 
                   return (
-                    <motion.article
+                    <motion.div
                       key={`${message.role}-${index}-${message.content.slice(0, 24)}`}
-                      className={
-                        message.role === 'user'
-                          ? 'chat-widget-message chat-widget-message-user'
-                          : 'chat-widget-message chat-widget-message-assistant'
-                      }
+                      className="chat-widget-message"
                       variants={chatMessageVariants}
                       initial="hidden"
                       animate="visible"
                       transition={fast}
                     >
-                      <span className="chat-widget-message-role">
-                        {message.role === 'user' ? 'You' : 'Assistant'}
-                      </span>
-                      {isStreamingPlaceholder ? (
-                        <TypingIndicator />
-                      ) : (
-                        <MessageBody content={message.content} />
-                      )}
-                    </motion.article>
+                      <ChatBubble
+                        size="sm"
+                        from={message.role === 'user' ? 'user' : 'agent'}
+                        meta={message.role === 'user' ? 'You' : 'Assistant'}
+                      >
+                        {isStreamingPlaceholder ? (
+                          <TypingIndicator />
+                        ) : (
+                          <MessageBody content={message.content} />
+                        )}
+                      </ChatBubble>
+                    </motion.div>
                   );
                 })
               )}
@@ -597,7 +523,7 @@ export function ChatWidget() {
               <div ref={messagesEndRef} />
             </div>
 
-            {error ? <p className="chat-widget-error">{error}</p> : null}
+            {error ? <Notice tone="danger" className="chat-widget-error" title={error} /> : null}
 
             <form
               className="chat-widget-composer"
@@ -617,11 +543,11 @@ export function ChatWidget() {
                 onSubmit={() => void handleSubmit()}
               />
               <div className="chat-widget-composer-actions">
-                <Button
+                <Button variant="primary"
                   type="submit"
                   className="chat-widget-send"
                   disabled={loading || loadingMessages}
-                  aria-busy={loading}
+                  busy={loading}
                 >
                   {loading ? 'Sending...' : 'Send'}
                 </Button>

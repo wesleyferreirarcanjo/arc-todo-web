@@ -1,15 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="96" fill="#ffffff"/>
-  <g transform="translate(96 96) scale(13.333333)" fill="none" stroke="#000000" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round">
-    <path fill="#000000" fill-opacity="0.16" stroke="none" d="M7.4 7.2C5.7 6.4 3.6 5.4 1.9 5.6 1.8 7 2.3 8.4 3.3 9.3L3.9 8.9C4 9.9 4.4 10.8 5.2 11.3L5.7 10.9C5.9 11.8 6.4 12.4 7.4 12.7Z"/>
-    <path d="M7.4 7.2C5.7 6.4 3.6 5.4 1.9 5.6 1.8 7 2.3 8.4 3.3 9.3L3.9 8.9C4 9.9 4.4 10.8 5.2 11.3L5.7 10.9C5.9 11.8 6.4 12.4 7.4 12.7Z"/>
-    <path fill="#000000" fill-opacity="0.16" stroke="none" d="M16.6 7.2C18.3 6.4 20.4 5.4 22.1 5.6 22.2 7 21.7 8.4 20.7 9.3L20.1 8.9C20 9.9 19.6 10.8 18.8 11.3L18.3 10.9C18.1 11.8 17.6 12.4 16.6 12.7Z"/>
-    <path d="M16.6 7.2C18.3 6.4 20.4 5.4 22.1 5.6 22.2 7 21.7 8.4 20.7 9.3L20.1 8.9C20 9.9 19.6 10.8 18.8 11.3L18.3 10.9C18.1 11.8 17.6 12.4 16.6 12.7Z"/>
-    <rect fill="#000000" fill-opacity="0.16" stroke="none" x="7.1" y="4.8" width="9.8" height="14.2" rx="1.5"/>
-    <rect x="7.1" y="4.8" width="9.8" height="14.2" rx="1.5"/>
-    <rect x="9.9" y="3.7" width="4.2" height="2.2" rx="0.7"/>
-    <path fill="#000000" fill-opacity="0.16" stroke="none" d="M12 9.7 13.5 13.7H10.5Z"/>
-    <path d="M9.5 16.4 12 8.6l2.5 7.8"/>
-    <path d="M10.5 13.7h3"/>
-  </g>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><mask id="arc-brand-hole-todo"><path fill="#fff" d="M0 0H512V512H0Z"/><circle cx="426" cy="426" r="100"/></mask><g mask="url(#arc-brand-hole-todo)"><path fill="#17204a" d="M190 0H456A56 56 0 0 1 512 56V322A190 190 0 0 1 322 512H56A56 56 0 0 1 0 456V190A190 190 0 0 1 190 0Z"/><path fill="none" stroke="#8cb4ff" stroke-opacity=".28" stroke-width="6" transform="translate(3 3) scale(.9883)" d="M190 0H456A56 56 0 0 1 512 56V322A190 190 0 0 1 322 512H56A56 56 0 0 1 0 456V190A190 190 0 0 1 190 0Z"/><g transform="translate(242 240) scale(.88) translate(-256 -252)"><g fill="#8cb4ff"><path d="M316 188Q408 182 478 122Q484 184 440 206Q446 250 404 264Q398 298 356 302Z"/><path transform="translate(512 0) scale(-1 1)" d="M316 188Q408 182 478 122Q484 184 440 206Q446 250 404 264Q398 298 356 302Z"/></g><path fill="#eef1fa" fill-rule="evenodd" d="M234 132H278L362 372H304L290.7 334H221.3L208 372H150ZM256 235L277.4 296H234.6Z"/></g></g><circle cx="426" cy="426" r="80" fill="#8cb4ff"/><path transform="translate(426 426) scale(1.12)" fill="none" stroke="#17204a" stroke-width="14" stroke-linecap="round" stroke-linejoin="round" d="M-30 2L-9 23L31 -21"/></svg>

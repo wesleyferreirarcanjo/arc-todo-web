@@ -113,12 +113,12 @@ describe('LogsPage', () => {
     expect(screen.queryByRole('region', { name: 'Filters' })).not.toBeInTheDocument();
     expect(screen.queryByLabelText('Search messages')).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Explain errors' })).toBeInTheDocument();
-    expect(screen.getByRole('group', { name: 'Logs sections' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Logs' })).toHaveAttribute(
-      'aria-pressed',
+    expect(screen.getByRole('tablist', { name: 'Logs sections' })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'Logs' })).toHaveAttribute(
+      'aria-selected',
       'true',
     );
-    expect(screen.queryByRole('tablist')).not.toBeInTheDocument();
+    expect(screen.getByRole('tabpanel', { name: 'Logs' })).toBeInTheDocument();
   });
 
   it('writes live=1 from Live tail and removes it on Stop tail', async () => {
@@ -171,7 +171,7 @@ describe('LogsPage', () => {
       screen.getByRole('button', { name: 'Explain errors' }),
     ).toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: 'Last 7 days' }));
+    await user.click(screen.getByRole('radio', { name: 'Last 7 days' }));
     await waitFor(() => {
       expect(screen.getByTestId('location').textContent).toContain('window=7d');
     });

@@ -3,8 +3,8 @@ import { BLEND_MODES } from '../../lib/design/effects';
 import { FONT_FAMILIES } from '../../lib/design/nodeDefaults';
 import type { DesignFont, DesignNode, DesignText } from '../../types/design';
 import { userMessage, WEB_ERROR } from '../../lib/errors/messages';
-import { Button } from '../Button';
-import { Select, type SelectOption } from '../Select';
+import { Button, Checkbox, GroupLabel, Input, Notice, Select } from 'arc-frontend/react';
+import type { SelectOption } from 'arc-frontend/react';
 import { NumField } from './PropertiesPanel';
 
 // The API reads JSON bodies up to 2 MB, and base64 adds a third.
@@ -48,23 +48,21 @@ export function AddFont({ onAdd }: { onAdd: (file: File) => Promise<void> }) {
 
   return (
     <div className="design-chips">
-      <Button size="sm" variant="secondary" disabled={busy} aria-busy={busy} onClick={() => input.current?.click()}>
+      <Button size="sm" disabled={busy} busy={busy} onClick={() => input.current?.click()}>
         {busy ? 'Adding font…' : 'Add font file'}
       </Button>
-      <input
+      <Input
         ref={input}
         type="file"
         accept=".woff2,.woff,.ttf,.otf"
-        className="sr-only"
-        tabIndex={-1}
-        aria-hidden="true"
+        style={{ display: 'none' }}
         onChange={(e) => {
           const file = e.target.files?.[0];
           e.target.value = '';
           if (file) void add(file);
         }}
       />
-      {error && <p className="design-hint" role="alert">{error}</p>}
+      {error && <Notice tone="danger" title={error} />}
     </div>
   );
 }
@@ -80,10 +78,7 @@ export function TextStyleFields({ nodes, onChange }: { nodes: DesignNode[]; onCh
   return (
     <div className="design-chips" role="group" aria-label="Text style">
       {checks.map(([label, checked, set]) => (
-        <label key={label} className="design-check">
-          <input type="checkbox" checked={checked} onChange={(e) => set(e.target.checked)} />
-          {label}
-        </label>
+        <Checkbox key={label} label={label} checked={checked} onChange={(e) => set(e.target.checked)} />
       ))}
     </div>
   );
@@ -103,20 +98,16 @@ export function EffectFields({ nodes, onChange }: {
 }) {
   return (
     <section className="design-section" aria-label="Effects">
-      <h3>Effects</h3>
-      <div className="design-field">
-        <span>Blend</span>
-        <Select
+      <GroupLabel level={3} inset="none" text="Effects" />
+      <Select size="sm" label="Blend"
           aria-label="Blend mode"
           value={sameFor(nodes, (n) => n.blend ?? 'normal') ?? ''}
           placeholder="Mixed"
-          onChange={(v) => onChange(() => ({ blend: v === 'normal' ? undefined : (v as DesignNode['blend']) }))}
+          onSelect={(v) => onChange(() => ({ blend: v === 'normal' ? undefined : (v as DesignNode['blend']) }))}
           options={['normal', ...BLEND_MODES].map((value) => ({
             value,
             label: value[0].toUpperCase() + value.slice(1).replace('-', ' '),
-          }))}
-        />
-      </div>
+          }))} />
       <div className="design-grid-2">
         <NumField
           label="Blur"

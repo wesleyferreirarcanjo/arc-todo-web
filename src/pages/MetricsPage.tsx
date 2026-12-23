@@ -1,8 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { ErrorAlert } from '../components/ErrorAlert';
-import { MetricsIcon } from '../components/icons';
+import { EmptyState, Field, Notice } from 'arc-frontend/react';
 import { PageFiltersToolbar } from '../components/PageFiltersToolbar';
+import {
+  SectionPanel,
+  SectionTabs,
+  WindowPicker,
+} from '../components/analytics/SectionControls';
 import { serverStatusLabel } from '../components/metrics/format';
 import { MetricsCpuBreakdown } from '../components/metrics/MetricsCpuBreakdown';
 import { MetricsHostSummary } from '../components/metrics/MetricsHostSummary';
@@ -37,6 +41,12 @@ const EMPTY_SERVERS =
   'No servers yet. Create an agent token and install the agent on a server.';
 
 type MetricsTab = 'servers' | 'apps' | 'tokens';
+
+const METRICS_SECTIONS: { id: MetricsTab; label: string }[] = [
+  { id: 'servers', label: 'Servers' },
+  { id: 'apps', label: 'Custom metrics' },
+  { id: 'tokens', label: 'Agent tokens' },
+];
 
 function readTab(value: string | null): MetricsTab {
   if (value === 'tokens') {
@@ -363,197 +373,168 @@ export function MetricsPage() {
             onOpenChange={setFiltersOpen}
             activeFilterCount={appFilter.trim() ? 1 : 0}
             panel={
-              <label className="board-filter-field board-filter-search">
-                Filter apps
-                <input
-                  type="search"
-                  aria-label="Filter apps"
-                  placeholder="Filter apps"
-                  value={appFilter}
-                  onChange={(event) => patchParams({ q: event.target.value })}
-                />
-              </label>
+              <Field
+                className="board-filter-field board-filter-search"
+                type="search"
+                label="Filter apps"
+                placeholder="Filter apps"
+                value={appFilter}
+                onChange={(event) => patchParams({ q: event.target.value })}
+              />
             }
             mobileOverlayOpen={filtersOpen}
             onMobileOverlayOpenChange={setFiltersOpen}
           />
         ) : null}
         <div className="analytics-tabs">
-          <div className="analytics-tab-group" role="group" aria-label="Metrics sections">
-            <button
-              type="button"
-              className="btn btn-quiet"
-              aria-pressed={tab === 'servers'}
-              onClick={() => patchParams({ tab: 'servers' })}
-            >
-              Servers
-            </button>
-            <button
-              type="button"
-              className="btn btn-quiet"
-              aria-pressed={tab === 'apps'}
-              onClick={() => patchParams({ tab: 'apps' })}
-            >
-              Custom metrics
-            </button>
-            <button
-              type="button"
-              className="btn btn-quiet"
-              aria-pressed={tab === 'tokens'}
-              onClick={() => patchParams({ tab: 'tokens' })}
-            >
-              Agent tokens
-            </button>
-          </div>
+          <SectionTabs
+            label="Metrics sections"
+            idBase="metrics"
+            sections={METRICS_SECTIONS}
+            selected={tab}
+            onSelect={(id) => patchParams({ tab: id })}
+          />
           {tab === 'servers' || tab === 'apps' ? (
-            <div className="analytics-period-toggle" role="group" aria-label="Time window">
-              {METRICS_WINDOW_OPTIONS.map((option) => (
-                <button
-                  key={option.value}
-                  type="button"
-                  className="btn btn-quiet"
-                  aria-pressed={windowKey === option.value}
-                  onClick={() => patchParams({ window: option.value })}
-                >
-                  {option.label}
-                </button>
-              ))}
-            </div>
+            <WindowPicker
+              options={METRICS_WINDOW_OPTIONS}
+              value={windowKey}
+              onSelect={(window) => patchParams({ window })}
+            />
           ) : null}
         </div>
       </header>
 
-      {error ? <ErrorAlert>{error}</ErrorAlert> : null}
+      {error ? <Notice tone="danger" title={error} /> : null}
 
-      {tab === 'servers' ? (
-        <>
-          {loading && servers.length === 0 && !error ? (
-            <p className="status-message">Loading metrics...</p>
-          ) : null}
-          {!loading && servers.length === 0 && !error ? (
-            <div className="diagrams-empty">
-              <div className="hub-empty-glyph" aria-hidden="true">
-                <MetricsIcon className="arc-icon arc-icon-empty" />
-              </div>
-              <p className="status-message">{EMPTY_SERVERS}</p>
-            </div>
-          ) : null}
-          {servers.length > 0 ? (
-            <>
-              <div className="metrics-layout">
-                <MetricsServerList
-                  servers={servers}
-                  selectedId={selectedServerId}
-                  onSelect={(id) => patchParams({ server: id, resource: null })}
-                />
-                <div className="metrics-detail">
-                  {selectedServer ? <MetricsHostSummary server={selectedServer} /> : null}
-                  <MetricsCpuBreakdown
-                    series={serverSeries}
-                    resources={resources}
-                    cpuCount={selectedServer?.cpuCount ?? null}
-                    otherTasks={selectedServer?.current?.otherTasks}
-                  />
-                </div>
-              </div>
-              <MetricsResourceTable
-                resources={resources}
-                selectedId={resourceId}
-                allColumns={allColumns}
-                filter={appFilter}
-                emptyLabel={emptyLabel}
-                onClearFilter={() => patchParams({ q: null })}
-                onToggleColumns={() =>
-                  patchParams({ columns: allColumns ? null : 'all' })
-                }
-                onSelect={(id) =>
-                  patchParams({ resource: id === resourceId ? null : String(id) })
-                }
+      <SectionPanel idBase="metrics" selected={tab}>
+        {tab === 'servers' ? (
+          <>
+            {loading && servers.length === 0 && !error ? (
+              <p className="status-message">Loading metrics...</p>
+            ) : null}
+            {!loading && servers.length === 0 && !error ? (
+              <EmptyState
+                icon="metrics"
+                title={EMPTY_SERVERS}
               />
-              <div className="metrics-charts">
-                <div className="group-label">
-                  <h2>Server totals</h2>
+            ) : null}
+            {servers.length > 0 ? (
+              <>
+                <div className="metrics-layout">
+                  <MetricsServerList
+                    servers={servers}
+                    selectedId={selectedServerId}
+                    onSelect={(id) => patchParams({ server: id, resource: null })}
+                  />
+                  <div className="metrics-detail">
+                    {selectedServer ? <MetricsHostSummary server={selectedServer} /> : null}
+                    <MetricsCpuBreakdown
+                      series={serverSeries}
+                      resources={resources}
+                      cpuCount={selectedServer?.cpuCount ?? null}
+                      otherTasks={selectedServer?.current?.otherTasks}
+                    />
+                  </div>
                 </div>
-                <div className="metrics-chart-grid">
-                  <MetricsSeriesChart
-                    title="CPU"
-                    series={serverSeries}
-                    kind="cpu"
-                    cpuCount={selectedServer?.cpuCount ?? null}
-                    emptyLabel={emptyLabel}
-                  />
-                  <MetricsSeriesChart
-                    title="Memory"
-                    series={serverSeries}
-                    kind="memory"
-                    memoryLimitName="Memory total"
-                    emptyLabel={emptyLabel}
-                  />
-                  <MetricsSeriesChart
-                    title="Disk"
-                    series={serverSeries}
-                    kind="hostDisk"
-                    capacityBytes={selectedServer?.current?.diskTotalBytes ?? null}
-                    emptyLabel={emptyLabel}
-                  />
-                </div>
-              </div>
-              {resourceId != null ? (
+                <MetricsResourceTable
+                  resources={resources}
+                  selectedId={resourceId}
+                  allColumns={allColumns}
+                  filter={appFilter}
+                  emptyLabel={emptyLabel}
+                  onClearFilter={() => patchParams({ q: null })}
+                  onToggleColumns={() =>
+                    patchParams({ columns: allColumns ? null : 'all' })
+                  }
+                  onSelect={(id) =>
+                    patchParams({ resource: id === resourceId ? null : String(id) })
+                  }
+                />
                 <div className="metrics-charts">
                   <div className="group-label">
-                    <h2>App</h2>
+                    <h2>Server totals</h2>
                   </div>
                   <div className="metrics-chart-grid">
                     <MetricsSeriesChart
                       title="CPU"
-                      series={resourceSeries}
+                      series={serverSeries}
                       kind="cpu"
                       cpuCount={selectedServer?.cpuCount ?? null}
                       emptyLabel={emptyLabel}
                     />
                     <MetricsSeriesChart
                       title="Memory"
-                      series={resourceSeries}
+                      series={serverSeries}
                       kind="memory"
-                      emptyLabel={emptyLabel}
-                    />
-                    <MetricsSeriesChart
-                      title="Network"
-                      series={resourceSeries}
-                      kind="network"
+                      memoryLimitName="Memory total"
                       emptyLabel={emptyLabel}
                     />
                     <MetricsSeriesChart
                       title="Disk"
-                      series={resourceSeries}
-                      kind="disk"
+                      series={serverSeries}
+                      kind="hostDisk"
+                      capacityBytes={selectedServer?.current?.diskTotalBytes ?? null}
                       emptyLabel={emptyLabel}
                     />
                   </div>
                 </div>
-              ) : null}
-            </>
-          ) : null}
-        </>
-      ) : tab === 'apps' ? (
-        <MetricsAppPanel
-          window={windowKey}
-          selectedApp={appName}
-          selectedMetric={appMetric}
-          onSelect={(row) =>
-            patchParams({
-              app: row ? row.app : null,
-              metric: row ? row.metric : null,
-            })
-          }
-        />
-      ) : (
-        <MetricsTokenPanel
-          tokens={tokens}
-          onCreate={handleCreateToken}
-          onRevoke={handleRevokeToken}
-        />
-      )}
+                {resourceId != null ? (
+                  <div className="metrics-charts">
+                    <div className="group-label">
+                      <h2>App</h2>
+                    </div>
+                    <div className="metrics-chart-grid">
+                      <MetricsSeriesChart
+                        title="CPU"
+                        series={resourceSeries}
+                        kind="cpu"
+                        cpuCount={selectedServer?.cpuCount ?? null}
+                        emptyLabel={emptyLabel}
+                      />
+                      <MetricsSeriesChart
+                        title="Memory"
+                        series={resourceSeries}
+                        kind="memory"
+                        emptyLabel={emptyLabel}
+                      />
+                      <MetricsSeriesChart
+                        title="Network"
+                        series={resourceSeries}
+                        kind="network"
+                        emptyLabel={emptyLabel}
+                      />
+                      <MetricsSeriesChart
+                        title="Disk"
+                        series={resourceSeries}
+                        kind="disk"
+                        emptyLabel={emptyLabel}
+                      />
+                    </div>
+                  </div>
+                ) : null}
+              </>
+            ) : null}
+          </>
+        ) : tab === 'apps' ? (
+          <MetricsAppPanel
+            window={windowKey}
+            selectedApp={appName}
+            selectedMetric={appMetric}
+            onSelect={(row) =>
+              patchParams({
+                app: row ? row.app : null,
+                metric: row ? row.metric : null,
+              })
+            }
+          />
+        ) : (
+          <MetricsTokenPanel
+            tokens={tokens}
+            onCreate={handleCreateToken}
+            onRevoke={handleRevokeToken}
+          />
+        )}
+      </SectionPanel>
     </div>
   );
 }

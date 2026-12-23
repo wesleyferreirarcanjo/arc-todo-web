@@ -1,14 +1,22 @@
-import { ErrorAlert } from './ErrorAlert';
 import { userMessage, WEB_ERROR } from '../lib/errors/messages';
 import { FormEvent, useEffect, useState } from 'react';
+import { Button, Field, Notice, Select } from 'arc-frontend/react';
 import { DEFAULT_PROJECT_COLOR } from '../lib/color/entityColor';
 import { fetchUsers } from '../lib/api/users';
 import {
+  UNASSIGNED_LABEL,
   UNASSIGNED_VALUE,
   type AssigneeRef,
 } from '../lib/users/assigneeDisplay';
 import type { CreateProjectInput } from '../types/project';
-import { AssigneeSelect } from './AssigneeSelect';
+import { ColorField } from './ColorField';
+
+export function assigneeOptions(users: AssigneeRef[]) {
+  return [
+    { value: UNASSIGNED_VALUE, label: UNASSIGNED_LABEL },
+    ...users.map((user) => ({ value: user.id, label: user.username })),
+  ];
+}
 
 interface ProjectFormProps {
   onSubmit: (input: CreateProjectInput) => Promise<void>;
@@ -70,55 +78,37 @@ export function ProjectForm({ onSubmit }: ProjectFormProps) {
   return (
     <form className="entity-form" onSubmit={handleSubmit}>
       <h2>New project</h2>
-      {error && <ErrorAlert>{error}</ErrorAlert>}
+      {error && <Notice tone="danger" title={error} />}
 
-      <label>
-        Name
-        <input
-          type="text"
-          value={name}
-          onChange={(event) => setName(event.target.value)}
-          placeholder="Website redesign"
-          required
-        />
-      </label>
+      <Field
+        label="Name"
+        value={name}
+        onChange={(event) => setName(event.target.value)}
+        placeholder="Website redesign"
+        required
+      />
 
-      <label>
-        Description
-        <textarea
-          value={description}
-          onChange={(event) => setDescription(event.target.value)}
-          placeholder="Optional project details"
-          rows={3}
-        />
-      </label>
+      <Field
+        label="Description"
+        as="textarea"
+        value={description}
+        onChange={(event) => setDescription(event.target.value)}
+        placeholder="Optional project details"
+        rows={3}
+      />
 
-      <label className="color-field">
-        Color
-        <div className="color-input-row">
-          <input
-            type="color"
-            className="color-picker"
-            value={color}
-            onChange={(event) => setColor(event.target.value)}
-            aria-label="Project color"
-          />
-          <span className="color-value">{color}</span>
-        </div>
-      </label>
+      <ColorField label="Color" name="Project color" value={color} onChange={setColor} />
 
-      <label>
-        Default assignee
-        <AssigneeSelect
-          value={defaultAssigneeId}
-          onChange={setDefaultAssigneeId}
-          users={users}
-        />
-      </label>
+      <Select
+        label="Default assignee"
+        value={defaultAssigneeId}
+        onSelect={setDefaultAssigneeId}
+        options={assigneeOptions(users)}
+      />
 
-      <button type="submit" className="btn btn-primary" disabled={loading}>
+      <Button type="submit" variant="primary" disabled={loading}>
         {loading ? 'Creating...' : 'Create project'}
-      </button>
+      </Button>
     </form>
   );
 }

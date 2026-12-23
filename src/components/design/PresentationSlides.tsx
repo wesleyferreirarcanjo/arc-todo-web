@@ -1,12 +1,10 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { motion } from 'framer-motion';
-import { ArrowDown, ArrowUp } from '@phosphor-icons/react';
 import { fetchPresentationSlideUrl } from '../../lib/api/design';
 import { moveSlide } from '../../lib/design/presentation';
 import { useMotionTransition } from '../../lib/motion/useMotionTransition';
 import type { DesignPresentationSlide } from '../../types/design';
-import { Button } from '../Button';
-import { TrashIcon } from '../icons';
+import { Badge, Button, Checkbox, Field, IconButton, ListRow, Notice } from 'arc-frontend/react';
 import type { PresentPage } from './usePresentations';
 
 const DRAG_THRESHOLD_PX = 4;
@@ -55,7 +53,7 @@ export function SlideImage({ source, n, label, className }: { source: ImageSourc
   }, [orgId, projectId, presentationId, builtAt, n]);
 
   return url
-    ? <img className={className} src={url} alt={label} />
+    ? <img className={className} src={url} alt={label} draggable={false} />
     : <span className={`${className} is-placeholder`}>{label}</span>;
 }
 
@@ -81,7 +79,7 @@ export function PresentationSlides({ slides, catalog, source, selected, onSelect
   useEffect(() => {
     if (!focusKey) return;
     listRef.current
-      ?.querySelector<HTMLElement>(`[data-slide-key="${CSS.escape(focusKey)}"] .present-slide-main`)
+      ?.querySelector<HTMLElement>(`[data-slide-key="${CSS.escape(focusKey)}"] button`)
       ?.focus();
     setFocusKey(null);
   }, [focusKey]);
@@ -110,11 +108,12 @@ export function PresentationSlides({ slides, catalog, source, selected, onSelect
     setDropAt(null);
   }
 
-  // Escape cancels a drag without closing the dialog: capture runs before the Modal's handler.
+  // Escape cancels a drag without closing the dialog: capture runs first and keeps the key from the dialog.
   useEffect(() => {
     if (dragging === null) return;
     function onKey(event: KeyboardEvent) {
       if (event.key !== 'Escape') return;
+      event.preventDefault();
       event.stopPropagation();
       suppressClick.current = true;
       cancelDrag();
@@ -124,13 +123,13 @@ export function PresentationSlides({ slides, catalog, source, selected, onSelect
     return () => window.removeEventListener('keydown', onKey, true);
   }, [dragging]);
 
-  function onPointerDown(event: ReactPointerEvent<HTMLButtonElement>, index: number) {
+  function onPointerDown(event: ReactPointerEvent<HTMLElement>, index: number) {
     if (event.button !== 0) return;
     drag.current = { from: index, startY: event.clientY, active: false };
     event.currentTarget.setPointerCapture?.(event.pointerId);
   }
 
-  function onPointerMove(event: ReactPointerEvent<HTMLButtonElement>) {
+  function onPointerMove(event: ReactPointerEvent<HTMLElement>) {
     const state = drag.current;
     if (!state) return;
     if (!state.active) {
@@ -155,7 +154,7 @@ export function PresentationSlides({ slides, catalog, source, selected, onSelect
   }
 
   if (slides.length === 0) {
-    return <p className="status-message present-slides-empty">No slides yet</p>;
+    return <p className="present-note">No slides yet</p>;
   }
 
   return (
@@ -168,9 +167,10 @@ export function PresentationSlides({ slides, catalog, source, selected, onSelect
             : dropAt === slides.length && index === slides.length - 1 && dragging !== null ? ' is-drop-after' : '';
           return (
             <motion.li key={key} data-slide-key={key} layout={reducedMotion ? false : 'position'} transition={fast}
-              className={`present-slide${index === selected ? ' is-selected' : ''}${dragging === index ? ' is-dragging' : ''}${dropClass}`}>
-              <button type="button" className="present-slide-main" aria-pressed={index === selected}
-                aria-label={`Slide ${index + 1}: ${name}`} aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown"
+              className={`present-slide${dragging === index ? ' is-dragging' : ''}${dropClass}`}>
+              <ListRow selected={index === selected} title={`${index + 1} · ${name}`} detail={slide.caption || 'No caption'}
+                end={<SlideImage className="present-thumb" source={source} n={index + 1} label={name} />}
+                label={`Slide ${index + 1}: ${name}`} aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown"
                 onClick={() => {
                   if (suppressClick.current) { suppressClick.current = false; return; }
                   onSelect(index);
@@ -181,34 +181,23 @@ export function PresentationSlides({ slides, catalog, source, selected, onSelect
                   if (!e.altKey || (e.key !== 'ArrowUp' && e.key !== 'ArrowDown')) return;
                   e.preventDefault();
                   move(index, index + (e.key === 'ArrowUp' ? -1 : 1));
-                }}>
-                <span className="present-slide-n">{index + 1}</span>
-                <SlideImage className="present-thumb" source={source} n={index + 1} label={name} />
-                <span className="present-slide-name">{name}</span>
-              </button>
-              <label className="present-caption">
-                Caption
-                <input value={slide.caption} maxLength={280}
-                  onChange={(e) => onChange(slides.map((s, i) => (i === index ? { ...s, caption: e.target.value } : s)))} />
-              </label>
-              <div className="present-slide-tools">
-                <button type="button" className="icon-btn icon-btn-quiet" disabled={index === 0}
-                  aria-label={`Move slide ${index + 1} up`} title="Move up (Alt+Arrow Up)" onClick={() => move(index, index - 1)}>
-                  <ArrowUp className="icon-btn-glyph" weight="duotone" aria-hidden />
-                </button>
-                <button type="button" className="icon-btn icon-btn-quiet" disabled={index === slides.length - 1}
-                  aria-label={`Move slide ${index + 1} down`} title="Move down (Alt+Arrow Down)" onClick={() => move(index, index + 1)}>
-                  <ArrowDown className="icon-btn-glyph" weight="duotone" aria-hidden />
-                </button>
-                <button type="button" className="icon-btn icon-btn-quiet" aria-label={`Remove slide ${index + 1}`}
-                  title="Remove slide" onClick={() => remove(index)}>
-                  <TrashIcon className="icon-btn-glyph" />
-                </button>
-              </div>
+                }}
+                actions={<>
+                  <IconButton variant="quiet" size="sm" icon="arrow-up" disabled={index === 0}
+                    label={`Move slide ${index + 1} up`} title="Move up (Alt+Arrow Up)" onClick={() => move(index, index - 1)} />
+                  <IconButton variant="quiet" size="sm" icon="arrow-down" disabled={index === slides.length - 1}
+                    label={`Move slide ${index + 1} down`} title="Move down (Alt+Arrow Down)" onClick={() => move(index, index + 1)} />
+                  <IconButton variant="quiet" size="sm" icon="close" label={`Remove slide ${index + 1}`}
+                    title="Remove slide" onClick={() => remove(index)} />
+                </>} />
             </motion.li>
           );
         })}
       </ol>
+      {slides[selected] && (
+        <Field label={`Caption for slide ${selected + 1}`} value={slides[selected].caption} maxLength={280}
+          onChange={(e) => onChange(slides.map((s, i) => (i === selected ? { ...s, caption: e.target.value } : s)))} />
+      )}
       <p className="sr-only" aria-live="polite">{announcement}</p>
     </>
   );
@@ -236,34 +225,32 @@ export function SlidePicker({ catalog, error, slides, onAdd, onCancel }: {
 
   return (
     <div className="present-picker" role="group" aria-label="Add slides">
-      {error && <p className="alert alert-error" role="alert">{error}</p>}
-      {loading && !error && <p className="status-message" role="status">Loading boards…</p>}
+      {error && <Notice tone="danger" title={error} />}
+      {loading && !error && <p className="present-note" role="status">Loading boards…</p>}
       {catalog.map((page) => {
         const boards = [...(page.boards ?? [])].sort((a, b) => b.w - a.w);
         if (!page.boards) return null;
         return (
           <fieldset key={page.id} className="present-picker-page">
             <legend>{page.name}</legend>
-            {boards.length === 0 && <p className="status-message">No boards</p>}
+            {boards.length === 0 && <p className="present-note">No boards</p>}
             {boards.map((board, i) => {
               const key = slideKey({ page_id: page.id, board_id: board.id });
               const added = inDeck.has(key);
               return (
-                <label key={board.id} className="checkbox-field">
-                  <input type="checkbox" disabled={added} checked={added || picked.includes(key)}
+                <div key={board.id} className="present-picker-board">
+                  <Checkbox label={board.name} detail={`${Math.round(board.w)} × ${Math.round(board.h)}`}
+                    disabled={added} checked={added || picked.includes(key)}
                     onChange={(e) => setPicked((prev) => (e.target.checked ? [...prev, key] : prev.filter((k) => k !== key)))} />
-                  <span>{board.name}</span>
-                  <span className="present-meta">{Math.round(board.w)} × {Math.round(board.h)}</span>
-                  {added ? <span className="present-meta">Added</span>
-                    : i === 0 && boards.length > 1 && <span className="present-badge">Suggested</span>}
-                </label>
+                  {added ? <Badge>Added</Badge> : i === 0 && boards.length > 1 && <Badge>Suggested</Badge>}
+                </div>
               );
             })}
           </fieldset>
         );
       })}
       <div className="present-actions">
-        <Button variant="secondary" size="sm" disabled={picked.length === 0} onClick={add}>
+        <Button size="sm" disabled={picked.length === 0} onClick={add}>
           {picked.length === 1 ? 'Add 1 slide' : `Add ${picked.length} slides`}
         </Button>
         <Button variant="quiet" size="sm" onClick={onCancel}>Cancel</Button>

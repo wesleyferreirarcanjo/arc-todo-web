@@ -170,6 +170,10 @@
 }
 
 .sidebar-brand {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  --arc-icon-size: 28px;
   font-family: var(--font-display);
   font-size: var(--type-brand);
   font-weight: 500;
@@ -242,94 +246,17 @@
   gap: 0.125rem;
 }
 
-.sidebar-nav-section-label {
-  padding: 0 0.5rem 0.25rem;
-  font-size: var(--type-meta);
-  font-weight: 600;
-  line-height: 1.5;
-  color: var(--frame-label);
+/* A group's label lines up with the icons of its rows. */
+.sidebar-nav-section[role='group'] > :first-child,
+.sidebar-settings-menu > div > :first-child {
+  padding: 0 8px 4px;
 }
 
-.sidebar-nav-link,
-.sidebar-footer-btn {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  width: 100%;
-  min-height: 1.875rem;
-  padding: 0.3125rem 0.5rem;
-  border: 0;
-  border-radius: var(--radius-control-alt);
-  background: transparent;
-  color: var(--frame-text);
-  font: inherit;
-  font-size: var(--type-label);
-  font-weight: 500;
-  line-height: 1.5;
-  text-align: left;
-  text-decoration: none;
-  cursor: pointer;
-  transition: background-color var(--duration-micro) var(--ease-out),
-    color var(--duration-micro) var(--ease-out);
-}
-
-.sidebar-nav-section:first-child .sidebar-nav-link,
-.sidebar-footer .sidebar-nav-link,
-.sidebar-footer-btn {
-  min-height: 2rem;
-}
-
-.sidebar-nav-icon {
-  display: block;
-  flex-shrink: 0;
-  width: var(--icon-glyph);
-  height: var(--icon-glyph);
-  font-size: var(--icon-glyph);
-  color: var(--frame-icon);
-}
-
-.sidebar-nav-label {
-  flex: 1 1 auto;
-  min-width: 0;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .sidebar-nav-link:hover:not(.active),
-  .sidebar-footer-btn:hover:not(:disabled) {
-    background: var(--frame-hover);
-    color: var(--frame-text-strong);
+/* Group rows sit closer than the two top links. A touch screen keeps the library's height. */
+@media (pointer: fine) {
+  .sidebar-nav-section[role='group'] a {
+    min-height: 30px;
   }
-}
-
-.sidebar-nav-link:active:not(.active),
-.sidebar-footer-btn:active:not(:disabled) {
-  background: var(--frame-hover);
-}
-
-.sidebar-nav-link.active,
-.sidebar-nav-link[aria-expanded='true'] {
-  background: var(--frame-selected);
-  color: var(--frame-text-strong);
-  font-weight: 600;
-}
-
-.sidebar-nav-link.active .sidebar-nav-icon,
-.sidebar-nav-link[aria-expanded='true'] .sidebar-nav-icon {
-  color: var(--frame-text-strong);
-}
-
-.sidebar-nav-link:focus-visible,
-.sidebar-footer-btn:focus-visible {
-  outline: 2px solid var(--frame-focus);
-  outline-offset: -2px;
-}
-
-.sidebar-footer-btn:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
 }
 
 .sidebar-footer {
@@ -347,95 +274,33 @@
   background: var(--frame-divider);
 }
 
-.sidebar-logout-btn,
-.sidebar-logout-btn .sidebar-nav-icon {
-  color: var(--frame-danger);
-}
-
-.sidebar-settings-flyout {
-  position: relative;
-}
-
-.sidebar-settings-chevron {
-  margin-left: auto;
-}
-
-/* Settings popover (New · Settings menu). In the desktop sidebar it opens beside the
-   frame (.is-beside: fixed, placed from the trigger in Layout.tsx) so the sidebar's
-   scroll box cannot clip it; inside phone Navigate it opens above its trigger. */
-.sidebar-settings-menu {
-  position: absolute;
-  right: 0;
-  bottom: calc(100% + 0.35rem);
-  z-index: var(--z-banner);
-  display: flex;
-  flex-direction: column;
-  width: min(14.5rem, 100%);
-  padding: 1rem 0.75rem;
-  background: var(--bg-panel);
-  border-radius: var(--radius-blob);
-  box-shadow: var(--shadow-dialog);
+.sidebar-settings-flyout > [aria-expanded='true'] {
+  background: var(--bg-selected);
   color: var(--text-primary);
-  transform-origin: bottom right;
-  animation: shell-popover-in var(--duration-overlay) var(--ease-out);
 }
 
-.sidebar-settings-menu.is-beside {
-  position: fixed;
-  right: auto;
+/* Settings popover (New · Settings menu): the library places it beside its trigger. */
+.sidebar-settings-menu {
   width: 14.5rem;
-  transform-origin: bottom left;
+  padding: 1rem 0.75rem;
+  border-color: transparent;
+  border-radius: var(--radius-blob-alt);
+  background: var(--glow-dialog), var(--bg-panel);
+  box-shadow: var(--shadow-dialog);
 }
 
-.sidebar-settings-category {
-  margin: 0;
-  padding: 0 0.25rem 0.25rem;
-  font-size: var(--type-label);
-  font-weight: 600;
-  line-height: 1.5;
-  color: var(--text-soft);
-}
-
-.sidebar-settings-entry + .sidebar-settings-entry .sidebar-settings-category {
+.sidebar-settings-menu > div + div {
   margin-top: 0.5rem;
 }
 
-.sidebar-settings-menu-item {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  min-height: var(--control-height);
-  padding: 0.4rem 0.875rem;
-  border-radius: var(--radius-control);
+.sidebar-settings-menu > div > :first-child > * {
+  color: var(--text-muted);
+  font-weight: 400;
+}
+
+.sidebar-settings-menu a {
   color: var(--text-primary);
-  text-decoration: none;
-  font-size: var(--type-label);
   font-weight: 600;
-  transition: background-color var(--duration-micro) var(--ease-out);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .sidebar-settings-menu-item:hover {
-    background: var(--bg-control);
-  }
-}
-
-.sidebar-settings-menu-item:focus-visible {
-  outline: 2px solid var(--ring);
-  outline-offset: -2px;
-}
-
-.sidebar-settings-menu-item.active {
-  background: var(--bg-selected);
-  border-radius: var(--radius-control-alt);
-}
-
-@keyframes shell-popover-in {
-  from {
-    opacity: 0;
-    transform: scale(0.95);
-  }
 }
 
 /* Phone Navigate: native <dialog> with the same sidebar body, full screen. */
@@ -494,15 +359,7 @@
   padding-right: 0;
 }
 
-.app-navigate .icon-btn-quiet {
-  color: var(--frame-text);
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .sidebar-settings-menu {
-    animation-name: shell-fade-in;
-  }
-
   .app-navigate,
   .app-navigate[open] {
     transform: none;
@@ -515,41 +372,8 @@
   }
 }
 
-@keyframes shell-fade-in {
-  from {
-    opacity: 0;
-  }
-}
-
 .offline-banner {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
   margin-bottom: 1rem;
-  padding: 0.65rem 1rem;
-  border-radius: var(--radius-control);
-  background: var(--info-bg);
-  color: var(--text);
-  font-size: var(--type-body);
-  line-height: 1.4;
-}
-
-.offline-banner-dismiss {
-  flex-shrink: 0;
-  border: 1px solid var(--border);
-  background: transparent;
-  color: var(--text-muted);
-  border-radius: var(--radius-sm);
-  padding: 0.25rem 0.55rem;
-  font-size: 0.8125rem;
-  cursor: pointer;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .offline-banner-dismiss:hover {
-    color: var(--text);
-  }
 }
 
 .content-area {
@@ -681,7 +505,7 @@
   gap: 1rem;
 }
 
-.page-header-with-actions > .btn-primary {
+.page-header-with-actions > button {
   flex-shrink: 0;
 }
 
@@ -690,33 +514,7 @@
   flex-shrink: 0;
 }
 
-/* Shared EmptyState primitive (hub-empty pattern). */
-.empty-state {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 0.35rem;
-  min-height: 6rem;
-  padding: 2rem 1.5rem;
-  text-align: center;
-}
-
-.empty-state-title {
-  margin: 0;
-  font-size: 0.9375rem;
-  font-weight: 600;
-  color: var(--text-primary);
-}
-
-.empty-state-body {
-  margin: 0;
-  max-width: 22rem;
-  font-size: 0.8125rem;
-  line-height: 1.45;
-  color: var(--text-muted);
-}
-
-.empty-state-action {
-  margin-top: 0.65rem;
+/* showModal() makes the page inert but leaves it scrollable. */
+body:has(dialog:modal) {
+  overflow: hidden;
 }

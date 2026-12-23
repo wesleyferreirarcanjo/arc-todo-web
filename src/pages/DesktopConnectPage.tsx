@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { ErrorAlert } from '../components/ErrorAlert';
-import { BrandMarkIcon } from '../components/icons';
+import { Button, Icon, Notice } from 'arc-frontend/react';
 import { authorizeDesktop } from '../lib/api/client';
 import { catalogMessage, WEB_ERROR } from '../lib/errors/messages';
 
@@ -73,30 +72,33 @@ export function DesktopConnectPage() {
     <main className="login-page">
       <div className="login-stage">
         <div className="login-card">
-          <BrandMarkIcon className="arc-icon login-mark" />
+          <Icon name="brand" className="login-mark" />
           <h1>Connect Arc IDE</h1>
           <p className="subtitle">
             Continue only if you just started this from Arc IDE on this computer.
           </p>
           {error && (
-            <ErrorAlert code={ready ? WEB_ERROR.LOAD : undefined}>{error}</ErrorAlert>
+            <Notice
+              tone="danger"
+              title={error}
+              data-error-code={ready ? WEB_ERROR.LOAD : undefined}
+            />
           )}
           {busy ? (
             <p className="status-message" aria-live="polite">
               Opening Arc IDE…
             </p>
           ) : null}
-          <button
+          <Button
             ref={continueRef}
-            className="btn btn-primary"
-            type="button"
+            variant="primary"
             autoFocus={ready}
-            aria-busy={busy}
+            busy={busy}
             disabled={!ready || busy}
             onClick={() => void continueToIde()}
           >
             Continue to Arc IDE
-          </button>
+          </Button>
         </div>
       </div>
     </main>

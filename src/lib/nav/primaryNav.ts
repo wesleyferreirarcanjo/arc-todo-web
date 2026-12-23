@@ -1,33 +1,10 @@
-import type { ComponentType } from 'react';
-import type { ArcIconProps } from '../../components/icons';
-import {
-  AnalyticsIcon,
-  CloudIcon,
-  DesignIcon,
-  DevicesIcon,
-  DiagramsIcon,
-  DownloadIcon,
-  LogsIcon,
-  MakeIcon,
-  MetricsIcon,
-  NamesIcon,
-  OperateIcon,
-  OrganizationsIcon,
-  ProductIcon,
-  SeoIcon,
-  TasksIcon,
-  UsersIcon,
-  VideosIcon,
-  WireframesIcon,
-} from '../../components/icons';
-
-export type NavIcon = ComponentType<ArcIconProps>;
+import type { IconName } from 'arc-frontend/icons';
 
 export type NavLinkEntry = {
   kind: 'link';
   to: string;
   label: string;
-  icon: NavIcon;
+  icon: IconName;
   end?: boolean;
   adminOnly?: boolean;
   isolated?: boolean;
@@ -40,7 +17,7 @@ export type NavGroupEntry = {
   kind: 'group';
   id: NavGroupId;
   label: string;
-  icon: NavIcon;
+  icon: IconName;
   adminOnly?: boolean;
   children: NavLinkEntry[];
 };
@@ -64,13 +41,13 @@ export const primaryNav: PrimaryNavEntry[] = [
   link({
     to: '/board',
     label: 'All tasks',
-    icon: TasksIcon,
+    icon: 'tasks',
     isolated: true,
   }),
   link({
     to: '/organizations',
     label: 'Organizations',
-    icon: OrganizationsIcon,
+    icon: 'organizations',
     // Every /organizations/* page (projects, activity, a project board) except the
     // project Make hubs, which mark their own Make item.
     active: (pathname) =>
@@ -81,40 +58,40 @@ export const primaryNav: PrimaryNavEntry[] = [
     kind: 'group',
     id: 'make',
     label: 'Make',
-    icon: MakeIcon,
+    icon: 'make',
     children: [
       link({
         to: '/diagrams',
         label: 'Diagrams',
-        icon: DiagramsIcon,
+        icon: 'diagrams',
         active: (pathname) =>
           pathname === '/diagrams' || projectHub('diagrams', pathname),
       }),
       link({
         to: '/wireframes',
         label: 'Wireframes',
-        icon: WireframesIcon,
+        icon: 'wireframes',
         active: (pathname) =>
           pathname === '/wireframes' || projectHub('wireframes', pathname),
       }),
       link({
         to: '/designs',
         label: 'Design',
-        icon: DesignIcon,
+        icon: 'design',
         active: (pathname) =>
           pathname === '/designs' || projectHub('design', pathname),
       }),
       link({
         to: '/videos',
         label: 'Videos',
-        icon: VideosIcon,
+        icon: 'videos',
         active: (pathname) =>
           pathname === '/videos' || projectHub('videos', pathname),
       }),
       link({
         to: '/names',
         label: 'Names',
-        icon: NamesIcon,
+        icon: 'names',
         active: (pathname) =>
           pathname === '/names' ||
           pathname.startsWith('/names/') ||
@@ -123,19 +100,19 @@ export const primaryNav: PrimaryNavEntry[] = [
       link({
         to: '/seo',
         label: 'SEO',
-        icon: SeoIcon,
+        icon: 'seo',
         active: (pathname) => pathname === '/seo' || projectHub('seo', pathname),
       }),
       link({
         to: '/product',
         label: 'Product',
-        icon: ProductIcon,
+        icon: 'product',
         active: (pathname) => pathname === '/product' || projectHub('product', pathname),
       }),
       link({
         to: '/workflows',
         label: 'Workflows',
-        icon: DiagramsIcon,
+        icon: 'workflows',
         active: (pathname) => pathname === '/workflows' || projectHub('workflows', pathname),
       }),
     ],
@@ -144,24 +121,24 @@ export const primaryNav: PrimaryNavEntry[] = [
     kind: 'group',
     id: 'devices',
     label: 'Devices',
-    icon: DevicesIcon,
+    icon: 'devices',
     children: [
-      link({ to: '/devices', label: 'Devices', icon: DevicesIcon }),
-      link({ to: '/download', label: 'Download', icon: DownloadIcon }),
+      link({ to: '/devices', label: 'Devices', icon: 'devices' }),
+      link({ to: '/download', label: 'Download', icon: 'download' }),
     ],
   },
   {
     kind: 'group',
     id: 'operate',
     label: 'Operate',
-    icon: OperateIcon,
+    icon: 'operate',
     adminOnly: true,
     children: [
-      link({ to: '/analytics', label: 'Analytics', icon: AnalyticsIcon }),
-      link({ to: '/metrics', label: 'Metrics', icon: MetricsIcon }),
-      link({ to: '/cloud', label: 'Cloud', icon: CloudIcon }),
-      link({ to: '/logs', label: 'Logs', icon: LogsIcon }),
-      link({ to: '/admin/users', label: 'Users', icon: UsersIcon }),
+      link({ to: '/analytics', label: 'Analytics', icon: 'analytics' }),
+      link({ to: '/metrics', label: 'Metrics', icon: 'metrics' }),
+      link({ to: '/cloud', label: 'Cloud', icon: 'deploys' }),
+      link({ to: '/logs', label: 'Logs', icon: 'logs' }),
+      link({ to: '/admin/users', label: 'Users', icon: 'users' }),
     ],
   },
 ];

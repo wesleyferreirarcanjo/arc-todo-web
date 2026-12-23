@@ -1,20 +1,18 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
-import { Modal } from '../Modal';
+import { Badge, Button, Dialog, Pressable } from 'arc-frontend/react';
 import type { EvidenceStatus, ProductBody, ProductIndexItem, ProductSource } from '../../types/product';
 
-const EVIDENCE_LABELS: Record<EvidenceStatus, string> = {
-  verified: 'Verified',
-  illustrative: 'Example',
-  stale: 'Outdated',
-  unknown: 'Unverified',
+const EVIDENCE: Record<EvidenceStatus, { label: string; tone: 'success' | 'info' | 'warning' | 'neutral' }> = {
+  verified: { label: 'Verified', tone: 'success' },
+  illustrative: { label: 'Example', tone: 'info' },
+  stale: { label: 'Outdated', tone: 'warning' },
+  unknown: { label: 'Unverified', tone: 'neutral' },
 };
 
 /** Evidence always carries a text label; color only reinforces it. */
 export function EvidenceBadge({ status }: { status?: EvidenceStatus }) {
-  const value = status ?? 'unknown';
-  return (
-    <span className={`product-evidence is-${value}`}>{EVIDENCE_LABELS[value]}</span>
-  );
+  const { label, tone } = EVIDENCE[status ?? 'unknown'];
+  return <Badge tone={tone}>{label}</Badge>;
 }
 
 export interface GlossaryEntry {
@@ -27,8 +25,7 @@ function GlossaryTerm({ entry, children }: { entry: GlossaryEntry; children: Rea
   const tipId = useId();
   return (
     <span className="product-term-wrap">
-      <button
-        type="button"
+      <Pressable
         className="product-term"
         aria-expanded={open}
         aria-describedby={open ? tipId : undefined}
@@ -45,7 +42,7 @@ function GlossaryTerm({ entry, children }: { entry: GlossaryEntry; children: Rea
         }}
       >
         {children}
-      </button>
+      </Pressable>
       {open ? (
         <span role="tooltip" id={tipId} className="product-term-tip">
           <strong>{entry.term}</strong> {entry.definition}
@@ -184,11 +181,10 @@ export function ReferenceDialog({
   }, [stack]);
 
   return (
-    <Modal
+    <Dialog
       open={stack.length > 0}
       onClose={onClose}
       title={record?.title ?? lastTitle}
-      titleId="product-reference-title"
       className="product-reference-modal"
       accentColor={accentColor}
       eyebrow={record ? (record.kind === 'rule' ? 'Business rule' : 'OKF') : undefined}
@@ -196,9 +192,9 @@ export function ReferenceDialog({
       {record ? (
         <div className="product-reference" key={record.id} ref={contentRef}>
           {stack.length > 1 ? (
-            <button type="button" className="btn btn-secondary btn-sm" ref={backRef} onClick={onBack}>
+            <Button size="sm" ref={backRef} onClick={onBack}>
               Back to {records.get(stack[stack.length - 2])?.title ?? 'previous'}
-            </button>
+            </Button>
           ) : null}
           {body?.ref ? <p className="product-meta">{body.ref}</p> : null}
           {body === undefined ? (
@@ -217,14 +213,14 @@ export function ReferenceDialog({
                 const inDialog = target.kind === 'rule' || target.kind === 'okf';
                 return (
                   <li key={`${link.type}-${link.to}`}>
-                    <button
-                      type="button"
-                      className="text-link"
+                    <Button
+                      variant="link"
+                      size="sm"
                       data-ref-id={target.id}
                       onClick={() => (inDialog ? onOpen(target.id) : onNavigate(target.id))}
                     >
                       {target.title}
-                    </button>
+                    </Button>
                     <span className="product-meta">{link.reason}</span>
                   </li>
                 );
@@ -233,6 +229,6 @@ export function ReferenceDialog({
           ) : null}
         </div>
       ) : null}
-    </Modal>
+    </Dialog>
   );
 }

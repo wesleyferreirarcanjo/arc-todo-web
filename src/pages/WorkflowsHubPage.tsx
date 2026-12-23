@@ -1,7 +1,6 @@
 import { useEffect, useState, type CSSProperties } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { ErrorAlert } from '../components/ErrorAlert';
-import { Modal } from '../components/Modal';
+import { Button, Checkbox, Dialog, Field, Notice } from 'arc-frontend/react';
 import { useWorkspace } from '../context/WorkspaceContext';
 import { fetchProjects } from '../lib/api/projects';
 import { getProjectColor } from '../lib/color/entityColor';
@@ -89,16 +88,13 @@ function ProjectPicker({
               <ul className="project-assignment-list">
                 {group.map(project => (
                   <li key={project.id}>
-                    <label className="checkbox-field">
-                      <input
-                        type="checkbox"
-                        checked={selected.includes(project.id)}
-                        onChange={() => onChange(selected.includes(project.id)
-                          ? selected.filter(id => id !== project.id)
-                          : [...selected, project.id])}
-                      />
-                      {project.name}
-                    </label>
+                    <Checkbox
+                      label={project.name}
+                      checked={selected.includes(project.id)}
+                      onChange={() => onChange(selected.includes(project.id)
+                        ? selected.filter(id => id !== project.id)
+                        : [...selected, project.id])}
+                    />
                   </li>
                 ))}
               </ul>
@@ -194,10 +190,10 @@ export function WorkflowsHubPage() {
   const projectLinks = (entry: LibraryEntry) => (
     <li key={entry.workflowId} className="diagram-card-actions">
       <div>{title(entry)}<p className="diagram-card-meta">{entry.module}</p></div>
-      <button type="button" className="btn btn-quiet btn-sm" aria-label={`Projects for ${title(entry)}`}
+      <Button variant="quiet" size="sm" aria-label={`Projects for ${title(entry)}`}
         onClick={() => { setManaging(false); open(entry); }}>
         Projects
-      </button>
+      </Button>
     </li>
   );
   return (
@@ -208,13 +204,13 @@ export function WorkflowsHubPage() {
       </header>
       {library?.canManage && (
         <div className="hub-actions">
-          <button type="button" className="btn btn-primary" onClick={() => open(null)}>New workflow</button>
+          <Button variant="primary" onClick={() => open(null)}>New workflow</Button>
           {!!workflows?.length && (
-            <button type="button" className="btn btn-secondary" onClick={() => setManaging(true)}>Manage links</button>
+            <Button onClick={() => setManaging(true)}>Manage links</Button>
           )}
         </div>
       )}
-      {failure ? <ErrorAlert code={WEB_ERROR.LOAD}>{failure}</ErrorAlert> : !workflows ? (
+      {failure ? <Notice tone="danger" title={failure} data-error-code={WEB_ERROR.LOAD} /> : !workflows ? (
         <p className="status-message" role="status">Loading workflows...</p>
       ) : !projectCount ? (
         <p className="status-message">{workflows.length ? 'No projects linked yet.' : 'No workflows yet.'}</p>
@@ -239,8 +235,8 @@ export function WorkflowsHubPage() {
           </section>
         ))
       )}
-      {library?.canManage && managing && (
-        <Modal open onClose={() => setManaging(false)} title="Manage links" titleId="workflow-links-title">
+      {library?.canManage && (
+        <Dialog open={managing} onClose={() => setManaging(false)} title="Manage links">
           {library.workflows.some(entry => !entry.projects.length) && (
             <>
               <h3>Not linked to a project</h3>
@@ -249,38 +245,34 @@ export function WorkflowsHubPage() {
             </>
           )}
           <ul className="workflow-entries">{library.workflows.filter(entry => entry.projects.length).map(projectLinks)}</ul>
-        </Modal>
+        </Dialog>
       )}
 
-      <Modal
+      <Dialog
         open={editing !== undefined}
-        onClose={() => (saving ? undefined : setEditing(undefined))}
+        onClose={() => setEditing(undefined)}
+        dismissible={!saving}
         title={editing ? 'Projects for ' + title(editing) : 'New workflow'}
-        titleId="workflow-hub-dialog-title"
+        footer={
+          <>
+            <Button disabled={saving} onClick={() => setEditing(undefined)}>
+              Cancel
+            </Button>
+            <Button variant="primary" disabled={saving} onClick={() => void save()}>
+              {saving ? 'Saving...' : editing ? 'Save projects' : 'Create workflow'}
+            </Button>
+          </>
+        }
       >
         {editing === null && (
           <>
-            <label className="form-field">
-              <span>Name</span>
-              <input type="text" value={name} onChange={e => setName(e.target.value)} autoFocus />
-            </label>
-            <label className="form-field">
-              <span>Module</span>
-              <input type="text" value={module} onChange={e => setModule(e.target.value)} />
-            </label>
+            <Field label="Name" value={name} onChange={e => setName(e.target.value)} data-autofocus />
+            <Field label="Module" value={module} onChange={e => setModule(e.target.value)} />
           </>
         )}
         <ProjectPicker projects={projects} selected={selected} onChange={setSelected} />
-        {saveError && <ErrorAlert>{saveError}</ErrorAlert>}
-        <div className="hub-actions">
-          <button type="button" className="btn btn-primary" disabled={saving} onClick={() => void save()}>
-            {saving ? 'Saving...' : editing ? 'Save projects' : 'Create workflow'}
-          </button>
-          <button type="button" className="btn btn-secondary" disabled={saving} onClick={() => setEditing(undefined)}>
-            Cancel
-          </button>
-        </div>
-      </Modal>
+        {saveError && <Notice tone="danger" title={saveError} />}
+      </Dialog>
     </div>
   );
 }

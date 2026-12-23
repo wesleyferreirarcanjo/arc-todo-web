@@ -1,7 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Modal } from '../Modal';
-import { ChoiceGroup } from '../ChoiceGroup';
-import { ErrorAlert } from '../ErrorAlert';
+import { Button, Dialog, Notice, Segmented } from 'arc-frontend/react';
 import { ApiError, triggerBrowserDownload } from '../../lib/api/client';
 import { uploadProjectVideoFile } from '../../lib/api/videos';
 import { userMessage, WEB_ERROR } from '../../lib/errors/messages';
@@ -59,6 +57,8 @@ export function ExportDialog({
   const [saved, setSaved] = useState(false);
   const abortRef = useRef<AbortController | null>(null);
 
+  const formatRef = useRef<HTMLDivElement>(null);
+  const previousPhase = useRef<ExportPhase>(phase);
   const selected =
     formats.find((format) => format.mimeType === mimeType) ??
     formats[0] ??
@@ -81,6 +81,14 @@ export function ExportDialog({
     },
     [],
   );
+
+  // The control that had focus is gone when the dialog comes back to this step.
+  useEffect(() => {
+    if (phase === 'choose' && previousPhase.current !== 'choose') {
+      formatRef.current?.querySelector<HTMLElement>('input:checked')?.focus();
+    }
+    previousPhase.current = phase;
+  }, [phase]);
 
   async function handleExport() {
     if (!selected) return;
@@ -153,11 +161,47 @@ export function ExportDialog({
   const progressPct = Math.round(progress * 100);
 
   return (
-    <Modal
+    <Dialog
       open={open}
       onClose={handleClose}
       title="Export video"
-      titleId="export-video-title"
+      footer={
+        phase === 'choose' ? (
+          <>
+            <Button onClick={onClose}>Cancel</Button>
+            <Button
+              variant="primary"
+              disabled={!selected}
+              onClick={() => void handleExport()}
+            >
+              Export
+            </Button>
+          </>
+        ) : phase === 'exporting' ? (
+          <Button onClick={() => abortRef.current?.abort()}>Cancel</Button>
+        ) : (
+          <>
+            <Button onClick={onClose}>Close</Button>
+            <Button
+              disabled={saving || saved}
+              busy={saving}
+              onClick={() => void handleSave()}
+            >
+              {saving ? 'Saving…' : saved ? 'Saved' : 'Save to project'}
+            </Button>
+            <Button
+              variant="primary"
+              onClick={() => {
+                if (result && selected) {
+                  triggerBrowserDownload(result, `${title}.${selected.ext}`);
+                }
+              }}
+            >
+              Download
+            </Button>
+          </>
+        )
+      }
     >
       {phase === 'choose' && (
         <>
@@ -166,38 +210,21 @@ export function ExportDialog({
               This browser cannot record video, so export is unavailable.
             </p>
           ) : (
-            <div className="form-field">
-              <span>Format</span>
-              <ChoiceGroup
-                name="export-format"
+            <div className="video-panel-field" ref={formatRef}>
+              <span className="video-panel-label">Format</span>
+              <Segmented
+                data-autofocus
                 label="Format"
                 value={selected?.mimeType ?? ''}
                 options={formats.map((format) => ({
                   value: format.mimeType,
                   label: format.label,
                 }))}
-                onChange={setMimeType}
+                onSelect={setMimeType}
               />
             </div>
           )}
-          {error && <ErrorAlert>{error}</ErrorAlert>}
-          <div className="hub-actions">
-            <button
-              type="button"
-              className="btn btn-primary"
-              disabled={!selected}
-              onClick={() => void handleExport()}
-            >
-              Export
-            </button>
-            <button
-              type="button"
-              className="btn btn-secondary"
-              onClick={onClose}
-            >
-              Cancel
-            </button>
-          </div>
+          {error && <Notice tone="danger" title={error} />}
         </>
       )}
 
@@ -206,6 +233,7 @@ export function ExportDialog({
           <div
             className="names-batch-progress-track"
             role="progressbar"
+            aria-label="Export progress"
             aria-valuemin={0}
             aria-valuemax={100}
             aria-valuenow={progressPct}
@@ -215,15 +243,6 @@ export function ExportDialog({
           <p className="status-message">
             Exporting… {progressPct}%. Keep this tab open.
           </p>
-          <div className="hub-actions">
-            <button
-              type="button"
-              className="btn btn-secondary"
-              onClick={() => abortRef.current?.abort()}
-            >
-              Cancel
-            </button>
-          </div>
         </>
       )}
 
@@ -232,36 +251,9 @@ export function ExportDialog({
           <p className="status-message">
             {saved ? 'Saved to this project.' : 'Export ready.'}
           </p>
-          {saveError && <ErrorAlert>{saveError}</ErrorAlert>}
-          <div className="hub-actions">
-            <button
-              type="button"
-              className="btn btn-primary"
-              onClick={() =>
-                triggerBrowserDownload(result, `${title}.${selected.ext}`)
-              }
-            >
-              Download
-            </button>
-            <button
-              type="button"
-              className="btn btn-secondary"
-              disabled={saving || saved}
-              aria-busy={saving}
-              onClick={() => void handleSave()}
-            >
-              {saving ? 'Saving…' : saved ? 'Saved' : 'Save to project'}
-            </button>
-            <button
-              type="button"
-              className="btn btn-secondary"
-              onClick={onClose}
-            >
-              Close
-            </button>
-          </div>
+          {saveError && <Notice tone="danger" title={saveError} />}
         </>
       )}
-    </Modal>
+    </Dialog>
   );
 }

@@ -1,3 +1,4 @@
+import { Button, Checkbox, Field, Select } from 'arc-frontend/react';
 import type { CloudApp, CloudServer } from '../../types/cloud';
 
 interface Props {
@@ -73,91 +74,72 @@ export function AppDetailSource({
 }: Props) {
   return (
     <div className="cloud-app-overview">
-      <label className="board-filter-field">
-        Git provider
-        <select
-          value={gitProvider}
-          onChange={(event) => onGitProviderChange(event.target.value)}
-        >
-          <option value="">None (image / compose deploys)</option>
-          <option value="github_app">GitHub App</option>
-          <option value="deploy_key">Deploy key (SSH)</option>
-          <option value="public">Public repository</option>
-        </select>
-      </label>
+      <Select
+        label="Git provider"
+        value={gitProvider}
+        onSelect={onGitProviderChange}
+        options={[
+          { value: '', label: 'None (image / compose deploys)' },
+          { value: 'github_app', label: 'GitHub App' },
+          { value: 'deploy_key', label: 'Deploy key (SSH)' },
+          { value: 'public', label: 'Public repository' },
+        ]}
+      />
       {gitProvider ? (
         <>
-          <label className="board-filter-field">
-            Repository
-            <input
-              type="text"
-              value={repo}
-              onChange={(event) => onRepoChange(event.target.value)}
-              autoComplete="off"
-              spellCheck={false}
-              placeholder="owner/repo or full git URL"
-            />
-          </label>
-          <label className="board-filter-field">
-            Branch
-            <input
-              type="text"
-              value={branch}
-              onChange={(event) => onBranchChange(event.target.value)}
-              autoComplete="off"
-              spellCheck={false}
-              placeholder="main"
-            />
-          </label>
-          <label className="board-filter-field">
-            Dockerfile
-            <input
-              type="text"
-              value={dockerfile}
-              onChange={(event) => onDockerfileChange(event.target.value)}
-              autoComplete="off"
-              spellCheck={false}
-              placeholder="Dockerfile"
-            />
-          </label>
-          <label className="board-filter-field">
-            Build context
-            <input
-              type="text"
-              value={context}
-              onChange={(event) => onContextChange(event.target.value)}
-              autoComplete="off"
-              spellCheck={false}
-              placeholder="."
-            />
-          </label>
-          <label className="cloud-build-toggle">
-            <input
-              type="checkbox"
-              checked={autoDeploy}
-              onChange={(event) => onAutoDeployChange(event.target.checked)}
-            />
-            Auto-deploy on push (signed GitHub webhook)
-          </label>
+          <Field
+            label="Repository"
+            value={repo}
+            onChange={(event) => onRepoChange(event.target.value)}
+            autoComplete="off"
+            spellCheck={false}
+            placeholder="owner/repo or full git URL"
+          />
+          <Field
+            label="Branch"
+            value={branch}
+            onChange={(event) => onBranchChange(event.target.value)}
+            autoComplete="off"
+            spellCheck={false}
+            placeholder="main"
+          />
+          <Field
+            label="Dockerfile"
+            value={dockerfile}
+            onChange={(event) => onDockerfileChange(event.target.value)}
+            autoComplete="off"
+            spellCheck={false}
+            placeholder="Dockerfile"
+          />
+          <Field
+            label="Build context"
+            value={context}
+            onChange={(event) => onContextChange(event.target.value)}
+            autoComplete="off"
+            spellCheck={false}
+            placeholder="."
+          />
+          <Checkbox
+            label="Auto-deploy on push (signed GitHub webhook)"
+            checked={autoDeploy}
+            onChange={(event) => onAutoDeployChange(event.target.checked)}
+          />
         </>
       ) : null}
       <div className="hub-actions cloud-app-actions">
-        <button
-          type="button"
-          className="btn btn-primary"
+        <Button
+          variant="primary"
           disabled={busy !== null}
           onClick={onSaveSource}
         >
           Save source
-        </button>
+        </Button>
       </div>
 
       {gitProvider === 'deploy_key' ? (
         <>
           <div className="hub-actions cloud-app-actions">
-            <button
-              type="button"
-              className="btn btn-secondary"
+            <Button
               disabled={busy !== null}
               onClick={onDeployKey}
             >
@@ -166,7 +148,7 @@ export function AppDetailSource({
                 : app.deployKeyPub
                   ? 'Rotate deploy key'
                   : 'Generate deploy key'}
-            </button>
+            </Button>
           </div>
           {newKey || app.deployKeyPub ? (
             <pre className="cloud-log-view" aria-label="Deploy key">
@@ -179,123 +161,106 @@ export function AppDetailSource({
         </>
       ) : null}
 
-      <label className="board-filter-field">
-        Build policy
-        <select
-          value={buildPolicy}
-          onChange={(event) =>
-            onBuildPolicyChange(event.target.value as CloudApp['buildPolicy'])
-          }
-        >
-          <option value="local_preferred">
-            Local preferred — build on a build machine when online,
-            otherwise on the target
-          </option>
-          <option value="local_only">
-            Local only — queue until a build machine is free
-          </option>
-          <option value="server_only">
-            Server only — always build on the target
-          </option>
-        </select>
-      </label>
+      <Select
+        label="Build policy"
+        value={buildPolicy}
+        onSelect={(value) => onBuildPolicyChange(value as CloudApp['buildPolicy'])}
+        options={[
+          {
+            value: 'local_preferred',
+            label:
+              'Local preferred — build on a build machine when online, otherwise on the target',
+          },
+          {
+            value: 'local_only',
+            label: 'Local only — queue until a build machine is free',
+          },
+          {
+            value: 'server_only',
+            label: 'Server only — always build on the target',
+          },
+        ]}
+      />
       {buildPolicy !== 'server_only' && buildMachines.length > 0 ? (
-        <fieldset className="board-filter-field">
+        <fieldset className="cloud-fieldset">
           <legend>Allowed build machines (none checked = all)</legend>
           {buildMachines.map((m) => (
-            <label key={m.id} className="cloud-build-toggle">
-              <input
-                type="checkbox"
-                checked={allowed.includes(m.id)}
-                onChange={() => onToggleAllowed(m.id)}
-              />
-              {m.name}
-            </label>
+            <Checkbox
+              key={m.id}
+              label={m.name}
+              checked={allowed.includes(m.id)}
+              onChange={() => onToggleAllowed(m.id)}
+            />
           ))}
         </fieldset>
       ) : null}
       <div className="hub-actions cloud-app-actions">
-        <button
-          type="button"
-          className="btn btn-primary"
+        <Button
+          variant="primary"
           disabled={busy !== null}
           onClick={onSavePolicy}
         >
           Save build policy
-        </button>
+        </Button>
       </div>
 
       {buildPolicy !== 'server_only' && buildMachines.length > 0 ? (
-        <fieldset className="board-filter-field">
+        <fieldset className="cloud-fieldset">
           <legend>Checkout mapping (persistent path per machine)</legend>
           {buildMachines.map((m) => (
-            <div key={m.id} className="cloud-app-actions">
-              <label className="board-filter-field">
-                {m.name}
-                <input
-                  type="text"
-                  value={checkoutPaths[m.id] ?? ''}
-                  onChange={(event) =>
-                    onCheckoutPathChange(m.id, event.target.value)
-                  }
-                  autoComplete="off"
-                  spellCheck={false}
-                  placeholder="D:\\arc-checkouts\\app or /var/lib/arc/app"
-                />
-              </label>
-              <button
-                type="button"
-                className="btn btn-secondary"
+            <div key={m.id} className="cloud-checkout-row">
+              <Field
+                label={m.name}
+                value={checkoutPaths[m.id] ?? ''}
+                onChange={(event) =>
+                  onCheckoutPathChange(m.id, event.target.value)
+                }
+                autoComplete="off"
+                spellCheck={false}
+                placeholder="D:\\arc-checkouts\\app or /var/lib/arc/app"
+              />
+              <Button
                 disabled={busy !== null}
                 onClick={() => onSaveCheckout(m.id)}
               >
                 Save
-              </button>
+              </Button>
             </div>
           ))}
         </fieldset>
       ) : null}
 
-      <label className="board-filter-field">
-        Registry repository
-        <input
-          type="text"
-          value={registryRepo}
-          onChange={(event) => onRegistryRepoChange(event.target.value)}
-          autoComplete="off"
-          spellCheck={false}
-          placeholder="ghcr.io/owner/image"
-        />
-      </label>
-      <label className="board-filter-field">
-        Registry user
-        <input
-          type="text"
-          value={registryUser}
-          onChange={(event) => onRegistryUserChange(event.target.value)}
-          autoComplete="off"
-          spellCheck={false}
-        />
-      </label>
-      <label className="board-filter-field">
-        Registry token / password (write-only, stored encrypted)
-        <input
-          type="password"
-          value={registryPass}
-          onChange={(event) => onRegistryPassChange(event.target.value)}
-          autoComplete="new-password"
-          spellCheck={false}
-        />
-      </label>
+      <Field
+        label="Registry repository"
+        value={registryRepo}
+        onChange={(event) => onRegistryRepoChange(event.target.value)}
+        autoComplete="off"
+        spellCheck={false}
+        placeholder="ghcr.io/owner/image"
+      />
+      <Field
+        label="Registry user"
+        value={registryUser}
+        onChange={(event) => onRegistryUserChange(event.target.value)}
+        autoComplete="off"
+        spellCheck={false}
+      />
+      <Field
+        label="Registry token / password (write-only, stored encrypted)"
+        type="password"
+        value={registryPass}
+        onChange={(event) => onRegistryPassChange(event.target.value)}
+        autoComplete="new-password"
+        spellCheck={false}
+      />
       <div className="hub-actions cloud-app-actions">
-        <button
-          type="button"
-          className="btn btn-primary"
+        <Button
+          variant="primary"
           disabled={busy !== null}
           onClick={onSaveRegistry}
         >
           Save registry
-        </button>
+        </Button>
       </div>
     </div>
   );

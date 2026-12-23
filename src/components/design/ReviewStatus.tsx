@@ -1,9 +1,9 @@
-import { useCallback, useEffect, useId, useRef, useState, type Dispatch, type SetStateAction } from 'react';
+import { useCallback, useRef, useState, type Dispatch, type SetStateAction } from 'react';
 import { setDesignPageReviewStatus } from '../../lib/api/design';
 import { REVIEW_STATE_LABEL, REVIEW_STATE_TONE, reviewStateOf } from '../../lib/design/changes';
 import { userMessage, WEB_ERROR } from '../../lib/errors/messages';
 import type { DesignPageSummary, DesignReviewStatus } from '../../types/design';
-import { Button } from '../Button';
+import { Badge, Button, Field, Notice, Popover } from 'arc-frontend/react';
 
 type OnChange = (status: DesignReviewStatus, note?: string) => Promise<void>;
 type Page = Pick<DesignPageSummary, 'version' | 'review_status' | 'review_note' | 'reviewed_version'>;
@@ -48,39 +48,16 @@ function useSignOff(onChange: OnChange) {
 
 /** Needs changes button with a note popover (top layer, closes on Escape or an outside click). */
 export function NeedsChanges({ page, onChange }: { page: Page; onChange: OnChange }) {
-  const id = useId();
-  // Button takes no ref; the trigger is found by id.
-  const trigger = () => document.getElementById(`${id}-trigger`);
-  const pop = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
   const [note, setNote] = useState('');
   const { busy, error, submit } = useSignOff(onChange);
 
-  function close() {
-    setOpen(false);
-    trigger()?.focus();
-  }
-
-  useEffect(() => {
-    const el = pop.current;
-    if (!open || !el) return;
-    const rect = trigger()!.getBoundingClientRect();
-    el.style.top = `${rect.bottom + 4}px`;
-    el.style.right = `${Math.max(8, window.innerWidth - rect.right)}px`;
-    // ponytail: manual popover so the trigger toggles cleanly; light dismiss is the pointerdown listener below.
-    el.showPopover?.();
-    el.querySelector('textarea')?.focus();
-    const outside = (e: PointerEvent) => {
-      const target = e.target as Node;
-      if (!el.contains(target) && !trigger()?.contains(target)) setOpen(false);
-    };
-    document.addEventListener('pointerdown', outside);
-    return () => document.removeEventListener('pointerdown', outside);
-  }, [open]);
+  const close = () => setOpen(false);
 
   return (
     <>
-      <Button id={`${id}-trigger`} size="sm" variant="secondary" aria-expanded={open} aria-controls={open ? id : undefined}
+      <Button ref={trigger} size="sm" aria-haspopup="dialog" aria-expanded={open}
         onClick={() => {
           if (!open) setNote(page.review_status === 'changes_requested' ? (page.review_note ?? '') : '');
           setOpen(!open);
@@ -88,28 +65,21 @@ export function NeedsChanges({ page, onChange }: { page: Page; onChange: OnChang
         Needs changes
       </Button>
       {open && (
-        <div ref={pop} id={id} popover="manual" className="design-review-popover" role="dialog" aria-label="Needs changes"
-          onKeyDown={(e) => {
-            if (e.key === 'Escape') {
-              e.stopPropagation();
-              close();
-            }
-          }}>
+        <Popover label="Needs changes" anchor={trigger} align="end" width="320px" onClose={close}>
           <form
-            className="design-comment-form"
+            className="design-stack"
             onSubmit={(e) => {
               e.preventDefault();
               void submit('changes_requested', note.trim() || undefined).then((ok) => ok && close());
             }}>
-            <label htmlFor={`${id}-note`}>Note (optional)</label>
-            <textarea id={`${id}-note`} rows={3} maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} />
-            {error && <p className="design-panel-error" role="alert">{error}</p>}
+            <Field as="textarea" label="Note (optional)" rows={3} maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} />
+            {error && <Notice tone="danger" title={error} />}
             <div className="review-tray-row">
-              <Button size="sm" type="submit" aria-busy={busy || undefined}>Save</Button>
+              <Button variant="primary" size="sm" type="submit" busy={busy || undefined}>Save</Button>
               <Button size="sm" variant="quiet" onClick={close}>Cancel</Button>
             </div>
           </form>
-        </div>
+        </Popover>
       )}
     </>
   );
@@ -126,15 +96,15 @@ export function ReviewStatus({ page, onChange, compact }: { page: Page; onChange
   return (
     <div className="design-review-status" role="group" aria-label="Review">
       <span className="design-review-state" aria-live="polite">
-        <span key={state} className={`badge ${REVIEW_STATE_TONE[state]}`}>{REVIEW_STATE_LABEL[state]}</span>
+        <Badge key={state} tone={REVIEW_STATE_TONE[state]}>{REVIEW_STATE_LABEL[state]}</Badge>
         {note && <span className="design-review-state-note" title={note}>{note}</span>}
       </span>
       {state === 'approved' ? (
-        <Button size="sm" variant="quiet" aria-busy={busy || undefined} onClick={() => void submit('none')}>
+        <Button size="sm" variant="quiet" busy={busy || undefined} onClick={() => void submit('none')}>
           Undo approval
         </Button>
       ) : (
-        <Button size="sm" variant="secondary" aria-busy={busy || undefined} onClick={() => void submit('approved')}>
+        <Button size="sm" busy={busy || undefined} onClick={() => void submit('approved')}>
           Approve
         </Button>
       )}

@@ -94,7 +94,7 @@ describe('PageFiltersToolbar', () => {
     expect(screen.getByRole('dialog', { name: 'Board filters' })).toBeInTheDocument();
     expect(screen.getByText('Board filters')).toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: 'Back' }));
+    await user.click(screen.getByRole('button', { name: 'Close' }));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
@@ -103,7 +103,7 @@ describe('PageFiltersToolbar', () => {
     render(<Harness mobileOverlayOpen />);
 
     expect(screen.getByRole('dialog', { name: 'Filters' })).toBeInTheDocument();
-    expect(document.querySelector('.mobile-filters-title')).toHaveTextContent('Filters');
+    expect(screen.getByRole('heading', { name: 'Filters' })).toBeInTheDocument();
   });
 
   it('can keep a Filters button on mobile that opens the overlay', async () => {

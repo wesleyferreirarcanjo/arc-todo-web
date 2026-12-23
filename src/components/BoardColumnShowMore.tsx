@@ -1,3 +1,5 @@
+import { Button } from 'arc-frontend/react';
+
 interface BoardColumnShowMoreProps {
   hiddenCount: number;
   onShowMore: () => void;
@@ -12,8 +14,9 @@ export function BoardColumnShowMore({
   }
 
   return (
-    <button
-      type="button"
+    <Button
+      variant="quiet"
+      size="sm"
       className="board-column-show-more"
       onClick={(event) => {
         event.stopPropagation();
@@ -21,6 +24,6 @@ export function BoardColumnShowMore({
       }}
     >
       Show {hiddenCount} more
-    </button>
+    </Button>
   );
 }

@@ -148,8 +148,7 @@ describe('AdminUsersPage', () => {
         'No users yet. Create a system login above to assign project access.',
       ),
     ).toBeInTheDocument();
-    expect(document.querySelector('.diagrams-empty')).not.toBeNull();
-    expect(document.querySelector('.hub-empty-glyph .arc-icon-empty')).not.toBeNull();
+    expect(document.querySelector('.arc-empty svg')).not.toBeNull();
   });
 
   it('filters listed rows by the parent query', async () => {

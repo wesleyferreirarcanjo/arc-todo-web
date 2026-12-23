@@ -206,7 +206,7 @@ describe('MetricsPage', () => {
     expect(within(breakdown).getByText('sshd 10.0%')).toBeInTheDocument();
     expect(within(breakdown).getByText('Stolen by VPS')).toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: 'Last 7 days' }));
+    await user.click(screen.getByRole('radio', { name: 'Last 7 days' }));
 
     await waitFor(() => {
       expect(getServerResources).toHaveBeenCalledWith(serverId, '7d');
@@ -214,7 +214,27 @@ describe('MetricsPage', () => {
     });
   });
 
-  it('uses a pressed section group and keeps Filter apps out of the table toolbar until Filters open', async () => {
+  it('picks the section and the window from selects on phones', async () => {
+    vi.stubGlobal('matchMedia', () => ({
+      matches: true,
+      addEventListener() {},
+      removeEventListener() {},
+    }));
+    getServers.mockResolvedValue([server]);
+    getAppMetrics.mockResolvedValue([]);
+
+    const user = userEvent.setup();
+    renderPage();
+
+    await user.click(await screen.findByRole('combobox', { name: 'View' }));
+    await user.click(screen.getByRole('option', { name: 'Custom metrics' }));
+    expect(screen.getByTestId('location').textContent).toContain('tab=apps');
+    expect(screen.queryByRole('tablist')).not.toBeInTheDocument();
+    expect(screen.getByRole('combobox', { name: 'Window' })).toBeInTheDocument();
+    vi.unstubAllGlobals();
+  });
+
+  it('uses section tabs and keeps Filter apps out of the table toolbar until Filters open', async () => {
     getServers.mockResolvedValue([server]);
     getServerResources.mockResolvedValue(resources);
     getServerSeries.mockResolvedValue(twoPointSeries);
@@ -227,19 +247,17 @@ describe('MetricsPage', () => {
       expect(screen.getByRole('table')).toBeInTheDocument();
     });
 
-    expect(screen.queryByRole('tablist')).not.toBeInTheDocument();
-    expect(screen.queryByRole('tab')).not.toBeInTheDocument();
-    const sections = screen.getByRole('group', { name: 'Metrics sections' });
-    expect(within(sections).getByRole('button', { name: 'Servers' })).toHaveAttribute(
-      'aria-pressed',
+    const sections = screen.getByRole('tablist', { name: 'Metrics sections' });
+    expect(within(sections).getByRole('tab', { name: 'Servers' })).toHaveAttribute(
+      'aria-selected',
       'true',
     );
-    expect(within(sections).getByRole('button', { name: 'Custom metrics' })).toHaveAttribute(
-      'aria-pressed',
+    expect(within(sections).getByRole('tab', { name: 'Custom metrics' })).toHaveAttribute(
+      'aria-selected',
       'false',
     );
-    expect(within(sections).getByRole('button', { name: 'Agent tokens' })).toHaveAttribute(
-      'aria-pressed',
+    expect(within(sections).getByRole('tab', { name: 'Agent tokens' })).toHaveAttribute(
+      'aria-selected',
       'false',
     );
 
@@ -254,7 +272,7 @@ describe('MetricsPage', () => {
     expect(within(tableToolbar as HTMLElement).queryByLabelText('Filter apps')).not.toBeInTheDocument();
     expect(screen.getByRole('group', { name: 'Time window' })).toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: 'Custom metrics' }));
+    await user.click(screen.getByRole('tab', { name: 'Custom metrics' }));
     expect(screen.getByRole('group', { name: 'Time window' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Filters' })).not.toBeInTheDocument();
   });
@@ -474,7 +492,7 @@ describe('MetricsPage', () => {
         expect(getServers).toHaveBeenCalledTimes(initialCalls + 1);
       });
 
-      await user.click(screen.getByRole('button', { name: 'Last 7 days' }));
+      await user.click(screen.getByRole('radio', { name: 'Last 7 days' }));
       expect(liveTimers.has(liveId!)).toBe(true);
       const afterClick = getServers.mock.calls.length;
 

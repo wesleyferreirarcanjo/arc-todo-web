@@ -1,8 +1,8 @@
-import { ErrorAlert } from '../components/ErrorAlert';
 import { ChatbotSettingsNav } from '../components/ChatbotSettingsNav';
 import { SettingsPageShell } from '../components/SettingsPageShell';
 import { catalogMessage, userMessage, WEB_ERROR } from '../lib/errors/messages';
 import { useCallback, useEffect, useState } from 'react';
+import { Button, Field, Notice } from 'arc-frontend/react';
 import { fetchSeoSettings, updateSeoSettings } from '../lib/api/seo';
 
 export function SeoSettingsPage() {
@@ -74,31 +74,30 @@ export function SeoSettingsPage() {
             void handleSave();
           }}
         >
-          <label>
-            <span>Max pages per audit</span>
-            <input
-              type="number"
-              min={1}
-              max={2000}
-              value={maxPages}
-              aria-invalid={Boolean(errorCode)}
-              onChange={(event) => setMaxPages(event.target.value)}
-            />
-          </label>
-          {error && <ErrorAlert code={errorCode}>{error}</ErrorAlert>}
+          <Field
+            label="Max pages per audit"
+            className="seo-max-pages"
+            type="number"
+            min={1}
+            max={2000}
+            value={maxPages}
+            aria-invalid={Boolean(errorCode)}
+            onChange={(event) => setMaxPages(event.target.value)}
+          />
+          {error && <Notice tone="danger" title={error} data-error-code={errorCode} />}
           {saved && (
             <p className="status-message" role="status">
               {saved}
             </p>
           )}
           <div className="settings-form-actions">
-            <button
+            <Button
               type="submit"
-              className="btn btn-primary"
+              variant="primary"
               disabled={saving}
             >
               {saving ? 'Saving...' : 'Save'}
-            </button>
+            </Button>
           </div>
           <p className="settings-note">
             Crawl limits apply to every project. Secrets are never shown.

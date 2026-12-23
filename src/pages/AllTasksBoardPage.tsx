@@ -1,8 +1,7 @@
-import { ConfirmDialog } from '../components/ConfirmDialog';
-import { ErrorAlert } from '../components/ErrorAlert';
 import { userMessage, WEB_ERROR } from '../lib/errors/messages';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { Button, ConfirmDialog, Icon, Notice } from 'arc-frontend/react';
 import { advanceBoardCycle, fetchBoardCycleHistory, fetchCurrentBoardCycle } from '../lib/api/boardCycles';
 import {
   createProjectTask,
@@ -48,7 +47,6 @@ import { PageFiltersToolbar } from '../components/PageFiltersToolbar';
 import { TaskListView } from '../components/TaskListView';
 import { TaskBoard } from '../components/TaskBoard';
 import { UnifiedTaskBoard } from '../components/UnifiedTaskBoard';
-import { TasksIcon } from '../components/icons';
 import { useAuth } from '../context/AuthContext';
 import { useRegisterBoardMobileActions } from '../context/BoardMobileShellContext';
 import { useWorkspace } from '../context/WorkspaceContext';
@@ -64,6 +62,7 @@ import type {
   TaskWithContext,
   UpdateTaskInput,
 } from '../types/todo';
+import { focusAfterDelete } from '../lib/ui/focusAfterDelete';
 
 function addMovingTaskId(current: Set<string>, taskId: string): Set<string> {
   return new Set(current).add(taskId);
@@ -763,26 +762,24 @@ export function AllTasksBoardPage() {
       >
         <QaQueueCountChip count={queueCount} />
         {showCycleButton ? (
-          <button
-            type="button"
-            className={`btn btn-secondary board-chrome-toggle${chromePanel === 'cycle' ? ' is-open' : ''}`}
+          <Button
+            className={`board-chrome-toggle${chromePanel === 'cycle' ? ' is-open' : ''}`}
             aria-expanded={chromePanel === 'cycle'}
             aria-controls={chromePanel === 'cycle' ? 'board-chrome-panel' : undefined}
             onClick={() => setChromePanel((current) => toggleBoardChrome(current, 'cycle'))}
           >
             Weekly cycle
-          </button>
+          </Button>
         ) : null}
         {showHistoryButton ? (
-          <button
-            type="button"
-            className={`btn btn-secondary board-chrome-toggle${chromePanel === 'history' ? ' is-open' : ''}`}
+          <Button
+            className={`board-chrome-toggle${chromePanel === 'history' ? ' is-open' : ''}`}
             aria-expanded={chromePanel === 'history'}
             aria-controls={chromePanel === 'history' ? 'board-chrome-panel' : undefined}
             onClick={() => setChromePanel((current) => toggleBoardChrome(current, 'history'))}
           >
             Sprint history
-          </button>
+          </Button>
         ) : null}
       </PageFiltersToolbar>
       {chromePanel === 'cycle' && projectFocus && activeCycle && autoClosesOn ? (
@@ -833,13 +830,13 @@ export function AllTasksBoardPage() {
       )}
 
       {loading && <p className="status-message">Loading tasks...</p>}
-      {error && <ErrorAlert>{error}</ErrorAlert>}
+      {error && <Notice tone="danger" title={error} />}
 
       {!loading && !error && topLevelCount === 0 && !listFiltersActive && (
         <div className="diagrams-empty">
           {!projectFocus && !hasFilters && (
             <span className="hub-empty-glyph" aria-hidden="true">
-              <TasksIcon className="arc-icon-empty" />
+              <Icon name="tasks" />
             </span>
           )}
           <p className="status-message">
@@ -954,8 +951,9 @@ export function AllTasksBoardPage() {
         title="Close the weekly cycle early?"
         description="Done tasks move to sprint history and a new cycle starts. This cannot be undone."
         confirmLabel="Close early"
-        variant="danger"
-        loading={advancing}
+        danger
+        returnFocus={focusAfterDelete}
+        busy={advancing}
         onConfirm={() => void handleAdvanceCycle()}
         onCancel={() => {
           if (!advancing) {

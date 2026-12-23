@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { Button, Checkbox, Input } from 'arc-frontend/react';
 import type { VideoEditorState } from '../../pages/ProjectVideoEditorPage';
 import {
   MIN_ZOOM_MS,
@@ -130,30 +131,26 @@ export function ZoomPanel({ editor }: ZoomPanelProps) {
   return (
     <div className="video-panel">
       <div className="video-panel-actions">
-        <button
-          type="button"
-          className="btn btn-secondary"
+        <Button
           disabled={!hasClipAt(editState, editor.playheadMs)}
           onClick={handleAddZoom}
         >
           Add zoom
-        </button>
-        <button
-          type="button"
-          className="btn btn-secondary"
+        </Button>
+        <Button
           onClick={handleSuggest}
         >
           Suggest zooms
-        </button>
+        </Button>
       </div>
       {message && <p className="status-message">{message}</p>}
 
       {selected && (
         <div className="video-panel-section">
-          <div className="form-field">
-            <span>Depth</span>
+          <div className="video-panel-field">
+            <span className="video-panel-label">Depth</span>
             <div className="video-panel-slider">
-              <input
+              <Input
                 type="range"
                 min={MIN_SCALE}
                 max={MAX_SCALE}
@@ -173,8 +170,8 @@ export function ZoomPanel({ editor }: ZoomPanelProps) {
             </div>
           </div>
 
-          <div className="form-field">
-            <span>Focus</span>
+          <div className="video-panel-field">
+            <span className="video-panel-label">Focus</span>
             <div
               className="zoom-focus-picker"
               role="presentation"
@@ -200,26 +197,21 @@ export function ZoomPanel({ editor }: ZoomPanelProps) {
             </div>
           </div>
 
-          <label className="video-panel-check">
-            <input
-              type="checkbox"
-              checked={selected.followCursor}
-              disabled={!editor.cursorTrack}
-              onChange={(event) =>
-                patchZoom(selected, { followCursor: event.target.checked })
-              }
-            />
-            Follow cursor
-          </label>
+          <Checkbox
+            label="Follow cursor"
+            checked={selected.followCursor}
+            disabled={!editor.cursorTrack}
+            onChange={(event) =>
+              patchZoom(selected, { followCursor: event.target.checked })
+            }
+          />
           {!editor.cursorTrack && (
             <p className="status-message">
               Cursor following needs a recording of this tab.
             </p>
           )}
 
-          <button
-            type="button"
-            className="btn btn-secondary"
+          <Button
             onClick={() => {
               editor.setEditState({
                 ...editState,
@@ -231,7 +223,7 @@ export function ZoomPanel({ editor }: ZoomPanelProps) {
             }}
           >
             Delete zoom
-          </button>
+          </Button>
         </div>
       )}
     </div>

@@ -1,8 +1,7 @@
-import { ErrorAlert } from '../components/ErrorAlert';
 import { userMessage, WEB_ERROR } from '../lib/errors/messages';
 import { useCallback, useEffect, useState, type CSSProperties } from 'react';
 import { Link, Navigate, useParams, useSearchParams } from 'react-router-dom';
-import { SeoIcon } from '../components/icons';
+import { Button, EmptyState, Notice } from 'arc-frontend/react';
 import { SeoFindings } from '../components/seo/SeoFindings';
 import { SeoKeywordsResearch } from '../components/seo/SeoKeywordsResearch';
 import { WorkspaceEyebrow } from '../components/WorkspaceChrome';
@@ -83,23 +82,20 @@ function GscConnectPrompt({
   onConnect: () => void;
 }) {
   return (
-    <div className="diagrams-empty">
-      <span className="hub-empty-glyph" aria-hidden="true">
-        <SeoIcon className="arc-icon-empty" />
-      </span>
-      <p className="status-message">
-        Connect Search Console to see real queries, clicks, and positions for
-        this site. Arc Todo does not invent rankings.
-      </p>
-      <button
-        type="button"
-        className="btn btn-primary"
-        disabled={connecting}
-        onClick={onConnect}
-      >
-        {connecting ? 'Opening Google...' : 'Connect Search Console'}
-      </button>
-    </div>
+    <EmptyState
+      icon="seo"
+      title="Connect Search Console to see real queries, clicks, and positions for this site."
+      body="Arc Todo does not invent rankings."
+      action={
+        <Button
+          variant="primary"
+          disabled={connecting}
+          onClick={onConnect}
+        >
+          {connecting ? 'Opening Google...' : 'Connect Search Console'}
+        </Button>
+      }
+    />
   );
 }
 
@@ -376,46 +372,40 @@ export function SeoSitePage() {
       </header>
 
       {loading && <p className="status-message">Loading site...</p>}
-      {error && <ErrorAlert>{error}</ErrorAlert>}
+      {error && <Notice tone="danger" title={error} />}
 
       {!loading && site && (
         <>
-          <nav className="names-stepper seo-workspace-tabs" aria-label="SEO workspace">
+          <nav className="names-desk-tabs seo-workspace-tabs" aria-label="SEO workspace">
             {TABS.map((id) => (
-              <button
+              <Button
                 key={id}
-                type="button"
-                className={tab === id ? 'is-current' : undefined}
+                variant="quiet"
                 aria-current={tab === id ? 'true' : undefined}
                 onClick={() => writeTab(id)}
               >
                 {TAB_LABELS[id]}
-              </button>
+              </Button>
             ))}
           </nav>
 
           {tab === 'audit' && (
             <section className="names-panel">
               <div className="seo-audit-toolbar">
-                <button
-                  type="button"
-                  className="btn btn-primary"
+                <Button
+                  variant="primary"
                   disabled={auditBusy}
                   onClick={() => void handleRunAudit()}
                 >
                   {auditBusy ? 'Running audit...' : 'Run audit'}
-                </button>
+                </Button>
               </div>
               {!audit && (
-                <div className="diagrams-empty">
-                  <span className="hub-empty-glyph" aria-hidden="true">
-                    <SeoIcon className="arc-icon-empty" />
-                  </span>
-                  <p className="status-message">
-                    No audit yet. Run audit to crawl this address with Arc Todo&apos;s
-                    own crawler. No paid SEO key needed.
-                  </p>
-                </div>
+                <EmptyState
+                  icon="seo"
+                  title="No audit yet."
+                  body="Run audit to crawl this address with Arc Todo's own crawler. No paid SEO key needed."
+                />
               )}
               {audit && (
                 <>
@@ -509,17 +499,16 @@ export function SeoSitePage() {
 
           {tab === 'keywords' && (
             <section className="names-panel">
-              <nav className="names-stepper" aria-label="Keywords">
+              <nav className="names-desk-tabs" aria-label="Keywords">
                 {KEYWORD_SEGMENTS.map((id) => (
-                  <button
+                  <Button
                     key={id}
-                    type="button"
-                    className={keywordSegment === id ? 'is-current' : undefined}
+                    variant="quiet"
                     aria-current={keywordSegment === id ? 'true' : undefined}
                     onClick={() => writeSegment(id)}
                   >
                     {KEYWORD_SEGMENT_LABELS[id]}
-                  </button>
+                  </Button>
                 ))}
               </nav>
               {keywordSegment === 'research' ? (
@@ -531,7 +520,7 @@ export function SeoSitePage() {
                 />
               ) : (
                 <>
-                  {gscError && <ErrorAlert>{gscError}</ErrorAlert>}
+                  {gscError && <Notice tone="danger" title={gscError} />}
                   {!site.gscConnected ? (
                     <GscConnectPrompt
                       connecting={connecting}
@@ -554,7 +543,7 @@ export function SeoSitePage() {
 
           {tab === 'rank' && (
             <section className="names-panel">
-              {gscError && <ErrorAlert>{gscError}</ErrorAlert>}
+              {gscError && <Notice tone="danger" title={gscError} />}
               {!site.gscConnected ? (
                 <GscConnectPrompt connecting={connecting} onConnect={() => void handleConnect()} />
               ) : gscLoading ? (

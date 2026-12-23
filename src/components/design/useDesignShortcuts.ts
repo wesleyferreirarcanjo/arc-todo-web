@@ -40,11 +40,12 @@ export interface ShortcutHandlers {
 
 const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform);
 
-function inTextField(target: EventTarget | null): boolean {
-  return (
-    target instanceof HTMLElement &&
-    (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName))
-  );
+/** Fields, lists and menus use the keys themselves. A choice (radio) only uses the arrows. */
+function takesKeys(e: KeyboardEvent): boolean {
+  const target = e.target;
+  if (!(target instanceof HTMLElement)) return false;
+  if (target instanceof HTMLInputElement && target.type === 'radio') return e.key.startsWith('Arrow');
+  return target.isContentEditable || Boolean(target.closest('input, textarea, select, [role="combobox"], [role="listbox"], [role="menu"]'));
 }
 
 /** Penpot/Figma shortcut set; ignored while typing. Cmd on macOS, Ctrl elsewhere. */
@@ -55,8 +56,8 @@ export function useDesignShortcuts(handlers: ShortcutHandlers): void {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const h = ref.current;
-      if (inTextField(e.target) || e.isComposing) return;
-      if (document.querySelector('[role="dialog"]')) return;
+      if (e.defaultPrevented || takesKeys(e) || e.isComposing) return;
+      if (document.querySelector('[role="dialog"], .arc-dialog[open]')) return;
       const mod = isMac ? e.metaKey : e.ctrlKey;
       if (e.key === '/' && !mod && !e.altKey && !document.querySelector('dialog[open]')) {
         e.preventDefault();

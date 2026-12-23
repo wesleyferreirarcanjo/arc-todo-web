@@ -2,9 +2,7 @@ import { ViewportMatrix } from './ViewportMatrix';
 import { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { findings, routeFinding, scores, type Decision, type Finding } from '../../lib/workflows/findings';
-import { Button } from '../Button';
-import { ErrorAlert } from '../ErrorAlert';
-import { Modal } from '../Modal';
+import { Badge, Button, Dialog, Notice, Pressable, Select } from 'arc-frontend/react';
 import { Frame } from './VisitInspector';
 import { StepSettings } from './StepSettings';
 import { getRevision, type WorkflowRevision } from '../../lib/workflows/library';
@@ -66,14 +64,15 @@ export function Investigation({ projectId, workflowTitle, onProgress }: {
     if (result?.state.revision) next.set('revision', String(result.state.revision));
     setParams(next);
   }
-  if (!run) return <section><h1>Choose a run</h1><Button onClick={() => navigate('live')}>Open runs</Button></section>;
-  if (failed) return <ErrorAlert>Could not load findings. <Button onClick={() => setRetry(retry + 1)}>Retry</Button></ErrorAlert>;
+  if (!run) return <section><h1>Choose a run</h1><Button variant="primary" onClick={() => navigate('live')}>Open runs</Button></section>;
+  if (failed) return <Notice tone="danger" title="Could not load findings."
+    actions={<Button variant="primary" onClick={() => setRetry(retry + 1)}>Retry</Button>} />;
   if (!result) return <p role="status">Loading findings...</p>;
   const matrix = result.state.viewportPlan && <ViewportMatrix project={projectId} events={result.events}
     plan={result.state.viewportPlan} steps={result.steps?.map(s => s.id) ?? []} />;
   if (!event && matrix) return <div className="wf-investigation"><h1>Responsive results</h1>{matrix}</div>;
   if (!event) return <section><h1>{id ? 'Finding unavailable' : 'No findings recorded'}</h1>
-    <Button onClick={() => navigate('live')}>View run</Button></section>;
+    <Button variant="primary" onClick={() => navigate('live')}>View run</Button></section>;
   const step = result.steps?.find(s => s.id === event.stepId);
   const { diagnosis, status, evaluation, comparison, verdict } = event;
   const route = result.routes.find(r => r.findingId === diagnosis?.findingId);
@@ -96,7 +95,7 @@ export function Investigation({ projectId, workflowTitle, onProgress }: {
   const close = () => {
     setEditing(null);
     // The failure view remounts after the editor closes: return focus to its Edit step button.
-    requestAnimationFrame(() => document.querySelector<HTMLElement>('.wf-investigation .run-dock .btn')?.focus());
+    requestAnimationFrame(() => document.querySelector<HTMLElement>('.wf-investigation .run-dock button')?.focus());
   };
   if (editing) return <div className="wf-investigation">
     <Button variant="link" className="wf-back" onClick={close}>‹ Run {run.slice(0, 8)}</Button>
@@ -117,20 +116,17 @@ export function Investigation({ projectId, workflowTitle, onProgress }: {
     <Button variant="link" className="wf-back" onClick={() => navigate('map')}>‹ {workflowTitle || 'Workflow'}</Button>
     <header className="run-head">
       <h2>Run {run.slice(0, 8)}</h2>
-      <span className={'badge badge-' + (failedHere ? 'danger' : 'neutral')}>{failedHere ? 'Failed' : event.outcome[0].toUpperCase() + event.outcome.slice(1)}</span>
+      <Badge tone={failedHere ? 'danger' : 'neutral'}>{failedHere ? 'Failed' : event.outcome[0].toUpperCase() + event.outcome.slice(1)}</Badge>
       <small>{number ? 'Stopped at step ' + number + ' of ' + result.steps!.length : event.stepId}</small>
     </header>
-    {result.items.length > 1 && <select aria-label="Finding" value={keyOf(event)}
-      onChange={e => { params.set('finding', e.target.value); setParams(params); }}>
-      {result.items.map(item => <option key={keyOf(item)} value={keyOf(item)}>
-        {item.seq} · {title(item)}
-      </option>)}
-    </select>}
+    {result.items.length > 1 && <Select aria-label="Finding" value={keyOf(event)}
+      onSelect={value => { params.set('finding', value); setParams(params); }}
+      options={result.items.map(item => ({ value: keyOf(item), label: item.seq + ' · ' + title(item) }))} />}
     {matrix}
     <small className="wf-after">{number ? 'After step ' + number + '  /  ' : ''}{step?.target ?? title(event)}</small>
-    <button className="wf-open-frame" aria-label="Open original evidence" onClick={() => setOpen(true)}>
+    <Pressable className="wf-open-frame" aria-label="Open original evidence" onClick={() => setOpen(true)}>
       <Frame project={projectId} visit={visit} after title={'After ' + event.intent} />
-    </button>
+    </Pressable>
     <dl className="wf-outcome">
       <dt>Expected</dt>
       <dd>{comparison ? prefix + comparison.expected : step?.outcome.expected.join(' ') || 'No expected result recorded.'}</dd>
@@ -168,19 +164,19 @@ export function Investigation({ projectId, workflowTitle, onProgress }: {
           ? 'The response window closed. Other branches continued. The next MCP session can resume here.'
           : status === 'decision' ? 'Waiting for a diagnosis.' : 'Inspect the step to verify the cause.'}</p>
         <footer>
-          {pending ? <span>Pending diagnosis</span> : <span>{diagnosis.classification}</span>}
-          <Button variant="secondary" onClick={() => navigate('offline')}>View offline readiness</Button>
-          <Button variant="secondary" onClick={() => setOpen(true)}>Evidence</Button>
+          {pending && <span>Pending diagnosis</span>}
+          <Button onClick={() => navigate('offline')}>View offline readiness</Button>
+          <Button onClick={() => setOpen(true)}>Evidence</Button>
         </footer>
         </> : <p>Inspect the step to check the expected result before replaying.</p>}
       </aside>
     </div>
-    <ErrorAlert>{editError}</ErrorAlert>
+    {editError && <Notice tone="danger" title={editError} />}
     <div className="run-dock">
-      <Button onClick={edit}>Edit step</Button>
-      <Button variant="secondary" onClick={() => navigate('live')}>Run again</Button>
+      <Button variant="primary" onClick={edit}>Edit step</Button>
+      <Button onClick={() => navigate('live')}>Run again</Button>
     </div>
-    <Modal open={open} title="Evidence" onClose={() => setOpen(false)}>
+    <Dialog open={open} title="Evidence" onClose={() => setOpen(false)}>
       <p>Revision {result.state.revision ?? result.state.revisionId} · Step {event.stepId} · Event {event.seq}</p>
       <h3>{event.action} · {event.intent}</h3>
       <div className="wf-evidence"><Frame project={projectId} visit={visit} title="Before action" /></div>
@@ -200,7 +196,7 @@ export function Investigation({ projectId, workflowTitle, onProgress }: {
           const route = await routeFinding(projectId, run, diagnosis.findingId, decision);
           setResult(previous => previous && ({ ...previous, routes: [route, ...previous.routes] }));
         }} />}
-    </Modal>
+    </Dialog>
   </div>;
 }
 
@@ -221,15 +217,15 @@ function Routing({ initial, reportable, submit }: {
     catch { setFailed(true); }
     finally { setBusy(false); }
   }
-  return <section aria-busy={busy}>
-    <ErrorAlert>{failed ? 'Could not save the decision. Check project access and retry.' : ''}</ErrorAlert>
+  return <section className="wf-decision" aria-busy={busy}>
+    {failed && <Notice tone="danger" title="Could not save the decision. Check project access and retry." />}
     <p role="status" ref={status} tabIndex={-1}>{busy ? 'Saving...' : initial?.status === 'deferred' && initial.reportId
       ? 'Evidence upload pending. Retry the report.' : initial && 'Report ' + initial.status}</p>
     {(!initial || initial.status === 'deferred') && <>
-      {(reportable || initial?.reportId) && <Button disabled={busy} onClick={() => apply('report')}>Report</Button>}
+      {(reportable || initial?.reportId) && <Button variant="primary" disabled={busy} onClick={() => apply('report')}>Report</Button>}
       {!initial?.reportId && <>
-        <Button variant="secondary" disabled={busy} onClick={() => apply('defer')}>Defer</Button>
-        <Button variant="secondary" disabled={busy} onClick={() => apply('dismiss')}>Dismiss</Button>
+        <Button disabled={busy} onClick={() => apply('defer')}>Defer</Button>
+        <Button disabled={busy} onClick={() => apply('dismiss')}>Dismiss</Button>
       </>}
     </>}
   </section>;

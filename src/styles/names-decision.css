@@ -5,10 +5,20 @@
 }
 
 .names-decision-panel {
+  display: grid;
+  gap: 1rem;
   padding: clamp(1.2rem, 3vw, 1.85rem);
   border: 1px solid var(--border);
   border-radius: var(--radius-blob);
   background: var(--bg-surface);
+}
+
+.names-decision-panel > button {
+  justify-self: start;
+}
+
+.names-decision-panel > :is(h2, p) {
+  margin: 0;
 }
 
 .names-decision-panel-head {
@@ -16,7 +26,6 @@
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
-  margin-bottom: 1.25rem;
 }
 
 .names-decision-panel-head h2 {
@@ -31,7 +40,7 @@
   grid-template-columns: 1fr auto;
   gap: 0.85rem;
   align-items: center;
-  padding: 0.9rem 0;
+  padding-bottom: 1rem;
   border-bottom: 1px solid var(--border);
 }
 
@@ -47,26 +56,10 @@
   gap: 0.4rem;
 }
 
-.names-ballot-votes button {
-  min-width: 4.75rem;
-  min-height: 2.75rem;
-  padding: 0.35rem 0.85rem;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-control);
-  background: var(--bg-shell);
-  font-size: var(--type-meta);
-  font-weight: 600;
-}
-
-.names-ballot-votes button.is-selected {
-  border-color: var(--success-text);
-  background: color-mix(in srgb, var(--success-text) 16%, var(--bg-shell));
-}
-
 .names-ballot-depth {
   display: grid;
   gap: 0.75rem;
-  padding: 1rem 0;
+  padding-bottom: 1rem;
   border-bottom: 1px solid var(--border);
 }
 
@@ -74,10 +67,6 @@
   margin: 0;
   font-family: var(--font-display);
   font-size: var(--type-section);
-}
-
-.names-result-row {
-  margin-bottom: 1.15rem;
 }
 
 .names-result-label {
@@ -107,16 +96,16 @@
   gap: 0.65rem;
 }
 
-.names-faceoff button {
+.names-faceoff-pick {
   min-height: 10rem;
   padding: 1.3rem 0.65rem;
   border: 1px solid var(--border);
   border-radius: var(--radius-blob);
   background: var(--bg-shell);
-  cursor: pointer;
+  text-align: center;
 }
 
-.names-faceoff button.is-selected {
+.names-faceoff-pick[aria-pressed='true'] {
   border-color: var(--success-text);
   box-shadow: inset 0 0 0 1px var(--success-text);
 }
@@ -162,8 +151,7 @@
 }
 
 @media (hover: none) {
-  .names-ballot-votes button,
-  .names-faceoff button {
+  .names-faceoff-pick {
     min-height: 2.75rem;
   }
 }

@@ -1,11 +1,12 @@
 import { useState } from 'react';
+import { Field, Select } from 'arc-frontend/react';
 import { PageFiltersToolbar } from '../PageFiltersToolbar';
-import { Select } from '../Select';
 import { ANALYTICS_PERIOD_OPTIONS } from '../../lib/api/analytics';
 import type { AnalyticsPageFilters } from '../../lib/analytics/period';
 import type { Organization } from '../../types/organization';
 import type { Project } from '../../types/project';
 import { AnalyticsMetricInfo } from './AnalyticsMetricInfo';
+import { WindowPicker } from './SectionControls';
 
 export function AnalyticsToolbar({
   filters,
@@ -31,100 +32,88 @@ export function AnalyticsToolbar({
 
   const filterPanel = (
     <>
-      <label className="board-filter-field analytics-toolbar-field">
-        Organization
-        <Select
-          value={filters.organizationId}
-          onChange={(value) =>
-            onChange({ ...filters, organizationId: value, projectId: '' })
-          }
-          options={[
-            { value: '', label: 'All organizations' },
-            ...organizations.map((organization) => ({
-              value: organization.id,
-              label: organization.name,
-            })),
-          ]}
-        />
-      </label>
-      <label className="board-filter-field analytics-toolbar-field">
-        Project
-        <Select
-          value={filters.projectId}
-          onChange={(value) => onChange({ ...filters, projectId: value })}
-          options={[
-            { value: '', label: 'All projects' },
-            ...projectOptions.map((project) => ({
-              value: project.id,
-              label: project.name,
-            })),
-          ]}
-        />
-      </label>
+      <Select
+        className="board-filter-field analytics-toolbar-field"
+        label="Organization"
+        value={filters.organizationId}
+        onSelect={(value) =>
+          onChange({ ...filters, organizationId: value, projectId: '' })
+        }
+        options={[
+          { value: '', label: 'All organizations' },
+          ...organizations.map((organization) => ({
+            value: organization.id,
+            label: organization.name,
+          })),
+        ]}
+      />
+      <Select
+        className="board-filter-field analytics-toolbar-field"
+        label="Project"
+        value={filters.projectId}
+        onSelect={(value) => onChange({ ...filters, projectId: value })}
+        options={[
+          { value: '', label: 'All projects' },
+          ...projectOptions.map((project) => ({
+            value: project.id,
+            label: project.name,
+          })),
+        ]}
+      />
 
       <details className="analytics-extra" open={extraOpen || undefined}>
         <summary>Dates and comparison</summary>
         {filters.period === 'custom' && (
           <div className="analytics-date-row">
-            <label className="board-filter-field">
-              From
-              <input
-                type="date"
-                value={filters.from}
-                onChange={(event) => onChange({ ...filters, from: event.target.value })}
-              />
-            </label>
-            <label className="board-filter-field">
-              To
-              <input
-                type="date"
-                value={filters.to}
-                onChange={(event) => onChange({ ...filters, to: event.target.value })}
-              />
-            </label>
+            <Field
+              label="From"
+              type="date"
+              value={filters.from}
+              onChange={(event) => onChange({ ...filters, from: event.target.value })}
+            />
+            <Field
+              label="To"
+              type="date"
+              value={filters.to}
+              onChange={(event) => onChange({ ...filters, to: event.target.value })}
+            />
           </div>
         )}
 
         {filters.period !== 'all' && (
           <div className="analytics-date-row">
-            <label className="board-filter-field">
-              Compared with
-              <Select
-                value={filters.compareMode}
-                onChange={(value) =>
-                  onChange({
-                    ...filters,
-                    compareMode: value === 'custom' ? 'custom' : 'previous',
-                  })
-                }
-                options={[
-                  { value: 'previous', label: 'Previous window' },
-                  { value: 'custom', label: 'Another range' },
-                ]}
-              />
-            </label>
+            <Select
+              label="Compared with"
+              value={filters.compareMode}
+              onSelect={(value) =>
+                onChange({
+                  ...filters,
+                  compareMode: value === 'custom' ? 'custom' : 'previous',
+                })
+              }
+              options={[
+                { value: 'previous', label: 'Previous window' },
+                { value: 'custom', label: 'Another range' },
+              ]}
+            />
             {filters.compareMode === 'custom' && (
               <>
-                <label className="board-filter-field">
-                  Compare from
-                  <input
-                    type="date"
-                    value={filters.compareFrom}
-                    onChange={(event) =>
-                      onChange({ ...filters, compareFrom: event.target.value })
-                    }
-                  />
-                </label>
-                <label className="board-filter-field">
-                  Compare to
-                  <input
-                    type="date"
-                    value={filters.compareTo}
-                    onChange={(event) =>
-                      onChange({ ...filters, compareTo: event.target.value })
-                    }
-                  />
-                </label>
+                <Field
+                  label="Compare from"
+                  type="date"
+                  value={filters.compareFrom}
+                  onChange={(event) =>
+                    onChange({ ...filters, compareFrom: event.target.value })
+                  }
+                />
+                <Field
+                  label="Compare to"
+                  type="date"
+                  value={filters.compareTo}
+                  onChange={(event) =>
+                    onChange({ ...filters, compareTo: event.target.value })
+                  }
+                />
               </>
             )}
           </div>
@@ -146,25 +135,18 @@ export function AnalyticsToolbar({
         activeFilterCount={activeFilterCount}
         panel={filterPanel}
         chips={
-          <div className="analytics-period-toggle" role="group" aria-label="Time window">
-            {ANALYTICS_PERIOD_OPTIONS.map((option) => (
-              <button
-                key={option.value}
-                type="button"
-                className="btn btn-quiet"
-                aria-pressed={filters.period === option.value}
-                onClick={() =>
-                  onChange({
-                    ...filters,
-                    period: option.value,
-                    compareMode: option.value === 'all' ? 'previous' : filters.compareMode,
-                  })
-                }
-              >
-                {option.label}
-              </button>
-            ))}
-          </div>
+          <WindowPicker
+            phoneLabel="Period"
+            options={ANALYTICS_PERIOD_OPTIONS}
+            value={filters.period}
+            onSelect={(period) =>
+              onChange({
+                ...filters,
+                period,
+                compareMode: period === 'all' ? 'previous' : filters.compareMode,
+              })
+            }
+          />
         }
         mobileOverlayOpen={mobileOverlayOpen}
         onMobileOverlayOpenChange={setMobileOverlayOpen}

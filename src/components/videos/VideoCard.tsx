@@ -1,5 +1,6 @@
 import type { CSSProperties } from 'react';
 import { Link } from 'react-router-dom';
+import { Badge, Button } from 'arc-frontend/react';
 import type { ProjectVideoSummary } from '../../types/video';
 
 export function formatVideoDuration(durationMs: number | null): string {
@@ -62,7 +63,7 @@ export function VideoCard({
           {video.hasExport && (
             <>
               {' '}
-              <span className="badge badge-success">Exported</span>
+              <Badge tone="success">Exported</Badge>
             </>
           )}
         </p>
@@ -70,29 +71,26 @@ export function VideoCard({
           <span className="hub-card-open" aria-hidden="true">
             Open video
           </span>
-          <button
-            type="button"
-            className="btn btn-quiet btn-sm"
+          <Button
+            variant="quiet" size="sm"
             onClick={onRename}
           >
             Rename
-          </button>
-          <button
-            type="button"
-            className="btn btn-quiet btn-sm"
+          </Button>
+          <Button
+            variant="quiet" size="sm"
             onClick={onDelete}
           >
             Delete
-          </button>
+          </Button>
           {video.hasExport && onDownloadExport && (
-            <button
-              type="button"
-              className="btn btn-quiet btn-sm"
+            <Button
+              variant="quiet" size="sm"
               disabled={downloadingExport}
               onClick={onDownloadExport}
             >
               {downloadingExport ? 'Downloading…' : 'Download export'}
-            </button>
+            </Button>
           )}
         </div>
       </div>

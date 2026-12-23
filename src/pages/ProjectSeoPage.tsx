@@ -1,12 +1,8 @@
-import { ErrorAlert } from '../components/ErrorAlert';
 import { catalogMessage, userMessage, WEB_ERROR } from '../lib/errors/messages';
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { ConfirmDialog } from '../components/ConfirmDialog';
-import { Modal } from '../components/Modal';
+import { Button, ConfirmDialog, Dialog, EmptyState, Field, Notice, Toast } from 'arc-frontend/react';
 import { PageFiltersToolbar } from '../components/PageFiltersToolbar';
-import { SeoIcon } from '../components/icons';
-import { UndoToast } from '../components/UndoToast';
 import { WorkspaceEyebrow } from '../components/WorkspaceChrome';
 import { useWorkspace } from '../context/WorkspaceContext';
 import { useDeferredDelete } from '../hooks/useDeferredDelete';
@@ -16,6 +12,7 @@ import { createSeoSite, deleteSeoSite, fetchProjectSeoSites } from '../lib/api/s
 import { projectTasksHref } from '../lib/board/boardShellPath';
 import { getProjectColor } from '../lib/color/entityColor';
 import type { SeoSite } from '../types/seo';
+import { focusAfterDelete } from '../lib/ui/focusAfterDelete';
 
 const FORBIDDEN_CODE = 'ERR-ARC-ACL-02';
 
@@ -132,9 +129,7 @@ export function ProjectSeoPage() {
       <div className="page-shell">
         <header className="page-header">
           <h1>SEO</h1>
-          <ErrorAlert code={FORBIDDEN_CODE}>
-            {catalogMessage(FORBIDDEN_CODE)}
-          </ErrorAlert>
+          <Notice tone="danger" title={catalogMessage(FORBIDDEN_CODE)} data-error-code={FORBIDDEN_CODE} />
           <div className="page-links">
             <Link to="/organizations" className="text-link">
               Back to organizations
@@ -148,20 +143,18 @@ export function ProjectSeoPage() {
   const filterPanel = (
     <>
       <div className="diagrams-filters">
-        <label className="board-filter-field board-filter-search">
-          Search
-          <input
-            type="search"
-            value={searchQuery}
-            onChange={(event) => setSearchQuery(event.target.value)}
-            placeholder="Filter by title"
-            aria-label="Filter SEO sites by title"
-          />
-        </label>
+        <Field
+          label="Search"
+          className="board-filter-field board-filter-search"
+          type="search"
+          value={searchQuery}
+          onChange={(event) => setSearchQuery(event.target.value)}
+          placeholder="Filter by title"
+          aria-label="Filter SEO sites by title"
+        />
       </div>
-      <button
-        type="button"
-        className="btn btn-primary"
+      <Button
+        variant="primary"
         onClick={() => {
           setCreateOpen(true);
           setHostname('');
@@ -169,7 +162,7 @@ export function ProjectSeoPage() {
         }}
       >
         New SEO site
-      </button>
+      </Button>
     </>
   );
 
@@ -196,28 +189,26 @@ export function ProjectSeoPage() {
       </header>
 
       {loading && <p className="status-message">Loading SEO sites...</p>}
-      {error && <ErrorAlert>{error}</ErrorAlert>}
+      {error && <Notice tone="danger" title={error} />}
 
       {!loading && !error && sites.length === 0 && (
-        <div className="diagrams-empty">
-          <span className="hub-empty-glyph" aria-hidden="true">
-            <SeoIcon className="arc-icon-empty" />
-          </span>
-          <p className="status-message">
-            No SEO sites yet. Add a public site address to run an audit.
-          </p>
-          <button
-            type="button"
-            className="btn btn-primary"
-            onClick={() => {
-              setCreateOpen(true);
-              setHostname('');
-              setCreateError(null);
-            }}
-          >
-            New SEO site
-          </button>
-        </div>
+        <EmptyState
+          icon="seo"
+          title="No SEO sites yet."
+          body="Add a public site address to run an audit."
+          action={
+            <Button
+              variant="primary"
+              onClick={() => {
+                setCreateOpen(true);
+                setHostname('');
+                setCreateError(null);
+              }}
+            >
+              New SEO site
+            </Button>
+          }
+        />
       )}
 
       {!loading && !error && sites.length > 0 && (
@@ -230,9 +221,8 @@ export function ProjectSeoPage() {
           onMobileOverlayOpenChange={setMobileFiltersOpen}
         >
           {isMobileShell ? (
-            <button
-              type="button"
-              className={`btn btn-secondary board-chrome-toggle${mobileFiltersOpen ? ' is-open' : ''}`}
+            <Button
+              className={`board-chrome-toggle${mobileFiltersOpen ? ' is-open' : ''}`}
               aria-expanded={mobileFiltersOpen}
               onClick={() => setMobileFiltersOpen(true)}
             >
@@ -242,7 +232,7 @@ export function ProjectSeoPage() {
                   {activeFilterCount}
                 </span>
               ) : null}
-            </button>
+            </Button>
           ) : null}
         </PageFiltersToolbar>
       )}
@@ -261,13 +251,11 @@ export function ProjectSeoPage() {
 
       {!loading && !error && sites.length > 0 && visibleSites.length === 0 && (
         <div className="diagrams-empty">
-          <button
-            type="button"
-            className="btn btn-secondary"
+          <Button
             onClick={() => setSearchQuery('')}
           >
             Clear filters
-          </button>
+          </Button>
         </div>
       )}
 
@@ -303,13 +291,12 @@ export function ProjectSeoPage() {
                   </span>
                 </div>
                 <div className="names-session-row-actions">
-                  <button
-                    type="button"
-                    className="btn btn-quiet btn-sm"
+                  <Button
+                    variant="quiet-danger" size="sm"
                     onClick={() => requestSiteDelete(site)}
                   >
                     Delete
-                  </button>
+                  </Button>
                 </div>
               </li>
             ))}
@@ -317,69 +304,66 @@ export function ProjectSeoPage() {
         </div>
       )}
 
-      <Modal
+      <Dialog
         open={createOpen}
         onClose={() => (creating ? undefined : setCreateOpen(false))}
         title="New SEO site"
-        titleId="new-project-seo-site-title"
         accentColor={currentProject ? getProjectColor(currentProject) : undefined}
       >
         <div className="names-create-form">
-          <label className="form-field">
-            <span>Site address</span>
-            <input
-              type="text"
-              value={hostname}
-              onChange={(event) => setHostname(event.target.value)}
-              placeholder="example.com"
-              autoFocus
-              onKeyDown={(event) => {
-                if (event.key === 'Enter') {
-                  event.preventDefault();
-                  void handleCreate();
-                }
-              }}
-            />
-          </label>
-          {createError && <ErrorAlert>{createError}</ErrorAlert>}
+          <Field
+            label="Site address"
+            value={hostname}
+            onChange={(event) => setHostname(event.target.value)}
+            placeholder="example.com"
+            data-autofocus
+            onKeyDown={(event) => {
+              if (event.key === 'Enter') {
+                event.preventDefault();
+                void handleCreate();
+              }
+            }}
+          />
+          {createError && <Notice tone="danger" title={createError} />}
           <div className="hub-actions">
-            <button
-              type="button"
-              className="btn btn-primary"
+            <Button
+              variant="primary"
               disabled={creating}
               onClick={() => void handleCreate()}
             >
               {creating ? 'Creating...' : 'Create'}
-            </button>
-            <button
-              type="button"
-              className="btn btn-secondary"
+            </Button>
+            <Button
               disabled={creating}
               onClick={() => setCreateOpen(false)}
             >
               Cancel
-            </button>
+            </Button>
           </div>
         </div>
-      </Modal>
+      </Dialog>
 
       <ConfirmDialog
         open={deferredDelete.confirmOpen}
         title="Delete SEO site"
         description={`Delete "${deleteTarget?.hostname ?? 'this site'}"? This cannot be undone.`}
         confirmLabel="Delete"
-        variant="danger"
-        loading={deleting}
+        danger
+        returnFocus={focusAfterDelete}
+        busy={deleting}
         onConfirm={() => void deferredDelete.confirm()}
         onCancel={() => deferredDelete.cancel()}
       />
 
-      <UndoToast
-        open={deferredDelete.toastOpen}
-        message="SEO site deleted"
-        onUndo={() => deferredDelete.undo()}
-        onDismiss={() => void deferredDelete.dismiss()}
-      />
+      {deferredDelete.toastOpen ? (
+        <Toast
+          open
+          message="SEO site deleted"
+          actionLabel="Undo"
+          onAction={() => deferredDelete.undo()}
+          onDismiss={() => void deferredDelete.dismiss()}
+        />
+      ) : null}
     </div>
   );
 }

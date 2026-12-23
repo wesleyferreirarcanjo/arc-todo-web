@@ -1,10 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { ErrorAlert } from '../components/ErrorAlert';
-import { LogsIcon } from '../components/icons';
+import { Button, EmptyState, Field, Notice, Select } from 'arc-frontend/react';
 import { MetricsTokenPanel } from '../components/metrics/MetricsTokenPanel';
 import { PageFiltersToolbar } from '../components/PageFiltersToolbar';
-import { Select } from '../components/Select';
+import {
+  SectionPanel,
+  SectionTabs,
+  WindowPicker,
+} from '../components/analytics/SectionControls';
 import {
   createAgentToken,
   explainLogs,
@@ -47,6 +50,11 @@ const WINDOW_MINUTES: Record<ObserverWindow, number> = {
 };
 
 type LogsTab = 'logs' | 'tokens';
+
+const LOGS_SECTIONS: { id: LogsTab; label: string }[] = [
+  { id: 'logs', label: 'Logs' },
+  { id: 'tokens', label: 'Agent tokens' },
+];
 
 function readTab(value: string | null): LogsTab {
   return value === 'tokens' ? 'tokens' : 'logs';
@@ -387,61 +395,58 @@ export function LogsPage() {
             activeFilterCount={activeFilterCount}
             panel={
               <>
-                <label className="board-filter-field">
-                  Server
-                  <Select
-                    value={selectedServerId ?? ''}
-                    onChange={(value) =>
-                      patchParams({ server: value || null, app: null })
-                    }
-                    options={[
-                      { value: '', label: 'All servers' },
-                      ...servers.map((s) => ({ value: s.id, label: s.name })),
-                    ]}
-                  />
-                </label>
-                <label className="board-filter-field">
-                  App
-                  <Select
-                    value={appParam ?? ''}
-                    onChange={(value) => {
-                      // SDK apps have no agent server — clear the server
-                      // filter so the search isn't scoped to a host.
-                      const sdkOnly =
-                        value !== '' &&
-                        !apps.includes(value) &&
-                        sdkApps.includes(value);
-                      patchParams(
-                        sdkOnly
-                          ? { app: value, server: null }
-                          : { app: value || null },
-                      );
-                    }}
-                    disabled={!selectedServerId && sdkApps.length === 0}
-                    options={[
-                      { value: '', label: 'All apps' },
-                      ...[...new Set([...apps, ...sdkApps])]
-                        .sort()
-                        .map((a) => ({ value: a, label: a })),
-                    ]}
-                  />
-                </label>
-                <label className="board-filter-field">
-                  Level
-                  <Select
-                    value={level ?? ''}
-                    onChange={(value) =>
-                      patchParams({ level: value || null })
-                    }
-                    options={[
-                      { value: '', label: 'All levels' },
-                      ...OBSERVER_LOG_LEVELS.map((l) => ({
-                        value: l,
-                        label: l,
-                      })),
-                    ]}
-                  />
-                </label>
+                <Select
+                  className="board-filter-field"
+                  label="Server"
+                  value={selectedServerId ?? ''}
+                  onSelect={(value) =>
+                    patchParams({ server: value || null, app: null })
+                  }
+                  options={[
+                    { value: '', label: 'All servers' },
+                    ...servers.map((s) => ({ value: s.id, label: s.name })),
+                  ]}
+                />
+                <Select
+                  className="board-filter-field"
+                  label="App"
+                  value={appParam ?? ''}
+                  onSelect={(value) => {
+                    // SDK apps have no agent server — clear the server
+                    // filter so the search isn't scoped to a host.
+                    const sdkOnly =
+                      value !== '' &&
+                      !apps.includes(value) &&
+                      sdkApps.includes(value);
+                    patchParams(
+                      sdkOnly
+                        ? { app: value, server: null }
+                        : { app: value || null },
+                    );
+                  }}
+                  disabled={!selectedServerId && sdkApps.length === 0}
+                  options={[
+                    { value: '', label: 'All apps' },
+                    ...[...new Set([...apps, ...sdkApps])]
+                      .sort()
+                      .map((a) => ({ value: a, label: a })),
+                  ]}
+                />
+                <Select
+                  className="board-filter-field"
+                  label="Level"
+                  value={level ?? ''}
+                  onSelect={(value) =>
+                    patchParams({ level: value || null })
+                  }
+                  options={[
+                    { value: '', label: 'All levels' },
+                    ...OBSERVER_LOG_LEVELS.map((l) => ({
+                      value: l,
+                      label: l,
+                    })),
+                  ]}
+                />
                 <form
                   className="board-filter-field board-filter-search logs-search-form"
                   onSubmit={(event) => {
@@ -449,204 +454,176 @@ export function LogsPage() {
                     patchParams({ q: draftQ || null });
                   }}
                 >
-                  <label>
-                    Search messages
-                    <input
-                      type="search"
-                      value={draftQ}
-                      onChange={(event) => setDraftQ(event.target.value)}
-                      placeholder="Filter text"
-                      autoComplete="off"
-                    />
-                  </label>
-                  <button
+                  <Field
+                    type="search"
+                    label="Search messages"
+                    value={draftQ}
+                    onChange={(event) => setDraftQ(event.target.value)}
+                    placeholder="Filter text"
+                    autoComplete="off"
+                  />
+                  <Button
                     type="submit"
-                    className="btn btn-secondary"
                     disabled={searching}
                   >
                     {searching ? 'Searching…' : 'Search'}
-                  </button>
+                  </Button>
                 </form>
               </>
             }
             mobileOverlayOpen={mobileFiltersOpen}
             onMobileOverlayOpenChange={setMobileFiltersOpen}
             mobileOverlayTitle="Log filters"
+            showToggleOnMobile
           >
-            <button
-              type="button"
-              className={`btn ${liveTail ? 'btn-primary' : 'btn-secondary'}`}
+            <Button
+              variant={liveTail ? 'primary' : 'secondary'}
               aria-pressed={liveTail}
               onClick={() => patchParams({ live: liveTail ? null : '1' })}
             >
               {liveTail ? 'Stop tail' : 'Live tail'}
-            </button>
-            <button
-              type="button"
-              className="btn btn-secondary"
+            </Button>
+            <Button
               disabled={explaining}
               onClick={() => void handleExplain()}
             >
               {explaining ? 'Explaining…' : 'Explain errors'}
-            </button>
+            </Button>
           </PageFiltersToolbar>
         ) : null}
         <div className="analytics-tabs">
-          <div className="analytics-tab-group" role="group" aria-label="Logs sections">
-            <button
-              type="button"
-              className="btn btn-quiet"
-              aria-pressed={tab === 'logs'}
-              onClick={() => patchParams({ tab: 'logs' })}
-            >
-              Logs
-            </button>
-            <button
-              type="button"
-              className="btn btn-quiet"
-              aria-pressed={tab === 'tokens'}
-              onClick={() => patchParams({ tab: 'tokens' })}
-            >
-              Agent tokens
-            </button>
-          </div>
+          <SectionTabs
+            label="Logs sections"
+            idBase="logs"
+            sections={LOGS_SECTIONS}
+            selected={tab}
+            onSelect={(id) => patchParams({ tab: id })}
+          />
           {tab === 'logs' ? (
-            <div className="analytics-period-toggle" role="group" aria-label="Time window">
-              {OBSERVER_WINDOW_OPTIONS.map((option) => (
-                <button
-                  key={option.value}
-                  type="button"
-                  className="btn btn-quiet"
-                  aria-pressed={windowKey === option.value}
-                  onClick={() => patchParams({ window: option.value })}
-                >
-                  {option.label}
-                </button>
-              ))}
-            </div>
+            <WindowPicker
+              options={OBSERVER_WINDOW_OPTIONS}
+              value={windowKey}
+              onSelect={(window) => patchParams({ window })}
+            />
           ) : null}
         </div>
       </header>
 
-      {error ? <ErrorAlert>{error}</ErrorAlert> : null}
+      {error ? <Notice tone="danger" title={error} /> : null}
 
-      {tab === 'logs' ? (
-        <>
-          {loading && servers.length === 0 && !error ? (
-            <p className="status-message">Loading logs...</p>
-          ) : null}
-          {!loading && servers.length === 0 && sdkApps.length === 0 && !error ? (
-            <div className="diagrams-empty">
-              <div className="hub-empty-glyph" aria-hidden="true">
-                <LogsIcon className="arc-icon arc-icon-empty" />
-              </div>
-              <p className="status-message">{EMPTY_SERVERS}</p>
-            </div>
-          ) : null}
-          {servers.length > 0 || sdkApps.length > 0 ? (
-            <>
-              {explain ? (
-                <section className="logs-explain" aria-label="AI explanation">
-                  <h2>AI explanation</h2>
-                  <p className="logs-explain-meta">
-                    {explain.linesUsed} error lines,{' '}
-                    {formatTs(new Date(explain.fromMs).toISOString())} –{' '}
-                    {formatTs(new Date(explain.toMs).toISOString())}
-                  </p>
-                  <p className="logs-explain-text">{explain.explanation}</p>
-                </section>
-              ) : null}
-
-              <div className="analytics-table-wrap logs-table-wrap">
-                <table className="analytics-table logs-table">
-                  <thead>
-                    <tr>
-                      <th scope="col">Level</th>
-                      <th scope="col">Message</th>
-                      <th scope="col">Time</th>
-                      <th scope="col">Server</th>
-                      <th scope="col">App</th>
-                      <th scope="col">Stream</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {visibleLines.map((line, index) => (
-                      <tr key={`${line.ts}-${index}`} className={`log-level-${line.level}`}>
-                        <td className="logs-cell-level" data-label="Level">
-                          <span className={`logs-level logs-level-${line.level}`}>
-                            {line.level}
-                          </span>
-                        </td>
-                        <td className="logs-cell-message" data-label="Message">
-                          {line.message}
-                        </td>
-                        <td className="logs-cell-nowrap logs-cell-meta" data-label="Time">
-                          {formatTs(line.ts)}
-                        </td>
-                        <td className="logs-cell-nowrap logs-cell-meta" data-label="Server">
-                          {line.server ?? 'sdk'}
-                        </td>
-                        <td className="logs-cell-nowrap logs-cell-meta" data-label="App">
-                          {line.app ?? line.name}
-                        </td>
-                        <td className="logs-cell-meta" data-label="Stream">
-                          {line.stream}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-                {visibleLines.length === 0 ? (
-                  <p className="status-message" role="status">
-                    {searching ? 'Searching…' : 'No log lines in this window.'}
-                    {logFiltersActive ? (
-                      <>
-                        {' '}
-                        <button
-                          type="button"
-                          className="btn btn-secondary"
-                          onClick={() => {
-                            setDraftQ('');
-                            patchParams({
-                              q: null,
-                              server: null,
-                              app: null,
-                              level: null,
-                            });
-                          }}
-                        >
-                          Clear
-                        </button>
-                      </>
-                    ) : null}
-                  </p>
+      <SectionPanel idBase="logs" selected={tab}>
+        {tab === 'logs' ? (
+          <>
+            {loading && servers.length === 0 && !error ? (
+              <p className="status-message">Loading logs...</p>
+            ) : null}
+            {!loading && servers.length === 0 && sdkApps.length === 0 && !error ? (
+              <EmptyState
+                icon="logs"
+                title={EMPTY_SERVERS}
+              />
+            ) : null}
+            {servers.length > 0 || sdkApps.length > 0 ? (
+              <>
+                {explain ? (
+                  <section className="logs-explain" aria-label="AI explanation">
+                    <h2>AI explanation</h2>
+                    <p className="logs-explain-meta">
+                      {explain.linesUsed} error lines,{' '}
+                      {formatTs(new Date(explain.fromMs).toISOString())} –{' '}
+                      {formatTs(new Date(explain.toMs).toISOString())}
+                    </p>
+                    <p className="logs-explain-text">{explain.explanation}</p>
+                  </section>
                 ) : null}
-              </div>
 
-              {!liveTail && hasMore ? (
-                <div className="logs-actions">
-                  <button
-                    type="button"
-                    className="btn btn-secondary"
-                    disabled={loadingOlder}
-                    onClick={() => void loadOlder()}
-                  >
-                    {loadingOlder ? 'Loading…' : 'Load older lines'}
-                  </button>
+                <div className="analytics-table-wrap logs-table-wrap">
+                  <table className="analytics-table logs-table">
+                    <thead>
+                      <tr>
+                        <th scope="col">Level</th>
+                        <th scope="col">Message</th>
+                        <th scope="col">Time</th>
+                        <th scope="col">Server</th>
+                        <th scope="col">App</th>
+                        <th scope="col">Stream</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {visibleLines.map((line, index) => (
+                        <tr key={`${line.ts}-${index}`} className={`log-level-${line.level}`}>
+                          <td className="logs-cell-level" data-label="Level">
+                            <span className={`logs-level logs-level-${line.level}`}>
+                              {line.level}
+                            </span>
+                          </td>
+                          <td className="logs-cell-message" data-label="Message">
+                            {line.message}
+                          </td>
+                          <td className="logs-cell-nowrap logs-cell-meta" data-label="Time">
+                            {formatTs(line.ts)}
+                          </td>
+                          <td className="logs-cell-nowrap logs-cell-meta" data-label="Server">
+                            {line.server ?? 'sdk'}
+                          </td>
+                          <td className="logs-cell-nowrap logs-cell-meta" data-label="App">
+                            {line.app ?? line.name}
+                          </td>
+                          <td className="logs-cell-meta" data-label="Stream">
+                            {line.stream}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                  {visibleLines.length === 0 ? (
+                    <p className="status-message" role="status">
+                      {searching ? 'Searching…' : 'No log lines in this window.'}
+                      {logFiltersActive ? (
+                        <>
+                          {' '}
+                          <Button
+                            onClick={() => {
+                              setDraftQ('');
+                              patchParams({
+                                q: null,
+                                server: null,
+                                app: null,
+                                level: null,
+                              });
+                            }}
+                          >
+                            Clear
+                          </Button>
+                        </>
+                      ) : null}
+                    </p>
+                  ) : null}
                 </div>
-              ) : null}
-            </>
-          ) : null}
-        </>
-      ) : (
-        <MetricsTokenPanel
-          tokens={tokens}
-          onCreate={handleCreateToken}
-          onRevoke={handleRevokeToken}
-          envVarName="OBSERVER_AGENT_TOKEN"
-          unavailable={catalogMessage(WEB_ERROR.LOAD, { thing: 'logs' })}
-        />
-      )}
+
+                {!liveTail && hasMore ? (
+                  <div className="logs-actions">
+                    <Button
+                      disabled={loadingOlder}
+                      onClick={() => void loadOlder()}
+                    >
+                      {loadingOlder ? 'Loading…' : 'Load older lines'}
+                    </Button>
+                  </div>
+                ) : null}
+              </>
+            ) : null}
+          </>
+        ) : (
+          <MetricsTokenPanel
+            tokens={tokens}
+            onCreate={handleCreateToken}
+            onRevoke={handleRevokeToken}
+            envVarName="OBSERVER_AGENT_TOKEN"
+            unavailable={catalogMessage(WEB_ERROR.LOAD, { thing: 'logs' })}
+          />
+        )}
+      </SectionPanel>
     </div>
   );
 }
