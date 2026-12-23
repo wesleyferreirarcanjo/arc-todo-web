@@ -15,6 +15,10 @@
   gap: 0.875rem;
 }
 
+.entity-list > [role='alert'] {
+  grid-column: 1 / -1;
+}
+
 /* New / Hub card: dot + name, detail, action; the action link covers the whole card. */
 .hub-card {
   display: flex;
@@ -39,6 +43,10 @@
   height: 0.625rem;
   border-radius: 50%;
   background: var(--entity-accent, var(--accent));
+}
+
+.hub-card-dot.is-muted {
+  background: var(--text-muted);
 }
 
 .hub-card .entity-meta {

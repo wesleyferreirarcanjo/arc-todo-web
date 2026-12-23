@@ -1,8 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Button, Icon } from 'arc-frontend/react';
-import { ErrorAlert } from '../components/ErrorAlert';
+import { Button, Field, Icon, Notice } from 'arc-frontend/react';
 import { API_BASE_URL } from '../lib/api/client';
 
 interface UploadContext {
@@ -114,7 +113,7 @@ export function MobileEvidenceUploadPage() {
           {phase === 'invalid' && (
             <>
               <h1>Link not valid</h1>
-              <ErrorAlert>{INVALID_COPY}</ErrorAlert>
+              <Notice tone="danger" title={INVALID_COPY} />
             </>
           )}
           {phase === 'done' && (
@@ -130,26 +129,21 @@ export function MobileEvidenceUploadPage() {
             </>
           )}
           {(phase === 'ready' || phase === 'uploading') && context && (
-            <form onSubmit={submit}>
+            <form className="login-form" onSubmit={submit}>
               <h1>{context.displayId}</h1>
               <p className="subtitle">{context.stepLabel}</p>
-              {error && <ErrorAlert>{error}</ErrorAlert>}
-              <label className="field-label" htmlFor="mobile-evidence-files">
-                Photos or videos
-              </label>
-              <input
-                id="mobile-evidence-files"
+              {error && <Notice tone="danger" title={error} />}
+              <Field
+                label="Photos or videos"
                 type="file"
                 accept="image/*,video/*"
                 multiple
                 disabled={phase === 'uploading'}
                 onChange={(e) => setFiles(Array.from(e.target.files ?? []))}
               />
-              <label className="field-label" htmlFor="mobile-evidence-motivo">
-                Motivo (optional)
-              </label>
-              <textarea
-                id="mobile-evidence-motivo"
+              <Field
+                as="textarea"
+                label="Motivo (optional)"
                 maxLength={500}
                 rows={3}
                 value={motivo}

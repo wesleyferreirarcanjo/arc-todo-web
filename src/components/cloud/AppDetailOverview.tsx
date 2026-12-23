@@ -1,4 +1,4 @@
-import { Button } from 'arc-frontend/react';
+import { Button, Field } from 'arc-frontend/react';
 import type { CloudApp, CloudAppStats, CloudServer } from '../../types/cloud';
 
 /** Bytes → "12.3 MiB" (IEC). */
@@ -131,29 +131,23 @@ export function AppDetailOverview({
       ) : null}
 
       {app.gitProvider ? (
-        <label className="board-filter-field">
-          Git ref for next build (blank = {app.branch} tip)
-          <input
-            type="text"
-            value={gitRef}
-            onChange={(event) => onGitRefChange(event.target.value)}
-            autoComplete="off"
-            spellCheck={false}
-            placeholder="commit sha or branch"
-          />
-        </label>
+        <Field
+          label={`Git ref for next build (blank = ${app.branch} tip)`}
+          value={gitRef}
+          onChange={(event) => onGitRefChange(event.target.value)}
+          autoComplete="off"
+          spellCheck={false}
+          placeholder="commit sha or branch"
+        />
       ) : app.source === 'image' ? (
-        <label className="board-filter-field">
-          Image ref for next deploy (blank = stored image)
-          <input
-            type="text"
-            value={imageRef}
-            onChange={(event) => onImageRefChange(event.target.value)}
-            autoComplete="off"
-            spellCheck={false}
-            placeholder={app.image ?? 'ghcr.io/org/app:tag'}
-          />
-        </label>
+        <Field
+          label="Image ref for next deploy (blank = stored image)"
+          value={imageRef}
+          onChange={(event) => onImageRefChange(event.target.value)}
+          autoComplete="off"
+          spellCheck={false}
+          placeholder={app.image ?? 'ghcr.io/org/app:tag'}
+        />
       ) : null}
 
       <div className="hub-actions cloud-app-actions">
@@ -197,6 +191,7 @@ export function AppDetailOverview({
           {busy === 'rollback' ? 'Rolling back…' : 'Rollback'}
         </Button>
         <Button
+          variant="quiet-danger"
           disabled={busy !== null}
           onClick={onDelete}
         >

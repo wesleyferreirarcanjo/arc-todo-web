@@ -58,7 +58,7 @@
   margin-left: 0;
 }
 
-/* Section tabs on the left, time window on the right (New / Button Quiet + Selected). */
+/* Section tabs on the left, time window on the right. */
 .analytics-tabs {
   display: flex;
   flex-wrap: wrap;
@@ -67,17 +67,29 @@
   gap: 0.5rem 1rem;
 }
 
-.analytics-tab-group,
-.analytics-period-toggle {
+.section-panel {
   display: flex;
-  flex-wrap: wrap;
-  gap: 0.25rem;
-  max-width: 100%;
-  margin: 0;
+  flex-direction: column;
+  gap: 1.5rem;
+  min-width: 0;
+}
+
+.is-tight-page .section-panel {
+  gap: 1rem;
+}
+
+.analytics-phone-select {
+  flex: 1 1 100%;
+  max-width: none;
 }
 
 @media (max-width: 1023px) {
-  /* The phone Menu button owns the title row's right corner: actions move below the title. */
+  /* The phone Menu button owns the title row's right corner: actions move below the title,
+     so only the title keeps clear of it and the rows below use the full width. */
+  .app-main .page-header.analytics-toolbar {
+    margin-inline-end: 0;
+  }
+
   .analytics-toolbar .board-chrome-actions,
   .analytics-toolbar > .analytics-toolbar-actions {
     grid-column: 1 / -1;
@@ -108,7 +120,12 @@
   gap: 1rem;
 }
 
+.analytics-date-row + .analytics-date-row {
+  margin-top: 1rem;
+}
+
 .analytics-extra {
+  flex: 1 1 100%;
   margin: 0;
 }
 

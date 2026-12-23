@@ -195,11 +195,14 @@ describe('ChatbotTestingPage', () => {
 
     await user.click(screen.getByRole('button', { name: 'Delete' }));
     expect(screen.queryByRole('heading', { name: 'Delete saved run' })).not.toBeInTheDocument();
-    expect(screen.getByRole('status')).toHaveTextContent('Saved run deleted');
+    // A closed Toast stays in the DOM as a hidden popover, so check the one that is open.
+    const toast = screen.getByText('Saved run deleted').parentElement as HTMLElement;
+    expect(toast.parentElement).toHaveAttribute('role', 'status');
+    expect(toast.matches(':popover-open')).toBe(true);
     expect(screen.getByText('Migrations.')).toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: 'Undo' }));
-    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+    await user.click(within(toast).getByRole('button', { name: 'Undo' }));
+    expect(toast.matches(':popover-open')).toBe(false);
     expect(screen.getByText('Migrations.')).toBeInTheDocument();
   });
 });

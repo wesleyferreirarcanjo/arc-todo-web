@@ -119,17 +119,26 @@
 }
 
 @media (hover: none) {
-  .metrics-page .board-filter-search input,
   .metrics-table-toolbar button {
     min-height: 2.75rem;
   }
 }
 
+.metrics-token-panel,
 .metrics-token-once,
 .metrics-token-form {
   display: flex;
   flex-direction: column;
-  gap: 0.85rem;
+  gap: 1rem;
+}
+
+.board-filter-field.logs-search-form {
+  flex-direction: row;
+  align-items: end;
+}
+
+.logs-search-form > :first-child {
+  flex: 1;
 }
 
 .metrics-token-value {
@@ -154,10 +163,18 @@
     z-index: 1;
     background: var(--bg-work);
   }
+
+  .metrics-resource-table .analytics-table tr.is-selected > :first-child {
+    background: var(--bg-panel);
+  }
 }
 
 @media (max-width: 1023px) {
   .metrics-layout {
     grid-template-columns: 1fr;
+  }
+
+  .logs-actions > button {
+    flex: 1;
   }
 }

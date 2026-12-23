@@ -1,4 +1,4 @@
-import { Button } from 'arc-frontend/react';
+import { Button, Field } from 'arc-frontend/react';
 const MASK = '••••••••';
 
 interface Props {
@@ -27,7 +27,7 @@ export function AppDetailEnvironment({
   onCancel,
 }: Props) {
   return (
-    <div>
+    <div className="cloud-app-section">
       {!envEditing ? (
         <>
           {env === null ? (
@@ -78,17 +78,16 @@ export function AppDetailEnvironment({
         </>
       ) : (
         <>
-          <label className="board-filter-field">
-            KEY=value lines — replaces the whole environment
-            <textarea
-              value={envText}
-              onChange={(event) => onEnvTextChange(event.target.value)}
-              rows={8}
-              autoComplete="off"
-              spellCheck={false}
-              placeholder={'DATABASE_URL=postgres://…\nSECRET=…'}
-            />
-          </label>
+          <Field
+            label="KEY=value lines — replaces the whole environment"
+            as="textarea"
+            value={envText}
+            onChange={(event) => onEnvTextChange(event.target.value)}
+            rows={8}
+            autoComplete="off"
+            spellCheck={false}
+            placeholder={'DATABASE_URL=postgres://…\nSECRET=…'}
+          />
           <div className="hub-actions cloud-app-actions">
             <Button
               variant="primary"

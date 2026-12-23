@@ -99,8 +99,7 @@ describe('McpToolsSettingsPage', () => {
       'aria-current',
       'page',
     );
-    expect(container.querySelector('.diagrams-empty')).toBeTruthy();
-    expect(container.querySelector('.hub-empty-glyph')).toBeTruthy();
+    expect(container.querySelector('.arc-empty svg')).toBeTruthy();
     expect(
       screen.getByText(/No MCP tool groups yet/i),
     ).toBeInTheDocument();
@@ -135,7 +134,7 @@ describe('McpToolsSettingsPage', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent('boom');
     expect(container.querySelector('.form-error')).toBeNull();
-    expect(container.querySelector('.diagrams-empty')).toBeNull();
+    expect(container.querySelector('.arc-empty')).toBeNull();
   });
 
   it('announces a saved status after a tool toggle', async () => {

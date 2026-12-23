@@ -1,9 +1,9 @@
-import { ErrorAlert } from './ErrorAlert';
 import { userMessage, WEB_ERROR } from '../lib/errors/messages';
 import { FormEvent, useState } from 'react';
-import { Button } from 'arc-frontend/react';
+import { Button, Field, Notice } from 'arc-frontend/react';
 import { DEFAULT_ORGANIZATION_COLOR } from '../lib/color/entityColor';
 import type { CreateOrganizationInput } from '../types/organization';
+import { ColorField } from './ColorField';
 
 interface OrganizationFormProps {
   onSubmit: (input: CreateOrganizationInput) => Promise<void>;
@@ -49,32 +49,17 @@ export function OrganizationForm({ onSubmit }: OrganizationFormProps) {
         </p>
       </div>
 
-      {error && <ErrorAlert>{error}</ErrorAlert>}
+      {error && <Notice tone="danger" title={error} />}
 
-      <label>
-        Name
-        <input
-          type="text"
-          value={name}
-          onChange={(event) => setName(event.target.value)}
-          placeholder="Acme Corp"
-          required
-        />
-      </label>
+      <Field
+        label="Name"
+        value={name}
+        onChange={(event) => setName(event.target.value)}
+        placeholder="Acme Corp"
+        required
+      />
 
-      <label className="color-field">
-        Accent color
-        <div className="color-input-row">
-          <input
-            type="color"
-            className="color-picker"
-            value={color}
-            onChange={(event) => setColor(event.target.value)}
-            aria-label="Organization accent color"
-          />
-          <span className="color-value">{color}</span>
-        </div>
-      </label>
+      <ColorField label="Accent color" name="Organization accent color" value={color} onChange={setColor} />
 
       <div className="organization-form-actions">
         <Button type="submit" variant="primary" disabled={loading}>

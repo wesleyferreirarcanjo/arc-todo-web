@@ -43,8 +43,7 @@ describe('StorageSettingsPage', () => {
     expect(
       await screen.findByText(/no evidence files yet/i),
     ).toBeInTheDocument();
-    expect(document.querySelector('.diagrams-empty')).toBeInTheDocument();
-    expect(document.querySelector('.hub-empty-glyph')).toBeInTheDocument();
+    expect(document.querySelector('.arc-empty svg')).toBeInTheDocument();
     expect(screen.queryByText('0 B')).not.toBeInTheDocument();
     expect(screen.queryByText('Files')).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Refresh' })).toBeInTheDocument();

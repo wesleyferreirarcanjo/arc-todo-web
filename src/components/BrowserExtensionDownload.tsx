@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { userMessage, WEB_ERROR } from '../lib/errors/messages';
-import { ErrorAlert } from './ErrorAlert';
-import { Icon } from 'arc-frontend/react';
+import { Notice } from 'arc-frontend/react';
 
 const VERSION_HREF = '/extension/version.json';
 const CHROMIUM_HREF = '/extension/chromium.zip';
@@ -47,7 +46,7 @@ export function BrowserExtensionDownload() {
         {version ? <p className="extension-download-version">Version {version}</p> : null}
       </div>
       {loadError ? (
-        <ErrorAlert code={WEB_ERROR.LOAD}>{loadError}</ErrorAlert>
+        <Notice tone="danger" title={loadError} data-error-code={WEB_ERROR.LOAD} />
       ) : null}
       <p className="extension-download-lede">
         Unzip the Chrome/Edge package once, then load the folder at chrome://extensions
@@ -56,11 +55,9 @@ export function BrowserExtensionDownload() {
       </p>
       <div className="extension-download-actions">
         <a data-variant="primary" className="arc-btn" href={CHROMIUM_HREF} download>
-          <Icon name="install" />
           Download for Chrome/Edge
         </a>
         <a className="arc-btn" href={FIREFOX_HREF} download>
-          <Icon name="install" />
           Download for Firefox
         </a>
       </div>

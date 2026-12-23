@@ -1,9 +1,9 @@
 import { userMessage, WEB_ERROR } from '../lib/errors/messages';
 import { useCallback, useEffect, useState } from 'react';
-import { Button, Icon } from 'arc-frontend/react';
+import { Button, EmptyState, Notice, StatTile } from 'arc-frontend/react';
 import { ChatbotSettingsNav } from '../components/ChatbotSettingsNav';
-import { ErrorAlert } from '../components/ErrorAlert';
 import { SettingsPageShell } from '../components/SettingsPageShell';
+import { SHELL_MOBILE_QUERY, useMediaQuery } from '../hooks/useMediaQuery';
 import { fetchEvidenceStorageUsage } from '../lib/api/storage';
 import type { EvidenceStorageUsage } from '../types/storage';
 
@@ -38,6 +38,7 @@ function formatDecimalGb(bytes: number): string {
 }
 
 export function StorageSettingsPage() {
+  const isPhone = useMediaQuery(SHELL_MOBILE_QUERY);
   const [usage, setUsage] = useState<EvidenceStorageUsage | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -63,22 +64,21 @@ export function StorageSettingsPage() {
 
   const retentionDays = usage?.retentionDays ?? 30;
 
+  const refresh = (
+    <Button onClick={() => void loadUsage()} disabled={loading}>
+      Refresh
+    </Button>
+  );
+
   return (
     <SettingsPageShell
       title="Storage"
       subtitle="Task evidence (QA images and videos) storage across the system. Admin only."
-      actions={
-        <Button
-          onClick={() => void loadUsage()}
-          disabled={loading}
-        >
-          Refresh
-        </Button>
-      }
+      actions={isPhone ? undefined : refresh}
     >
       <ChatbotSettingsNav />
 
-      {error ? <ErrorAlert>{error}</ErrorAlert> : null}
+      {error ? <Notice tone="danger" title={error} /> : null}
 
       {loading && !usage ? (
         <p className="status-message" role="status">
@@ -87,40 +87,28 @@ export function StorageSettingsPage() {
       ) : null}
 
       {usage && usage.fileCount === 0 ? (
-        <div className="diagrams-empty">
-          <div className="hub-empty-glyph">
-            <Icon name="storage" />
-          </div>
-          <p className="status-message">{STORAGE_EMPTY}</p>
-        </div>
+        <EmptyState
+          icon="storage"
+          title={STORAGE_EMPTY}
+        />
       ) : null}
 
       {usage && usage.fileCount > 0 ? (
         <div className="settings-stat-grid">
-          <article className="stat-tile">
-            <span className="stat-tile-label">Files</span>
-            <strong className="stat-tile-value">
-              {usage.fileCount.toLocaleString()}
-            </strong>
-          </article>
-          <article className="stat-tile">
-            <span className="stat-tile-label">Cloudflare</span>
-            <strong className="stat-tile-value">
-              {formatDecimalGb(usage.cloudflareBytes)} of 10 GB
-            </strong>
-            <span className="stat-tile-detail">
-              {usage.cloudflareBytes.toLocaleString()} bytes
-            </span>
-          </article>
-          <article className="stat-tile">
-            <span className="stat-tile-label">Still on the server</span>
-            <strong className="stat-tile-value">
-              {formatBytes(usage.serverMediaBytes)}
-            </strong>
-            <span className="stat-tile-detail">
-              {usage.serverMediaBytes.toLocaleString()} bytes
-            </span>
-          </article>
+          <StatTile
+            label="Files"
+            value={usage.fileCount.toLocaleString()}
+          />
+          <StatTile
+            label="Cloudflare"
+            value={`${formatDecimalGb(usage.cloudflareBytes)} of 10 GB`}
+            detail={`${usage.cloudflareBytes.toLocaleString()} bytes`}
+          />
+          <StatTile
+            label="Still on the server"
+            value={formatBytes(usage.serverMediaBytes)}
+            detail={`${usage.serverMediaBytes.toLocaleString()} bytes`}
+          />
         </div>
       ) : null}
 
@@ -131,6 +119,8 @@ export function StorageSettingsPage() {
           uploads remain available until they reach that age.
         </p>
       ) : null}
+
+      {isPhone ? refresh : null}
     </SettingsPageShell>
   );
 }

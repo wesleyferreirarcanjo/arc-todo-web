@@ -2,11 +2,10 @@ import { WEB_ERROR } from '../lib/errors/messages';
 import { useCallback, useState } from 'react';
 import { Link, Navigate, useParams } from 'react-router-dom';
 import { createProject } from '../lib/api/projects';
-import { ErrorAlert } from '../components/ErrorAlert';
 import { PageFiltersToolbar } from '../components/PageFiltersToolbar';
 import { ProjectForm } from '../components/ProjectForm';
 import { ProjectList } from '../components/ProjectList';
-import { Icon } from 'arc-frontend/react';
+import { EmptyState, Notice } from 'arc-frontend/react';
 import {
   entityAccentStyle,
   useWorkspaceAccent,
@@ -70,7 +69,7 @@ export function OrganizationProjectsPage() {
       </header>
 
       {projectsError && (
-        <ErrorAlert code={WEB_ERROR.LOAD}>{projectsError}</ErrorAlert>
+        <Notice tone="danger" title={projectsError} data-error-code={WEB_ERROR.LOAD} />
       )}
 
       {isAdmin && (
@@ -92,16 +91,10 @@ export function OrganizationProjectsPage() {
       )}
 
       {!loadingProjects && projects.length === 0 && (
-        <div className="diagrams-empty">
-          <span className="hub-empty-glyph" aria-hidden="true">
-            <Icon name="organizations" />
-          </span>
-          <p className="status-message">
-            {isAdmin
-              ? 'No projects yet. Select Filters to create your first project.'
-              : 'No projects assigned in this organization yet.'}
-          </p>
-        </div>
+        <EmptyState
+          icon="organizations"
+          title={isAdmin ? 'No projects yet. Select Filters to create your first project.' : 'No projects assigned in this organization yet.'}
+        />
       )}
 
       {!loadingProjects && projects.length > 0 && (

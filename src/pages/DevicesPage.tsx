@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Button, Icon } from 'arc-frontend/react';
+import { Button, Checkbox, EmptyState, Notice } from 'arc-frontend/react';
 import { AnalyticsTable } from '../components/AnalyticsTable';
 import { ConfirmDialog } from '../components/ConfirmDialog';
-import { ErrorAlert } from '../components/ErrorAlert';
 import { useAuth } from '../context/AuthContext';
+import { SHELL_MOBILE_QUERY, useMediaQuery } from '../hooks/useMediaQuery';
 import {
   deviceStatusLabel,
   listDeviceAudit,
@@ -150,6 +150,7 @@ function ToolCallsCell({ calls }: { calls: DeviceAuditRow[] }) {
 
 export function DevicesPage() {
   const { user, isAdmin } = useAuth();
+  const isPhone = useMediaQuery(SHELL_MOBILE_QUERY);
   const [devices, setDevices] = useState<DeviceRow[]>([]);
   const [selected, setSelected] = useState<string | null>(null);
   const [sessions, setSessions] = useState<DeviceSessionRow[]>([]);
@@ -248,6 +249,34 @@ export function DevicesPage() {
     }
   }
 
+  const remoteControl = (device: DeviceRow, label?: string) =>
+    device.kind === 'windows' && device.ownerUserId === user?.id && !device.revokedAt ? (
+      // The press must not also select the row.
+      <span onClick={stopRowClick}>
+        <Checkbox
+          label={label ?? `Remote control for ${device.name}`}
+          hideLabel={!label}
+          aria-label={`Remote control for ${device.name}`}
+          checked={device.remoteEnabled}
+          disabled={remoteBusyId === device.id}
+          onChange={() => void toggleRemote(device)}
+        />
+      </span>
+    ) : null;
+
+  const revokeButton = (device: DeviceRow) =>
+    !device.revokedAt ? (
+      <Button
+        variant="quiet-danger"
+        onClick={(event) => {
+          stopRowClick(event);
+          setRevoking(device);
+        }}
+      >
+        Revoke
+      </Button>
+    ) : null;
+
   const sessionRows = sessionViews(sessions, audit);
 
   return (
@@ -259,7 +288,7 @@ export function DevicesPage() {
         </p>
       </header>
 
-      {error ? <ErrorAlert>{error}</ErrorAlert> : null}
+      {error ? <Notice tone="danger" title={error} /> : null}
       {loading ? (
         <p className="status-message" role="status">
           Loading devices...
@@ -267,15 +296,45 @@ export function DevicesPage() {
       ) : null}
 
       {!loading && devices.length === 0 && !error ? (
-        <div className="diagrams-empty">
-          <span className="hub-empty-glyph" aria-hidden="true">
-            <Icon name="devices" />
-          </span>
-          <p className="status-message">{DEVICES_EMPTY}</p>
-        </div>
+        <EmptyState icon="devices" title={DEVICES_EMPTY} />
       ) : null}
 
-      {visible.length > 0 ? (
+      {visible.length > 0 && isPhone ? (
+        <ul className="phone-cards">
+          {visible.map((device) => (
+            <li key={device.id} className="entity-card management-card">
+              <h2 className="hub-card-title">
+                <span
+                  className={`hub-card-dot is-${deviceStatusLabel(device)}`}
+                  aria-hidden="true"
+                />
+                {device.name}
+              </h2>
+              <p className="entity-meta">
+                {kindLabel(device.kind)} ·{' '}
+                <span className="devices-status">{deviceStatusLabel(device)}</span> · Consent:{' '}
+                {consentLabel(device.consentMode)} · Seen: {formatTime(device.lastSeenAt)}
+              </p>
+              {remoteControl(device, 'Remote control')}
+              <div className="devices-card-actions">
+                {device.ownerUserId === user?.id ? (
+                  <Button
+                    variant="link"
+                    aria-label={`Show sessions: ${device.name}`}
+                    aria-expanded={selected === device.id}
+                    onClick={() => setSelected(device.id)}
+                  >
+                    Show sessions
+                  </Button>
+                ) : null}
+                {revokeButton(device)}
+              </div>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+
+      {visible.length > 0 && !isPhone ? (
         <AnalyticsTable
           rows={visible}
           rowKey={(device) => device.id}
@@ -283,15 +342,15 @@ export function DevicesPage() {
           onRowClick={(device) => setSelected(device.id)}
           columns={[
             {
+              id: 'kind',
+              header: 'Kind',
+              cell: (device) => kindLabel(device.kind),
+            },
+            {
               id: 'name',
               header: 'Name',
               cell: (device) => device.name,
               cellClassName: 'is-primary',
-            },
-            {
-              id: 'kind',
-              header: 'Kind',
-              cell: (device) => kindLabel(device.kind),
             },
             {
               id: 'status',
@@ -315,37 +374,12 @@ export function DevicesPage() {
             {
               id: 'remote',
               header: 'Remote control',
-              cell: (device) =>
-                device.kind === 'windows' &&
-                device.ownerUserId === user?.id &&
-                !device.revokedAt ? (
-                  <label className="checkbox-field" onClick={stopRowClick}>
-                    <input
-                      type="checkbox"
-                      aria-label={`Remote control for ${device.name}`}
-                      checked={device.remoteEnabled}
-                      disabled={remoteBusyId === device.id}
-                      onClick={stopRowClick}
-                      onChange={() => void toggleRemote(device)}
-                    />
-                  </label>
-                ) : null,
+              cell: (device) => remoteControl(device),
             },
             {
               id: 'actions',
               header: 'Actions',
-              cell: (device) =>
-                !device.revokedAt ? (
-                  <Button
-                    variant="danger"
-                    onClick={(event) => {
-                      stopRowClick(event);
-                      setRevoking(device);
-                    }}
-                  >
-                    Revoke
-                  </Button>
-                ) : null,
+              cell: (device) => revokeButton(device),
             },
           ]}
         />

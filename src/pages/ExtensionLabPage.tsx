@@ -1,7 +1,6 @@
 import { useCallback, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Button } from 'arc-frontend/react';
-import { ErrorAlert } from '../components/ErrorAlert';
+import { Button, EmptyState, Notice } from 'arc-frontend/react';
 import { WorkspaceEyebrowShell } from '../components/WorkspaceChrome';
 import { userMessage, WEB_ERROR } from '../lib/errors/messages';
 import {
@@ -115,7 +114,7 @@ export function ExtensionLabPage() {
         </p>
       </header>
 
-      {error ? <ErrorAlert>{error}</ErrorAlert> : null}
+      {error ? <Notice tone="danger" title={error} /> : null}
       {busyId ? (
         <p className="status-message" aria-live="polite">
           {busyId === 'all' ? 'Firing all failures...' : 'Firing this probe...'}
@@ -170,9 +169,9 @@ export function ExtensionLabPage() {
       <section className="extension-lab-log" aria-labelledby="extension-lab-log">
         <h2 id="extension-lab-log">Fired just now</h2>
         {log.length === 0 ? (
-          <div className="diagrams-empty">
-            <p className="status-message">No probes yet.</p>
-          </div>
+          <EmptyState
+            title="No probes yet."
+          />
         ) : (
           <ol className="extension-lab-tape" role="status">
             {log.map((entry) => (

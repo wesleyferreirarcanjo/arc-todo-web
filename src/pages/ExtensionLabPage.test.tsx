@@ -56,8 +56,7 @@ describe('ExtensionLabPage', () => {
     ).toBeInTheDocument();
     expect(screen.getByText(/Fila de QA/)).toBeInTheDocument();
     const empty = screen.getByText('No probes yet.');
-    expect(empty).toHaveClass('status-message');
-    expect(empty.closest('.diagrams-empty')).not.toBeNull();
+    expect(empty.closest('.arc-empty')).not.toBeNull();
   });
 
   it('fires a console.error probe and records it on the tape', async () => {

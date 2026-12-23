@@ -1,5 +1,4 @@
-import { Button } from 'arc-frontend/react';
-import { Select } from '../Select';
+import { Button, Select } from 'arc-frontend/react';
 
 interface Props {
   tail: number;
@@ -17,20 +16,19 @@ export function AppDetailLogs({
   onRefresh,
 }: Props) {
   return (
-    <div>
-      <div className="hub-actions cloud-app-actions">
-        <label className="board-filter-field">
-          Tail
-          <Select
-            value={String(tail)}
-            onChange={(value) => onTailChange(Number(value))}
-            options={[
-              { value: '100', label: '100' },
-              { value: '200', label: '200' },
-              { value: '500', label: '500' },
-            ]}
-          />
-        </label>
+    <div className="cloud-app-section">
+      <div className="cloud-log-actions">
+        <Select
+          className="cloud-log-tail"
+          label="Tail"
+          value={String(tail)}
+          onSelect={(value) => onTailChange(Number(value))}
+          options={[
+            { value: '100', label: '100' },
+            { value: '200', label: '200' },
+            { value: '500', label: '500' },
+          ]}
+        />
         <Button
           disabled={loading}
           onClick={onRefresh}

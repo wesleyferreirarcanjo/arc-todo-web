@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Button, Icon } from 'arc-frontend/react';
-import { ErrorAlert } from '../components/ErrorAlert';
+import { Button, Icon, Notice } from 'arc-frontend/react';
 import { authorizeDesktop } from '../lib/api/client';
 import { catalogMessage, WEB_ERROR } from '../lib/errors/messages';
 
@@ -79,7 +78,11 @@ export function DesktopConnectPage() {
             Continue only if you just started this from Arc IDE on this computer.
           </p>
           {error && (
-            <ErrorAlert code={ready ? WEB_ERROR.LOAD : undefined}>{error}</ErrorAlert>
+            <Notice
+              tone="danger"
+              title={error}
+              data-error-code={ready ? WEB_ERROR.LOAD : undefined}
+            />
           )}
           {busy ? (
             <p className="status-message" aria-live="polite">

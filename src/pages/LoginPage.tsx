@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
-import { ErrorAlert } from '../components/ErrorAlert';
+import { Notice } from 'arc-frontend/react';
 import { ApiError } from '../lib/api/client';
 import { catalogMessage, userMessage, WEB_ERROR } from '../lib/errors/messages';
 import { useAuth } from '../context/AuthContext';
@@ -152,7 +152,7 @@ export function LoginPage() {
           <h1>Arc Todo</h1>
           <p className="subtitle">Sign in with your Google account</p>
 
-          {error && <ErrorAlert code={errorCode}>{error}</ErrorAlert>}
+          {error && <Notice tone="danger" title={error} data-error-code={errorCode} />}
 
           {loading ? (
             <p className="status-message" aria-live="polite">

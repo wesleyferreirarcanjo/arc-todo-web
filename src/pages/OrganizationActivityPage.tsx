@@ -1,11 +1,9 @@
-import { ErrorAlert } from '../components/ErrorAlert';
 import { userMessage, WEB_ERROR } from '../lib/errors/messages';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, Navigate, useParams } from 'react-router-dom';
-import { Button, Icon } from 'arc-frontend/react';
+import { Button, EmptyState, Notice, Select } from 'arc-frontend/react';
 import { fetchOrganizationActivity } from '../lib/api/activity';
 import { PageFiltersToolbar } from '../components/PageFiltersToolbar';
-import { Select } from '../components/Select';
 import {
   entityAccentStyle,
   useWorkspaceAccent,
@@ -75,14 +73,13 @@ export function OrganizationActivityPage() {
   const filterMiss = Boolean(filterUserId) && activity.length === 0;
 
   const filterControls = (
-    <label className="board-filter-field">
-      Filter by user
-      <Select
-        value={filterUserId}
-        onChange={setFilterUserId}
-        options={memberOptions}
-      />
-    </label>
+    <Select
+      className="board-filter-field"
+      label="Filter by user"
+      value={filterUserId}
+      onSelect={setFilterUserId}
+      options={memberOptions}
+    />
   );
 
   return (
@@ -111,28 +108,27 @@ export function OrganizationActivityPage() {
           Loading activity...
         </p>
       )}
-      {error && <ErrorAlert>{error}</ErrorAlert>}
+      {error && <Notice tone="danger" title={error} />}
 
       {!loading && !error && emptyCatalog && (
-        <div className="diagrams-empty">
-          <span className="hub-empty-glyph" aria-hidden="true">
-            <Icon name="organizations" />
-          </span>
-          <p className="status-message">No activity recorded yet.</p>
-        </div>
+        <EmptyState
+          icon="organizations"
+          title="No activity recorded yet."
+        />
       )}
 
       {!loading && !error && filterMiss && (
-        <div className="diagrams-empty">
-          <p className="status-message" role="status">
-            No activity matches this user.
-          </p>
-          <Button
-            onClick={() => setFilterUserId('')}
-          >
-            Clear filters
-          </Button>
-        </div>
+        <EmptyState
+          role="status"
+          title="No activity matches this user."
+          action={
+            <Button
+              onClick={() => setFilterUserId('')}
+            >
+              Clear filters
+            </Button>
+          }
+        />
       )}
 
       {!loading && !error && activity.length > 0 && (

@@ -1,3 +1,4 @@
+import { Pressable } from 'arc-frontend/react';
 import type { CloudDeployment } from '../../types/cloud';
 
 function fmt(value: string | null): string {
@@ -24,7 +25,7 @@ export function AppDetailDeployments({
   onToggleLog,
 }: Props) {
   return (
-    <div>
+    <div className="cloud-app-section">
       {deployments.length === 0 ? (
         <p className="status-message">No deployments yet.</p>
       ) : (
@@ -46,14 +47,13 @@ export function AppDetailDeployments({
               {deployments.map((dep) => (
                 <tr key={dep.id}>
                   <th scope="row">
-                    <button
-                      type="button"
+                    <Pressable
                       className="analytics-row-name"
                       aria-expanded={openLog === dep.id}
                       onClick={() => void onToggleLog(dep)}
                     >
                       {dep.status}
-                    </button>
+                    </Pressable>
                   </th>
                   <td data-label="Image ref">{dep.imageRef ?? 'compose'}</td>
                   <td data-label="Commit">{dep.commitSha ? dep.commitSha.slice(0, 8) : '—'}</td>

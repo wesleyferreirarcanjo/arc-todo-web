@@ -1,3 +1,4 @@
+import { Pressable } from 'arc-frontend/react';
 import type { MetricsServer } from '../../types/metrics';
 import { formatCpuOfCores, formatUsedOfTotal, serverStatusLabel } from './format';
 
@@ -17,8 +18,7 @@ export function MetricsServerList({
         const live = server.status === 'online' ? server.current : null;
         return (
           <li key={server.id}>
-            <button
-              type="button"
+            <Pressable
               className={`metrics-server-card${selected ? ' is-selected' : ''}`}
               aria-pressed={selected}
               onClick={() => onSelect(server.id)}
@@ -44,7 +44,7 @@ export function MetricsServerList({
                 Disk{' '}
                 {formatUsedOfTotal(live?.diskUsedBytes, server.current?.diskTotalBytes)}
               </span>
-            </button>
+            </Pressable>
           </li>
         );
       })}
