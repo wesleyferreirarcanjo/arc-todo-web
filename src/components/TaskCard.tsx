@@ -1422,17 +1422,18 @@ export function TaskCard({
 
           <div className="task-edit-form-actions">
             <Button
+              variant="quiet"
+              disabled={saving}
+              onClick={handleCancelEdit}
+            >
+              Cancel
+            </Button>
+            <Button
               type="submit"
               variant="primary"
               disabled={saving || !title.trim()}
             >
               {saving ? 'Saving...' : 'Save'}
-            </Button>
-            <Button
-              disabled={saving}
-              onClick={handleCancelEdit}
-            >
-              Cancel
             </Button>
           </div>
         </form>

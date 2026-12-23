@@ -1460,9 +1460,16 @@
 
 .task-edit-form-actions {
   display: flex;
+  justify-content: flex-end;
   flex-wrap: wrap;
   gap: 0.5rem;
   margin-top: 0.25rem;
+}
+
+@media (max-width: 640px) {
+  .task-edit-form-actions > * {
+    flex: 1;
+  }
 }
 
 /* The task title is the visible heading; "Task details" stays the dialog's name. */
