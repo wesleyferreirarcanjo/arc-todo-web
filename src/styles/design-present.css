@@ -78,6 +78,19 @@
   cursor: grab;
   touch-action: none;
 }
+/* The row takes it as end content; it reads first, as before. */
+.present-thumb {
+  flex: none;
+  order: -1;
+  width: 72px;
+  aspect-ratio: 16 / 10;
+  object-fit: contain;
+  border-radius: var(--radius-sm);
+  background: var(--bg-elevated);
+}
+.present-thumb.is-placeholder {
+  font-size: 0;
+}
 .present-slide.is-dragging {
   opacity: 0.5;
 }
@@ -158,6 +171,22 @@
   .present-workspace {
     grid-template-columns: minmax(0, 1fr);
     gap: 16px;
+  }
+  .present-thumb {
+    width: 48px;
+  }
+  /* The build actions stay in reach at the bottom of the full-screen sheet. */
+  .present-build {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 1;
+    flex-direction: column-reverse;
+    align-items: stretch;
+    padding: 12px 20px max(12px, env(safe-area-inset-bottom, 0px));
+    background: var(--bg-panel);
+  }
+  .present-view:has(.present-build) {
+    padding-bottom: 112px;
   }
 }
 

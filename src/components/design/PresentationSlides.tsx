@@ -53,19 +53,20 @@ export function SlideImage({ source, n, label, className }: { source: ImageSourc
   }, [orgId, projectId, presentationId, builtAt, n]);
 
   return url
-    ? <img className={className} src={url} alt={label} />
+    ? <img className={className} src={url} alt={label} draggable={false} />
     : <span className={`${className} is-placeholder`}>{label}</span>;
 }
 
 interface SlidesProps {
   slides: DesignPresentationSlide[];
   catalog: PresentPage[];
+  source: ImageSource;
   selected: number;
   onSelect: (index: number) => void;
   onChange: (slides: DesignPresentationSlide[]) => void;
 }
 
-export function PresentationSlides({ slides, catalog, selected, onSelect, onChange }: SlidesProps) {
+export function PresentationSlides({ slides, catalog, source, selected, onSelect, onChange }: SlidesProps) {
   const { fast, reducedMotion } = useMotionTransition();
   const listRef = useRef<HTMLOListElement>(null);
   const drag = useRef<{ from: number; startY: number; active: boolean } | null>(null);
@@ -168,6 +169,7 @@ export function PresentationSlides({ slides, catalog, selected, onSelect, onChan
             <motion.li key={key} data-slide-key={key} layout={reducedMotion ? false : 'position'} transition={fast}
               className={`present-slide${dragging === index ? ' is-dragging' : ''}${dropClass}`}>
               <ListRow selected={index === selected} title={`${index + 1} · ${name}`} detail={slide.caption || 'No caption'}
+                end={<SlideImage className="present-thumb" source={source} n={index + 1} label={name} />}
                 label={`Slide ${index + 1}: ${name}`} aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown"
                 onClick={() => {
                   if (suppressClick.current) { suppressClick.current = false; return; }

@@ -17,6 +17,7 @@ interface CommentsPanelProps {
   onReply: (id: string, body: string) => Promise<void>;
   onSetStatus: (id: string, status: 'open' | 'resolved') => Promise<void>;
   onEdit: (id: string, body: string) => Promise<void>;
+  onClose: () => void;
 }
 
 export function CommentsPanel(props: CommentsPanelProps) {
@@ -27,7 +28,8 @@ export function CommentsPanel(props: CommentsPanelProps) {
   const shown = threads.filter((t) => t.status === filter);
 
   return (
-    <Panel className="design-side design-panel-swap" role="complementary" title="Comments">
+    <Panel className="design-side design-panel-swap" role="complementary" title="Comments"
+      onClose={props.onClose} closeLabel="Close comments">
       <div className="design-stack">
         <Segmented className="design-panel-tabs" label="Show" value={filter}
           options={[{ value: 'open', label: 'Open' }, { value: 'resolved', label: 'Resolved' }]}

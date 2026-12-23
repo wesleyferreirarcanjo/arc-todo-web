@@ -11,14 +11,15 @@ interface HistoryPanelProps {
   saving: boolean;
   onSelect: (id: string) => void;
   onSave: (name: string) => Promise<void>;
+  onClose: () => void;
 }
 
-export function HistoryPanel({ versions, loading, error, selectedId, saving, onSelect, onSave }: HistoryPanelProps) {
+export function HistoryPanel({ versions, loading, error, selectedId, saving, onSelect, onSave, onClose }: HistoryPanelProps) {
   const [naming, setNaming] = useState(false);
   const [name, setName] = useState('');
 
   return (
-    <Panel className="design-side design-panel-swap" role="complementary" title="History"
+    <Panel className="design-side design-panel-swap" role="complementary" title="History" onClose={onClose} closeLabel="Close history"
       actions={!naming && (
         <Button
           size="sm"

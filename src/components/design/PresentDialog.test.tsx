@@ -112,3 +112,12 @@ it('moves the focused slide with Alt+ArrowDown', async () => {
     ],
   }), { timeout: 2000 });
 });
+
+it('shows a thumbnail and the caption of every slide in the list', async () => {
+  const built = deck({ stale: false });
+  api.fetchPresentation.mockResolvedValue({ ...built, slides: built.slides.map((s, i) => ({ ...s, caption: `Caption ${i + 1}` })) });
+  await openDeck();
+  const list = screen.getByRole('list', { name: 'Slides' });
+  await waitFor(() => expect(list.querySelectorAll('img.present-thumb')).toHaveLength(3));
+  for (const n of [1, 2, 3]) expect(within(list).getByText(`Caption ${n}`)).toBeTruthy();
+});

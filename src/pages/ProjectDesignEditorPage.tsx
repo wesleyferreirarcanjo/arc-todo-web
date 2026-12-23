@@ -950,6 +950,7 @@ export function ProjectDesignEditorPage() {
             )}
             {commentsMode && (
               <CommentsPanel
+                onClose={() => { togglePanel('comments'); focusCanvas(); }}
                 threads={pageThreads}
                 selectedId={threadId}
                 hasDraft={draftPin !== null}
@@ -982,6 +983,7 @@ export function ProjectDesignEditorPage() {
             )}
             {panel === 'history' && (
               <HistoryPanel
+                onClose={() => { togglePanel('history'); focusCanvas(); }}
                 versions={history.versions}
                 loading={history.loading}
                 error={history.error}

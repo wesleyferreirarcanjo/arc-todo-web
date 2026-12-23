@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { formatAnalyticsRelativeTime } from '../../lib/analytics/formatRelative';
+import { useMediaQuery } from '../../hooks/useMediaQuery';
 import type { DesignPresentationLinkSecret } from '../../types/design';
 import { Badge, Button, Dialog, EmptyState, Field, GroupLabel, ListRow, Notice } from 'arc-frontend/react';
 import { LinkCreatedPanel, PresentationLinks } from './PresentationLinks';
@@ -28,6 +29,7 @@ export function PresentDialog({ open, onClose, orgId, projectId, pages }: Presen
   const [linkForm, setLinkForm] = useState(false);
   const [busy, setBusy] = useState<'open' | 'create' | 'pdf' | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const phone = useMediaQuery('(max-width: 40em)');
   const current = deck.current;
 
   async function run(kind: 'open' | 'create' | 'pdf', job: () => Promise<void>, fallback: string) {
@@ -59,13 +61,15 @@ export function PresentDialog({ open, onClose, orgId, projectId, pages }: Presen
   const fresh = Boolean(current?.built_at && !current.stale);
   const source = { orgId, projectId, presentationId: current?.id ?? '', builtAt: fresh ? current!.built_at : null };
   const slideCount = (n: number) => (n === 1 ? '1 slide' : `${n} slides`);
+  const changed = view === 'deck' && current!.built_at && current!.stale
+    ? <Badge tone="warning">Changed since last update</Badge> : undefined;
   const description = secret ? `Expires ${new Date(secret.expires_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}`
     : current ? `${slideCount(current.slides.length)} · ${updated(current.built_at)}` : undefined;
 
   return (
     <Dialog open={open} onClose={() => void close()} title={title} description={description}
       size={view === 'created' ? 'sm' : undefined} className={view === 'deck' ? 'present-dialog' : undefined}
-      header={view === 'deck' && current!.built_at && current!.stale ? <Badge tone="warning">Changed since last update</Badge> : undefined}
+      header={phone ? undefined : changed}
       footer={view === 'created' ? <Button variant="primary" onClick={() => setSecret(null)}>Done</Button> : undefined}>
       <div key={view} className="present-view">
         {view === 'created' && <LinkCreatedPanel secret={secret!} />}
@@ -106,6 +110,7 @@ export function PresentDialog({ open, onClose, orgId, projectId, pages }: Presen
 
         {view === 'deck' && current && (
           <>
+            {phone && changed && <div>{changed}</div>}
             <div className="present-bar">
               <Button variant="quiet" size="sm" icon="arrow-left" onClick={() => void deck.closePresentation()}>All presentations</Button>
               <SaveIndicator status={deck.save.status === 'error' ? 'conflict' : deck.save.status} />
@@ -126,7 +131,7 @@ export function PresentDialog({ open, onClose, orgId, projectId, pages }: Presen
             <div className="present-workspace">
               <section className="present-column" aria-label="Slides">
                 <GroupLabel level={3} text="Slides" meta={String(current.slides.length)} />
-                <PresentationSlides slides={current.slides} catalog={catalog} selected={selected}
+                <PresentationSlides slides={current.slides} catalog={catalog} source={source} selected={selected}
                   onSelect={setSelected} onChange={(slides) => deck.edit({ slides })} />
                 {picking ? (
                   <SlidePicker catalog={catalog} error={catalogError} slides={current.slides} onCancel={() => setPicking(false)}
@@ -147,7 +152,7 @@ export function PresentDialog({ open, onClose, orgId, projectId, pages }: Presen
                     actions={<Button size="sm" onClick={() => void deck.build()}>Retry</Button>} />
                 )}
                 {error && <Notice tone="danger" title={error} />}
-                <div className="present-actions">
+                <div className="present-actions present-build">
                   {!fresh && (
                     <Button variant="primary" disabled={current.slides.length === 0} busy={deck.building}
                       onClick={() => void deck.build()}>
