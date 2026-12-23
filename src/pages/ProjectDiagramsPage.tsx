@@ -1,4 +1,3 @@
-import { ErrorAlert } from '../components/ErrorAlert';
 import {
   userMessage,
   catalogMessage,
@@ -7,18 +6,24 @@ import {
 } from '../lib/errors/messages';
 import { useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
-import { Button, Icon } from 'arc-frontend/react';
-import { ConfirmDialog } from '../components/ConfirmDialog';
-import { Modal } from '../components/Modal';
+import {
+  Button,
+  ConfirmDialog,
+  Dialog,
+  Field,
+  Icon,
+  Notice,
+  Select,
+  Toast,
+} from 'arc-frontend/react';
 import { PageFiltersToolbar } from '../components/PageFiltersToolbar';
-import { Select } from '../components/Select';
-import { UndoToast } from '../components/UndoToast';
 import { WorkspaceEyebrow } from '../components/WorkspaceChrome';
 import { useBoardMobileShell } from '../context/BoardMobileShellContext';
 import { useWorkspace } from '../context/WorkspaceContext';
 import { SHELL_MOBILE_QUERY, useMediaQuery } from '../hooks/useMediaQuery';
 import { ApiError } from '../lib/api/client';
 import { projectTasksHref } from '../lib/board/boardShellPath';
+import { useExitContent } from '../lib/ui/useExitContent';
 import { getProjectColor } from '../lib/color/entityColor';
 import {
   createProjectDiagram,
@@ -212,6 +217,9 @@ export function ProjectDiagramsPage() {
     }
   }
 
+  // The name stays in the dialog while it closes.
+  const shownDelete = useExitContent(deleteTarget !== null, deleteTarget);
+
   async function commitDelete(diagram: ProjectDiagramSummary) {
     if (!orgId || !projectId) return;
     setDeleting(true);
@@ -245,9 +253,7 @@ export function ProjectDiagramsPage() {
       <div className="page-shell">
         <header className="page-header">
           <h1>Diagrams</h1>
-          <ErrorAlert code="ERR-ARC-ACL-02">
-            {catalogMessage('ERR-ARC-ACL-02')}
-          </ErrorAlert>
+          <Notice tone="danger" title={catalogMessage('ERR-ARC-ACL-02')} data-error-code="ERR-ARC-ACL-02" />
           <div className="page-links">
             <Link to="/organizations" className="text-link">
               Back to organizations
@@ -263,24 +269,22 @@ export function ProjectDiagramsPage() {
 
   const filterPanel = (
     <>
-      <label className="board-filter-field board-filter-search">
-        Search
-        <input
-          type="search"
-          value={searchQuery}
-          onChange={(event) => setSearchQuery(event.target.value)}
-          placeholder="Filter by title"
-          aria-label="Filter diagrams by title"
-        />
-      </label>
-      <label className="board-filter-field">
-        Sort by
-        <Select
-          value={sort}
-          onChange={(value) => setSort(value as DiagramSort)}
-          options={SORT_OPTIONS}
-        />
-      </label>
+      <Field
+        className="board-filter-field board-filter-search"
+        label="Search"
+        type="search"
+        value={searchQuery}
+        onChange={(event) => setSearchQuery(event.target.value)}
+        placeholder="Filter by title"
+        aria-label="Filter diagrams by title"
+      />
+      <Select
+        className="board-filter-field"
+        label="Sort by"
+        value={sort}
+        onSelect={(value) => setSort(value as DiagramSort)}
+        options={SORT_OPTIONS}
+      />
       <Button
         variant="primary"
         onClick={() => {
@@ -317,7 +321,7 @@ export function ProjectDiagramsPage() {
       </header>
 
       {loading && <p className="status-message">Loading diagrams...</p>}
-      {error && <ErrorAlert code={errorCode}>{error}</ErrorAlert>}
+      {error && <Notice tone="danger" title={error} data-error-code={errorCode} />}
 
       {!loading && !error && canvasDiagrams.length === 0 && (
         <div className="diagrams-empty">
@@ -418,119 +422,120 @@ export function ProjectDiagramsPage() {
         </ul>
       )}
 
-      <Modal
+      <Dialog
         open={createOpen}
-        onClose={() => (creating ? undefined : setCreateOpen(false))}
+        onClose={() => setCreateOpen(false)}
+        dismissible={!creating}
         title="New diagram"
+        footer={
+          <>
+            <Button
+              disabled={creating}
+              onClick={() => setCreateOpen(false)}
+            >
+              Cancel
+            </Button>
+            <Button
+              variant="primary"
+              disabled={creating}
+              onClick={() => void handleCreate()}
+            >
+              {creating ? 'Creating...' : 'Create'}
+            </Button>
+          </>
+        }
       >
-        <label className="form-field">
-          <span>Name</span>
-          <input
-            type="text"
-            value={newTitle}
-            onChange={(event) => setNewTitle(event.target.value)}
-            placeholder="e.g. Architecture"
-            data-autofocus
-            onKeyDown={(event) => {
-              if (event.key === 'Enter') {
-                event.preventDefault();
-                void handleCreate();
-              }
-            }}
-          />
-        </label>
+        <Field
+          label="Name"
+          value={newTitle}
+          onChange={(event) => setNewTitle(event.target.value)}
+          placeholder="e.g. Architecture"
+          data-autofocus
+          onKeyDown={(event) => {
+            if (event.key === 'Enter') {
+              event.preventDefault();
+              void handleCreate();
+            }
+          }}
+        />
         {createError && (
-          <ErrorAlert
-            code={
+          <Notice
+            tone="danger"
+            title={createError}
+            data-error-code={
               createError === catalogMessage(WEB_ERROR.VAL_DIAGRAM)
                 ? WEB_ERROR.VAL_DIAGRAM
                 : WEB_ERROR.CREATE
             }
-          >
-            {createError}
-          </ErrorAlert>
-        )}
-        <div className="hub-actions">
-          <Button
-            variant="primary"
-            disabled={creating}
-            onClick={() => void handleCreate()}
-          >
-            {creating ? 'Creating...' : 'Create'}
-          </Button>
-          <Button
-            disabled={creating}
-            onClick={() => setCreateOpen(false)}
-          >
-            Cancel
-          </Button>
-        </div>
-      </Modal>
-
-      <Modal
-        open={Boolean(renameTarget)}
-        onClose={() => (renaming ? undefined : setRenameTarget(null))}
-        title="Rename diagram"
-      >
-        <label className="form-field">
-          <span>Name</span>
-          <input
-            type="text"
-            value={renameTitle}
-            onChange={(event) => setRenameTitle(event.target.value)}
-            data-autofocus
-            onKeyDown={(event) => {
-              if (event.key === 'Enter') {
-                event.preventDefault();
-                void handleRename();
-              }
-            }}
           />
-        </label>
+        )}
+      </Dialog>
+
+      <Dialog
+        open={Boolean(renameTarget)}
+        onClose={() => setRenameTarget(null)}
+        dismissible={!renaming}
+        title="Rename diagram"
+        footer={
+          <>
+            <Button
+              disabled={renaming}
+              onClick={() => setRenameTarget(null)}
+            >
+              Cancel
+            </Button>
+            <Button
+              variant="primary"
+              disabled={renaming}
+              onClick={() => void handleRename()}
+            >
+              {renaming ? 'Saving...' : 'Save'}
+            </Button>
+          </>
+        }
+      >
+        <Field
+          label="Name"
+          value={renameTitle}
+          onChange={(event) => setRenameTitle(event.target.value)}
+          data-autofocus
+          onKeyDown={(event) => {
+            if (event.key === 'Enter') {
+              event.preventDefault();
+              void handleRename();
+            }
+          }}
+        />
         {renameError && (
-          <ErrorAlert
-            code={
+          <Notice
+            tone="danger"
+            title={renameError}
+            data-error-code={
               renameError === catalogMessage(WEB_ERROR.VAL_DIAGRAM)
                 ? WEB_ERROR.VAL_DIAGRAM
                 : WEB_ERROR.RENAME
             }
-          >
-            {renameError}
-          </ErrorAlert>
+          />
         )}
-        <div className="hub-actions">
-          <Button
-            variant="primary"
-            disabled={renaming}
-            onClick={() => void handleRename()}
-          >
-            {renaming ? 'Saving...' : 'Save'}
-          </Button>
-          <Button
-            disabled={renaming}
-            onClick={() => setRenameTarget(null)}
-          >
-            Cancel
-          </Button>
-        </div>
-      </Modal>
+      </Dialog>
 
       <ConfirmDialog
         open={Boolean(deleteTarget)}
         title="Delete diagram"
-        description={`Delete "${deleteTarget?.title ?? 'this diagram'}"? This cannot be undone.`}
+        description={`Delete "${shownDelete?.title ?? 'this diagram'}"? This cannot be undone.`}
         confirmLabel="Delete"
-        variant="danger"
-        loading={deleting}
+        danger
+        busy={deleting}
         onConfirm={() => {
           if (deleteTarget) void commitDelete(deleteTarget);
         }}
         onCancel={() => setDeleteTarget(null)}
       />
-      <UndoToast
+      <Toast
         open={Boolean(pendingDelete)}
         message="Diagram deleted"
-        onUndo={() => setPendingDelete(null)}
+        actionLabel="Undo"
+        onAction={() => setPendingDelete(null)}
         onDismiss={() => {
           if (pendingDelete) void commitDelete(pendingDelete);
         }}

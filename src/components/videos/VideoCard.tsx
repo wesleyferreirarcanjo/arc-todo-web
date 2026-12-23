@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'react';
 import { Link } from 'react-router-dom';
-import { Button } from 'arc-frontend/react';
+import { Badge, Button } from 'arc-frontend/react';
 import type { ProjectVideoSummary } from '../../types/video';
 
 export function formatVideoDuration(durationMs: number | null): string {
@@ -63,7 +63,7 @@ export function VideoCard({
           {video.hasExport && (
             <>
               {' '}
-              <span className="badge badge-success">Exported</span>
+              <Badge tone="success">Exported</Badge>
             </>
           )}
         </p>

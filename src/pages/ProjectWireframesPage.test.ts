@@ -20,11 +20,11 @@ describe('project wireframes list (#arc-677)', () => {
     expect(page).not.toContain('board-filters diagrams-filters');
   });
 
-  it('uses ErrorAlert ERR-ARC-ACL-02 for forbidden', () => {
+  it('uses a danger Notice ERR-ARC-ACL-02 for forbidden', () => {
     const forbiddenStart = page.indexOf('if (forbidden)');
     const mainReturn = page.indexOf('\n  return (', forbiddenStart);
     const forbidden = page.slice(forbiddenStart, mainReturn);
-    expect(forbidden).toContain('ErrorAlert');
+    expect(forbidden).toContain('<Notice tone="danger"');
     expect(forbidden).toContain('ERR-ARC-ACL-02');
   });
 
@@ -37,7 +37,7 @@ describe('project wireframes list (#arc-677)', () => {
   it('deletes through useDeferredDelete', () => {
     expect(page).toContain('useDeferredDelete');
     expect(page).toContain('title="Delete wireframe"');
-    expect(page).toContain('UndoToast');
+    expect(page).toContain('actionLabel="Undo"');
     expect(page).toContain('message="Wireframe deleted"');
   });
 
