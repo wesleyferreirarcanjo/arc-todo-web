@@ -536,3 +536,8 @@
   margin-top: 0;
   flex-shrink: 0;
 }
+
+/* showModal() makes the page inert but leaves it scrollable. */
+body:has(dialog:modal) {
+  overflow: hidden;
+}
