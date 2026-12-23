@@ -192,10 +192,18 @@
   overflow: auto;
 }
 
+/* Holds the full scroll height; LayersPanel mounts only the rows in view. */
+.design-layer-rows {
+  position: relative;
+}
+
+/* Fixed height: LayersPanel places rows by it (ROW_H). */
 .design-layer-row {
+  position: absolute;
+  inset-inline: 0;
   display: flex;
   align-items: center;
-  min-height: 29px;
+  height: 29px;
   border-radius: 8px;
   color: var(--text-soft);
   transition: background-color var(--duration-micro) var(--ease-out), opacity var(--duration-micro) var(--ease-out);
