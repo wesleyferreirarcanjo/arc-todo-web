@@ -268,6 +268,13 @@ export function ChatWidget() {
     }
   }, [chatOpen, activeConversationId]);
 
+  useEffect(() => {
+    if (!chatOpen || !activeConversationId) return;
+    document
+      .getElementById(`${TAB_ID_BASE}-${activeConversationId}`)
+      ?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }, [chatOpen, activeConversationId, visibleConversations]);
+
   // Return focus to the launcher after the panel closes (Escape or close button).
   useEffect(() => {
     if (wasOpenRef.current && !chatOpen) {
