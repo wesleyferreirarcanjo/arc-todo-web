@@ -97,6 +97,7 @@ function renderPage() {
 describe('DevicesPage', () => {
   afterEach(() => {
     cleanup();
+    vi.unstubAllGlobals();
     authState.isAdmin = false;
     authState.user = { id: 'u-owner', username: 'owner', isAdmin: false };
     Object.values(api).forEach((fn) => fn.mockReset());
@@ -119,6 +120,21 @@ describe('DevicesPage', () => {
       screen.getByRole('heading', { level: 1, name: 'Devices' }),
     ).toBeInTheDocument();
     expect(document.querySelector('.arc-empty svg')).not.toBeNull();
+  });
+
+  it('shows device cards with sessions and revoke on phones', async () => {
+    vi.stubGlobal('matchMedia', () => ({
+      matches: true,
+      addEventListener() {},
+      removeEventListener() {},
+    }));
+    api.listDevices.mockResolvedValue([browser]);
+    api.listDeviceSessions.mockResolvedValue([]);
+    api.listDeviceAudit.mockResolvedValue([]);
+    renderPage();
+    const card = (await screen.findByRole('heading', { name: browser.name })).closest('li')!;
+    expect(within(card).getByRole('button', { name: /^Show sessions/ })).toBeInTheDocument();
+    expect(within(card).getByRole('button', { name: /Revoke/ })).toBeInTheDocument();
   });
 
   it('alerts when sessions fail to load', async () => {

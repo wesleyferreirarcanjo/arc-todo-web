@@ -200,87 +200,6 @@ textarea:where(:not([class*='arc-'])) {
   cursor: not-allowed;
 }
 
-/* Switch primitive (New / Switch): <label class="switch"><input type="checkbox" role="switch"> Label</label>. */
-.switch {
-  flex-direction: row;
-  align-items: center;
-  gap: 0.625rem;
-  margin-top: 0;
-  min-height: 2.25rem;
-  font-size: var(--type-body);
-  font-weight: 500;
-  color: var(--text-primary);
-  cursor: pointer;
-}
-
-.switch input[type='checkbox'] {
-  position: relative;
-  flex-shrink: 0;
-  width: 2.25rem;
-  height: 1.25rem;
-  min-height: 0;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  border-radius: var(--radius-pill);
-  background: var(--bg-control);
-  appearance: none;
-  cursor: pointer;
-  transition: background-color var(--duration-micro) var(--ease-out);
-}
-
-.switch input[type='checkbox']::before {
-  content: '';
-  position: absolute;
-  top: 0.125rem;
-  left: 0.125rem;
-  width: 1rem;
-  height: 1rem;
-  border-radius: 50%;
-  background: var(--text-muted);
-  transition: transform var(--duration-micro) var(--ease-out),
-    background-color var(--duration-micro) var(--ease-out);
-}
-
-.switch input[type='checkbox']:checked {
-  background: var(--accent);
-}
-
-.switch input[type='checkbox']:checked::before {
-  transform: translateX(1rem);
-  background: var(--accent-contrast);
-}
-
-/* Mixed state (a group switch with some items on): the thumb parks in the middle. */
-.switch input[type='checkbox']:indeterminate {
-  background: var(--bg-selected);
-}
-
-.switch input[type='checkbox']:indeterminate::before {
-  transform: translateX(0.5rem);
-  background: var(--text-primary);
-}
-
-.switch input[type='checkbox']:focus {
-  box-shadow: none;
-}
-
-.switch input[type='checkbox']:focus-visible {
-  outline: 2px solid var(--ring);
-  outline-offset: 2px;
-}
-
-.switch:has(input:disabled) {
-  cursor: not-allowed;
-  opacity: 0.65;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .switch input[type='checkbox']::before {
-    transition: background-color var(--duration-micro) linear;
-  }
-}
-
 .project-assignment-fieldset {
   margin-top: 1rem;
   padding: 0;
@@ -344,8 +263,7 @@ textarea:where(:not([class*='arc-'])) {
 }
 
 @media (hover: none) {
-  .checkbox-field,
-  .switch {
+  .checkbox-field {
     min-height: var(--touch-target);
   }
 
@@ -474,11 +392,6 @@ textarea:where(:not([class*='arc-'])) {
   font-size: var(--icon-glyph);
 }
 
-.icon-btn-primary {
-  background: var(--gradient-accent);
-  color: var(--accent-contrast);
-}
-
 .icon-btn-quiet {
   background: transparent;
   color: var(--text-soft);
@@ -487,14 +400,6 @@ textarea:where(:not([class*='arc-'])) {
 @media (hover: hover) and (pointer: fine) {
   .icon-btn:hover:not(:disabled) {
     background: color-mix(in srgb, var(--bg-control) 82%, var(--accent));
-  }
-
-  .icon-btn-primary:hover:not(:disabled) {
-    background: linear-gradient(
-      135deg,
-      color-mix(in srgb, var(--accent) 88%, white) 0%,
-      color-mix(in srgb, var(--accent-secondary) 88%, white) 100%
-    );
   }
 
   .icon-btn-quiet:hover:not(:disabled) {

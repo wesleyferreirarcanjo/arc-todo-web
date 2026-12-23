@@ -113,6 +113,7 @@ function renderPage(path = '/cloud') {
 describe('CloudPage', () => {
   afterEach(() => {
     cleanup();
+    vi.unstubAllGlobals();
   });
 
   it('lists servers with status, fingerprint, and panel badge', async () => {
@@ -149,6 +150,29 @@ describe('CloudPage', () => {
 
     expect(await screen.findByText('web')).toBeInTheDocument();
     expect(screen.getByText('nginx:1')).toBeInTheDocument();
+    expect(getContainers).toHaveBeenCalledWith(serverId);
+  });
+
+  it('shows server cards with the same actions on phones', async () => {
+    vi.stubGlobal('matchMedia', () => ({
+      matches: true,
+      addEventListener() {},
+      removeEventListener() {},
+    }));
+    getServers.mockResolvedValue([server]);
+    getContainers.mockResolvedValue([]);
+
+    const user = userEvent.setup();
+    renderPage();
+
+    const card = (await screen.findByRole('heading', { name: 'arc-lab-1' })).closest('li')!;
+    expect(screen.queryByRole('table')).not.toBeInTheDocument();
+    expect(card).toHaveTextContent('SSH · Target · Online · Coolify · Docker 28.3.0');
+    for (const name of ['Install proxy', 'Refresh', 'Remove Coolify', 'Remove']) {
+      expect(within(card).getByRole('button', { name })).toBeInTheDocument();
+    }
+
+    await user.click(within(card).getByRole('button', { name: 'arc-lab-1' }));
     expect(getContainers).toHaveBeenCalledWith(serverId);
   });
 

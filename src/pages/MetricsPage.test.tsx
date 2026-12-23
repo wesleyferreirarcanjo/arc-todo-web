@@ -214,6 +214,26 @@ describe('MetricsPage', () => {
     });
   });
 
+  it('picks the section and the window from selects on phones', async () => {
+    vi.stubGlobal('matchMedia', () => ({
+      matches: true,
+      addEventListener() {},
+      removeEventListener() {},
+    }));
+    getServers.mockResolvedValue([server]);
+    getAppMetrics.mockResolvedValue([]);
+
+    const user = userEvent.setup();
+    renderPage();
+
+    await user.click(await screen.findByRole('combobox', { name: 'View' }));
+    await user.click(screen.getByRole('option', { name: 'Custom metrics' }));
+    expect(screen.getByTestId('location').textContent).toContain('tab=apps');
+    expect(screen.queryByRole('tablist')).not.toBeInTheDocument();
+    expect(screen.getByRole('combobox', { name: 'Window' })).toBeInTheDocument();
+    vi.unstubAllGlobals();
+  });
+
   it('uses section tabs and keeps Filter apps out of the table toolbar until Filters open', async () => {
     getServers.mockResolvedValue([server]);
     getServerResources.mockResolvedValue(resources);

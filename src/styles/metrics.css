@@ -119,7 +119,6 @@
 }
 
 @media (hover: none) {
-  .metrics-page .board-filter-search input,
   .metrics-table-toolbar button {
     min-height: 2.75rem;
   }
@@ -163,6 +162,10 @@
     left: 0;
     z-index: 1;
     background: var(--bg-work);
+  }
+
+  .metrics-resource-table .analytics-table tr.is-selected > :first-child {
+    background: var(--bg-panel);
   }
 }
 
