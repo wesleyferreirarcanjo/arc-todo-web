@@ -33,7 +33,7 @@ describe('New shell work area', () => {
   });
 
   it('keeps feature sheets on semantic tokens for the new primitives', () => {
-    for (const selector of ['.icon-btn', '.badge', '.stat-tile', '.list-row', '.data-table']) {
+    for (const selector of ['.badge', '.stat-tile', '.list-row', '.data-table']) {
       expect(ruleBlock(selector)).not.toMatch(/#[0-9a-f]{3,8}\b/i);
     }
   });

@@ -155,51 +155,6 @@ textarea:where(:not([class*='arc-'])) {
   padding-block: 0.625rem;
 }
 
-/* Checkbox primitive (New / Checkbox): native box tinted with accent-color. */
-.checkbox-field {
-  flex-direction: row;
-  align-items: center;
-  gap: 0.625rem;
-  margin-top: 0;
-  padding: 0.25rem 0;
-  min-height: 2.25rem;
-  font-size: var(--type-body);
-  font-weight: 400;
-  color: var(--text-primary);
-  cursor: pointer;
-}
-
-.checkbox-field:has(input:disabled) {
-  cursor: not-allowed;
-  opacity: 0.65;
-}
-
-.checkbox-field input[type='checkbox'] {
-  flex-shrink: 0;
-  width: 1.125rem;
-  height: 1.125rem;
-  min-height: 0;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  background: none;
-  accent-color: var(--accent);
-  cursor: pointer;
-}
-
-.checkbox-field input[type='checkbox']:focus {
-  box-shadow: none;
-}
-
-.checkbox-field input[type='checkbox']:focus-visible {
-  outline: 2px solid var(--ring);
-  outline-offset: 2px;
-}
-
-.checkbox-field input[type='checkbox']:disabled {
-  cursor: not-allowed;
-}
-
 .project-assignment-fieldset {
   margin-top: 1rem;
   padding: 0;
@@ -263,10 +218,6 @@ textarea:where(:not([class*='arc-'])) {
 }
 
 @media (hover: none) {
-  .checkbox-field {
-    min-height: var(--touch-target);
-  }
-
   .board-chrome-toggle,
   .board-view-toggle-btn,
   .quick-create-trigger,
@@ -291,61 +242,6 @@ textarea:where(:not([class*='arc-'])) {
 /* A submit stacked under its fields keeps a gap (#arc-266). A row of actions owns its spacing. */
 :where(.task-form, .login-card, form:not([class])) > button[data-variant='primary'] {
   margin-top: 1.25rem;
-}
-
-/* Icon button primitive (New / Icon button): always pass aria-label. */
-.icon-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  width: var(--icon-btn-size);
-  height: var(--icon-btn-size);
-  padding: 0;
-  border: 0;
-  border-radius: var(--radius-control);
-  background: var(--bg-control);
-  color: var(--text-primary);
-  cursor: pointer;
-  transition: background-color var(--duration-micro) var(--ease-out),
-    transform var(--duration-micro) var(--ease-out);
-}
-
-.icon-btn-glyph {
-  display: block;
-  width: var(--icon-glyph);
-  height: var(--icon-glyph);
-  font-size: var(--icon-glyph);
-}
-
-.icon-btn-quiet {
-  background: transparent;
-  color: var(--text-soft);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .icon-btn:hover:not(:disabled) {
-    background: color-mix(in srgb, var(--bg-control) 82%, var(--accent));
-  }
-
-  .icon-btn-quiet:hover:not(:disabled) {
-    background: var(--bg-control);
-    color: var(--text-primary);
-  }
-}
-
-.icon-btn:active:not(:disabled) {
-  transform: scale(0.96);
-}
-
-.icon-btn:focus-visible {
-  outline: 2px solid var(--ring);
-  outline-offset: 2px;
-}
-
-.icon-btn:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
 }
 
 .ios-haptic-host {
@@ -494,14 +390,6 @@ textarea:where(:not([class*='arc-'])) {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .icon-btn {
-    transition-property: background-color, color, opacity;
-  }
-
-  .icon-btn:active:not(:disabled) {
-    transform: none;
-  }
-
   .connect-machine-state {
     animation: connect-machine-fade var(--transition-base) both;
   }
