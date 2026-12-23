@@ -95,7 +95,7 @@ describe('NameSessionRow', () => {
     expect(onDelete).toHaveBeenCalledTimes(1);
   });
 
-  it('moves menu focus with arrows and returns it on Escape', async () => {
+  it('moves menu focus with arrows in a menu the browser closes on Escape', async () => {
     const user = userEvent.setup();
     renderRow();
     const trigger = screen.getByRole('button', { name: 'Session actions' });
@@ -106,8 +106,8 @@ describe('NameSessionRow', () => {
     expect(screen.getByRole('menuitem', { name: 'Delete' })).toHaveFocus();
     await user.keyboard('{ArrowUp}');
     expect(screen.getByRole('menuitem', { name: 'Rename' })).toHaveFocus();
-    await user.keyboard('{Escape}');
-    expect(screen.queryByRole('menuitem')).not.toBeInTheDocument();
-    expect(trigger).toHaveFocus();
+    // An auto popover closes on Escape and returns focus natively; jsdom has no popover.
+    expect(screen.getByRole('menu')).toHaveAttribute('popover', 'auto');
+    expect(trigger).toHaveAttribute('aria-expanded', 'true');
   });
 });

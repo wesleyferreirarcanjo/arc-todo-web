@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Button } from 'arc-frontend/react';
+import { Button, Field, Pressable } from 'arc-frontend/react';
 import { Modal } from '../Modal';
 import { RatingScale } from '../RatingScale';
 import { normalizeNameKey } from '../../lib/names/catalog';
@@ -97,13 +97,12 @@ export function CandidateShortlistTable(props: {
                   }}
                 >
                   <th scope="row">
-                    <button
-                      type="button"
+                    <Pressable
                       className="names-shortlist-name"
                       onClick={() => props.onOpen(candidate.id)}
                     >
                       {candidate.name}
-                    </button>
+                    </Pressable>
                   </th>
                   <td
                     className={`names-funnel-signal ${pillars.domain.unresolved ? 'is-unresolved' : ''}`}
@@ -141,15 +140,17 @@ export function CandidateShortlistTable(props: {
                     ) : (
                       <div className="names-decision-actions">
                         <Button
-                          variant={kept ? 'secondary' : 'primary'} size="sm" className={kept ? 'is-kept' : undefined}
-                          aria-pressed={kept}
+                          variant={kept ? 'secondary' : 'primary'}
+                          size="sm"
+                          pressed={kept}
                           onClick={() => props.onKeep(candidate.id)}
                         >
                           {kept ? 'Kept' : 'Keep'}
                         </Button>
                         {!kept ? (
                             <Button
-                              size="sm" className="names-reject-btn"
+                              variant="quiet"
+                              size="sm"
                               onClick={() => props.onReject(candidate.id)}
                             >
                               Reject
@@ -201,15 +202,14 @@ export function CandidateShortlistTable(props: {
               value={draftScore}
               onChange={setDraftScore}
             />
-            <label className="form-field">
-              <span>Written note</span>
-              <textarea
-                className="names-shortlist-note"
-                rows={3}
-                value={draftNotes}
-                onChange={(event) => setDraftNotes(event.target.value)}
-              />
-            </label>
+            <Field
+              label="Written note"
+              as="textarea"
+              className="names-shortlist-note"
+              rows={3}
+              value={draftNotes}
+              onChange={(event) => setDraftNotes(event.target.value)}
+            />
             <div className="names-quick-brief-actions">
               <Button type="submit" variant="primary">
                 Save score

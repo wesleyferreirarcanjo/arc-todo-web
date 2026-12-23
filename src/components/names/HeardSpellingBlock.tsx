@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Button } from 'arc-frontend/react';
+import { Button, Input } from 'arc-frontend/react';
 import { normalizeNameKey } from '../../lib/names/catalog';
 import { spokenClarity } from '../../lib/names/pronunciation';
 import type { NameCandidate } from '../../types/name-session';
@@ -44,7 +44,8 @@ export function HeardSpellingBlock(props: {
         {candidate.pronunciation?.speechUnsupported && (
           <span>Speech is unavailable in this browser.</span>
         )}
-        <input
+        <Input
+          className="names-heard-input"
           placeholder="How you heard the spelling"
           autoComplete="off"
           value={heard}

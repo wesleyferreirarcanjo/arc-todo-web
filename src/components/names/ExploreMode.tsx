@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Button, Icon } from 'arc-frontend/react';
-import { ErrorAlert } from '../ErrorAlert';
+import { Button, EmptyState, Notice } from 'arc-frontend/react';
 import { userMessage, WEB_ERROR } from '../../lib/errors/messages';
 import {
   addNameCandidates,
@@ -376,12 +375,7 @@ export function ExploreMode(props: {
 
   if (session.candidates.filter((item) => item.status !== 'rejected').length === 0) {
     return (
-      <div className="diagrams-empty">
-        <span className="hub-empty-glyph" aria-hidden="true">
-          <Icon name="names" />
-        </span>
-        <p className="names-empty status-message">{NEEDS_AI_COPY}</p>
-      </div>
+      <EmptyState icon="names" title={NEEDS_AI_COPY} />
     );
   }
 
@@ -412,7 +406,7 @@ export function ExploreMode(props: {
         onStartBatch={() => void startBatch()}
       />
       <div className="names-explore-main">
-        {error ? <ErrorAlert>{error}</ErrorAlert> : null}
+        {error ? <Notice tone="danger" title={error} /> : null}
         {exhausted ? (
           <div className="names-explore-exhausted">
             <p>You have gone through this batch.</p>
@@ -458,12 +452,7 @@ export function ExploreMode(props: {
             />
           </>
         ) : (
-          <div className="diagrams-empty">
-            <span className="hub-empty-glyph" aria-hidden="true">
-              <Icon name="names" />
-            </span>
-            <p className="names-empty status-message">No names in this batch yet.</p>
-          </div>
+          <EmptyState icon="names" title="No names in this batch yet." />
         )}
       </div>
       <VariationPicker

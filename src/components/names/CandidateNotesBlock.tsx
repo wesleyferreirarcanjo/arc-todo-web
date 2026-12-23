@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Button } from 'arc-frontend/react';
+import { Button, Field } from 'arc-frontend/react';
 import type { NameCandidate } from '../../types/name-session';
 
 export function CandidateNotesBlock(props: {
@@ -22,17 +22,17 @@ export function CandidateNotesBlock(props: {
 
   return (
     <div className="names-card-block">
-      <label className="form-field">
-        <span>Notes</span>
-        <textarea
-          rows={2}
-          value={notes}
-          onChange={(event) => setNotes(event.target.value)}
-          onBlur={saveNotes}
-        />
-      </label>
+      <Field
+        label="Notes"
+        as="textarea"
+        rows={2}
+        value={notes}
+        onChange={(event) => setNotes(event.target.value)}
+        onBlur={saveNotes}
+      />
       <div className="names-inline">
         <Button
+          variant="quiet-danger"
           size="sm"
           onClick={() => {
             props.onUpdate({ ...candidate, notes });

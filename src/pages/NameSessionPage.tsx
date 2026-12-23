@@ -8,14 +8,12 @@ import { NamesComposer } from '../components/names/NamesSection';
 import { ShortlistMode, yourShortlist } from '../components/names/ShortlistMode';
 import { TeamViewsMode } from '../components/names/TeamViewsMode';
 import { CandidateCard } from '../components/names/CandidateCard';
-import { ErrorAlert } from '../components/ErrorAlert';
 import { Modal } from '../components/Modal';
-import { Select } from '../components/Select';
 import { CandidateReviewDialog, NamesPasteDialog } from '../components/names/CandidateReviewDialog';
 import { userMessage, WEB_ERROR } from '../lib/errors/messages';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, Navigate, useParams, useSearchParams } from 'react-router-dom';
-import { Button } from 'arc-frontend/react';
+import { Button, Field, Notice, Pressable, Select } from 'arc-frontend/react';
 import { ApiError } from '../lib/api/client';
 import { ChatApiError, generateNameSuggestions } from '../lib/api/chat';
 import {
@@ -614,9 +612,7 @@ export function NameSessionPage() {
     return (
       <div className="page-shell">
         <h1>Names</h1>
-        <ErrorAlert code="ERR-ARC-NAME-29">
-          You do not have access to this naming session.
-        </ErrorAlert>
+        <Notice tone="danger" title="You do not have access to this naming session." data-error-code="ERR-ARC-NAME-29" />
       </div>
     );
   }
@@ -692,64 +688,58 @@ export function NameSessionPage() {
               {pickName ? (
                 <span className="names-session-pick">Your pick: {pickName}</span>
               ) : null}
-              <button
-                type="button"
+              <Pressable
                 className="names-brief-line"
                 aria-label={`Edit brief: ${briefLine || 'Add a one-line brief'}`}
                 onClick={() => setBriefEditing(true)}
               >
                 {briefLine || 'Add a one-line brief'}
-              </button>
+              </Pressable>
             </div>
           )}
           {session && briefEditing && (
             <section className="names-quick-brief">
-              <label className="form-field">
-                <span>Working name</span>
-                <input
-                  value={session.title}
-                  autoComplete="off"
-                  onChange={(event) =>
-                    setSession({ ...session, title: event.target.value })
-                  }
-                />
-              </label>
-              <label className="form-field">
-                <span>What does it do?</span>
-                <textarea
-                  ref={whatItIsRef}
-                  rows={2}
-                  value={desc.whatItIs ?? ''}
-                  onChange={(event) => setDesc('whatItIs', event.target.value)}
-                />
-              </label>
-              <div className="form-field">
-                <span>Kind of name</span>
-                <Select
-                  value={(session.namingGoal as NamingGoal) ?? DEFAULT_NAMING_GOAL}
-                  onChange={(value) =>
-                    setSession({
-                      ...session,
-                      namingGoal: value as NamingGoal,
-                    })
-                  }
-                  options={NAMING_GOAL_OPTIONS.map((option) => ({
-                    value: option.id,
-                    label: option.label,
-                  }))}
-                />
-              </div>
+              <Field
+                label="Working name"
+                value={session.title}
+                autoComplete="off"
+                onChange={(event) =>
+                  setSession({ ...session, title: event.target.value })
+                }
+              />
+              <Field
+                label="What does it do?"
+                as="textarea"
+                ref={whatItIsRef}
+                rows={2}
+                value={desc.whatItIs ?? ''}
+                onChange={(event) => setDesc('whatItIs', event.target.value)}
+              />
+              <Select
+                label="Kind of name"
+                value={(session.namingGoal as NamingGoal) ?? DEFAULT_NAMING_GOAL}
+                onSelect={(value) =>
+                  setSession({
+                    ...session,
+                    namingGoal: value as NamingGoal,
+                  })
+                }
+                options={NAMING_GOAL_OPTIONS.map((option) => ({
+                  value: option.id,
+                  label: option.label,
+                }))}
+              />
               <details className="names-brief-extras">
                 <summary>More about the product (optional)</summary>
                 {BRIEF_EXTRA_FIELDS.map((field) => (
-                  <label key={field.key} className="form-field">
-                    <span>{field.label}</span>
-                    <textarea
-                      rows={2}
-                      value={desc[field.key] ?? ''}
-                      onChange={(event) => setDesc(field.key, event.target.value)}
-                    />
-                  </label>
+                  <Field
+                    key={field.key}
+                    label={field.label}
+                    as="textarea"
+                    rows={2}
+                    value={desc[field.key] ?? ''}
+                    onChange={(event) => setDesc(field.key, event.target.value)}
+                  />
                 ))}
               </details>
               <div className="names-quick-brief-actions">
@@ -777,22 +767,19 @@ export function NameSessionPage() {
         </div>
       </header>
       {loading && <p className="status-message">Loading session...</p>}
-      {error && <ErrorAlert code={errorCode}>{error}</ErrorAlert>}
+      {error && <Notice tone="danger" title={error} data-error-code={errorCode} />}
       {notice && (
-        <div className="alert" role="status">
-          {notice}
-        </div>
+        <Notice title={notice} />
       )}
       {pendingPickId && session && (
         <div className="names-decision-panel">
-          <label className="form-field">
-            <span>Why this name is not the top result</span>
-            <textarea
-              rows={3}
-              value={pickNote}
-              onChange={(event) => setPickNote(event.target.value)}
-            />
-          </label>
+          <Field
+            label="Why this name is not the top result"
+            as="textarea"
+            rows={3}
+            value={pickNote}
+            onChange={(event) => setPickNote(event.target.value)}
+          />
           <Button
             variant="primary"
             disabled={busy === 'pick'}
@@ -811,15 +798,14 @@ export function NameSessionPage() {
             {sessionModes.map((item) => {
               const current = mode === item.id;
               return (
-                <button
+                <Button
                   key={item.id}
-                  type="button"
-                  className={current ? 'is-current is-primary' : 'is-secondary'}
+                  variant="quiet"
                   aria-current={current ? 'true' : undefined}
                   onClick={() => setMode(item.id)}
                 >
                   {item.label}
-                </button>
+                </Button>
               );
             })}
           </nav>
@@ -828,20 +814,22 @@ export function NameSessionPage() {
             {retryNames.length > 0 && (
               <p className="names-retry" role="status">
                 Some checks did not finish.{' '}
-                <button
-                  type="button"
-                  className="text-link"
+                <Button
+                  variant="link"
+                  size="sm"
                   onClick={() => void runWaveChecks(retryNames, 'chatbot', { retry: true })}
                 >
                   Retry checks
-                </button>
+                </Button>
               </p>
             )}
             {copyFallback ? (
-              <label className="form-field names-copy-fallback">
-                <span>Select this text and copy it</span>
-                <textarea readOnly rows={8} value={copyFallback} />
-              </label>
+              <Field
+                label="Select this text and copy it"
+                as="textarea"
+                className="names-copy-fallback"
+                readOnly rows={8} value={copyFallback}
+              />
             ) : null}
             <Button
               size="sm"
@@ -929,15 +917,14 @@ export function NameSessionPage() {
       >
         <nav className="names-desk-tabs" aria-label="Name views">
           {(['checks', 'compare', 'feedback'] as const).map((id) => (
-            <button
+            <Button
               key={id}
-              type="button"
-              className={inspectorView === id ? 'is-current is-primary' : 'is-secondary'}
+              variant="quiet"
               aria-current={inspectorView === id ? 'true' : undefined}
               onClick={() => setInspectorView(id)}
             >
               {id === 'checks' ? 'Checks' : id === 'compare' ? 'Compare' : 'Feedback'}
-            </button>
+            </Button>
           ))}
         </nav>
         {inspectorView === 'checks' && inspector && session && (

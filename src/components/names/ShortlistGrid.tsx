@@ -1,4 +1,4 @@
-import { Button, Icon } from 'arc-frontend/react';
+import { Button, EmptyState, IconButton } from 'arc-frontend/react';
 import type { NameCandidate } from '../../types/name-session';
 import { CheckSummary } from './CheckSummary';
 import { normalizeNameKey } from '../../lib/names/catalog';
@@ -29,15 +29,10 @@ export function ShortlistGrid(props: {
 
   if (props.candidates.length === 0) {
     return (
-      <div className="diagrams-empty">
-        <span className="hub-empty-glyph" aria-hidden="true">
-          <Icon name="names" />
-        </span>
-        <p className="names-empty status-message">
-          {props.emptyMessage ??
-            'No shortlist yet. Like or Love names in Explore.'}
-        </p>
-      </div>
+      <EmptyState
+        icon="names"
+        title={props.emptyMessage ?? 'No shortlist yet. Like or Love names in Explore.'}
+      />
     );
   }
 
@@ -52,18 +47,17 @@ export function ShortlistGrid(props: {
           <article key={candidate.id} className="names-card">
             <div className="names-card-head">
               <p className="names-meta">{reactionLabel(candidate.reaction)}</p>
-              <Button
-                size="sm" className={favorited ? 'is-kept' : undefined}
-                aria-pressed={favorited}
-                aria-label={
+              <IconButton
+                icon="heart"
+                size="sm"
+                pressed={favorited}
+                label={
                   favorited
                     ? `${candidate.name} is a personal favorite`
                     : `Add ${candidate.name} to personal favorites`
                 }
                 onClick={() => props.onFavorite(candidate.id, !favorited)}
-              >
-                <Icon name="heart" style={favorited ? { fill: 'currentColor' } : undefined} />
-              </Button>
+              />
             </div>
             <h2 className="names-deck-name">{candidate.name}</h2>
             <p className="names-deck-rationale">
@@ -110,8 +104,9 @@ export function ShortlistGrid(props: {
               </Button>
               {showPromote ? (
                 <Button
-                  variant={promoted ? 'secondary' : 'primary'} size="sm" className={promoted ? 'is-kept' : undefined}
-                  aria-pressed={promoted}
+                  variant={promoted ? 'secondary' : 'primary'}
+                  size="sm"
+                  pressed={promoted}
                   aria-label={
                     promoted
                       ? `${candidate.name} is on the team finalists`
@@ -123,7 +118,8 @@ export function ShortlistGrid(props: {
                 </Button>
               ) : null}
               <Button
-                size="sm" className="names-reject-btn"
+                variant="quiet"
+                size="sm"
                 aria-label={`Remove ${candidate.name} from your shortlist`}
                 onClick={() => props.onRemove(candidate.id)}
               >

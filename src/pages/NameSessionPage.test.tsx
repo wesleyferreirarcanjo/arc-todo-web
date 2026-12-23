@@ -498,7 +498,7 @@ describe('NameSessionPage shortlist chrome', () => {
       path.join(dir, '../components/names/ShortlistGrid.tsx'),
       'utf8',
     );
-    expect(grid).toContain('<Icon name="heart"');
+    expect(grid).toContain('icon="heart"');
     expect(grid).not.toMatch(/function HeartIcon/);
   });
 

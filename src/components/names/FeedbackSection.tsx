@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Button } from 'arc-frontend/react';
+import { Button, Checkbox, Field } from 'arc-frontend/react';
 import {
   closeNameFeedbackRound,
   startNameFeedbackRound,
@@ -144,7 +144,7 @@ export function FeedbackSection(props: {
           </p>
           <p>Select 2 to 5 names.</p>
           <div
-            className="choice-group names-feedback-pick"
+            className="names-choices"
             role="group"
             aria-label="Names to include"
           >
@@ -154,27 +154,20 @@ export function FeedbackSection(props: {
                   props.session.shortlistIds.includes(item.id) &&
                   item.status !== 'rejected',
               )
-              .map((item) => {
-              const selected = pick.includes(item.id);
-              return (
-                <label
+              .map((item) => (
+                <Checkbox
                   key={item.id}
-                  className={`choice-group-option${selected ? ' is-selected' : ''}`}
-                >
-                  <input
-                    type="checkbox"
-                    checked={selected}
-                    onChange={(event) => {
-                      const next = event.target.checked
+                  label={item.name}
+                  checked={pick.includes(item.id)}
+                  onChange={(event) =>
+                    setPick(
+                      event.target.checked
                         ? [...pick, item.id].slice(0, 5)
-                        : pick.filter((id) => id !== item.id);
-                      setPick(next);
-                    }}
-                  />
-                  {item.name}
-                </label>
-              );
-            })}
+                        : pick.filter((id) => id !== item.id),
+                    )
+                  }
+                />
+              ))}
           </div>
           <div className="names-inline">
             <Button
@@ -236,26 +229,22 @@ export function FeedbackSection(props: {
                   answers.
                 </p>
               ) : null}
-              <label className="form-field">
-                <span>First impression</span>
-                <input
-                  value={currentDraft.firstImpression}
-                  onChange={(event) =>
-                    patchDraft(currentId, {
-                      firstImpression: event.target.value,
-                    })
-                  }
-                />
-              </label>
-              <label className="form-field">
-                <span>Optional concern</span>
-                <input
-                  value={currentDraft.concern}
-                  onChange={(event) =>
-                    patchDraft(currentId, { concern: event.target.value })
-                  }
-                />
-              </label>
+              <Field
+                label="First impression"
+                value={currentDraft.firstImpression}
+                onChange={(event) =>
+                  patchDraft(currentId, {
+                    firstImpression: event.target.value,
+                  })
+                }
+              />
+              <Field
+                label="Optional concern"
+                value={currentDraft.concern}
+                onChange={(event) =>
+                  patchDraft(currentId, { concern: event.target.value })
+                }
+              />
               <Button
                 variant="primary"
                 onClick={async () => {

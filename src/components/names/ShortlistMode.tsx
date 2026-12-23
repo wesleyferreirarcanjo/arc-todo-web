@@ -1,6 +1,5 @@
 import { useState } from 'react';
-import { Button } from 'arc-frontend/react';
-import { ErrorAlert } from '../ErrorAlert';
+import { Button, Field, Notice } from 'arc-frontend/react';
 import { Modal } from '../Modal';
 import { RatingScale } from '../RatingScale';
 import { userMessage, WEB_ERROR } from '../../lib/errors/messages';
@@ -380,37 +379,30 @@ export function ShortlistMode(props: {
 
   return (
     <>
-      {error ? <ErrorAlert code={errorCode}>{error}</ErrorAlert> : null}
-      {notice ? <div className="alert">{notice}</div> : null}
+      {error ? <Notice tone="danger" title={error} data-error-code={errorCode} /> : null}
+      {notice ? <Notice title={notice} /> : null}
       <nav className="names-desk-tabs" aria-label="Shortlist lists">
-        <button
-          type="button"
-          className={listTab === 'shortlist' ? 'is-current is-primary' : 'is-secondary'}
+        <Button
+          variant="quiet"
           aria-current={listTab === 'shortlist' ? 'true' : undefined}
           onClick={() => setListTab('shortlist')}
         >
           Shortlist <span>{mine.length}</span>
-        </button>
-        <button
-          type="button"
-          className={
-            listTab === 'favorites' ? 'is-current is-primary' : 'is-secondary'
-          }
+        </Button>
+        <Button
+          variant="quiet"
           aria-current={listTab === 'favorites' ? 'true' : undefined}
           onClick={() => setListTab('favorites')}
         >
           Personal favorites <span>{favorites.length}</span>
-        </button>
-        <button
-          type="button"
-          className={
-            listTab === 'rejected' ? 'is-current is-primary' : 'is-secondary'
-          }
+        </Button>
+        <Button
+          variant="quiet"
           aria-current={listTab === 'rejected' ? 'true' : undefined}
           onClick={() => setListTab('rejected')}
         >
           Rejected <span>{rejected.length}</span>
-        </button>
+        </Button>
       </nav>
       <div className="names-decision-actions">
         <Button
@@ -552,15 +544,14 @@ export function ShortlistMode(props: {
               value={draftScore}
               onChange={setDraftScore}
             />
-            <label className="form-field">
-              <span>Written note</span>
-              <textarea
-                className="names-shortlist-note"
-                rows={3}
-                value={draftNotes}
-                onChange={(event) => setDraftNotes(event.target.value)}
-              />
-            </label>
+            <Field
+              label="Written note"
+              as="textarea"
+              className="names-shortlist-note"
+              rows={3}
+              value={draftNotes}
+              onChange={(event) => setDraftNotes(event.target.value)}
+            />
             <div className="names-quick-brief-actions">
               <Button type="submit" variant="primary">
                 Save score

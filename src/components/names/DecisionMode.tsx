@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Button, Icon } from 'arc-frontend/react';
-import { ErrorAlert } from '../ErrorAlert';
+import { Button, Checkbox, EmptyState, Field, Input, Notice, Pressable } from 'arc-frontend/react';
 import { userMessage, WEB_ERROR } from '../../lib/errors/messages';
 import { ApiError } from '../../lib/api/client';
 import {
@@ -397,12 +396,7 @@ export function DecisionMode(props: {
 
   if (!showBallot && !showResults && !showFaceoff) {
     return (
-      <div className="diagrams-empty">
-        <span className="hub-empty-glyph" aria-hidden="true">
-          <Icon name="names" />
-        </span>
-        <p className="names-empty status-message">Decision comes next.</p>
-      </div>
+      <EmptyState icon="names" title="Decision comes next." />
     );
   }
 
@@ -412,7 +406,7 @@ export function DecisionMode(props: {
 
   return (
     <div className="names-decision">
-      {error ? <ErrorAlert code={errorCode}>{error}</ErrorAlert> : null}
+      {error ? <Notice tone="danger" title={error} data-error-code={errorCode} /> : null}
 
       {showBallot && openRound ? (
         <section className="names-decision-panel" aria-labelledby="names-ballot-title">
@@ -441,15 +435,13 @@ export function DecisionMode(props: {
                       aria-label={`Vote for ${candidate?.name ?? 'this name'}`}
                     >
                       {REACTIONS.map((item) => (
-                        <button
+                        <Button
                           key={item.id}
-                          type="button"
-                          className={entry.reaction === item.id ? 'is-selected' : undefined}
-                          aria-pressed={entry.reaction === item.id}
+                          pressed={entry.reaction === item.id}
                           onClick={() => patchEntry(id, { reaction: item.id })}
                         >
                           {item.label}
-                        </button>
+                        </Button>
                       ))}
                     </div>
                   </div>
@@ -493,7 +485,8 @@ export function DecisionMode(props: {
                           {speechUnsupported ? (
                             <span>Speech is unavailable in this browser.</span>
                           ) : null}
-                          <input
+                          <Input
+                            className="names-heard-input"
                             placeholder="How you heard the spelling"
                             autoComplete="off"
                             value={entry.rememberedSpelling}
@@ -506,17 +499,15 @@ export function DecisionMode(props: {
                           />
                         </div>
                       </div>
-                      <label className="form-field">
-                        <span>What you think it does</span>
-                        <input
-                          value={entry.perceivedPurpose}
-                          onChange={(event) =>
-                            patchEntry(id, {
-                              perceivedPurpose: event.target.value,
-                            })
-                          }
-                        />
-                      </label>
+                      <Field
+                        label="What you think it does"
+                        value={entry.perceivedPurpose}
+                        onChange={(event) =>
+                          patchEntry(id, {
+                            perceivedPurpose: event.target.value,
+                          })
+                        }
+                      />
                     </article>
                   );
                 })}
@@ -757,26 +748,18 @@ function FaceoffPanel(props: {
         manager ? (
           <>
             <div
-              className="choice-group"
+              className="names-choices"
               role="group"
               aria-label="Names to face off"
             >
-              {props.pool.map((item) => {
-                const selected = props.finalistPick.includes(item.id);
-                return (
-                  <label
-                    key={item.id}
-                    className={`choice-group-option${selected ? ' is-selected' : ''}`}
-                  >
-                    <input
-                      type="checkbox"
-                      checked={selected}
-                      onChange={() => props.onToggleFinalist(item.id)}
-                    />
-                    {item.name}
-                  </label>
-                );
-              })}
+              {props.pool.map((item) => (
+                <Checkbox
+                  key={item.id}
+                  label={item.name}
+                  checked={props.finalistPick.includes(item.id)}
+                  onChange={() => props.onToggleFinalist(item.id)}
+                />
+              ))}
             </div>
             <Button
               variant="primary"
@@ -795,43 +778,38 @@ function FaceoffPanel(props: {
         <>
           <div className="names-faceoff">
             {finalists[0] ? (
-              <button
-                type="button"
-                className={props.winnerId === finalists[0].id ? 'is-selected' : undefined}
+              <Pressable
+                className="names-faceoff-pick"
                 disabled={!manager}
                 aria-pressed={props.winnerId === finalists[0].id}
                 onClick={() => props.onWinnerId(finalists[0].id)}
               >
                 <strong>{finalists[0].name}</strong>
-              </button>
+              </Pressable>
             ) : null}
             <span>or</span>
             {finalists[1] ? (
-              <button
-                type="button"
-                className={props.winnerId === finalists[1].id ? 'is-selected' : undefined}
+              <Pressable
+                className="names-faceoff-pick"
                 disabled={!manager}
                 aria-pressed={props.winnerId === finalists[1].id}
                 onClick={() => props.onWinnerId(finalists[1].id)}
               >
                 <strong>{finalists[1].name}</strong>
-              </button>
+              </Pressable>
             ) : null}
           </div>
           {manager ? (
             <>
-              <label className="form-field">
-                <span>Why this name, if it is not the top result</span>
-                <textarea
-                  rows={3}
-                  value={props.winnerNote}
-                  onChange={(event) => props.onWinnerNote(event.target.value)}
-                />
-              </label>
+              <Field
+                label="Why this name, if it is not the top result"
+                as="textarea"
+                rows={3}
+                value={props.winnerNote}
+                onChange={(event) => props.onWinnerNote(event.target.value)}
+              />
               {belowTop ? (
-                <ErrorAlert code={ERR_ARC_NAME_24}>
-                  {BELOW_TOP_REASON_MESSAGE}
-                </ErrorAlert>
+                <Notice tone="danger" title={BELOW_TOP_REASON_MESSAGE} data-error-code={ERR_ARC_NAME_24} />
               ) : null}
               <Button
                 variant="primary"

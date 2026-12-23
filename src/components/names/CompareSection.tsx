@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Button } from 'arc-frontend/react';
+import { Button, Checkbox, Field, Pressable } from 'arc-frontend/react';
 import type { EvidenceLedgerRow } from '../EvidenceLedger';
 import { EvidenceLedger } from '../EvidenceLedger';
 import { InfoPopover } from '../InfoPopover';
@@ -337,16 +337,14 @@ export function CompareSection(props: {
     <section className="names-panel">
       <h3>Compare</h3>
       {selectable.length > 0 && (
-        <div className="names-inline" role="group" aria-label="Names to compare">
+        <div className="names-choices" role="group" aria-label="Names to compare">
           {selectable.map((item) => (
-            <label key={item.id} className="names-chip">
-              <input
-                type="checkbox"
-                checked={compareIds.includes(item.id)}
-                onChange={() => toggleCompare(item.id)}
-              />
-              {item.name}
-            </label>
+            <Checkbox
+              key={item.id}
+              label={item.name}
+              checked={compareIds.includes(item.id)}
+              onChange={() => toggleCompare(item.id)}
+            />
           ))}
         </div>
       )}
@@ -374,8 +372,8 @@ export function CompareSection(props: {
                   <th scope="col">Criterion</th>
                   {scores.map(({ item }) => (
                     <th key={item.id} scope="col">
-                      <button
-                        type="button"
+                      <Pressable
+                        className="names-compare-name"
                         onClick={() =>
                           setDrillId((current) =>
                             current === item.id ? null : item.id,
@@ -383,7 +381,7 @@ export function CompareSection(props: {
                         }
                       >
                         {item.name}
-                      </button>
+                      </Pressable>
                     </th>
                   ))}
                 </tr>
@@ -480,46 +478,43 @@ export function CompareSection(props: {
               Write a reason before recommending a name that is not the top
               result.
             </p>
-            <label className="form-field">
-              <span>Decision note</span>
-              <textarea
-                rows={3}
-                value={winnerNote}
-                onChange={(event) => setWinnerNote(event.target.value)}
-              />
-            </label>
-            <label className="form-field">
-              <span>Winner</span>
-              <select
-                value={props.session.recommendedCandidateId ?? ''}
-                onChange={(event) => void chooseWinner(event.target.value)}
-              >
-                <option value="">Select</option>
-                {scores.map(({ item }) => (
-                  <option key={item.id} value={item.id}>
-                    {item.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="form-field">
-              <span>Runner-up</span>
-              <select
-                value={runnerId}
-                onChange={(event) => {
-                  const next = event.target.value;
-                  setRunnerId(next);
-                  void persistSession({ runnerUpCandidateId: next || null });
-                }}
-              >
-                <option value="">Select</option>
-                {scores.map(({ item }) => (
-                  <option key={item.id} value={item.id}>
-                    {item.name}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <Field
+              label="Decision note"
+              as="textarea"
+              rows={3}
+              value={winnerNote}
+              onChange={(event) => setWinnerNote(event.target.value)}
+            />
+            <Field
+              as="select"
+              label="Winner"
+              value={props.session.recommendedCandidateId ?? ''}
+              onChange={(event) => void chooseWinner(event.target.value)}
+            >
+              <option value="">Select</option>
+              {scores.map(({ item }) => (
+                <option key={item.id} value={item.id}>
+                  {item.name}
+                </option>
+              ))}
+            </Field>
+            <Field
+              as="select"
+              label="Runner-up"
+              value={runnerId}
+              onChange={(event) => {
+                const next = event.target.value;
+                setRunnerId(next);
+                void persistSession({ runnerUpCandidateId: next || null });
+              }}
+            >
+              <option value="">Select</option>
+              {scores.map(({ item }) => (
+                <option key={item.id} value={item.id}>
+                  {item.name}
+                </option>
+              ))}
+            </Field>
             <Button
               variant="primary"
               onClick={async () => {

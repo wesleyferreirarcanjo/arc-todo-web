@@ -1,4 +1,4 @@
-import { Button } from 'arc-frontend/react';
+import { Button, Field } from 'arc-frontend/react';
 import type { FeedbackRoundView, ProjectNameSession } from '../../types/name-session';
 import { looksLikeAiNameResponse } from '../../lib/names/smartCopy';
 import { CandidateShortlistTable } from './CandidateShortlistTable';
@@ -17,27 +17,26 @@ export function NamesComposer(props: {
   const busy = Boolean(props.busy);
   return (
     <div className="names-composer names-composer-hero">
-      <label className="form-field names-composer-field">
-        <span>Name to check</span>
-        <input
-          value={props.typedName}
-          placeholder="Type a name"
-          autoComplete="off"
-          onChange={(event) => props.onTypedName(event.target.value)}
-          onPaste={(event) => {
-            const text = event.clipboardData.getData('text');
-            if (!looksLikeAiNameResponse(text)) return;
+      <Field
+        label="Name to check"
+        className="names-composer-field"
+        value={props.typedName}
+        placeholder="Type a name"
+        autoComplete="off"
+        onChange={(event) => props.onTypedName(event.target.value)}
+        onPaste={(event) => {
+          const text = event.clipboardData.getData('text');
+          if (!looksLikeAiNameResponse(text)) return;
+          event.preventDefault();
+          props.onPastePacket(text);
+        }}
+        onKeyDown={(event) => {
+          if (event.key === 'Enter') {
             event.preventDefault();
-            props.onPastePacket(text);
-          }}
-          onKeyDown={(event) => {
-            if (event.key === 'Enter') {
-              event.preventDefault();
-              void props.onCheckName();
-            }
-          }}
-        />
-      </label>
+            void props.onCheckName();
+          }
+        }}
+      />
       <Button
         variant="primary"
         disabled={props.busy === 'check'}

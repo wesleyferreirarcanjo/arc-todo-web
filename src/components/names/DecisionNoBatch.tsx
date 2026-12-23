@@ -1,4 +1,4 @@
-import { Button } from 'arc-frontend/react';
+import { Button, Field, Radio } from 'arc-frontend/react';
 import type { NameCandidate, ProjectNameSession } from '../../types/name-session';
 import { yourShortlist } from './ShortlistMode';
 
@@ -108,33 +108,24 @@ export function NoBatchDecision(props: {
           </p>
         </div>
       </div>
-      <div className="choice-group" role="group" aria-label="Names to choose">
-        {pool.map((item) => {
-          const selected = chosenId === item.id;
-          return (
-            <label
-              key={item.id}
-              className={`choice-group-option${selected ? ' is-selected' : ''}`}
-            >
-              <input
-                type="radio"
-                name="names-winner-pick"
-                checked={selected}
-                onChange={() => props.onWinnerId(item.id)}
-              />
-              {item.name}
-            </label>
-          );
-        })}
+      <div className="names-choices" role="group" aria-label="Names to choose">
+        {pool.map((item) => (
+          <Radio
+            key={item.id}
+            label={item.name}
+            name="names-winner-pick"
+            checked={chosenId === item.id}
+            onChange={() => props.onWinnerId(item.id)}
+          />
+        ))}
       </div>
-      <label className="form-field">
-        <span>Why this name, if it is not the top result</span>
-        <textarea
-          rows={3}
-          value={props.winnerNote}
-          onChange={(event) => props.onWinnerNote(event.target.value)}
-        />
-      </label>
+      <Field
+        label="Why this name, if it is not the top result"
+        as="textarea"
+        rows={3}
+        value={props.winnerNote}
+        onChange={(event) => props.onWinnerNote(event.target.value)}
+      />
       <Button
         variant="primary"
         disabled={props.busy || !chosenId}
