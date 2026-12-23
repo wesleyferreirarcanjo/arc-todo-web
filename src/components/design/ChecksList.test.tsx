@@ -10,9 +10,7 @@ const finding = (message: string, count = 1) =>
 const checks = (over: Partial<DesignChecks>): DesignChecks => ({ status: 'ready', groups: [], total: 0, run: vi.fn(), ...over });
 
 function open() {
-  const details = document.querySelector('details')!;
-  details.open = true;
-  fireEvent(details, new Event('toggle'));
+  fireEvent.click(screen.getByRole('button', { name: 'Checks' }));
 }
 
 it('runs once when first opened, then groups findings by board and picks in page coordinates', () => {
@@ -33,6 +31,7 @@ it('runs once when first opened, then groups findings by board and picks in page
 
 it('shows the empty sentence and a retry on error', () => {
   const { rerender } = render(<ChecksList checks={checks({})} onPick={vi.fn()} />);
+  open();
   expect(screen.getByText('No layout problems found.')).toBeTruthy();
   const failed = checks({ status: 'error' });
   rerender(<ChecksList checks={failed} onPick={vi.fn()} />);

@@ -978,7 +978,7 @@ export function ProjectDesignEditorPage() {
               />
             )}
             {panel === 'review' && (
-              <aside className="design-panel design-props design-panel-swap design-review" aria-label="Review">{tray}</aside>
+              <aside className="design-side design-panel-swap design-review" aria-label="Review">{tray}</aside>
             )}
             {panel === 'history' && (
               <HistoryPanel

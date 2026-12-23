@@ -2,6 +2,12 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest';
 import { ReviewStatus } from './ReviewStatus';
 
+// jsdom cannot parse :popover-open, which the popover asks for on Escape. No popover is nested here.
+const query = Element.prototype.querySelector;
+Element.prototype.querySelector = function (this: Element, selector: string) {
+  return selector === ':popover-open' ? null : query.call(this, selector);
+} as typeof query;
+
 afterEach(cleanup);
 const page = { version: 2, review_status: 'none' as const, review_note: null, reviewed_version: null };
 
