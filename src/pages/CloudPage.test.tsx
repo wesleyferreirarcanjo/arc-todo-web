@@ -30,6 +30,7 @@ const appAction = vi.hoisted(() => vi.fn());
 const getDeployments = vi.hoisted(() => vi.fn());
 const getDeployment = vi.hoisted(() => vi.fn());
 const getAppEnv = vi.hoisted(() => vi.fn());
+const patchAppEnv = vi.hoisted(() => vi.fn());
 const getAppLogs = vi.hoisted(() => vi.fn());
 const streamDeployment = vi.hoisted(() => vi.fn(() => () => {}));
 const setAppSource = vi.hoisted(() => vi.fn());
@@ -67,6 +68,7 @@ vi.mock('../lib/api/cloud', async () => {
     getDeployments,
     getDeployment,
     getAppEnv,
+    patchAppEnv,
     getAppLogs,
     streamDeployment,
     setAppSource,
@@ -883,12 +885,92 @@ describe('CloudPage apps tab', () => {
     expect(screen.getByLabelText('Deployment log')).toBeInTheDocument();
   });
 
+  it('saves only reviewed changes and never reveals untouched keys', async () => {
+    getServers.mockResolvedValue([server]);
+    getApps.mockResolvedValue([app]);
+    getAppEnv.mockResolvedValue({ env: { A: '••••', OLD: '••••' }, revision: 'first' });
+    patchAppEnv.mockResolvedValue({ keys: ['A', 'B', 'C'], revision: 'next' });
+    const user = await openAppsTab();
+    await user.click(await screen.findByRole('button', { name: 'whoami' }));
+    await user.click(screen.getByRole('tab', { name: 'Environment' }));
+    await user.click(await screen.findByRole('button', { name: 'Edit' }));
+    const paste = screen.getByRole('textbox', { name: 'Paste variables' });
+    await user.click(paste);
+    await user.paste('# comment\r\nexport B="a=$x#"\r\nC=\r\n');
+    await user.click(screen.getByRole('button', { name: 'Remove OLD' }));
+    expect(screen.getByText(/Add B, C/)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Save environment' }));
+    expect(patchAppEnv).not.toHaveBeenCalled();
+    await user.click(screen.getByRole('button', { name: 'Remove variables' }));
+    expect(patchAppEnv).toHaveBeenCalledWith(app.id, {
+      revision: 'first', set: { B: 'a=$x#', C: '' }, unset: ['OLD'],
+    });
+    expect(getAppEnv).not.toHaveBeenCalledWith(app.id, true);
+    expect(await screen.findByText(/next deploy/i)).toBeInTheDocument();
+    expect(screen.getByText('A')).toBeInTheDocument();
+    expect(screen.queryByText('OLD')).toBeNull();
+  });
+
+  it('clears drafts on tab exit and app switch', async () => {
+    patchAppEnv.mockClear();
+    getServers.mockResolvedValue([server]);
+    getApps.mockResolvedValue([app, { ...app, name: 'second', id: 'app-two' }]);
+    getAppEnv.mockResolvedValue({ env: { A: '••••' }, revision: 'v1' });
+    const user = await openAppsTab();
+    await user.click(await screen.findByRole('button', { name: 'whoami' }));
+    await user.click(screen.getByRole('tab', { name: 'Environment' }));
+    await user.click(await screen.findByRole('button', { name: 'Edit' }));
+    await user.type(screen.getByLabelText('Paste variables'), 'B=example');
+    await user.click(screen.getByRole('button', { name: 'second' }));
+    expect(screen.queryByLabelText('Paste variables')).toBeNull();
+    await user.click(await screen.findByRole('button', { name: 'Edit' }));
+    expect(screen.getByLabelText('Paste variables')).toHaveValue('');
+    await user.type(screen.getByLabelText('Paste variables'), 'C=example');
+    await user.click(screen.getByRole('tab', { name: 'Source' }));
+    await user.click(screen.getByRole('tab', { name: 'Environment' }));
+    expect(await screen.findByRole('button', { name: 'Edit' })).toBeInTheDocument();
+    expect(patchAppEnv).not.toHaveBeenCalled();
+  });
+
+  it('rejects invalid lines and keeps edits for review on a conflict', async () => {
+    getServers.mockResolvedValue([server]);
+    getApps.mockResolvedValue([app]);
+    getAppEnv.mockResolvedValueOnce({ env: { A: '••••' }, revision: 'old' })
+      .mockResolvedValueOnce({ env: { A: '••••', B: '••••' }, revision: 'fresh' });
+    patchAppEnv.mockReset().mockRejectedValueOnce({ status: 409 })
+      .mockResolvedValueOnce({ keys: ['A', 'B'], revision: 'saved' });
+    const user = await openAppsTab();
+    await user.click(await screen.findByRole('button', { name: 'whoami' }));
+    await user.click(screen.getByRole('tab', { name: 'Environment' }));
+    await user.click(await screen.findByRole('button', { name: 'Change A' }));
+    const save = screen.getByRole('button', { name: 'Save environment' });
+    expect(save).toBeDisabled();
+    await user.type(screen.getByLabelText('New value for A'), 'local');
+    const paste = screen.getByLabelText('Paste variables');
+    for (const invalid of ['B=one\nB=two', '# Comment\nA=more', '# Comment\nB="open\nend"', '# Comment\n9=bad']) {
+      await user.click(paste);
+      await user.paste(invalid);
+      expect(screen.getByText(/Line 2\./)).toBeInTheDocument();
+      expect(save).toBeDisabled();
+      await user.clear(paste);
+    }
+    await user.click(save);
+    expect(save).toBeDisabled();
+    await user.click(await screen.findByRole('button', { name: 'Reload and review' }));
+    expect(await screen.findByText('B')).toBeInTheDocument();
+    expect(screen.getByLabelText('New value for A')).toHaveValue('local');
+    await user.click(save);
+    expect(patchAppEnv).toHaveBeenLastCalledWith(app.id, {
+      revision: 'fresh', set: { A: 'local' }, unset: [],
+    });
+  });
+
   it('masks env values and reveals them only on request', async () => {
     getServers.mockResolvedValue([server]);
     getApps.mockResolvedValue([app]);
     getAppEnv
-      .mockResolvedValueOnce({ env: { SECRET: '••••••••' } })
-      .mockResolvedValueOnce({ env: { SECRET: 'real-value' } });
+      .mockResolvedValueOnce({ env: { SECRET: '••••••••' }, revision: 'v1' })
+      .mockResolvedValueOnce({ env: { SECRET: 'real-value' }, revision: 'v1' });
 
     const user = await openAppsTab();
     await user.click(await screen.findByRole('button', { name: 'whoami' }));

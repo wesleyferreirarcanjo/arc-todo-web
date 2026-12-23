@@ -213,6 +213,29 @@
   gap: 0.5rem;
 }
 
+.cloud-environment :is(th, td, [role="status"]) {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .cloud-env-draft,
+  .cloud-environment [role="status"] {
+    animation: cloud-env-enter var(--duration-overlay) var(--ease-out);
+  }
+}
+
+@keyframes cloud-env-enter {
+  from { opacity: 0; }
+}
+
+@media (max-width: 639px) {
+  .cloud-page .cloud-environment .cloud-app-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+
 .cloud-page .cloud-log-view {
   margin: 0;
   padding: 0.75rem;

@@ -9,13 +9,11 @@ import {
   createDeployKey,
   deleteApp,
   deployApp,
-  getAppEnv,
   getAppLogs,
   getAppStats,
   getDeployment,
   getDeployments,
   rollbackApp,
-  setAppEnv,
   setAppSource,
   setBuildCheckout,
   setBuildPolicy,
@@ -59,19 +57,6 @@ interface Props {
   servers: CloudServer[];
   onChanged: (app: CloudApp) => void;
   onDeleted: (id: string) => void;
-}
-
-/** Parse `KEY=value` lines; returns null when a line has no '='. */
-function parseEnvText(text: string): Record<string, string> | null {
-  const env: Record<string, string> = {};
-  for (const raw of text.split('\n')) {
-    const line = raw.trim();
-    if (!line || line.startsWith('#')) continue;
-    const eq = line.indexOf('=');
-    if (eq <= 0) return null;
-    env[line.slice(0, eq).trim()] = line.slice(eq + 1);
-  }
-  return env;
 }
 
 export function AppDetail({ app, servers, onChanged, onDeleted }: Props) {
@@ -139,12 +124,6 @@ export function AppDetail({ app, servers, onChanged, onDeleted }: Props) {
   const streamClose = useRef<(() => void) | null>(null);
   const liveDep = useRef<string | null>(null);
 
-  // Environment tab.
-  const [env, setEnv] = useState<Record<string, string> | null>(null);
-  const [revealed, setRevealed] = useState(false);
-  const [envEditing, setEnvEditing] = useState(false);
-  const [envText, setEnvText] = useState('');
-
   // Logs tab.
   const [tail, setTail] = useState(200);
   const [appLogLines, setAppLogLines] = useState<string[] | null>(null);
@@ -161,17 +140,6 @@ export function AppDetail({ app, servers, onChanged, onDeleted }: Props) {
   const loadDeployments = useCallback(async () => {
     try {
       setDeployments((await getDeployments(app.id)) ?? []);
-      setError(null);
-    } catch (err) {
-      setError(userMessage(err, WEB_ERROR.LOAD, { thing: 'this app' }));
-    }
-  }, [app.id]);
-
-  const loadEnv = useCallback(async () => {
-    try {
-      const data = await getAppEnv(app.id);
-      setEnv(data.env);
-      setRevealed(false);
       setError(null);
     } catch (err) {
       setError(userMessage(err, WEB_ERROR.LOAD, { thing: 'this app' }));
@@ -209,10 +177,9 @@ export function AppDetail({ app, servers, onChanged, onDeleted }: Props) {
 
   useEffect(() => {
     if (tab === 'deployments' || tab === 'overview') void loadDeployments();
-    if (tab === 'environment') void loadEnv();
     if (tab === 'logs' && !history && monitor.data !== undefined && (app.source !== 'compose' || linked?.workload)) void loadAppLogs();
     if (tab === 'overview' && !isDraft) void loadStats();
-  }, [tab, isDraft, loadDeployments, loadEnv, loadAppLogs, loadStats, Boolean(history), monitor.data === undefined, app.source, linked?.workload]);
+  }, [tab, isDraft, loadDeployments, loadAppLogs, loadStats, Boolean(history), monitor.data === undefined, app.source, linked?.workload]);
 
   // Follow one deployment live until it reaches a terminal status.
   useEffect(() => {
@@ -335,41 +302,6 @@ export function AppDetail({ app, servers, onChanged, onDeleted }: Props) {
     }
   }
 
-  async function handleReveal() {
-    setBusy('env');
-    setError(null);
-    try {
-      // Revealing is audited server-side (the ?reveal=true request is logged).
-      const data = await getAppEnv(app.id, true);
-      setEnv(data.env);
-      setRevealed(true);
-    } catch (err) {
-      setError(userMessage(err, WEB_ERROR.LOAD, { thing: 'this app' }));
-    } finally {
-      setBusy(null);
-    }
-  }
-
-  async function handleSaveEnv() {
-    const parsed = parseEnvText(envText);
-    if (parsed === null) {
-      setError('Environment must be KEY=value lines.');
-      return;
-    }
-    setBusy('env');
-    setError(null);
-    try {
-      await setAppEnv(app.id, parsed);
-      setEnvEditing(false);
-      setRevealed(false);
-      await loadEnv();
-    } catch (err) {
-      setError(userMessage(err, WEB_ERROR.LOAD, { thing: 'this app' }));
-    } finally {
-      setBusy(null);
-    }
-  }
-
   async function handleSaveSource() {
     setBusy('source');
     setError(null);
@@ -475,17 +407,6 @@ export function AppDetail({ app, servers, onChanged, onDeleted }: Props) {
     } catch {
       if (ticket === logTicket.current) setLogText('Build output unavailable.');
     }
-  }
-
-  function startEnvEdit() {
-    setEnvEditing(true);
-    setEnvText(
-      revealed && env
-        ? Object.entries(env)
-            .map(([k, v]) => `${k}=${v}`)
-            .join('\n')
-        : '',
-    );
   }
 
   return (
@@ -598,18 +519,7 @@ export function AppDetail({ app, servers, onChanged, onDeleted }: Props) {
         )}
 
         {tab === 'environment' ? (
-          <AppDetailEnvironment
-            env={env}
-            revealed={revealed}
-            envEditing={envEditing}
-            envText={envText}
-            busy={busy}
-            onReveal={() => void handleReveal()}
-            onStartEdit={startEnvEdit}
-            onEnvTextChange={setEnvText}
-            onSave={() => void handleSaveEnv()}
-            onCancel={() => setEnvEditing(false)}
-          />
+          <AppDetailEnvironment appId={app.id} />
         ) : null}
 
         {tab === 'logs' && <div className="cloud-log-actions">

@@ -159,20 +159,20 @@ export function deleteApp(appId: string): Promise<void> {
 export function getAppEnv(
   appId: string,
   reveal = false,
-): Promise<{ env: Record<string, string> }> {
+): Promise<{ env: Record<string, string>; revision: string }> {
   const query = reveal ? '?reveal=true' : '';
-  return apiRequest<{ env: Record<string, string> }>(
+  return apiRequest(
     `/cloud/apps/${encodeURIComponent(appId)}/env${query}`,
   );
 }
 
-export function setAppEnv(
+export function patchAppEnv(
   appId: string,
-  env: Record<string, string>,
-): Promise<{ keys: string[] }> {
-  return apiRequest<{ keys: string[] }>(
+  changes: { set: Record<string, string>; unset: string[]; revision: string },
+): Promise<{ keys: string[]; revision: string }> {
+  return apiRequest(
     `/cloud/apps/${encodeURIComponent(appId)}/env`,
-    { method: 'PUT', body: { env } },
+    { method: 'PATCH', body: changes },
   );
 }
 
