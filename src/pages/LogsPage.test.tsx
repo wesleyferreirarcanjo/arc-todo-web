@@ -97,6 +97,15 @@ describe('LogsPage', () => {
     searchLogs.mockResolvedValue({ lines: [], hasMore: false });
   });
 
+  it('never widens an unknown server link to a search across every server', async () => {
+    getServers.mockResolvedValue([server]);
+    searchLogs.mockClear();
+    renderPage('/logs?server=missing&window=30d');
+    await screen.findByRole('button', {name:'Live tail'});
+    expect(screen.queryByText('Last 30 days')).not.toBeInTheDocument();
+    expect(searchLogs).not.toHaveBeenCalled();
+  });
+
   it('keeps Filters closed and turns Stop tail on from live=1', async () => {
     getServers.mockResolvedValue([server]);
     getApps.mockResolvedValue([]);
@@ -220,7 +229,7 @@ describe('LogsPage', () => {
     getApps.mockResolvedValue([]);
     searchLogs.mockResolvedValue({ lines: [], hasMore: false });
     tailLogs
-      .mockResolvedValueOnce({ lines: [logLine({ ts: '2026-10-08T12:00:00.000Z' })], hasMore: false })
+      .mockResolvedValueOnce({ lines: [logLine({ ts: '2026-10-08T12:00:00.000Z', lineId: '55' })], hasMore: false })
       .mockResolvedValueOnce({ lines: [logLine({ ts: '2026-10-08T12:00:03.000Z', message: 'new line' })], hasMore: false });
 
     vi.useFakeTimers({ shouldAdvanceTime: true });
@@ -243,6 +252,7 @@ describe('LogsPage', () => {
       await waitFor(() => {
         expect(screen.getByText('new line')).toBeInTheDocument();
       });
+      expect(tailLogs.mock.calls.at(-1)?.[0]?.afterId).toBe('55');
       expect(tailLogs.mock.calls.at(-1)?.[0]?.afterMs).toBe(
         new Date('2026-10-08T12:00:00.000Z').getTime(),
       );

@@ -5,6 +5,7 @@ import {
   Legend,
   Line,
   LineChart,
+  ReferenceLine,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -38,9 +39,10 @@ type ChartPoint = MetricsSeriesPoint & {
 };
 
 function historyKeys(
-  kind: 'cpu' | 'memory' | 'network' | 'disk' | 'hostDisk',
+  kind: 'cpu' | 'memory' | 'network' | 'disk' | 'hostDisk' | 'restarts',
   cpuAsPct: boolean,
 ): Array<keyof ChartPoint> {
+  if (kind === 'restarts') return ['restarts'];
   if (kind === 'cpu') {
     return [cpuAsPct ? 'cpuPct' : 'cpuMcores'];
   }
@@ -68,10 +70,12 @@ export function MetricsSeriesChart({
   capacityBytes = null,
   cpuCount = null,
   emptyLabel,
+  releases,
 }: {
+  releases?: { id: string; startedAt: string }[];
   title: string;
   series: MetricsSeries | null;
-  kind: 'cpu' | 'memory' | 'network' | 'disk' | 'hostDisk';
+  kind: 'cpu' | 'memory' | 'network' | 'disk' | 'hostDisk' | 'restarts';
   memoryLimitName?: string;
   capacityBytes?: number | null;
   cpuCount?: number | null;
@@ -91,6 +95,13 @@ export function MetricsSeriesChart({
       cpuStealPct: mcoresToMachinePct(point.cpuStealMcores, cpuCount),
     };
   });
+  const markers = releases?.map(release => {
+    const at = Date.parse(release.startedAt);
+    const point = points.find(p => Date.parse(p.t) <= at &&
+      at - Date.parse(p.t) < (series?.resolutionSecs ?? 0) * 1000);
+    return point ? <ReferenceLine key={release.id} x={point.t} stroke={colors.muted}
+      strokeDasharray="4 4" label={release.id.slice(0, 6)} /> : null;
+  });
   const hasLimit = kind === 'memory' && points.some((point) => point.memLimitBytes != null);
   const hasCapacity = kind === 'hostDisk' && capacityBytes != null;
   const hasSteal = kind === 'cpu' && points.some((point) => point.cpuStealMcores != null);
@@ -104,6 +115,7 @@ export function MetricsSeriesChart({
           <ResponsiveContainer width="100%" height={CHART_HEIGHT}>
             {kind === 'cpu' ? (
               <AreaChart data={points}>
+                {markers}
                 <CartesianGrid stroke={colors.grid} vertical={false} />
                 <XAxis dataKey="t" tickFormatter={tickLabel} stroke={colors.muted} />
                 <YAxis
@@ -141,8 +153,19 @@ export function MetricsSeriesChart({
                 ) : null}
                 {hasSteal ? <Legend /> : null}
               </AreaChart>
+            ) : kind === 'restarts' ? (
+              <LineChart data={points}>
+                {markers}
+                <CartesianGrid stroke={colors.grid} vertical={false} />
+                <XAxis dataKey="t" tickFormatter={tickLabel} stroke={colors.muted} />
+                <YAxis allowDecimals={false} stroke={colors.muted} />
+                <Tooltip labelFormatter={(label) => tickLabel(String(label))} />
+                <Line isAnimationActive={!reducedMotion} type="step" dataKey="restarts"
+                  name="Restarts" stroke={colors.series1} dot={false} />
+              </LineChart>
             ) : kind === 'memory' ? (
               <LineChart data={points}>
+                {markers}
                 <CartesianGrid stroke={colors.grid} vertical={false} />
                 <XAxis dataKey="t" tickFormatter={tickLabel} stroke={colors.muted} />
                 <YAxis tickFormatter={(value) => formatBinary(Number(value))} stroke={colors.muted} />
@@ -171,6 +194,7 @@ export function MetricsSeriesChart({
               </LineChart>
             ) : kind === 'network' ? (
               <LineChart data={points}>
+                {markers}
                 <CartesianGrid stroke={colors.grid} vertical={false} />
                 <XAxis dataKey="t" tickFormatter={tickLabel} stroke={colors.muted} />
                 <YAxis
@@ -199,6 +223,7 @@ export function MetricsSeriesChart({
               </LineChart>
             ) : kind === 'hostDisk' ? (
               <LineChart data={points}>
+                {markers}
                 <CartesianGrid stroke={colors.grid} vertical={false} />
                 <XAxis dataKey="t" tickFormatter={tickLabel} stroke={colors.muted} />
                 <YAxis tickFormatter={(value) => formatBinary(Number(value))} stroke={colors.muted} />
@@ -227,6 +252,7 @@ export function MetricsSeriesChart({
               </LineChart>
             ) : (
               <LineChart data={points}>
+                {markers}
                 <CartesianGrid stroke={colors.grid} vertical={false} />
                 <XAxis dataKey="t" tickFormatter={tickLabel} stroke={colors.muted} />
                 <YAxis

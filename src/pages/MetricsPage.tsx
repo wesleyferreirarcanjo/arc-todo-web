@@ -116,7 +116,7 @@ export function MetricsPage() {
     if (serverId && servers.some((server) => server.id === serverId)) {
       return serverId;
     }
-    return servers[0]?.id ?? null;
+    return serverId ? null : servers[0]?.id ?? null;
   }, [servers, serverId]);
 
   const selectedServer = useMemo(
@@ -144,8 +144,7 @@ export function MetricsPage() {
             (prev) => {
               const params = new URLSearchParams(prev);
               const current = params.get('server');
-              const exists = next.some((server) => server.id === current);
-              if (!current || !exists) {
+              if (!current) {
                 params.set('server', next[0].id);
               }
               if (!isMetricsWindow(params.get('window'))) {
@@ -182,6 +181,9 @@ export function MetricsPage() {
     }
     const selectedId = selectedServerId;
     const selectedWindow = windowKey;
+    setResources([]);
+    setServerSeries(null);
+    setResourceSeries(null);
     let cancelled = false;
     async function loadWindow() {
       const [resourcesResult, seriesResult] = await Promise.allSettled([
@@ -211,10 +213,11 @@ export function MetricsPage() {
   }, [selectedServerId, windowKey, tab]);
 
   useEffect(() => {
-    if (resourceId == null || tab !== 'servers') {
+    if (resourceId == null || !selectedServerId || tab !== 'servers') {
       setResourceSeries(null);
       return;
     }
+    setResourceSeries(null);
     const selectedResourceId = resourceId;
     let cancelled = false;
     async function loadResource() {
@@ -234,7 +237,7 @@ export function MetricsPage() {
     return () => {
       cancelled = true;
     };
-  }, [resourceId, windowKey, tab]);
+  }, [resourceId, selectedServerId, windowKey, tab]);
 
   useEffect(() => {
     if (tab !== 'tokens') {
@@ -271,6 +274,7 @@ export function MetricsPage() {
     let resourcesBusy = false;
     let seriesBusy = false;
     const timer = window.setInterval(() => {
+      if (document.hidden) return;
       const snap = liveRef.current;
       const ticket = ++serverTicket;
       void getServers()
@@ -418,6 +422,7 @@ export function MetricsPage() {
                 title={EMPTY_SERVERS}
               />
             ) : null}
+            {!loading && serverId && !selectedServer && <Notice tone="danger" title="Linked Metrics agent not found" />}
             {servers.length > 0 ? (
               <>
                 <div className="metrics-layout">

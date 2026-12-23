@@ -115,7 +115,7 @@ export function AppsTab({ servers }: { servers: CloudServer[] }) {
       }
     }
     void initial();
-    const timer = setInterval(() => void load(), 15_000);
+    const timer = setInterval(() => { if (!document.hidden) void load(); }, 15_000);
     return () => {
       cancelled = true;
       clearInterval(timer);
@@ -295,6 +295,7 @@ export function AppsTab({ servers }: { servers: CloudServer[] }) {
 
       {selected ? (
         <AppDetail
+          key={selected.id}
           app={selected}
           servers={servers}
           onChanged={(next) =>

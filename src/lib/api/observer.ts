@@ -19,7 +19,6 @@ export const OBSERVER_WINDOW_OPTIONS: { value: ObserverWindow; label: string }[]
   { value: '1h', label: 'Last hour' },
   { value: '24h', label: 'Last 24 hours' },
   { value: '7d', label: 'Last 7 days' },
-  { value: '30d', label: 'Last 30 days' },
 ];
 
 export const OBSERVER_DEFAULT_WINDOW: ObserverWindow = '24h';
@@ -50,6 +49,9 @@ export function getSdkApps(): Promise<ObserverSdkApp[]> {
 }
 
 export interface LogSearchParams {
+  workload?: string;
+  deployment?: string;
+  beforeId?: string;
   server?: string;
   app?: string;
   level?: ObserverLogLevel;
@@ -71,13 +73,18 @@ function logParams(params: Record<string, string | number | undefined>): string 
   return s ? `?${s}` : '';
 }
 
-export function searchLogs(params: LogSearchParams): Promise<ObserverLogPage> {
+export function searchLogs(params: LogSearchParams, signal?: AbortSignal): Promise<ObserverLogPage> {
   return apiRequest<ObserverLogPage>(
-    `/observer/logs${logParams({ ...params })}`,
+    `/observer/logs${logParams({ ...params })}`, { signal },
   );
 }
 
 export interface TailParams {
+  workload?: string;
+  deployment?: string;
+  fromMs?: number;
+  toMs?: number;
+  afterId?: string;
   server?: string;
   app?: string;
   level?: ObserverLogLevel;
@@ -86,9 +93,9 @@ export interface TailParams {
   limit?: number;
 }
 
-export function tailLogs(params: TailParams): Promise<ObserverLogPage> {
+export function tailLogs(params: TailParams, signal?: AbortSignal): Promise<ObserverLogPage> {
   return apiRequest<ObserverLogPage>(
-    `/observer/tail${logParams({ ...params })}`,
+    `/observer/tail${logParams({ ...params })}`, { signal },
   );
 }
 

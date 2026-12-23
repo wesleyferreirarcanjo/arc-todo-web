@@ -46,7 +46,6 @@ const WINDOW_MINUTES: Record<ObserverWindow, number> = {
   '1h': 60,
   '24h': 24 * 60,
   '7d': 7 * 24 * 60,
-  '30d': 30 * 24 * 60,
 };
 
 type LogsTab = 'logs' | 'tokens';
@@ -191,14 +190,18 @@ export function LogsPage() {
     };
   }, [selectedServerId, tab]);
 
+  const requestVersion = useRef(0);
   // Search on filter change (server/app/level/window/q in the URL).
   useEffect(() => {
-    if (tab !== 'logs' || liveTail) {
+    requestVersion.current++;
+    if (tab !== 'logs' || liveTail || (serverParam && !selectedServerId)) {
       return;
     }
     let cancelled = false;
     const toMs = Date.now();
     const fromMs = toMs - WINDOW_MINUTES[windowKey] * 60_000;
+    setLines([]);
+    setHasMore(false);
     setSearching(true);
     void searchLogs({
       server: selectedServerName ?? undefined,
@@ -229,9 +232,10 @@ export function LogsPage() {
     return () => {
       cancelled = true;
     };
-  }, [tab, liveTail, selectedServerName, appParam, level, qParam, windowKey]);
+  }, [tab, liveTail, selectedServerId, serverParam, selectedServerName, appParam, level, qParam, windowKey]);
 
   async function loadOlder() {
+    const request = requestVersion.current;
     const oldest = lines[lines.length - 1];
     if (!oldest) {
       return;
@@ -246,8 +250,10 @@ export function LogsPage() {
         q: qParam || undefined,
         fromMs: toMs - WINDOW_MINUTES[windowKey] * 60_000,
         beforeMs: new Date(oldest.ts).getTime(),
+        beforeId: oldest.lineId ?? undefined,
         limit: SEARCH_LIMIT,
       });
+      if (request !== requestVersion.current) return;
       setLines((current) => [...current, ...page.lines]);
       setHasMore(page.hasMore);
     } catch (err) {
@@ -263,13 +269,17 @@ export function LogsPage() {
   const tailCursorRef = useRef<number | null>(null);
 
   useEffect(() => {
-    if (!liveTail || tab !== 'logs') {
+    if (!liveTail || tab !== 'logs' || (serverParam && !selectedServerId)) {
       return;
     }
     tailCursorRef.current = null;
+    let afterId: string | undefined;
+    let pending = false;
     setTailLines([]);
     let cancelled = false;
     const tick = async () => {
+      if (pending || document.hidden) return;
+      pending = true;
       const snap = tailStateRef.current;
       try {
         const page = await tailLogs({
@@ -278,11 +288,13 @@ export function LogsPage() {
           level: snap.level,
           q: snap.q || undefined,
           afterMs: tailCursorRef.current ?? undefined,
+          afterId,
           limit: TAIL_LIMIT,
         });
         if (cancelled || page.lines.length === 0) {
           return;
         }
+        afterId = page.lines[page.lines.length - 1].lineId ?? undefined;
         tailCursorRef.current = new Date(
           page.lines[page.lines.length - 1].ts,
         ).getTime();
@@ -293,6 +305,8 @@ export function LogsPage() {
         if (!cancelled) {
           setError(userMessage(err, WEB_ERROR.LOAD, { thing: 'logs' }));
         }
+      } finally {
+        pending = false;
       }
     };
     void tick();
@@ -301,7 +315,7 @@ export function LogsPage() {
       cancelled = true;
       window.clearInterval(timer);
     };
-  }, [liveTail, tab]);
+  }, [liveTail, tab, selectedServerId, serverParam, appParam, qParam, level, windowKey]);
 
   useEffect(() => {
     if (tab !== 'tokens') {
@@ -372,7 +386,8 @@ export function LogsPage() {
     }
   }
 
-  const visibleLines = liveTail ? tailLines : lines;
+  const unknownServer = Boolean(serverParam && !selectedServerId);
+  const visibleLines = unknownServer ? [] : liveTail ? tailLines : lines;
   const activeFilterCount =
     Number(Boolean(selectedServerId)) +
     Number(Boolean(appParam)) +
@@ -484,7 +499,7 @@ export function LogsPage() {
               {liveTail ? 'Stop tail' : 'Live tail'}
             </Button>
             <Button
-              disabled={explaining}
+              disabled={explaining || unknownServer}
               onClick={() => void handleExplain()}
             >
               {explaining ? 'Explaining…' : 'Explain errors'}
@@ -511,6 +526,7 @@ export function LogsPage() {
 
       {error ? <Notice tone="danger" title={error} /> : null}
 
+      {!loading && unknownServer && <Notice tone="danger" title="Linked Logs agent not found" />}
       <SectionPanel idBase="logs" selected={tab}>
         {tab === 'logs' ? (
           <>

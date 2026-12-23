@@ -107,20 +107,20 @@ export function AppDetailOverview({
         <dd>{app.status}</dd>
         {!isDraft ? (
           <>
-            <dt>CPU</dt>
+            <dt>CPU · direct sample</dt>
             <dd>
               {stats === null
                 ? '…'
-                : stats.running
-                  ? `${(stats.cpuPercent ?? 0).toFixed(1)}%`
+                : stats.running && stats.cpuPercent != null
+                  ? `${stats.cpuPercent.toFixed(1)}%`
                   : '—'}
             </dd>
-            <dt>Memory</dt>
+            <dt>Memory · direct sample</dt>
             <dd>
               {stats === null
                 ? '…'
-                : stats.running
-                  ? `${fmtBytes(stats.memUsedBytes)} / ${fmtBytes(stats.memLimitBytes)} (${(stats.memPercent ?? 0).toFixed(1)}%)`
+                : stats.running && stats.memUsedBytes != null
+                  ? `${fmtBytes(stats.memUsedBytes)} / ${fmtBytes(stats.memLimitBytes)} (${stats.memPercent?.toFixed(1) ?? '—'}%)`
                   : '—'}
             </dd>
           </>

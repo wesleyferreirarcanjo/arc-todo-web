@@ -24,6 +24,7 @@ import type {
   CloudProxyState,
   CloudServer,
 } from '../../types/cloud';
+import { FleetApps, FleetStatus, FleetToolbar, fleetRows, useFleet } from './Fleet';
 import { focusAfterDelete } from '../../lib/ui/focusAfterDelete';
 
 const EMPTY_SERVERS =
@@ -69,7 +70,10 @@ export function ServersTab({
   onError,
 }: Props) {
   const isPhone = useMediaQuery(SHELL_MOBILE_QUERY);
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const monitor = useFleet(servers.length > 0);
+  const rows = fleetRows(servers, monitor);
+  const selectedId = monitor.params.get('server');
+  const setSelectedId = (id: string | null) => monitor.patch('server', id);
   const [containers, setContainers] = useState<CloudContainer[] | null>(null);
   const [containersError, setContainersError] = useState<string | null>(null);
   const [refreshingId, setRefreshingId] = useState<string | null>(null);
@@ -322,9 +326,10 @@ export function ServersTab({
         />
       ) : null}
 
+      {servers.length > 0 && <FleetToolbar rows={rows} monitor={monitor} />}
       {servers.length > 0 && isPhone ? (
         <ul className="phone-cards">
-          {servers.map((server) => (
+          {rows.map(item => { const { server } = item; return (
             <li key={server.id} className="entity-card management-card">
               <h2 className="hub-card-title">
                 <span className={`hub-card-dot is-${server.status}`} aria-hidden="true" />
@@ -347,6 +352,7 @@ export function ServersTab({
                   .filter(Boolean)
                   .join(' · ')}
               </p>
+              <FleetStatus item={item} />
               {server.fingerprint ? (
                 <p className="entity-meta cloud-server-print">{server.fingerprint}</p>
               ) : null}
@@ -363,7 +369,7 @@ export function ServersTab({
               )}
               <div className="cloud-card-actions">{serverActions(server)}</div>
             </li>
-          ))}
+          ); })}
         </ul>
       ) : null}
 
@@ -376,6 +382,7 @@ export function ServersTab({
                 <th scope="col">Transport</th>
                 <th scope="col">Role</th>
                 <th scope="col">Status</th>
+                <th scope="col">Monitoring</th>
                 <th scope="col">Docker</th>
                 <th scope="col">Fingerprint</th>
                 <th scope="col">Panel</th>
@@ -384,7 +391,7 @@ export function ServersTab({
               </tr>
             </thead>
             <tbody>
-              {servers.map((server) => (
+              {rows.map(item => { const { server } = item; return (
                 <tr
                   key={server.id}
                   className={selectedId === server.id ? 'is-selected' : undefined}
@@ -414,6 +421,7 @@ export function ServersTab({
                       </span>
                     ) : null}
                   </td>
+                  <td data-label="Monitoring"><FleetStatus item={item} /></td>
                   <td data-label="Docker">{server.dockerVersion || '—'}</td>
                   <td className="cloud-fingerprint" data-label="Fingerprint">
                     {server.fingerprint || '—'}
@@ -445,12 +453,13 @@ export function ServersTab({
                     {serverActions(server)}
                   </td>
                 </tr>
-              ))}
+              ); })}
             </tbody>
           </table>
         </div>
       ) : null}
 
+      {selectedServer && <FleetApps key={selectedServer.id} server={selectedServer} monitor={monitor} />}
       {selectedServer?.role === 'build' ? (
         <section
           className="cloud-containers cloud-app-form"

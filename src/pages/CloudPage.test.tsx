@@ -4,6 +4,14 @@ import { MemoryRouter, useLocation } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { CloudServer } from '../types/cloud';
 
+const getFleet = vi.hoisted(() => vi.fn().mockResolvedValue({
+  servers: [], metricsServers: [], observerServers: [], metricsAvailable: true, observerAvailable: true,
+}));
+const searchLogs = vi.hoisted(() => vi.fn());
+vi.mock('../lib/api/observer', async importOriginal => ({
+  ...await importOriginal<typeof import('../lib/api/observer')>(), searchLogs,
+}));
+
 const getServers = vi.hoisted(() => vi.fn());
 const createSshServer = vi.hoisted(() => vi.fn());
 const createAgentServer = vi.hoisted(() => vi.fn());
@@ -40,6 +48,7 @@ vi.mock('../lib/api/cloud', async () => {
   );
   return {
     ...actual,
+    getFleet,
     getServers,
     createSshServer,
     createAgentServer,
@@ -114,6 +123,26 @@ describe('CloudPage', () => {
   afterEach(() => {
     cleanup();
     vi.unstubAllGlobals();
+  });
+
+  it('keeps the selected server, filters and time range in an app link, including a partial outage', async () => {
+    getServers.mockResolvedValue([server]);
+    getContainers.mockResolvedValue([]);
+    getFleet.mockResolvedValueOnce({
+      servers: [{ id: serverId, metricsServerId: 'm', observerServerId: 'o', workloads: [],
+        apps: [{ id:'a', name:'api', workload:'arc:a', latestStatus:'failed', metrics:null, observer:{errors:0} }] }],
+      metricsServers: null, observerServers: [{id:'o', name:'host', status:'online', lastSeenAt:new Date().toISOString()}],
+      metricsAvailable:false, observerAvailable:true,
+    });
+    const view = renderPage('/cloud?server=' + serverId + '&filter=api&window=7d');
+    const link = await screen.findByRole('link', { name: 'Logs for api' });
+    const href = new URLSearchParams(link.getAttribute('href')!.split('?')[1]);
+    expect(Object.fromEntries(href)).toMatchObject({server:serverId,filter:'api',window:'7d',tab:'apps',app:'a',section:'logs'});
+    expect(screen.getByText(/Metrics · Unavailable/)).toBeInTheDocument();
+    expect(screen.getAllByText(/0 errors/).length).toBeGreaterThan(0);
+    const signal = getFleet.mock.calls.at(-1)![1] as AbortSignal;
+    view.unmount();
+    expect(signal.aborted).toBe(true);
   });
 
   it('lists servers with status, fingerprint, and panel badge', async () => {
@@ -634,10 +663,39 @@ describe('CloudPage apps tab', () => {
     expect(screen.getByTestId('location').textContent).toContain('tab=apps');
   });
 
+  it('ignores a late search from a previous window and preserves the line cursor', async () => {
+    const data = {
+      servers:[{id:serverId, observerServerId:'obs', workloads:[], apps:[{...app, workload:'arc:' + app.id, observer:{errors:0}}]}],
+      observerServers:[{id:'obs', name:'lab', status:'online', lastSeenAt:new Date().toISOString()}],
+      observerAvailable:true, metricsAvailable:true,
+    };
+    getFleet.mockResolvedValueOnce(data).mockResolvedValueOnce(data);
+    getServers.mockResolvedValue([server]);
+    getApps.mockResolvedValue([app]);
+    const ts = new Date().toISOString();
+    let finish!: (value: unknown) => void;
+    searchLogs.mockImplementationOnce(() => new Promise(resolve => { finish = resolve; }))
+      .mockResolvedValueOnce({lines:[{ts, message:'current line', lineId:'20'}],hasMore:true})
+      .mockResolvedValueOnce({lines:[{ts, message:'older line', lineId:'19'}],hasMore:false});
+    const user = userEvent.setup();
+    renderPage('/cloud?tab=apps&app=' + app.id + '&section=logs');
+    await waitFor(() => expect(searchLogs).toHaveBeenCalled());
+    const first = searchLogs.mock.calls.at(-1)!;
+    expect(first[0]).toMatchObject({server:'obs',workload:'arc:' + app.id});
+    await user.click(screen.getByText('Last hour'));
+    await screen.findByText(/current line/);
+    finish({lines:[{ts,message:'old window'}],hasMore:false});
+    expect(first[1].aborted).toBe(true);
+    await user.click(screen.getByRole('button',{name:'Load older lines'}));
+    expect(searchLogs.mock.calls.at(-1)![0]).toMatchObject({beforeMs:Date.parse(ts),beforeId:'20'});
+    expect(await screen.findByLabelText('Runtime output')).toHaveTextContent(/older line.*current line/);
+    expect(screen.queryByText(/old window/)).not.toBeInTheDocument();
+  });
+
   it('opens app logs from the URL without clicking', async () => {
     getServers.mockResolvedValue([server]);
     getApps.mockResolvedValue([app]);
-    getAppLogs.mockResolvedValue({ lines: ['whoami started'] });
+    getAppLogs.mockResolvedValue({ lines: 'whoami started' });
 
     renderPage(
       `/cloud?tab=apps&app=${app.id}&section=logs`,
@@ -657,7 +715,7 @@ describe('CloudPage apps tab', () => {
   it('writes tab, app, and section into the URL and clears them on close', async () => {
     getServers.mockResolvedValue([server]);
     getApps.mockResolvedValue([app]);
-    getAppLogs.mockResolvedValue({ lines: ['whoami started'] });
+    getAppLogs.mockResolvedValue({ lines: 'whoami started' });
 
     const user = userEvent.setup();
     renderPage();
