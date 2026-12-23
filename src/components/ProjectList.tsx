@@ -1,18 +1,18 @@
-import { ErrorAlert } from './ErrorAlert';
 import { userMessage, WEB_ERROR } from '../lib/errors/messages';
 import { useState, type CSSProperties } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { Button } from 'arc-frontend/react';
+import { Button, Field, Notice, Select, Toast } from 'arc-frontend/react';
+import { useAssignableUsers } from '../hooks/useAssignableUsers';
 import { BOARD_MOBILE_QUERY, useMediaQuery } from '../hooks/useMediaQuery';
 import { deleteProject, updateProject } from '../lib/api/projects';
 import { projectTasksHref } from '../lib/board/boardShellPath';
 import { getProjectColor } from '../lib/color/entityColor';
 import { UNASSIGNED_VALUE } from '../lib/users/assigneeDisplay';
 import type { Project, UpdateProjectInput } from '../types/project';
-import { AssigneeSelect } from './AssigneeSelect';
+import { ColorField } from './ColorField';
 import { ConfirmDialog } from './ConfirmDialog';
 import { Modal } from './Modal';
-import { UndoToast } from './UndoToast';
+import { assigneeOptions } from './ProjectForm';
 
 interface ProjectListProps {
   projects: Project[];
@@ -34,6 +34,7 @@ export function ProjectList({ projects, canManage = false, onUpdated }: ProjectL
   const [confirmProject, setConfirmProject] = useState<Project | null>(null);
   const [pendingProject, setPendingProject] = useState<Project | null>(null);
   const [moreOpenId, setMoreOpenId] = useState<string | null>(null);
+  const assignableUsers = useAssignableUsers(editingId ? orgId : null, editingId);
 
   if (!orgId) {
     return null;
@@ -119,7 +120,7 @@ export function ProjectList({ projects, canManage = false, onUpdated }: ProjectL
 
   return (
     <div className="entity-list">
-      {deleteError && <ErrorAlert>{deleteError}</ErrorAlert>}
+      {deleteError && <Notice tone="danger" title={deleteError} />}
       {projects.map((project) => {
         const accent = getProjectColor(project);
         const isDeleting = deletingId === project.id;
@@ -226,50 +227,31 @@ export function ProjectList({ projects, canManage = false, onUpdated }: ProjectL
               void handleSave(editing);
             }}
           >
-            <label>
-              Name
-              <input
-                type="text"
-                value={name}
-                onChange={(event) => setName(event.target.value)}
-                required
-                data-autofocus
-              />
-            </label>
+            <Field
+              label="Name"
+              value={name}
+              onChange={(event) => setName(event.target.value)}
+              required
+              data-autofocus
+            />
 
-            <label>
-              Description
-              <textarea
-                value={description}
-                onChange={(event) => setDescription(event.target.value)}
-                rows={3}
-                placeholder="Optional project details"
-              />
-            </label>
+            <Field
+              label="Description"
+              as="textarea"
+              value={description}
+              onChange={(event) => setDescription(event.target.value)}
+              rows={3}
+              placeholder="Optional project details"
+            />
 
-            <label className="color-field">
-              Color
-              <div className="color-input-row">
-                <input
-                  type="color"
-                  className="color-picker"
-                  value={color}
-                  onChange={(event) => setColor(event.target.value)}
-                  aria-label="Project color"
-                />
-                <span className="color-value">{color}</span>
-              </div>
-            </label>
+            <ColorField label="Color" name="Project color" value={color} onChange={setColor} />
 
-            <label>
-              Default assignee
-              <AssigneeSelect
-                orgId={orgId}
-                projectId={editing.id}
-                value={defaultAssigneeId}
-                onChange={setDefaultAssigneeId}
-              />
-            </label>
+            <Select
+              label="Default assignee"
+              value={defaultAssigneeId}
+              onSelect={setDefaultAssigneeId}
+              options={assigneeOptions(assignableUsers)}
+            />
 
             <div className="entity-edit-actions">
               <Button
@@ -301,10 +283,11 @@ export function ProjectList({ projects, canManage = false, onUpdated }: ProjectL
         }}
         onCancel={() => setConfirmProject(null)}
       />
-      <UndoToast
+      <Toast
         open={Boolean(pendingProject)}
         message="Project deleted"
-        onUndo={() => setPendingProject(null)}
+        actionLabel="Undo"
+        onAction={() => setPendingProject(null)}
         onDismiss={() => {
           if (pendingProject) void commitDelete(pendingProject);
         }}

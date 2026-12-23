@@ -1,8 +1,7 @@
-import { ErrorAlert } from '../components/ErrorAlert';
 import { userMessage, WEB_ERROR } from '../lib/errors/messages';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Button, Icon } from 'arc-frontend/react';
+import { Button, EmptyState, Field, Notice } from 'arc-frontend/react';
 import { PageFiltersToolbar } from '../components/PageFiltersToolbar';
 import { UserForm } from '../components/UserForm';
 import { matchesUserQuery, UserList } from '../components/UserList';
@@ -121,50 +120,46 @@ export function AdminUsersPage() {
           onOpenChange={setFiltersOpen}
           activeFilterCount={query.trim() ? 1 : 0}
           panel={
-            <label className="board-filter-field board-filter-search">
-              Search
-              <input
-                type="search"
-                aria-label="Search users by name or email"
-                placeholder="Name or email"
-                value={query}
-                onChange={(event) => setQuery(event.target.value)}
-              />
-            </label>
+            <Field
+              className="board-filter-field board-filter-search"
+              label="Search"
+              type="search"
+              aria-label="Search users by name or email"
+              placeholder="Name or email"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+            />
           }
           mobileOverlayOpen={filtersOpen}
           onMobileOverlayOpenChange={setFiltersOpen}
         />
       </header>
 
-      {error && <ErrorAlert>{error}</ErrorAlert>}
+      {error && <Notice tone="danger" title={error} />}
 
       <UserForm projectOptions={projectOptions} onSubmit={handleCreate} />
 
       {loading && <p className="status-message">Loading users...</p>}
 
       {!loading && users.length === 0 && (
-        <div className="diagrams-empty">
-          <span className="hub-empty-glyph" aria-hidden="true">
-            <Icon name="users" />
-          </span>
-          <p className="status-message">
-            No users yet. Create a system login above to assign project access.
-          </p>
-        </div>
+        <EmptyState
+          icon="users"
+          title="No users yet. Create a system login above to assign project access."
+        />
       )}
 
       {!loading && users.length > 0 && visibleUsers.length === 0 && (
-        <div className="diagrams-empty">
-          <p className="status-message" role="status">
-            No users match "{query}".
-          </p>
-          <Button
-            onClick={() => setQuery('')}
-          >
-            Clear filters
-          </Button>
-        </div>
+        <EmptyState
+          role="status"
+          title={`No users match "${query}".`}
+          action={
+            <Button
+              onClick={() => setQuery('')}
+            >
+              Clear filters
+            </Button>
+          }
+        />
       )}
 
       {!loading && visibleUsers.length > 0 && currentUser && (

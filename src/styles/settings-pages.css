@@ -351,11 +351,9 @@
 
 /* Admin users (New · Admin users): the create form sits inline on the page, not in a card. */
 .users-page .entity-form {
-  display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
   align-items: start;
-  gap: 1rem;
-  max-width: none;
+  max-width: 56rem;
   padding: 0;
   border: 0;
   border-radius: 0;
@@ -363,8 +361,12 @@
   box-shadow: none;
 }
 
-.users-page .entity-form > :is(.user-form-header, .alert, .checkbox-field, fieldset, .user-form-actions) {
+.users-page .entity-form > :is(.user-form-header, .user-form-wide, [role='alert'], .project-access, .user-form-actions) {
   grid-column: 1 / -1;
+}
+
+.users-page .entity-form > .user-form-wide {
+  justify-self: start;
 }
 
 .users-page .user-form-header {
@@ -373,16 +375,15 @@
   gap: 0.5rem;
 }
 
-.users-page .user-form-header h2,
-.users-page .project-assignment-fieldset legend {
+.users-page .user-form-header h2 {
   margin: 0;
   padding: 0 0.25rem;
-  color: var(--text-primary);
+  color: var(--text-soft);
   font-family: var(--font-body);
   font-size: var(--type-label);
-  font-weight: 500;
+  font-weight: 600;
+  line-height: 1.5;
   letter-spacing: 0;
-  text-transform: none;
 }
 
 .users-page .user-form-description {
@@ -394,40 +395,45 @@
   line-height: 1.55;
 }
 
-.users-page .project-assignment-fieldset {
-  margin: 0;
-}
-
-.users-page .project-assignment-group-title {
-  padding: 0 0.25rem;
-}
-
-.users-page .project-assignment-list {
-  flex-direction: row;
-  flex-wrap: wrap;
-  gap: 0.5rem 2rem;
-}
-
 .users-page .entity-list {
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
   gap: 1rem;
 }
 
-.users-page .entity-scope-badge {
-  margin: 0;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: var(--text-muted);
-  font-size: var(--type-meta);
-  font-weight: 500;
-  letter-spacing: 0;
-  text-transform: none;
+.users-page .management-card .entity-meta {
+  overflow-wrap: anywhere;
 }
 
 .users-page .entity-actions {
   justify-content: space-between;
   align-items: center;
+  margin-top: auto;
+  padding-top: 0.5rem;
   border-top: 0;
-  padding-top: 0;
+}
+
+/* Devices on phones (New · Devices 375): one card per device instead of the table. */
+.devices-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
+  gap: 0.875rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.devices-cards .hub-card-dot {
+  background: var(--text-muted);
+}
+
+.devices-cards .hub-card-dot.is-online {
+  background: var(--success-text);
+}
+
+.devices-card-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: auto;
+  padding-top: 0.5rem;
 }

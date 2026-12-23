@@ -1,15 +1,14 @@
-import { ErrorAlert } from './ErrorAlert';
 import { userMessage, WEB_ERROR } from '../lib/errors/messages';
 import { useCallback, useRef, useState, type CSSProperties } from 'react';
 import { Link } from 'react-router-dom';
-import { Button } from 'arc-frontend/react';
+import { Button, Field, Notice, Toast } from 'arc-frontend/react';
 import { deleteOrganization, updateOrganization } from '../lib/api/organizations';
 import { getOrganizationColor } from '../lib/color/entityColor';
 import { useDeferredDelete } from '../hooks/useDeferredDelete';
 import type { Organization, UpdateOrganizationInput } from '../types/organization';
+import { ColorField } from './ColorField';
 import { ConfirmDialog } from './ConfirmDialog';
 import { Modal } from './Modal';
-import { UndoToast } from './UndoToast';
 
 interface OrganizationListProps {
   organizations: Organization[];
@@ -102,33 +101,7 @@ export function OrganizationList({
 
   return (
     <div className="entity-list organizations-list">
-      {deleteError && <ErrorAlert>{deleteError}</ErrorAlert>}
-      <ConfirmDialog
-        open={deferredDelete.confirmOpen}
-        title={`Delete "${pendingDelete?.name ?? 'this organization'}"?`}
-        description="This will remove the organization and its projects."
-        confirmLabel="Delete"
-        variant="danger"
-        loading={deletingId !== null}
-        onConfirm={() => void deferredDelete.confirm()}
-        onCancel={() => {
-          pendingDeleteRef.current = null;
-          setPendingDelete(null);
-          deferredDelete.cancel();
-        }}
-      />
-      <UndoToast
-        open={deferredDelete.toastOpen}
-        message="Organization deleted"
-        onUndo={() => {
-          pendingDeleteRef.current = null;
-          setPendingDelete(null);
-          deferredDelete.undo();
-        }}
-        onDismiss={() => {
-          void deferredDelete.dismiss();
-        }}
-      />
+      {deleteError && <Notice tone="danger" title={deleteError} />}
       <Modal
         open={editing !== null}
         onClose={() => (saving ? undefined : handleCancelEdit())}
@@ -142,40 +115,22 @@ export function OrganizationList({
               void handleSave(editing);
             }}
           >
-            <label>
-              Name
-              <input
-                type="text"
-                value={name}
-                onChange={(event) => setName(event.target.value)}
-                required
-                data-autofocus
-              />
-            </label>
+            <Field
+              label="Name"
+              value={name}
+              onChange={(event) => setName(event.target.value)}
+              required
+              data-autofocus
+            />
 
-            <label>
-              Slug
-              <input
-                type="text"
-                value={slug}
-                onChange={(event) => setSlug(event.target.value)}
-                placeholder="acme-corp"
-              />
-            </label>
+            <Field
+              label="Slug"
+              value={slug}
+              onChange={(event) => setSlug(event.target.value)}
+              placeholder="acme-corp"
+            />
 
-            <label className="color-field">
-              Accent color
-              <div className="color-input-row">
-                <input
-                  type="color"
-                  className="color-picker"
-                  value={color}
-                  onChange={(event) => setColor(event.target.value)}
-                  aria-label="Organization accent color"
-                />
-                <span className="color-value">{color}</span>
-              </div>
-            </label>
+            <ColorField label="Accent color" name="Organization accent color" value={color} onChange={setColor} />
 
             <div className="entity-edit-actions">
               <Button
@@ -243,6 +198,33 @@ export function OrganizationList({
           </article>
         );
       })}
+      <ConfirmDialog
+        open={deferredDelete.confirmOpen}
+        title={`Delete "${pendingDelete?.name ?? 'this organization'}"?`}
+        description="This will remove the organization and its projects."
+        confirmLabel="Delete"
+        variant="danger"
+        loading={deletingId !== null}
+        onConfirm={() => void deferredDelete.confirm()}
+        onCancel={() => {
+          pendingDeleteRef.current = null;
+          setPendingDelete(null);
+          deferredDelete.cancel();
+        }}
+      />
+      <Toast
+        open={deferredDelete.toastOpen}
+        message="Organization deleted"
+        actionLabel="Undo"
+        onAction={() => {
+          pendingDeleteRef.current = null;
+          setPendingDelete(null);
+          deferredDelete.undo();
+        }}
+        onDismiss={() => {
+          void deferredDelete.dismiss();
+        }}
+      />
     </div>
   );
 }
