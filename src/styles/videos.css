@@ -178,6 +178,7 @@
 
 .video-timeline-toolbar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.5rem;
 }
@@ -400,6 +401,7 @@
 
   .video-editor-side {
     width: 100%;
+    max-height: 50%;
     border-left: none;
   }
 }
