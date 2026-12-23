@@ -1,5 +1,5 @@
 import { Button, Field } from 'arc-frontend/react';
-import type { CloudApp, CloudAppStats, CloudServer } from '../../types/cloud';
+import type { CloudApp, CloudAppStats, CloudServer, CloudBuildPlan } from '../../types/cloud';
 
 /** Bytes → "12.3 MiB" (IEC). */
 function fmtBytes(bytes?: number): string {
@@ -20,6 +20,7 @@ interface Props {
   isDraft: boolean;
   stats: CloudAppStats | null;
   busy: string | null;
+  plan: CloudBuildPlan | null;
   gitRef: string;
   imageRef: string;
   onGitRefChange: (value: string) => void;
@@ -38,6 +39,7 @@ export function AppDetailOverview({
   isDraft,
   stats,
   busy,
+  plan,
   gitRef,
   imageRef,
   onGitRefChange,
@@ -49,6 +51,8 @@ export function AppDetailOverview({
   onDelete,
   onRefresh,
 }: Props) {
+  const builds = !!(app.gitProvider || app.archiveId);
+  const needsKey = app.gitProvider === 'deploy_key' && !app.deployKeyPub;
   return (
     <div className="cloud-app-overview">
       {isDraft ? (
@@ -91,7 +95,7 @@ export function AppDetailOverview({
         <dd>{server?.name ?? '—'}</dd>
         <dt>Source</dt>
         <dd>
-          {app.gitProvider
+          {app.archiveDigest ? 'Upload · ' + app.archiveDigest.slice(0, 12) : app.gitProvider
             ? `Git — ${app.repo ?? 'unconfigured'}`
             : app.source === 'compose'
               ? 'Compose file'
@@ -133,13 +137,14 @@ export function AppDetailOverview({
       {app.gitProvider ? (
         <Field
           label={`Git ref for next build (blank = ${app.branch} tip)`}
+          disabled={busy !== null}
           value={gitRef}
           onChange={(event) => onGitRefChange(event.target.value)}
           autoComplete="off"
           spellCheck={false}
           placeholder="commit sha or branch"
         />
-      ) : app.source === 'image' ? (
+      ) : app.source === 'image' && !app.archiveId ? (
         <Field
           label="Image ref for next deploy (blank = stored image)"
           value={imageRef}
@@ -150,17 +155,24 @@ export function AppDetailOverview({
         />
       ) : null}
 
+      {needsKey && <p className="status-message">Generate a deploy key in Source and register it on the repository.</p>}
+      {app.source === 'compose' && <p className="status-message">To restore Compose services, deploy the previous YAML.</p>}
+      {plan && (
+        <div className="cloud-source-fields" role="status">
+          {plan.plan} · {plan.builder} · {plan.revision.slice(0, 12)}
+        </div>
+      )}
       <div className="hub-actions cloud-app-actions">
         <Button
           variant="primary"
-          disabled={busy !== null || isDraft}
+          disabled={busy !== null || isDraft || needsKey || app.status === "deploying"}
           title={isDraft ? 'Confirm the import first' : undefined}
           onClick={onDeploy}
         >
           {busy === 'deploy'
             ? 'Deploying…'
-            : app.gitProvider
-              ? 'Build & deploy'
+            : builds
+              ? busy === 'preview' ? 'Checking source…' : plan ? 'Build & deploy' : 'Preview build'
               : 'Deploy'}
         </Button>
         <Button
@@ -184,12 +196,12 @@ export function AppDetailOverview({
             Stop
           </Button>
         )}
-        <Button
+        {app.source !== 'compose' && <Button
           disabled={busy !== null || isDraft}
           onClick={onRollback}
         >
           {busy === 'rollback' ? 'Rolling back…' : 'Rollback'}
-        </Button>
+        </Button>}
         <Button
           variant="quiet-danger"
           disabled={busy !== null}

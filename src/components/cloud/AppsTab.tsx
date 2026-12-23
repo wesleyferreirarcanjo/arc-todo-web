@@ -15,13 +15,17 @@ import { userMessage, WEB_ERROR } from '../../lib/errors/messages';
 import type {
   CloudApp,
   CloudAppSource,
+  CloudGitProvider,
+  CloudUpload,
   CloudImportSource,
   CloudServer,
 } from '../../types/cloud';
+import { ArchiveField, BuildFields, type BuildMode } from './BuildFields';
 import { AppDetail } from './AppDetail';
 import { ImportDialog } from './ImportDialog';
 
-const EMPTY_APPS = 'No applications yet. Deploy a container image or a compose stack.';
+type Source = CloudAppSource | 'git' | 'upload';
+const EMPTY_APPS = 'No applications yet.';
 
 function statusLabel(status: CloudApp['status']): string {
   switch (status) {
@@ -78,7 +82,19 @@ export function AppsTab({ servers }: { servers: CloudServer[] }) {
 
   // New-app dialog state.
   const [formOpen, setFormOpen] = useState(false);
-  const [source, setSource] = useState<CloudAppSource>('image');
+  const [source, setSource] = useState<Source>('image');
+  const [provider, setProvider] = useState<CloudGitProvider>('public');
+  const [repo, setRepo] = useState('');
+  const [branch, setBranch] = useState('main');
+  const [upload, setUpload] = useState<CloudUpload | null>(null);
+  const [buildMode, setBuildMode] = useState<BuildMode>('auto');
+  const [context, setContext] = useState('.');
+  const [dockerfile, setDockerfile] = useState('Dockerfile');
+  const [start, setStart] = useState('');
+  const [registryRepo, setRegistryRepo] = useState('');
+  const [registryUser, setRegistryUser] = useState('');
+  const [registryPass, setRegistryPass] = useState('');
+  const build = source === 'git' || source === 'upload';
   const [formName, setFormName] = useState('');
   const [serverId, setServerId] = useState('');
   const [image, setImage] = useState('');
@@ -131,6 +147,17 @@ export function AppsTab({ servers }: { servers: CloudServer[] }) {
     setHealthPath('/');
     setDomains('');
     setSource('image');
+    setUpload(null);
+    setProvider('public');
+    setBranch('main');
+    setRepo('');
+    setBuildMode('auto');
+    setDockerfile('Dockerfile');
+    setContext('.');
+    setStart('');
+    setRegistryRepo('');
+    setRegistryUser('');
+    setRegistryPass('');
     setFormError(null);
   }
 
@@ -151,7 +178,19 @@ export function AppsTab({ servers }: { servers: CloudServer[] }) {
       setFormError('Paste the compose YAML.');
       return;
     }
-    const parsedPort = Number.parseInt(port, 10);
+    if (source === 'upload' && !upload) {
+      setFormError('Upload an archive first.');
+      return;
+    }
+    if (source === 'git' && !repo.trim()) {
+      setFormError('Enter a repository.');
+      return;
+    }
+    if (build && !registryRepo.trim()) {
+      setFormError('Enter a registry repository.');
+      return;
+    }
+    const parsedPort = Number(port);
     if (!Number.isInteger(parsedPort) || parsedPort < 1 || parsedPort > 65535) {
       setFormError('Port must be between 1 and 65535.');
       return;
@@ -162,9 +201,20 @@ export function AppsTab({ servers }: { servers: CloudServer[] }) {
       const app = await createApp({
         name: formName.trim(),
         serverId,
-        source,
-        image: source === 'image' ? image.trim() : undefined,
-        composeYaml: source === 'compose' ? composeYaml : undefined,
+        source: source === 'compose' ? 'compose' : 'image',
+        ...(source === 'image' && { image: image.trim() }),
+        ...(source === 'compose' && { composeYaml }),
+        ...(source === 'git' && { gitProvider: provider, repo: repo.trim(), branch: branch.trim() || 'main' }),
+        ...(source === 'upload' && upload && { uploadId: upload.uploadId }),
+        ...(build && {
+          registryRepo: registryRepo.trim(),
+          registry: registryRepo.trim().startsWith('ghcr.io/') ? 'ghcr' : 'private',
+          buildMode,
+          context: context.trim() || '.',
+          dockerfile: buildMode === 'dockerfile' ? dockerfile.trim() : 'Dockerfile',
+          ...(start.trim() && { startCommand: start.trim() }),
+        }),
+        ...(source !== 'compose' && (registryUser || registryPass) && { registryUser: registryUser.trim(), registryPass }),
         port: parsedPort,
         healthPath: healthPath.trim() || '/',
         domains: domains
@@ -269,7 +319,7 @@ export function AppsTab({ servers }: { servers: CloudServer[] }) {
                     </Pressable>
                   </th>
                   <td data-label="Source">
-                    {app.gitProvider
+                    {app.archiveDigest ? "Upload · " + app.archiveDigest.slice(0, 12) : app.gitProvider
                       ? `Git — ${app.repo ?? 'unconfigured'}`
                       : app.source === 'compose'
                         ? 'Compose'
@@ -295,6 +345,7 @@ export function AppsTab({ servers }: { servers: CloudServer[] }) {
 
       {selected ? (
         <AppDetail
+          key={selected.id}
           app={selected}
           servers={servers}
           onChanged={(next) =>
@@ -322,7 +373,7 @@ export function AppsTab({ servers }: { servers: CloudServer[] }) {
         />
       ) : null}
 
-      <Dialog open={formOpen} onClose={() => setFormOpen(false)} title="New app">
+      <Dialog open={formOpen} onClose={() => { setFormOpen(false); resetForm(); }} title="New app">
         {formOpen ? (
           <form
             className="cloud-add-form"
@@ -336,9 +387,17 @@ export function AppsTab({ servers }: { servers: CloudServer[] }) {
               className="cloud-choice"
               label="Source type"
               value={source}
-              onSelect={(value) => setSource(value as CloudAppSource)}
+              onSelect={(value) => {
+                setSource(value as Source);
+                setFormError(null);
+                setUpload(null);
+                setRegistryPass('');
+                setRegistryUser('');
+              }}
               options={[
+                { value: 'git', label: 'Git' },
                 { value: 'image', label: 'Image' },
+                { value: 'upload', label: 'Upload' },
                 { value: 'compose', label: 'Compose' },
               ]}
             />
@@ -368,7 +427,7 @@ export function AppsTab({ servers }: { servers: CloudServer[] }) {
                 spellCheck={false}
                 placeholder="ghcr.io/org/app:tag"
               />
-            ) : (
+            ) : source === 'compose' ? (
               <Field
                 label="Compose YAML"
                 as="textarea"
@@ -379,7 +438,38 @@ export function AppsTab({ servers }: { servers: CloudServer[] }) {
                 spellCheck={false}
                 placeholder={'services:\n  web:\n    image: nginx:alpine'}
               />
+            ) : source === 'git' ? (
+              <div className="cloud-fieldset cloud-source-fields">
+                <Select label="Git provider" value={provider}
+                  onSelect={(v) => setProvider(v as CloudGitProvider)}
+                  options={[
+                    { value: 'public', label: 'Public repository' },
+                    { value: 'github_app', label: 'GitHub App' },
+                    { value: 'deploy_key', label: 'Deploy key (SSH)' },
+                  ]} />
+                <Field label="Repository" placeholder="owner/repo or Git URL" value={repo}
+                  onChange={(e) => setRepo(e.target.value)} />
+                <Field label="Branch" value={branch} onChange={(e) => setBranch(e.target.value)} />
+              </div>
+            ) : <ArchiveField onChange={setUpload} />}
+            {build && (
+              <>
+                <BuildFields mode={buildMode} context={context} dockerfile={dockerfile} start={start}
+                  onMode={setBuildMode} onContext={setContext} onDockerfile={setDockerfile} onStart={setStart} />
+                <Field label="Registry repository" value={registryRepo} placeholder="ghcr.io/org/app"
+                  onChange={(e) => setRegistryRepo(e.target.value)} />
+              </>
             )}
+            {source !== 'compose' && (
+              <details className="cloud-source-fields">
+                <summary>Private registry</summary>
+                <Field label="Username" autoComplete="off" value={registryUser}
+                  onChange={(e) => setRegistryUser(e.target.value)} />
+                <Field label="Password or token" type="password" autoComplete="new-password"
+                  value={registryPass} onChange={(e) => setRegistryPass(e.target.value)} />
+              </details>
+            )}
+            {source !== 'compose' && <>
             <Field
               label="Port"
               type="number"
@@ -403,11 +493,12 @@ export function AppsTab({ servers }: { servers: CloudServer[] }) {
               spellCheck={false}
               placeholder="app.example.com, www.example.com"
             />
+            </>}
             <div className="hub-actions">
               <Button
                 type="submit"
                 variant="primary"
-                disabled={saving}
+                disabled={saving || (source === 'upload' && !upload)}
               >
                 {saving ? 'Creating…' : 'Create app'}
               </Button>

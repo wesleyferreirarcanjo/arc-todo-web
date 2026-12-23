@@ -27,6 +27,7 @@ const streamDeployment = vi.hoisted(() => vi.fn(() => () => {}));
 const setAppSource = vi.hoisted(() => vi.fn());
 const setBuildPolicy = vi.hoisted(() => vi.fn());
 const setRegistry = vi.hoisted(() => vi.fn());
+const previewBuild = vi.hoisted(() => vi.fn());
 const buildDeployApp = vi.hoisted(() => vi.fn());
 const createDeployKey = vi.hoisted(() => vi.fn());
 const setBuildSettings = vi.hoisted(() => vi.fn());
@@ -63,6 +64,7 @@ vi.mock('../lib/api/cloud', async () => {
     setAppSource,
     setBuildPolicy,
     setRegistry,
+    previewBuild,
     buildDeployApp,
     createDeployKey,
     setBuildSettings,
@@ -719,6 +721,30 @@ describe('CloudPage apps tab', () => {
     expect(screen.getByText('Running')).toBeInTheDocument();
   });
 
+  it('creates a Git app once without an image or an implicit launch', async () => {
+    getServers.mockResolvedValue([server]);
+    getApps.mockResolvedValue([]);
+    createApp.mockResolvedValue(app);
+    createApp.mockClear();
+    buildDeployApp.mockClear();
+    const user = await openAppsTab();
+    await screen.findByText(/No applications yet/);
+    await user.click(screen.getByRole('button', { name: 'New app' }));
+    await user.type(screen.getByRole('textbox', { name: 'Image' }), 'unused');
+    await user.click(screen.getByText('Git'));
+    await user.type(screen.getByLabelText('App name'), 'demo');
+    await user.type(screen.getByLabelText('Repository'), 'org/demo');
+    await user.type(screen.getByLabelText('Registry repository'), 'ghcr.io/org/demo');
+    await user.click(screen.getByRole('button', { name: 'Create app' }));
+    expect(createApp).toHaveBeenCalledTimes(1);
+    const input = createApp.mock.calls[0][0];
+    expect(input).toMatchObject({ source: 'image', gitProvider: 'public', repo: 'org/demo',
+      branch: 'main', context: '.', buildMode: 'auto', registryRepo: 'ghcr.io/org/demo' });
+    expect(input).not.toHaveProperty('image');
+    expect(input).not.toHaveProperty('composeYaml');
+    expect(buildDeployApp).not.toHaveBeenCalled();
+  });
+
   it('creates an image app and never offers build machines as targets', async () => {
     getServers.mockResolvedValue([
       server,
@@ -868,17 +894,20 @@ describe('CloudPage apps tab', () => {
     };
     getServers.mockResolvedValue([server]);
     getApps.mockResolvedValue([gitApp]);
+    previewBuild.mockResolvedValue({ revision: 'a'.repeat(40), plan: 'Node / Buildpacks / npm start', builder: 'lab' });
     buildDeployApp.mockResolvedValue({ deploymentId: 'dep-9' });
     getDeployments.mockResolvedValue([]);
 
     const user = await openAppsTab();
     await user.click(await screen.findByRole('button', { name: 'whoami' }));
+    await user.click(screen.getByRole('button', { name: 'Preview build' }));
+    expect(await screen.findByText(/Node \/ Buildpacks/)).toBeInTheDocument();
     await user.click(
       screen.getByRole('button', { name: 'Build & deploy' }),
     );
 
     await waitFor(() => {
-      expect(buildDeployApp).toHaveBeenCalledWith(gitApp.id, undefined);
+      expect(buildDeployApp).toHaveBeenCalledWith(gitApp.id, 'a'.repeat(40), undefined);
     });
     expect(streamDeployment).toHaveBeenCalledWith(
       'dep-9',
