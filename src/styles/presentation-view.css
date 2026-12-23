@@ -10,14 +10,9 @@
   font-size: var(--type-card);
 }
 
-.presentation-notice {
-  margin-top: 0.5rem;
-  color: var(--danger-text);
-  font-size: var(--type-body);
-}
-
-.presentation-open {
-  width: 100%;
+.presentation-gate form {
+  display: grid;
+  gap: 1.25rem;
 }
 
 .presentation-view {
@@ -98,11 +93,6 @@
   inset: 0;
   background: var(--bg-panel);
   animation: presentation-pulse 1.2s ease-in-out infinite;
-}
-
-.presentation-frame > .presentation-notice {
-  padding: 1rem;
-  text-align: center;
 }
 
 .presentation-caption {

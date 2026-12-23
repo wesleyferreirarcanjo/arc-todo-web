@@ -9,7 +9,7 @@ import {
   useState,
 } from 'react';
 import { useParams } from 'react-router-dom';
-import { Button } from 'arc-frontend/react';
+import { Button, Field, Notice } from 'arc-frontend/react';
 import {
   fetchPresentationPdf,
   fetchPresentationSlide,
@@ -290,35 +290,32 @@ export function PresentationViewPage() {
 
   if (phase !== 'viewing' || !session) {
     const checking = phase === 'checking';
+    const wrong = notice === copy.wrongPassword;
     return (
       <main className="login-page presentation-gate">
         <div className="login-stage">
           <form className="login-card" onSubmit={submit}>
             <h1>{copy.enterPassword}</h1>
-            <label>
-              <span>{copy.password}</span>
-              <input
+            {/* The error sits in the field, so this region announces it. */}
+            <div aria-live="assertive">
+              <Field
                 ref={passwordRef}
+                label={copy.password}
+                error={wrong ? copy.wrongPassword : undefined}
                 type="password"
                 name="password"
                 autoComplete="off"
                 required
                 autoFocus
                 value={password}
-                aria-invalid={notice === copy.wrongPassword}
-                aria-describedby={notice ? 'presentation-notice' : undefined}
                 onChange={(event) => {
                   setPassword(event.target.value);
-                  if (notice === copy.wrongPassword) setNotice(null);
+                  if (wrong) setNotice(null);
                 }}
               />
-            </label>
-            {notice ? (
-              <p id="presentation-notice" className="presentation-notice" role="alert">
-                {notice}
-              </p>
-            ) : null}
-            <Button variant="primary" type="submit" className="presentation-open" busy={checking}>
+            </div>
+            {notice && !wrong ? <Notice tone="danger" title={notice} /> : null}
+            <Button variant="primary" type="submit" busy={checking}>
               {copy.open}
             </Button>
           </form>
@@ -370,17 +367,13 @@ export function PresentationViewPage() {
                 draggable={false}
               />
             ) : currentFailed ? (
-              <p className="presentation-notice" role="alert">
-                {copy.loadFailed}
-              </p>
+              <Notice tone="danger" title={copy.loadFailed} />
             ) : showSkeleton ? (
               <div className="presentation-skeleton" />
             ) : null}
           </div>
         ) : listFailed ? (
-          <p className="presentation-notice" role="alert">
-            {copy.loadFailed}
-          </p>
+          <Notice tone="danger" title={copy.loadFailed} />
         ) : null}
         {current?.caption ? <p className="presentation-caption">{current.caption}</p> : null}
       </div>
