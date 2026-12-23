@@ -274,46 +274,33 @@
   background: var(--frame-divider);
 }
 
-.sidebar-settings-flyout {
-  position: relative;
-}
-
 .sidebar-settings-flyout > [aria-expanded='true'] {
   background: var(--bg-selected);
   color: var(--text-primary);
 }
 
-/* Settings popover (New · Settings menu). In the desktop sidebar it opens beside the
-   frame (.is-beside: fixed, placed from the trigger in Layout.tsx) so the sidebar's
-   scroll box cannot clip it; inside phone Navigate it opens above its trigger. */
+/* Settings popover (New · Settings menu): the library places it beside its trigger. */
 .sidebar-settings-menu {
-  position: absolute;
-  right: 0;
-  bottom: calc(100% + 0.35rem);
-  z-index: var(--z-banner);
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-  width: min(14.5rem, 100%);
+  width: 14.5rem;
   padding: 1rem 0.75rem;
+  border-color: transparent;
+  border-radius: var(--radius-blob-alt);
   background: var(--glow-dialog), var(--bg-panel);
   box-shadow: var(--shadow-dialog);
-  transform-origin: bottom right;
-  animation: shell-popover-in var(--duration-overlay) var(--ease-out);
 }
 
-.sidebar-settings-menu.is-beside {
-  position: fixed;
-  right: auto;
-  width: 14.5rem;
-  transform-origin: bottom left;
+.sidebar-settings-menu > div + div {
+  margin-top: 0.5rem;
 }
 
-@keyframes shell-popover-in {
-  from {
-    opacity: 0;
-    transform: scale(0.95);
-  }
+.sidebar-settings-menu > div > :first-child > * {
+  color: var(--text-muted);
+  font-weight: 400;
+}
+
+.sidebar-settings-menu a {
+  color: var(--text-primary);
+  font-weight: 600;
 }
 
 /* Phone Navigate: native <dialog> with the same sidebar body, full screen. */
@@ -373,10 +360,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .sidebar-settings-menu {
-    animation-name: shell-fade-in;
-  }
-
   .app-navigate,
   .app-navigate[open] {
     transform: none;
@@ -386,12 +369,6 @@
     .app-navigate[open] {
       transform: none;
     }
-  }
-}
-
-@keyframes shell-fade-in {
-  from {
-    opacity: 0;
   }
 }
 

@@ -3,12 +3,10 @@ import {
   useId,
   useRef,
   useState,
-  type FocusEvent,
-  type KeyboardEvent,
   type MouseEvent as ReactMouseEvent,
 } from 'react';
 import { Outlet, useHref, useLinkClickHandler, useLocation } from 'react-router-dom';
-import { GroupLabel, Icon, IconButton, NavRow, type NavRowProps } from 'arc-frontend/react';
+import { GroupLabel, Icon, IconButton, NavRow, Popover, type NavRowProps } from 'arc-frontend/react';
 import { useAuth } from '../context/AuthContext';
 import { useWorkspace } from '../context/WorkspaceContext';
 import { BoardMobileShellProvider } from '../context/BoardMobileShellContext';
@@ -57,75 +55,10 @@ const SETTINGS_LINKS = [
   { category: 'System', to: '/settings/seo', label: 'SEO' },
 ] as const;
 
-type MenuPlacement = { left: number; bottom: number };
-
-/** Desktop: open beside the navy frame, bottom-aligned with the trigger, kept on screen. */
-function placeBesideSidebar(trigger: HTMLElement): MenuPlacement {
-  const frame = trigger.closest('.sidebar') ?? trigger;
-  const gap = 8;
-  return {
-    left: frame.getBoundingClientRect().right + gap,
-    bottom: Math.max(gap, window.innerHeight - trigger.getBoundingClientRect().bottom),
-  };
-}
-
-function SettingsFlyout({
-  pathname,
-  beside = false,
-  onNavigate,
-}: {
-  pathname: string;
-  /** Desktop sidebar: fixed beside the frame so the sidebar's scroll box cannot clip it. */
-  beside?: boolean;
-  onNavigate?: () => void;
-}) {
+function SettingsFlyout({ pathname, onNavigate }: { pathname: string; onNavigate?: () => void }) {
   const [open, setOpen] = useState(false);
-  const [placement, setPlacement] = useState<MenuPlacement | null>(null);
-  const rootRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLElement>(null);
   const menuId = useId();
-
-  useEffect(() => {
-    if (!open) return;
-    function handlePointerDown(event: MouseEvent) {
-      if (!rootRef.current?.contains(event.target as Node)) setOpen(false);
-    }
-    // ponytail: a fixed menu does not follow its trigger, so it closes on resize or
-    // sidebar scroll instead of re-measuring. Re-place it here if that ever feels abrupt.
-    const close = () => setOpen(false);
-    const scroller = beside ? rootRef.current?.closest('.sidebar') : null;
-    document.addEventListener('mousedown', handlePointerDown);
-    window.addEventListener('resize', close);
-    scroller?.addEventListener('scroll', close);
-    return () => {
-      document.removeEventListener('mousedown', handlePointerDown);
-      window.removeEventListener('resize', close);
-      scroller?.removeEventListener('scroll', close);
-    };
-  }, [open, beside]);
-
-  function toggle() {
-    if (!open && beside && triggerRef.current) {
-      setPlacement(placeBesideSidebar(triggerRef.current));
-    }
-    setOpen((value) => !value);
-  }
-
-  function handleBlur(event: FocusEvent<HTMLDivElement>) {
-    const next = event.relatedTarget;
-    if (open && !(next instanceof Node && event.currentTarget.contains(next))) {
-      setOpen(false);
-    }
-  }
-
-  function handleKeyDown(event: KeyboardEvent<HTMLDivElement>) {
-    if (event.key !== 'Escape' || !open) return;
-    // Keep the Escape here so an enclosing Navigate dialog stays open.
-    event.preventDefault();
-    event.stopPropagation();
-    setOpen(false);
-    triggerRef.current?.focus();
-  }
 
   function choose() {
     setOpen(false);
@@ -133,12 +66,7 @@ function SettingsFlyout({
   }
 
   return (
-    <div
-      className="sidebar-settings-flyout"
-      ref={rootRef}
-      onBlur={handleBlur}
-      onKeyDown={handleKeyDown}
-    >
+    <div className="sidebar-settings-flyout">
       <NavRow
         ref={triggerRef}
         icon="settings"
@@ -146,17 +74,21 @@ function SettingsFlyout({
         selected={pathname.startsWith('/settings')}
         aria-expanded={open}
         aria-controls={menuId}
-        onClick={toggle}
+        onClick={() => setOpen((value) => !value)}
       >
         <Icon name="chevron-right" />
       </NavRow>
 
       {open ? (
         // arc-work-area: the page's colors again, on top of the navy frame.
-        <div
-          className={`arc-work-area sidebar-settings-menu${beside ? ' is-beside' : ''}`}
+        <Popover
           id={menuId}
-          style={beside && placement ? placement : undefined}
+          label="Settings"
+          className="arc-work-area sidebar-settings-menu"
+          anchor={triggerRef}
+          placement="right"
+          align="end"
+          onClose={() => setOpen(false)}
         >
           {(['AI', 'System'] as const).map((category) => (
             <div key={category}>
@@ -172,7 +104,7 @@ function SettingsFlyout({
               ))}
             </div>
           ))}
-        </div>
+        </Popover>
       ) : null}
     </div>
   );
@@ -232,7 +164,7 @@ function SidebarBody({
 
       <div className="sidebar-footer">
         {isAdmin ? (
-          <SettingsFlyout pathname={pathname} beside={!onNavigate} onNavigate={onNavigate} />
+          <SettingsFlyout pathname={pathname} onNavigate={onNavigate} />
         ) : null}
         <ThemeToggle />
         <PwaControls />
