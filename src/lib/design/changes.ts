@@ -1,3 +1,4 @@
+import type { Tone } from 'arc-frontend/react';
 import type { DesignDoc, DesignPageSummary } from '../../types/design';
 
 /** BR-DESIGN-18: changed since this person's own last visit; a page they never saw is not marked. */
@@ -31,11 +32,11 @@ export const REVIEW_STATE_LABEL: Record<ReviewState, string> = {
   changed_since_approval: 'Changed since approval',
 };
 
-export const REVIEW_STATE_TONE: Record<ReviewState, string> = {
-  none: 'badge-neutral',
-  approved: 'badge-success',
-  changes_requested: 'badge-danger',
-  changed_since_approval: 'badge-warning',
+export const REVIEW_STATE_TONE: Record<ReviewState, Tone> = {
+  none: 'neutral',
+  approved: 'success',
+  changes_requested: 'danger',
+  changed_since_approval: 'warning',
 };
 
 type Reviewed = Pick<DesignPageSummary, 'version' | 'review_status' | 'reviewed_version'>;

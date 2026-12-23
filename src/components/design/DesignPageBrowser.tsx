@@ -4,9 +4,12 @@ import { REVIEW_STATE_LABEL, REVIEW_STATE_TONE, reviewStateOf, type ReviewState 
 import type { DesignFolder, DesignOrganization, DesignOrganizationAction, DesignPageSummary } from '../../types/design';
 import { userMessage, WEB_ERROR } from '../../lib/errors/messages';
 import { isPageChanged } from '../../lib/design/changes';
-import { Button, Icon } from 'arc-frontend/react';
-import { ConfirmDialog } from '../ConfirmDialog';
-import { Choices, CopyId, OrganizeDialog, TagDialog, type PageActions } from './PagesPanel';
+import {
+  Badge, Button, Checkbox, ConfirmDialog, Field, GroupLabel, Icon, IconButton, Input, ListRow, MenuRow, Notice, Popover, Pressable,
+  Radio, SearchField, Toast,
+} from 'arc-frontend/react';
+import { CopyManually, useCopyId } from './CopyId';
+import { Choices, OrganizeDialog, TagDialog, type PageActions } from './PagesPanel';
 
 export interface BrowserProps extends DesignOrganization {
   pages: DesignPageSummary[];
@@ -50,6 +53,8 @@ export function DesignPageBrowser({ pages, folders, tags, currentId, onSelect, t
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [status, setStatus] = useState('');
+  const [menu, setMenu] = useState<{ item: Item; anchor: HTMLElement }>();
+  const { copied, manual, copy, closeManual } = useCopyId();
   const [drag, setDrag] = useState<Item>();
   const [drop, setDrop] = useState('');
   const retry = useRef<() => void>(undefined);
@@ -160,7 +165,7 @@ export function DesignPageBrowser({ pages, folders, tags, currentId, onSelect, t
       else if (d.label === 'New page name') void run(() => actions!.onAdd(name), 'Page added', 'search');
       else organize({ action: 'create_folder', name, parent_id: d.parent ?? null }, d.parent ?? 'search');
     }} onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); close(); searchEl()?.focus(); } }}>
-      <input className="design-inline-input" autoFocus onFocus={(e) => e.target.select()} required aria-label={d.label}
+      <Input size="sm" autoFocus onFocus={(e) => e.target.select()} required aria-label={d.label}
         value={d.name} onChange={(e) => setDraft({ ...d, name: e.target.value })} />
       <Button variant="primary" size="sm" type="submit" disabled={busy || !d.name.trim()}>Save</Button>
       <Button size="sm" variant="quiet" onClick={() => { close(); searchEl()?.focus(); }}>Cancel</Button>
@@ -193,63 +198,78 @@ export function DesignPageBrowser({ pages, folders, tags, currentId, onSelect, t
     cancelDrag();
   }
 
-  return <section ref={root} className="design-panel design-pages" aria-label="Pages" aria-busy={busy}
+  /** One menu for the tree: it opens from the options button of a row. */
+  function menuOf(item: Item, anchor: HTMLElement) {
+    const page = 'kind' in item ? item : undefined;
+    const editable = !!actions && page?.kind !== 'components';
+    const names = tags.filter((tag) => page?.tag_ids.includes(tag.id)).map((tag) => tag.name);
+    const close = () => setMenu(undefined);
+    const pick = (action: () => void) => () => { close(); action(); };
+    return <Popover role="menu" label={`Options for ${item.name}`} anchor={anchor} onClose={close} width="240px">
+      {[[...ancestors(parent(item)).map((id) => lookup.get(id)!.name), item.name].join(' / '), names.join(', '),
+        ...(page?.task_ids ?? []).map((id) => taskNames.get(id))]
+        .map((text, i) => text && <p key={i} role="presentation" className="design-page-path">{text}</p>)}
+      {page && allowCopy && <MenuRow icon="copy" label="Copy page ID" onSelect={pick(() => void copy(page.id))} />}
+      {editable && <>
+        <MenuRow icon="pencil" label="Rename" onSelect={pick(() => rename(item))} />
+        <MenuRow icon="folder" label="Move to" onSelect={pick(() => setMove('kind' in item ? { ids: [item.id] } : { ids: [], folder: item }))} />
+        {!page && <MenuRow icon="folder-plus" label="New subfolder" onSelect={pick(() =>
+          setDraft({ label: 'New folder name', name: 'New folder', parent: item.id }))} />}
+        <MenuRow icon="trash" tone="danger" label="Delete" onSelect={pick(() => 'kind' in item ? actions!.onDelete(item) : setRemove(item))} />
+      </>}
+    </Popover>;
+  }
+
+  return <section ref={root} className="design-pages" aria-label="Pages" aria-busy={busy}
     onKeyDown={(e) => {
       if (e.key === 'Escape' && drag) { cancelDrag(); setStatus('Move canceled'); e.stopPropagation(); }
     }}>
-    <header className="design-panel-head" data-drop={drop === 'root' ? 'inside' : undefined}
+    <GroupLabel text={drag ? 'Root' : 'Pages'} meta={actions ? undefined : String(pages.length)}
+      className="design-pages-head" data-drop={drop === 'root' ? 'inside' : undefined}
       onDragOver={(e) => {
         if (drag && !filtered) { e.preventDefault(); setDrop('root'); }
       }}
       onDragLeave={() => setDrop('')}
       onDrop={(e) => {
         if (drag && !filtered) { e.preventDefault(); relocate(drag, null); cancelDrag(); }
-      }}>
-      <h2>{drag ? 'Root' : 'Pages'}</h2>
-      {!actions && <span className="design-folder-count">{pages.length}</span>}
-      {actions && <div className="design-header-group">
-        <Button size="sm" variant="quiet" title="Manage tags" aria-label="Manage tags" onClick={() => setManage(true)}><Icon name="tag" /></Button>
-        <Button size="sm" variant="quiet" title="New folder" aria-label="New folder"
-          onClick={() => setDraft({ label: 'New folder name', name: 'New folder' })}><Icon name="folder-plus" /></Button>
-        <Button size="sm" title="Add page" aria-label="Add page" onClick={() =>
-          setDraft({ label: 'New page name', name: `Page ${pages.filter((p) => p.kind === 'screen').length + 1}` })}>
-          <Icon name="plus" />
-        </Button>
-      </div>}
-    </header>
+      }}
+      actions={actions && <>
+        <IconButton size="sm" variant="quiet" icon="tag" label="Manage tags" onClick={() => setManage(true)} />
+        <IconButton size="sm" variant="quiet" icon="folder-plus" label="New folder"
+          onClick={() => setDraft({ label: 'New folder name', name: 'New folder' })} />
+        <IconButton size="sm" icon="plus" label="Add page" onClick={() =>
+          setDraft({ label: 'New page name', name: `Page ${pages.filter((p) => p.kind === 'screen').length + 1}` })} />
+      </>} />
     <div className="design-page-tools">
       {onFind ? (
-        <button ref={finder} type="button" className="design-page-find" data-page-search onClick={onFind}>
+        <Pressable ref={finder} className="design-page-find" onClick={onFind}>
           <Icon name="search" />
           <span>Search pages</span>
           <kbd aria-hidden>/</kbd>
-        </button>
+        </Pressable>
       ) : (
-        <input ref={search} type="search" className="design-inline-input" aria-label="Search pages" placeholder="Search pages"
+        <SearchField ref={search} size="sm" label="Search pages" placeholder="Search pages"
           value={filters.query} onChange={(e) => setFilters({ ...filters, query: e.target.value })} />
       )}
-      <button type="button" className="icon-btn design-page-filters" aria-label="Filters" title="Filters" aria-expanded={showFilters}
-        onClick={() => setShowFilters(!showFilters)}>
-        <Icon name="filter" className="icon-btn-glyph" />
-      </button>
+      <IconButton size="sm" icon="filter" label="Filters" aria-expanded={showFilters} pressed={filtered}
+        onClick={() => setShowFilters(!showFilters)} />
       {filtered && <Button size="sm" variant="quiet" onClick={() => {
         setFilters(empty); setShowFilters(false);
         searchEl()?.focus();
       }}>Clear all</Button>}
     </div>
     {showFilters && <div className="design-organize">
-      <label><input type="checkbox" checked={filters.comments}
-        onChange={(e) => setFilters({ ...filters, comments: e.target.checked })} />Unresolved comments</label>
-      <label>Edited from<input type="date" className="design-inline-input" value={filters.from}
-        onChange={(e) => setFilters({ ...filters, from: e.target.value })} /></label>
-      <label>Through<input type="date" className="design-inline-input" value={filters.to}
-        onChange={(e) => setFilters({ ...filters, to: e.target.value })} /></label>
-      <fieldset className="design-review-filter">
+      <Checkbox label="Unresolved comments" checked={filters.comments}
+        onChange={(e) => setFilters({ ...filters, comments: e.target.checked })} />
+      <Field size="sm" label="Edited from" type="date" value={filters.from}
+        onChange={(e) => setFilters({ ...filters, from: e.target.value })} />
+      <Field size="sm" label="Through" type="date" value={filters.to}
+        onChange={(e) => setFilters({ ...filters, to: e.target.value })} />
+      <fieldset className="design-choices">
         <legend>Review state</legend>
-        {(['', ...Object.keys(REVIEW_STATE_LABEL)] as (ReviewState | '')[]).map((value) => <label key={value}>
-          <input type="radio" name={radio} checked={filters.review === value}
-            onChange={() => setFilters({ ...filters, review: value })} />{value ? REVIEW_STATE_LABEL[value] : 'Any'}
-        </label>)}
+        {(['', ...Object.keys(REVIEW_STATE_LABEL)] as (ReviewState | '')[]).map((value) =>
+          <Radio key={value} name={radio} label={value ? REVIEW_STATE_LABEL[value] : 'Any'} checked={filters.review === value}
+            onChange={() => setFilters({ ...filters, review: value })} />)}
       </fieldset>
       <Choices label="Folders" items={foldersByName} selected={filters.folders} change={(folders) => setFilters({ ...filters, folders })} />
       <Choices label="Tags" items={tags} selected={filters.tags} change={(tags) => setFilters({ ...filters, tags })} />
@@ -262,10 +282,10 @@ export function DesignPageBrowser({ pages, folders, tags, currentId, onSelect, t
       <Button size="sm" variant="quiet" onClick={() => { setSelected([]); searchEl()?.focus(); }}>Clear</Button>
     </div>}
     {actions && draft && !draft.item && edit(draft)}
+    {manual && <CopyManually id={manual} onDone={closeManual} />}
     <span className="sr-only" role="status">{status}</span>
-    {error && !move && !manage && <div className="design-page-tools" role="alert" data-organize-error tabIndex={-1}>
-      {error}<Button variant="primary" size="sm" onClick={() => retry.current?.()}>Retry</Button>
-    </div>}
+    {error && !move && !manage && <Notice tone="danger" data-organize-error tabIndex={-1} title={error}
+      actions={<Button size="sm" onClick={() => retry.current?.()}>Retry</Button>} />}
     {!rows.length && <p className="design-panel-empty">No matching pages</p>}
     <ul className="design-page-list">
       {rows.map((item) => {
@@ -275,13 +295,10 @@ export function DesignPageBrowser({ pages, folders, tags, currentId, onSelect, t
         const editable = !!actions && page?.kind !== 'components';
         const movable = editable && !filtered && !busy && !draft;
         const path = ancestors(parent(item));
-        const title = [...path.map((key) => lookup.get(key)!.name), name].join(' / ');
-        const icon = folder ? 'folder' : page?.kind === 'components' ? 'grid' : 'file';
-        const chevron = open(id) ? 'chevron-down' : 'chevron-right';
         const review = page && reviewStateOf(page);
-        const badges = tags.filter((tag) => page?.tag_ids.includes(tag.id));
+        const changed = page && isPageChanged(page);
         const holdsCurrent = !!folder && !open(id) && currentFolders.includes(id);
-        return <li key={id} className={`design-page-row${id === currentId ? ' is-current' : ''}${dragging.has(id) ? ' is-dragging' : ''}`}
+        return <li key={id} className={`design-page-row${dragging.has(id) ? ' is-dragging' : ''}`}
           data-has-current={holdsCurrent || undefined}
           style={{ '--depth': Math.min(5, path.length) } as CSSProperties}
           data-drop={drop.startsWith(id + ' ') ? drop.split(' ')[1] : undefined}
@@ -289,79 +306,52 @@ export function DesignPageBrowser({ pages, folders, tags, currentId, onSelect, t
           onDragStart={(e) => { if (movable) { e.dataTransfer?.setData('text/plain', id); setDrag(item); setStatus(`Moving ${name}`); } }}
           onDragOver={(e) => target(e, item, false)} onDragLeave={() => setDrop('')}
           onDrop={(e) => target(e, item, true)} onDragEnd={cancelDrag}>
-          {actions && draft?.item?.id === id ? edit(draft) : <>
-            {editable && page && <input type="checkbox" aria-label={`Select ${name}`} checked={selected.includes(id)}
+          {actions && draft?.item?.id === id ? edit(draft) : <ListRow size="sm" className="design-page-item"
+            title={name} label={changed ? `${name}, changed` : name}
+            tooltip={[...path.map((key) => lookup.get(key)!.name), name].join(' / ')}
+            icon={folder ? 'folder' : page?.kind === 'components' ? 'grid' : editable ? undefined : 'file'}
+            open={folder && open(id)} meta={folder && String(counts.get(id) ?? 0)}
+            selected={id === currentId} aria-current={id === currentId ? 'page' : undefined}
+            aria-disabled={folder && filtered ? true : undefined}
+            aria-keyshortcuts={movable ? 'Alt+ArrowUp Alt+ArrowDown' : undefined}
+            data-page-key={id}
+            onClick={() => {
+              if (page) { if (id !== currentId || !actions) onSelect(id); }
+              else if (!filtered) setExpanded(toggle(expanded, id));
+            }}
+            onDoubleClick={() => { if (editable) rename(item); }}
+            onKeyDown={(e) => {
+              if (!movable || !e.altKey || !['ArrowUp', 'ArrowDown'].includes(e.key)) return;
+              e.preventDefault();
+              e.stopPropagation();
+              const siblings = groups.get(parent(item))!.filter((v) => ('kind' in v) === !!page);
+              const index = siblings.indexOf(item);
+              const up = e.key === 'ArrowUp';
+              if (siblings[index + (up ? -1 : 1)]) relocate(item, parent(item), siblings[index + (up ? -1 : 2)]?.id);
+            }}
+            leading={editable && page && <Checkbox label={`Select ${name}`} hideLabel checked={selected.includes(id)}
               onChange={() => setSelected(toggle(selected, id))} />}
-            <button type="button" className="design-page-main" title={title} data-page-key={id}
-              aria-label={page && isPageChanged(page) ? `${name}, changed` : name} aria-current={id === currentId ? 'page' : undefined}
-              aria-expanded={folder ? open(id) : undefined} aria-disabled={folder && filtered ? true : undefined}
-              aria-keyshortcuts={movable ? 'Alt+ArrowUp Alt+ArrowDown' : undefined}
-              onClick={() => {
-                if (page) { if (id !== currentId || !actions) onSelect(id); }
-                else if (!filtered) setExpanded(toggle(expanded, id));
-              }}
-              onDoubleClick={() => { if (editable) rename(item); }}
-              onKeyDown={(e) => {
-                if (!movable || !e.altKey || !['ArrowUp', 'ArrowDown'].includes(e.key)) return;
-                e.preventDefault();
-                e.stopPropagation();
-                const siblings = groups.get(parent(item))!.filter((v) => ('kind' in v) === !!page);
-                const index = siblings.indexOf(item);
-                const up = e.key === 'ArrowUp';
-                if (siblings[index + (up ? -1 : 1)]) relocate(item, parent(item), siblings[index + (up ? -1 : 2)]?.id);
-              }}>
-              {folder && <Icon name={chevron} />}
-              <Icon name={icon} />
-              <span className="design-page-name">{name}</span>
+            end={<>
               {holdsCurrent && <span className="design-page-holds" role="img" aria-label="Contains the open page" />}
-              {folder && <span className="design-folder-count">{counts.get(id) ?? 0}</span>}
-              {badges.slice(0, 2).map((tag) => <span key={tag.id} title={tag.name} aria-label={tag.name}
-                className="design-tag-dot" style={{ background: tag.color }} />)}
-              {review && review !== 'none' && <span className={`badge ${REVIEW_STATE_TONE[review]} design-page-review`}>
-                {REVIEW_STATE_LABEL[review]}</span>}
-              {!!page?.open_comment_count && <span className="design-page-badge" title="Open comments">{page.open_comment_count}</span>}
-              {page && isPageChanged(page) && <span className="badge badge-warning design-change-badge" aria-hidden>Changed</span>}
-            </button>
-            {(editable || (allowCopy && page)) && <details className="design-menu"
-              onKeyDown={(e) => {
-                if (e.key === 'Escape') {
-                  e.stopPropagation();
-                  e.currentTarget.open = false;
-                  e.currentTarget.querySelector('summary')?.focus();
-                }
-              }}
-              onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) e.currentTarget.open = false; }}>
-              <summary aria-label={`Options for ${name}`}><Icon name="more-vertical" /></summary>
-              <div className="design-menu-list" onClick={(e) => {
-                if (e.target instanceof HTMLButtonElement && !e.target.classList.contains('arc-btn')) {
-                  const menu = e.currentTarget.closest('details')!;
-                  menu.open = false;
-                  menu.querySelector('summary')?.focus();
-                }
-              }}>
-                <span className="design-page-path">{title}</span>
-                {badges.length > 0 && <span className="design-page-path">{badges.map((t) => t.name).join(', ')}</span>}
-                {page?.task_ids.map((key) => <span key={key} className="design-page-path">{taskNames.get(key)}</span>)}
-                {page && allowCopy && <CopyId id={id} label="Copy page ID" />}
-                {editable && <>
-                  <button type="button" onClick={() => rename(item)}>Rename</button>
-                  <button type="button" onClick={() => setMove({ ids: page ? [id] : [], folder })}>Move to</button>
-                  {folder && <button type="button" onClick={() => setDraft({
-                    label: 'New folder name', name: 'New folder', parent: id,
-                  })}>New subfolder</button>}
-                  <button type="button" className="is-danger" onClick={() => page ? actions!.onDelete(page) : setRemove(folder)}>Delete</button>
-                </>}
-              </div>
-            </details>}
-          </>}
+              {tags.filter((tag) => page?.tag_ids.includes(tag.id)).slice(0, 2).map((tag) =>
+                <span key={tag.id} title={tag.name} aria-label={tag.name} className="design-tag-dot" style={{ background: tag.color }} />)}
+              {review && review !== 'none' && <Badge tone={REVIEW_STATE_TONE[review]}>{REVIEW_STATE_LABEL[review]}</Badge>}
+              {!!page?.open_comment_count && <Badge tone="info" title="Open comments">{page.open_comment_count}</Badge>}
+              {changed && <Badge tone="warning" aria-hidden>Changed</Badge>}
+            </>}
+            actions={(editable || (allowCopy && page)) && <IconButton size="xs" variant="quiet" icon="more-vertical"
+              label={`Options for ${name}`} aria-haspopup="menu" aria-expanded={menu?.item.id === id}
+              onClick={(e) => setMenu(menu?.item.id === id ? undefined : { item, anchor: e.currentTarget })} />} />}
         </li>;
       })}
     </ul>
+    {menu && menuOf(menu.item, menu.anchor)}
+    <Toast open={copied} message="Copied" onDismiss={() => undefined} />
     {actions && move && <OrganizeDialog {...move} tags={tags} tasks={taskOptions}
       destinations={foldersByName.filter((f) => !move.folder || !ancestors(f.id).includes(move.folder.id))}
       busy={busy} error={error} close={close} submit={(action) => organize(action, move.folder?.id ?? move.ids[0])} />}
     {actions && manage && <TagDialog tags={tags} pages={pages} submit={organize} close={close} busy={busy} error={error} />}
-    {actions && remove && <ConfirmDialog open variant="danger" title={`Delete ${remove.name}?`}
+    {actions && remove && <ConfirmDialog open danger title={`Delete ${remove.name}?`}
       description="Pages and subfolders move up one level." confirmLabel="Delete folder" onCancel={close}
       onConfirm={() => { setRemove(undefined); organize({ action: 'delete_folder', folder_id: remove.id }, 'search'); }} />}
   </section>;

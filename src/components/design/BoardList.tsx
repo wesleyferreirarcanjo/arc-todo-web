@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type RefObject } from 'react';
+import { Badge, GroupLabel, ListRow, SearchField } from 'arc-frontend/react';
 import type { DesignNode } from '../../types/design';
 import type { CanvasHandle } from './Canvas';
 
@@ -10,6 +11,8 @@ export interface BoardItem {
 }
 
 const FILTER_AFTER = 15;
+
+export const boardSize = (b: BoardItem) => `${Math.round(b.w)} × ${Math.round(b.h)}`;
 
 /** Top-level boards of the open page; picking one flies the canvas to it. */
 export function BoardList({ boards, currentId, onPick, changedIds }: {
@@ -24,27 +27,19 @@ export function BoardList({ boards, currentId, onPick, changedIds }: {
   const q = filterable ? query.trim().toLowerCase() : '';
   const shown = q ? boards.filter((b) => b.name.toLowerCase().includes(q)) : boards;
   return (
-    <nav className="design-panel design-boards" aria-label="Boards">
-      <header className="design-panel-head">
-        <h2>Boards</h2>
-      </header>
+    <nav className="design-boards" aria-label="Boards">
+      <GroupLabel text="Boards" meta={String(boards.length)} />
       {filterable && (
-        <div className="design-page-tools">
-          <input type="search" className="design-inline-input" aria-label="Filter boards" placeholder="Filter boards"
-            value={query} onChange={(e) => setQuery(e.target.value)} />
-        </div>
+        <SearchField size="sm" label="Filter boards" placeholder="Filter boards"
+          value={query} onChange={(e) => setQuery(e.target.value)} />
       )}
       {!boards.length && <p className="design-panel-empty">This page has no boards.</p>}
       {boards.length > 0 && !shown.length && <p className="design-panel-empty">No matching boards</p>}
       <ul className="design-page-list">
         {shown.map((b) => (
-          <li key={b.id} className={`design-page-row${b.id === currentId ? ' is-current' : ''}`}>
-            <button type="button" className="design-page-main" title={b.name} aria-current={b.id === currentId ? 'true' : undefined}
-              onClick={() => onPick(b.id)}>
-              <span className="design-page-name">{b.name}</span>
-              <span className="design-board-size">{Math.round(b.w)} × {Math.round(b.h)}</span>
-              {changedIds?.has(b.id) && <span className="badge badge-warning design-change-badge">Changed</span>}
-            </button>
+          <li key={b.id}>
+            <ListRow size="sm" title={b.name} tooltip={b.name} meta={boardSize(b)} selected={b.id === currentId}
+              end={changedIds?.has(b.id) && <Badge tone="warning">Changed</Badge>} onClick={() => onPick(b.id)} />
           </li>
         ))}
       </ul>

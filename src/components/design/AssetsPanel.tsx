@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
 import { fullName } from '../../lib/design/components';
 import type { DesignComponent } from '../../types/design';
-import { Button, Icon } from 'arc-frontend/react';
+import { Button, GroupLabel, Icon, Input, Pressable, SearchField } from 'arc-frontend/react';
 import { COMPONENT_DRAG_TYPE } from './Canvas';
 
 interface AssetsPanelProps {
@@ -41,10 +41,10 @@ function AssetRow({
     >
       <Icon name="tool-component" />
       {renaming ? (
-        <input
+        <Input
           ref={input}
+          size="sm"
           autoFocus
-          className="design-inline-input"
           aria-label="Component name"
           value={name}
           onChange={(e) => setName(e.target.value)}
@@ -55,8 +55,7 @@ function AssetRow({
           }}
         />
       ) : (
-        <button
-          type="button"
+        <Pressable
           className="design-asset-name"
           title={deleted ? 'Main component deleted' : 'Double-click to rename'}
           onDoubleClick={() => {
@@ -72,8 +71,8 @@ function AssetRow({
           }}
         >
           {c.name}
-          {deleted && <span className="design-asset-flag"> (deleted)</span>}
-        </button>
+          {deleted && ' (deleted)'}
+        </Pressable>
       )}
       {!readOnly && !deleted && (
         <Button size="sm" onClick={() => onPlace(c.id)} aria-label={`Place ${fullName(c)}`}>
@@ -81,7 +80,7 @@ function AssetRow({
         </Button>
       )}
       {!deleted && (
-        <Button size="sm" onClick={() => onShowMain(c.id)} aria-label={`Show main component of ${fullName(c)}`}>
+        <Button size="sm" variant="quiet" onClick={() => onShowMain(c.id)} aria-label={`Show main component of ${fullName(c)}`}>
           Show
         </Button>
       )}
@@ -103,26 +102,18 @@ export function AssetsPanel({ components, readOnly, onPlace, onRename, onShowMai
   }, [components, query]);
 
   return (
-    <section className="design-panel design-assets" aria-label="Assets">
-      <div className="design-assets-search">
-        <input
-          type="search"
-          aria-label="Search components"
-          placeholder="Search components"
-          autoComplete="off"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-        />
-      </div>
+    <section className="design-layers" aria-label="Assets">
+      <SearchField size="sm" label="Search components" placeholder="Search components" autoComplete="off"
+        value={query} onChange={(e) => setQuery(e.target.value)} />
       {components.length === 0 && (
         <p className="design-panel-empty">No components yet. Select layers and press Ctrl+K.</p>
       )}
       {components.length > 0 && groups.length === 0 && <p className="design-panel-empty">No match.</p>}
-      <div className="design-asset-list">
+      <div className="design-layer-list">
         {groups.map(([path, list]) => (
           <div key={path || '_'} role="group" aria-label={path || 'Components'}>
-            {path && <h3 className="design-asset-path">{path}</h3>}
-            <ul>
+            {path && <GroupLabel level={3} text={path} />}
+            <ul className="design-page-list">
               {list.map((c) => (
                 <AssetRow key={c.id} c={c} readOnly={readOnly} onPlace={onPlace} onRename={onRename} onShowMain={onShowMain} />
               ))}

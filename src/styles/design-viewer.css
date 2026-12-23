@@ -160,227 +160,43 @@
   box-shadow: var(--shadow-dialog);
 }
 
-/* Pages rail (ViewRail): New / Label and New / List row on the frame colours. */
+/* Pages rail (ViewRail) on the navy frame. */
 .view-rail {
   display: flex;
   flex-direction: column;
-  gap: 1.25rem;
+  gap: 20px;
   height: 100%;
   min-height: 0;
 }
 
-.view-rail .view-rail-back {
+.view-rail-back {
   flex: none;
   align-self: flex-start;
-  margin-bottom: -0.25rem;
-  color: var(--frame-text);
 }
 
-/* The shared page browser (folders, tags, filters) fills the rail; Boards stays below it. */
+/* The shared page browser sizes to the tree, so Boards follows it; a long tree shrinks and scrolls. */
 .view-rail-pages {
   display: flex;
-  /* Sizes to the tree, so Boards follows it; a long tree shrinks and scrolls. */
   flex: 0 1 auto;
   flex-direction: column;
   min-height: 8rem;
 }
 
-.view-rail .design-pages {
+.view-rail-pages > .design-pages {
   flex: 1;
-  /* Rows reach 8px past the rail's padding (Design viewer board); the scroller spans that width. */
-  margin: 0 -0.5rem;
-  max-height: none;
-  border: 0;
-  background: transparent;
-  color: var(--frame-text);
-}
-
-.view-rail .design-pages .design-panel-head {
-  min-height: 1.25rem;
-  padding: 0 0.75rem;
-  border: 0;
-  background: var(--frame-bg);
-}
-
-.view-rail .design-pages .design-panel-head h2 {
-  color: var(--frame-text);
-  font-size: var(--type-label);
-}
-
-.view-rail .design-pages .design-page-tools {
-  flex-wrap: nowrap;
-  gap: 0.5rem;
-  padding: 0.5rem 0.5rem 0.75rem;
-}
-
-.view-rail .design-pages .design-organize {
-  padding: 0 0.5rem 0.75rem;
-}
-
-/* Page tree rows (Design viewer board): 32px, 12px per level, chevrons only, full rail width. */
-.view-rail .design-page-list {
-  padding: 0;
-}
-
-.view-rail .design-page-row {
-  position: relative;
-  padding-inline-start: calc(var(--depth, 0) * 0.75rem);
-  border-radius: 8px;
-  color: var(--frame-text);
-  transition: background-color var(--transition-fast);
-}
-
-.view-rail .design-page-main {
-  gap: 0.5rem;
-  min-height: 2rem;
-  padding: 0 0.75rem;
-}
-
-.view-rail .design-page-main > svg {
-  width: 1rem;
-  height: 1rem;
-  color: var(--frame-icon);
-}
-
-/* Folders show their chevron, pages keep the chevron's slot so names line up. */
-.view-rail .design-page-main[aria-expanded] > svg:not(:first-child) {
-  display: none;
-}
-
-.view-rail .design-page-main:not([aria-expanded]) > svg {
-  visibility: hidden;
-}
-
-.view-rail .design-folder-count {
-  color: var(--frame-icon);
-  font-weight: 500;
-}
-
-.view-rail .design-page-main:focus-visible {
-  outline: 2px solid var(--frame-focus);
-  outline-offset: -2px;
-  border-radius: 8px;
-}
-
-/* The page options button appears with its row (hover or keyboard focus) so the tree reads as names. */
-@media (hover: hover) and (pointer: fine) {
-  .view-rail .design-page-row:not(:hover, :focus-within) .design-menu:not([open]) {
-    opacity: 0;
-  }
-}
-
-.view-rail .design-menu summary {
-  color: var(--frame-icon);
 }
 
 .view-rail-section {
   display: flex;
   flex: 0 0 auto;
-  max-height: 40%;
   flex-direction: column;
-  gap: 0.5rem;
+  gap: 8px;
+  max-height: 40%;
   min-height: 0;
 }
 
-.view-rail-section + .view-rail-section {
-  margin-top: 0.75rem;
-}
-
-.view-rail .group-label > :first-child {
-  color: var(--frame-text);
-}
-
-.view-rail .group-label-count {
-  color: var(--frame-icon);
-}
-
-.view-rail-list {
-  min-height: 0;
-  margin: 0 -0.5rem;
-  padding: 0;
+.view-rail-section > .design-page-list {
   overflow: auto;
-  list-style: none;
-}
-
-.view-rail .list-row {
-  position: relative;
-  padding: 0.5rem 1rem;
-  border-bottom-color: var(--frame-divider);
-  border-radius: 8px;
-  transition: background-color var(--transition-fast);
-}
-
-/* Current page and board (Design viewer board): filled, accent bar, bolder name; hover is lighter, no bar. */
-.view-rail .design-page-row.is-current,
-.view-rail .list-row[aria-current='true'] {
-  background: var(--frame-selected);
-  box-shadow: none;
-}
-
-.view-rail .list-row[aria-current='true'] {
-  border-bottom-color: transparent;
-}
-
-.view-rail .design-page-row.is-current::before,
-.view-rail .list-row[aria-current='true']::before {
-  content: '';
-  position: absolute;
-  top: 0.375rem;
-  bottom: 0.375rem;
-  left: 0;
-  width: 3px;
-  border-radius: 2px;
-  background: var(--link);
-}
-
-.view-rail .list-row[aria-current='true']::before {
-  top: 0.625rem;
-  bottom: 0.625rem;
-}
-
-.view-rail .design-page-row.is-current .design-page-name {
-  color: var(--frame-text-strong);
-  font-weight: 600;
-}
-
-.view-rail .list-row[aria-current='true'] :is(.list-row-detail, .view-rail-here) {
-  color: var(--frame-text);
-}
-
-.view-rail .list-row-title {
-  color: var(--frame-text-strong);
-}
-
-.view-rail .list-row-detail {
-  color: var(--frame-icon);
-}
-
-.view-rail .list-row-meta {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-.view-rail-here {
-  color: var(--frame-focus);
-}
-
-.view-rail-empty {
-  padding: 0 0.25rem;
-  color: var(--frame-icon);
-  font-size: var(--type-label);
-}
-
-.view-rail .list-row:focus-visible,
-.view-rail-back:focus-visible {
-  outline-color: var(--frame-focus);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .view-rail :is(a, button).list-row:hover:not([aria-current]), .view-rail .design-page-row:not(.is-current):hover, .view-rail .view-rail-back:hover:not(:disabled) {
-    background: var(--frame-hover);
-    color: var(--frame-text-strong);
-  }
 }
 
 /* Motion (#arc-1059). Only transform and opacity move; tokens from tokens.css. */
@@ -452,25 +268,6 @@
   from {
     opacity: 0.4;
   }
-}
-
-/* Boards of the open page, under the page browser in View and Edit. */
-.design-boards {
-  flex-shrink: 0;
-  border-top: 1px solid var(--border);
-}
-
-.design-left .design-boards {
-  max-height: 30%;
-  overflow: auto;
-}
-
-.design-board-size {
-  flex: none;
-  margin-left: auto;
-  color: var(--text-muted);
-  font-size: var(--type-meta);
-  font-variant-numeric: tabular-nums;
 }
 
 .design-viewer-canvas {
@@ -867,11 +664,6 @@
 
 /* Reduced motion: no travel, scale or pan; only opacity fades of at most --duration-micro. */
 @media (prefers-reduced-motion: reduce) {
-  .view-rail .list-row,
-  .view-rail .design-page-row {
-    transition: none;
-  }
-
   .review-tray-body:not([hidden]),
   .design-viewer-rail,
   .design-left,
