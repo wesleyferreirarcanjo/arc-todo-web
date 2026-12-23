@@ -1,4 +1,4 @@
-import { useId, useState, type KeyboardEvent } from 'react';
+import { useState, type KeyboardEvent } from 'react';
 import type { NodePatch } from '../../lib/design/editorReducer';
 import { BOARD_PRESETS } from '../../lib/design/nodeDefaults';
 import { withTextStyle } from '../../lib/design/effects';
@@ -12,9 +12,8 @@ import type {
   DesignRadius,
   DesignText,
 } from '../../types/design';
-import { Button } from 'arc-frontend/react';
-import { ChoiceGroup } from '../ChoiceGroup';
-import { Select, type SelectOption } from '../Select';
+import { Button, Checkbox, Field, GroupLabel, Panel, Segmented, Select } from 'arc-frontend/react';
+import type { SelectOption } from 'arc-frontend/react';
 import { isInFlow } from '../../lib/design/layout';
 import { ConstraintsSection, LayoutItemSection, LayoutSection } from './LayoutPanels';
 import { InspectTab, type InspectItem } from './InspectTab';
@@ -28,6 +27,13 @@ function shared<T>(nodes: DesignNode[], get: (n: DesignNode) => T): Maybe<T> {
   const first = JSON.stringify(get(nodes[0]));
   return nodes.every((n) => JSON.stringify(get(n)) === first) ? get(nodes[0]) : MIXED;
 }
+
+// arc-frontend-allow: draws user content
+const NEW_FILL = '#B7BECC';
+// arc-frontend-allow: draws user content
+const NEW_STROKE = '#1B2230';
+// arc-frontend-allow: draws user content
+const MIXED_COLOR = '#000000';
 
 const round = (n: number) => Math.round(n * 100) / 100;
 
@@ -48,7 +54,6 @@ export function NumField({
   suffix?: string;
   disabled?: boolean;
 }) {
-  const id = useId();
   const [draft, setDraft] = useState<string | null>(null);
   const shown = draft ?? (value === MIXED ? '' : String(round(value)));
 
@@ -74,29 +79,25 @@ export function NumField({
   }
 
   return (
-    <div className="design-field">
-      <label htmlFor={id}>{label}</label>
-      <div className="design-field-input">
-        <input
-          id={id}
-          inputMode="decimal"
-          autoComplete="off"
-          value={shown}
-          placeholder={value === MIXED ? 'Mixed' : undefined}
-          disabled={disabled}
-          onChange={(e) => setDraft(e.target.value)}
-          onBlur={(e) => {
-            if (draft !== null) commit(e.target.value);
-          }}
-          onKeyDown={onKeyDown}
-        />
-        {suffix && <span aria-hidden="true">{suffix}</span>}
-      </div>
-    </div>
+    <Field
+      size="sm"
+      label={label}
+      inputMode="decimal"
+      autoComplete="off"
+      value={shown}
+      placeholder={value === MIXED ? 'Mixed' : undefined}
+      disabled={disabled}
+      onChange={(e) => setDraft(e.target.value)}
+      onBlur={(e) => {
+        if (draft !== null) commit(e.target.value);
+      }}
+      onKeyDown={onKeyDown}
+      end={suffix && <span className="design-field-note" aria-hidden="true">{suffix}</span>}
+    />
   );
 }
 
-function ColorField({
+export function ColorField({
   label,
   value,
   onChange,
@@ -105,21 +106,15 @@ function ColorField({
   value: Maybe<string>;
   onChange: (value: string) => void;
 }) {
-  const id = useId();
   return (
-    <div className="design-field">
-      <label htmlFor={id}>{label}</label>
-      <div className="design-field-input">
-        <input
-          id={id}
-          type="color"
-          className="design-color"
-          value={value === MIXED ? '#000000' : value.slice(0, 7)}
-          onChange={(e) => onChange(e.target.value.toUpperCase())}
-        />
-        <span className="design-color-hex">{value === MIXED ? 'Mixed' : value.toUpperCase()}</span>
-      </div>
-    </div>
+    <Field
+      size="sm"
+      label={label}
+      type="color"
+      value={value === MIXED ? MIXED_COLOR : value.slice(0, 7)}
+      onChange={(e) => onChange(e.target.value.toUpperCase())}
+      end={<span className="design-field-note">{value === MIXED ? 'Mixed' : value.toUpperCase()}</span>}
+    />
   );
 }
 
@@ -177,9 +172,7 @@ function ComponentSection({ node, c }: { node: DesignNode; c: ComponentPanelProp
   if (!copyId && !node.mainComponentId) return null;
   return (
     <section className="design-section design-component" aria-label="Component">
-      <div className="design-section-head">
-        <h3>{node.mainComponentId ? 'Main component' : inner ? 'Inside a copy' : 'Copy'}</h3>
-      </div>
+      <GroupLabel level={3} inset="none" text={node.mainComponentId ? 'Main component' : inner ? 'Inside a copy' : 'Copy'} />
       {view?.deleted && copyId && (
         <p className="design-component-badge" role="status">
           Main component deleted
@@ -217,16 +210,11 @@ function ComponentSection({ node, c }: { node: DesignNode; c: ComponentPanelProp
         </div>
       )}
       {copyId && !inner && (
-        <div className="design-field">
-          <span>Swap component</span>
-          <Select
-            aria-label="Swap component"
+        <Select size="sm" label="Swap component"
             value=""
             placeholder="Choose component"
-            onChange={(v) => v && c.onSwap(node.id, v)}
-            options={c.swapOptions.filter((o) => o.value !== copyId)}
-          />
-        </div>
+            onSelect={(v) => v && c.onSwap(node.id, v)}
+            options={c.swapOptions.filter((o) => o.value !== copyId)} />
       )}
     </section>
   );
@@ -244,19 +232,8 @@ const ROUNDABLE = new Set(['rect', 'board', 'image']);
 
 function PanelTabs({ tab, onTab }: { tab: 'design' | 'inspect'; onTab: (t: 'design' | 'inspect') => void }) {
   return (
-    <div className="design-tabs" role="group" aria-label="Panel">
-      {(['design', 'inspect'] as const).map((t) => (
-        <button
-          key={t}
-          type="button"
-          className="design-tab"
-          aria-pressed={tab === t}
-          onClick={() => onTab(t)}
-        >
-          {t === 'design' ? 'Design' : 'Inspect'}
-        </button>
-      ))}
-    </div>
+    <Segmented className="design-panel-tabs" label="Panel" value={tab} onSelect={(t) => onTab(t as 'design' | 'inspect')}
+      options={[{ value: 'design', label: 'Design' }, { value: 'inspect', label: 'Inspect' }]} />
   );
 }
 
@@ -283,17 +260,14 @@ export function PropertiesPanel({
 
   if (nodes.length === 0) {
     return (
-      <aside className="design-panel design-props" aria-label="Properties">
-        <header className="design-panel-head">
-          <h2>{pageName}</h2>
-          <PanelTabs tab={tab} onTab={setTab} />
-        </header>
+      <Panel className="design-side" role="complementary" aria-labelledby={undefined} aria-label="Properties" title={pageName}>
+        <PanelTabs tab={tab} onTab={setTab} />
         {tab === 'inspect' ? (
           <InspectTab items={inspectItems} />
         ) : (
           <p className="design-panel-empty">Select an element to edit it.</p>
         )}
-      </aside>
+      </Panel>
     );
   }
 
@@ -331,15 +305,12 @@ export function PropertiesPanel({
   const title = only ? only.name : `${nodes.length} selected`;
 
   return (
-    <aside className="design-panel design-props" aria-label="Properties">
-      <header className="design-panel-head">
-        <h2>{title}</h2>
-        <PanelTabs tab={tab} onTab={setTab} />
-      </header>
+    <Panel className="design-side" role="complementary" aria-labelledby={undefined} aria-label="Properties" title={title}>
+      <PanelTabs tab={tab} onTab={setTab} />
       {tab === 'inspect' ? (
         <InspectTab items={inspectItems} />
       ) : (
-      <div className="design-props-body">
+      <>
         {component && only && <ComponentSection node={only} c={component} />}
         {only?.type === 'board' && !inner && !locked && <InteractionFields node={only} update={set} />}
         {component && !viaMain && !nodes.some((n) => n.mainComponentId) && component.canCreate && (
@@ -376,15 +347,14 @@ export function PropertiesPanel({
 
         {only?.type === 'bool' && only.bool && (
           <section className="design-section" aria-label="Boolean">
-            <h3>Boolean</h3>
-            <fieldset className="design-section" disabled={locked}>
+            <GroupLabel level={3} inset="none" text="Boolean" />
+            <fieldset className="design-stack" disabled={locked}>
               <legend className="sr-only">Boolean operation</legend>
-              <ChoiceGroup
-                name="design-bool-op"
+              <Segmented
                 label="Boolean operation"
                 value={only.bool.op}
                 options={BOOL_OPS.map(({ op, label }) => ({ value: op, label }))}
-                onChange={(v) => onBooleanOp(only.id, v as DesignBoolOp)}
+                onSelect={(v) => onBooleanOp(only.id, v as DesignBoolOp)}
               />
             </fieldset>
           </section>
@@ -400,7 +370,7 @@ export function PropertiesPanel({
 
         {allSame('board') && !viaMain && (
           <section className="design-section" aria-label="Board">
-            <h3>Board width</h3>
+            <GroupLabel level={3} inset="none" text="Board width" />
             <div className="design-chips" role="group" aria-label="Size presets">
               {BOARD_PRESETS.map((w) => (
                 <Button key={w} size="sm" onClick={() => setSize('w', w)}>
@@ -408,16 +378,11 @@ export function PropertiesPanel({
                 </Button>
               ))}
             </div>
-            <label className="design-check">
-              <input
-                type="checkbox"
+            <Checkbox label="Clip content"
                 checked={shared(nodes, (n) => n.clip !== false) === true}
-                onChange={(e) => set({ clip: e.target.checked })}
-              />
-              Clip content
-            </label>
+                onChange={(e) => set({ clip: e.target.checked })} />
             {only && (
-              <div className="design-clone">
+              <div className="design-stack">
                 <NumField
                   label="Duplicate at width"
                   value={Number(cloneWidth) || 0}
@@ -429,8 +394,7 @@ export function PropertiesPanel({
                     <Button
                       key={w}
                       size="sm"
-                      variant={Number(cloneWidth) === w ? 'primary' : 'secondary'}
-                      aria-pressed={Number(cloneWidth) === w}
+                      pressed={Number(cloneWidth) === w}
                       onClick={() => setCloneWidth(String(w))}
                     >
                       {w}
@@ -474,30 +438,22 @@ export function PropertiesPanel({
 
         {text && (
           <section className="design-section" aria-label="Text">
-            <h3>Text</h3>
-            <div className="design-field">
-              <span>Font</span>
-              <Select
+            <GroupLabel level={3} inset="none" text="Text" />
+            <Select size="sm" label="Font"
                 aria-label="Font family"
                 value={textOf('fontFamily') === MIXED ? '' : (textOf('fontFamily') as string)}
                 placeholder="Mixed"
-                onChange={(v) => setText({ fontFamily: v })}
-                options={fontOptions(fonts, nodes)}
-              />
-            </div>
+                onSelect={(v) => setText({ fontFamily: v })}
+                options={fontOptions(fonts, nodes)} />
             {onAddFont && <AddFont onAdd={async (file) => setText({ fontFamily: await onAddFont(file) })} />}
             <div className="design-grid-2">
               <NumField label="Size" value={textOf('fontSize')} min={1} onCommit={(v) => setText({ fontSize: v })} />
-              <div className="design-field">
-                <span>Weight</span>
-                <Select
+              <Select size="sm" label="Weight"
                   aria-label="Font weight"
                   value={textOf('fontWeight') === MIXED ? '' : String(textOf('fontWeight'))}
                   placeholder="Mixed"
-                  onChange={(v) => setText({ fontWeight: Number(v) })}
-                  options={[100, 200, 300, 400, 500, 600, 700, 800, 900].map((w) => ({ value: String(w), label: String(w) }))}
-                />
-              </div>
+                  onSelect={(v) => setText({ fontWeight: Number(v) })}
+                  options={[100, 200, 300, 400, 500, 600, 700, 800, 900].map((w) => ({ value: String(w), label: String(w) }))} />
               <NumField label="Line" value={textOf('lineHeight')} min={0.1} onCommit={(v) => setText({ lineHeight: v })} />
               <NumField
                 label="Spacing"
@@ -505,8 +461,7 @@ export function PropertiesPanel({
                 onCommit={(v) => setText({ letterSpacing: v })}
               />
             </div>
-            <ChoiceGroup
-              name="design-text-align"
+            <Segmented
               label="Alignment"
               value={textOf('align') === MIXED ? '' : (textOf('align') as string)}
               options={[
@@ -515,12 +470,11 @@ export function PropertiesPanel({
                 { value: 'right', label: 'Right' },
                 { value: 'justify', label: 'Justify' },
               ]}
-              onChange={(v) => setText({ align: v as DesignText['align'] })}
+              onSelect={(v) => setText({ align: v as DesignText['align'] })}
             />
             <ColorField label="Color" value={textOf('color')} onChange={(v) => setText({ color: v })} />
             <TextStyleFields nodes={nodes} onChange={setText} />
-            <ChoiceGroup
-              name="design-text-size"
+            <Segmented
               label="Text size mode"
               value={textOf('autoSize') === MIXED ? '' : (textOf('autoSize') as string)}
               options={[
@@ -528,7 +482,7 @@ export function PropertiesPanel({
                 { value: 'height', label: 'Auto height' },
                 { value: 'fixed', label: 'Fixed' },
               ]}
-              onChange={(v) => setText({ autoSize: v as DesignText['autoSize'] })}
+              onSelect={(v) => setText({ autoSize: v as DesignText['autoSize'] })}
             />
           </section>
         )}
@@ -537,9 +491,8 @@ export function PropertiesPanel({
 
         {allSame('image') && (
           <section className="design-section" aria-label="Image">
-            <h3>Image</h3>
-            <ChoiceGroup
-              name="design-image-fit"
+            <GroupLabel level={3} inset="none" text="Image" />
+            <Segmented
               label="Fit"
               value={shared(nodes, (n) => n.image!.fit) === MIXED ? '' : (shared(nodes, (n) => n.image!.fit) as string)}
               options={[
@@ -547,7 +500,7 @@ export function PropertiesPanel({
                 { value: 'contain', label: 'Contain' },
                 { value: 'cover', label: 'Cover' },
               ]}
-              onChange={(v) =>
+              onSelect={(v) =>
                 set((n) => (n.image ? { image: { ...n.image, fit: v as 'fill' | 'contain' | 'cover' } } : {}))
               }
             />
@@ -556,23 +509,20 @@ export function PropertiesPanel({
 
         {showFill && (
           <section className="design-section" aria-label="Fill">
-            <div className="design-section-head">
-              <h3>Fill</h3>
-              {fill === MIXED || fill ? (
-                <Button size="sm" onClick={() => set({ fill: null })}>
+            <GroupLabel level={3} inset="none" text="Fill" actions={fill === MIXED || fill ? (
+                <Button size="sm" variant="quiet" onClick={() => set({ fill: null })}>
                   Remove
                 </Button>
               ) : (
-                <Button size="sm" onClick={() => set({ fill: { color: '#B7BECC', opacity: 1 } })}>
+                <Button size="sm" variant="quiet" onClick={() => set({ fill: { color: NEW_FILL, opacity: 1 } })}>
                   Add
                 </Button>
-              )}
-            </div>
+              )} />
             {(fill === MIXED || fill) && (
               <div className="design-grid-2">
                 <ColorField
                   label="Color"
-                  value={shared(nodes, (n) => n.fill?.color ?? '#B7BECC')}
+                  value={shared(nodes, (n) => n.fill?.color ?? NEW_FILL)}
                   onChange={(color) => set((n) => ({ fill: { color, opacity: n.fill?.opacity ?? 1 } }))}
                 />
                 <NumField
@@ -581,7 +531,7 @@ export function PropertiesPanel({
                   min={0}
                   max={100}
                   suffix="%"
-                  onCommit={(v) => set((n) => ({ fill: { color: n.fill?.color ?? '#B7BECC', opacity: v / 100 } }))}
+                  onCommit={(v) => set((n) => ({ fill: { color: n.fill?.color ?? NEW_FILL, opacity: v / 100 } }))}
                 />
               </div>
             )}
@@ -590,27 +540,24 @@ export function PropertiesPanel({
 
         {showStroke && (
           <section className="design-section" aria-label="Stroke">
-            <div className="design-section-head">
-              <h3>Stroke</h3>
-              {stroke === MIXED || stroke ? (
-                <Button size="sm" onClick={() => set({ stroke: null })}>
+            <GroupLabel level={3} inset="none" text="Stroke" actions={stroke === MIXED || stroke ? (
+                <Button size="sm" variant="quiet" onClick={() => set({ stroke: null })}>
                   Remove
                 </Button>
               ) : (
                 <Button
                   size="sm"
-                  onClick={() => set({ stroke: { color: '#1B2230', width: 1, style: 'solid' } })}
+                  onClick={() => set({ stroke: { color: NEW_STROKE, width: 1, style: 'solid' } })}
                 >
                   Add
                 </Button>
-              )}
-            </div>
+              )} />
             {(stroke === MIXED || stroke) && (
               <>
                 <div className="design-grid-2">
                   <ColorField
                     label="Color"
-                    value={shared(nodes, (n) => n.stroke?.color ?? '#1B2230')}
+                    value={shared(nodes, (n) => n.stroke?.color ?? NEW_STROKE)}
                     onChange={(color) =>
                       set((n) => ({ stroke: { width: 1, style: 'solid', ...n.stroke, color } }))
                     }
@@ -620,21 +567,20 @@ export function PropertiesPanel({
                     value={shared(nodes, (n) => n.stroke?.width ?? 1)}
                     min={0}
                     onCommit={(width) =>
-                      set((n) => ({ stroke: { color: '#1B2230', style: 'solid', ...n.stroke, width } }))
+                      set((n) => ({ stroke: { color: NEW_STROKE, style: 'solid', ...n.stroke, width } }))
                     }
                   />
                 </div>
-                <ChoiceGroup
-                  name="design-stroke-style"
+                <Segmented
                   label="Stroke style"
                   value={shared(nodes, (n) => n.stroke?.style ?? 'solid') === MIXED ? '' : (shared(nodes, (n) => n.stroke?.style ?? 'solid') as string)}
                   options={[
                     { value: 'solid', label: 'Solid' },
                     { value: 'dashed', label: 'Dashed' },
                   ]}
-                  onChange={(style) =>
+                  onSelect={(style) =>
                     set((n) => ({
-                      stroke: { color: '#1B2230', width: 1, ...n.stroke, style: style as 'solid' | 'dashed' },
+                      stroke: { color: NEW_STROKE, width: 1, ...n.stroke, style: style as 'solid' | 'dashed' },
                     }))
                   }
                 />
@@ -645,11 +591,7 @@ export function PropertiesPanel({
 
         {showRadius && (
           <section className="design-section" aria-label="Radius">
-            <div className="design-section-head">
-              <h3>Radius</h3>
-              <label className="design-check">
-                <input
-                  type="checkbox"
+            <GroupLabel level={3} inset="none" text="Radius" actions={<Checkbox label="Per corner"
                   checked={corners}
                   onChange={(e) => {
                     setPerCorner(e.target.checked);
@@ -660,11 +602,7 @@ export function PropertiesPanel({
                       }
                       return { radius: Array.isArray(r) ? r[0] : r };
                     });
-                  }}
-                />
-                Per corner
-              </label>
-            </div>
+                  }} />} />
             {corners && radius !== MIXED && Array.isArray(radius) ? (
               <div className="design-grid-2">
                 {(['TL', 'TR', 'BR', 'BL'] as const).map((label, i) => (
@@ -699,8 +637,8 @@ export function PropertiesPanel({
             )}
           </section>
         )}
-      </div>
+      </>
       )}
-    </aside>
+    </Panel>
   );
 }

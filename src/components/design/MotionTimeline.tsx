@@ -5,9 +5,8 @@ import { newId } from '../../lib/design/nodeDefaults';
 import type {
   DesignMotion, DesignMotionPreset, DesignNode, MotionCurve, MotionKeyframe, MotionProperty, MotionTrack, MotionTriggerKind, MotionValue,
 } from '../../types/design';
-import { Button } from 'arc-frontend/react';
-import { Select } from '../Select';
-import { NumField } from './PropertiesPanel';
+import { Button, Checkbox, GroupLabel, Input, Pressable, Select } from 'arc-frontend/react';
+import { ColorField, NumField } from './PropertiesPanel';
 import { useMotionPlayer } from './useMotionPlayer';
 import '../../styles/design-preview.css';
 
@@ -49,11 +48,10 @@ export function starterMotion(kind: string, targets: string[]): DesignMotion {
 function KeyValue({ track, keyframe, onCommit }: { track: MotionTrack; keyframe: MotionKeyframe; onCommit: (v: MotionValue) => void }) {
   const v = keyframe.value;
   if (track.property === 'visible') {
-    return <label className="design-check"><input type="checkbox" checked={v === true} onChange={(e) => onCommit(e.target.checked)} />Visible</label>;
+    return <Checkbox label="Visible" checked={v === true} onChange={(e) => onCommit(e.target.checked)} />;
   }
   if (track.property === 'fill') {
-    return <div className="design-field"><label>Color<input type="color" className="design-color" value={String(v)}
-      onChange={(e) => onCommit(e.target.value.toUpperCase())} /></label></div>;
+    return <ColorField label="Color" value={String(v)} onChange={onCommit} />;
   }
   if (track.property === 'translate') {
     const [x, y] = v as [number, number];
@@ -83,7 +81,8 @@ export function MotionTimeline({ board, selection, presets = [], onChange, onSel
   const [drag, setDrag] = useState<{ track: string; index: number; offset: number } | null>(null);
   const [format, setFormat] = useState<MotionExportFormat>('css');
   const [copied, setCopied] = useState(false);
-  const sectionRef = useRef<HTMLDetailsElement>(null);
+  const [open, setOpen] = useState(true);
+  const sectionRef = useRef<HTMLElement>(null);
   const canvasRef = useRef<HTMLElement | null>(null);
   const laneRef = useRef<HTMLDivElement | null>(null);
   useLayoutEffect(() => { canvasRef.current = sectionRef.current?.parentElement?.querySelector<HTMLElement>('.design-canvas') ?? null; });
@@ -148,14 +147,14 @@ export function MotionTimeline({ board, selection, presets = [], onChange, onSel
   const exported = motion ? exportMotion(board, motion.id, format, presets) : null;
 
   return (
-    <details ref={sectionRef} className="design-timeline" open onToggle={(e) => { if (!e.currentTarget.open) player.stop(); }}>
-      <summary>Motion · {board.name}</summary>
-      <div className="design-timeline-bar">
-        {list.length > 0 && <Select aria-label="Motion" value={motion?.id ?? ''} options={list.map((m) => ({ value: m.id, label: m.name }))}
-          onChange={(id) => { setMotionId(id); setKeyRef(null); player.stop(); }} />}
-        <Select aria-label="Add motion" value="" placeholder="Add motion"
+    <section ref={sectionRef} className="design-timeline" aria-label="Motion">
+      <GroupLabel text={`Motion · ${board.name}`} open={open} onToggle={(next) => { setOpen(next); if (!next) player.stop(); }} />
+      {open && <><div className="design-timeline-bar">
+        {list.length > 0 && <Select size="sm" aria-label="Motion" value={motion?.id ?? ''} options={list.map((m) => ({ value: m.id, label: m.name }))}
+          onSelect={(id) => { setMotionId(id); setKeyRef(null); player.stop(); }} />}
+        <Select size="sm" aria-label="Add motion" value="" placeholder="Add motion"
           options={Object.entries(MOTION_STARTERS).map(([value, s]) => ({ value, label: s.label }))}
-          onChange={(kind) => {
+          onSelect={(kind) => {
             const m = starterMotion(kind, targets.length ? targets : (board.children ?? []).map((c) => c.id));
             onChange([...list, m]);
             setMotionId(m.id);
@@ -167,13 +166,12 @@ export function MotionTimeline({ board, selection, presets = [], onChange, onSel
             else player.fire({ motionId: motion.id });
           }}>{player.state === 'playing' ? 'Pause' : 'Play'}</Button>
           <Button size="sm" onClick={() => player.fire({ motionId: motion.id })}>Replay</Button>
-          <label className="design-timeline-time">
-            <span className="sr-only">Playhead</span>
-            <input type="range" min={0} max={Math.max(1, total)} step={10} value={Math.min(time, total)}
+          <div className="design-timeline-time">
+            <Input aria-label="Playhead" type="range" min={0} max={Math.max(1, total)} step={10} value={Math.min(time, total)}
               aria-valuetext={`${Math.round(time)} ms`} onChange={(e) => scrub(Number(e.target.value))} />
             <output>{Math.round(Math.min(time, total))} ms</output>
-          </label>
-          <Button size="sm" variant="danger" onClick={() => { onChange(list.filter((m) => m.id !== motion.id)); setKeyRef(null); player.stop(); }}>
+          </div>
+          <Button size="sm" variant="quiet-danger" onClick={() => { onChange(list.filter((m) => m.id !== motion.id)); setKeyRef(null); player.stop(); }}>
             Delete motion
           </Button>
         </>}
@@ -184,13 +182,13 @@ export function MotionTimeline({ board, selection, presets = [], onChange, onSel
           onKeyDown={(e) => { if (e.key === 'Escape' && drag) { setDrag(null); e.stopPropagation(); } }}>
           {motion.tracks.map((track) => (
             <div key={track.id} className="design-timeline-row" aria-current={selection.includes(track.targetId) || undefined}>
-              <button type="button" className="design-timeline-label" onClick={() => onSelect([track.targetId])}>
+              <Pressable className="design-timeline-label" onClick={() => onSelect([track.targetId])}>
                 {layerNames.get(track.targetId) ?? 'Missing layer'} · {PROPERTY_LABEL[track.property]}
-              </button>
+              </Pressable>
               <div className="design-timeline-lane" ref={(el) => { if (el) laneRef.current = el; }}>
                 {track.keyframes.map((k, i) => {
                   const offset = drag?.track === track.id && drag.index === i ? drag.offset : k.offset;
-                  return <button key={i} type="button" className="design-timeline-key" style={{ left: `${offset * 100}%` }}
+                  return <Pressable key={i} className="design-timeline-key" style={{ left: `${offset * 100}%` }}
                     aria-pressed={keyRef?.track === track.id && keyRef.index === i}
                     aria-label={`${PROPERTY_LABEL[track.property]} key at ${ms(offset)} ms`}
                     onClick={() => setKeyRef({ track: track.id, index: i })}
@@ -199,35 +197,27 @@ export function MotionTimeline({ board, selection, presets = [], onChange, onSel
                 <span className="design-timeline-playhead" aria-hidden="true"
                   style={{ left: `${Math.min(1, Math.max(0, (time - timing.delay) / timing.duration)) * 100}%` }} />
               </div>
-              <Button size="sm" onClick={() => addKeyAtPlayhead(track)}>Add key</Button>
+              <Button size="sm" variant="quiet" onClick={() => addKeyAtPlayhead(track)}>Add key</Button>
             </div>
           ))}
         </div>
         <div className="design-timeline-inspector">
           <div className="design-grid-2">
-            <div className="design-field"><span>Starts on</span>
-              <Select aria-label="Starts on" value={motion.trigger.kind} options={TRIGGERS.filter((t) => t !== 'after' || list.length > 1).map((t) => ({ value: t, label: t === 'after' ? 'After motion' : cap(t) }))}
-                onChange={(kind) => write((m) => ({ ...m, trigger: kind === 'load' ? { kind: 'load' }
+            <Select size="sm" label="Starts on" value={motion.trigger.kind} options={TRIGGERS.filter((t) => t !== 'after' || list.length > 1).map((t) => ({ value: t, label: t === 'after' ? 'After motion' : cap(t) }))}
+                onSelect={(kind) => write((m) => ({ ...m, trigger: kind === 'load' ? { kind: 'load' }
                   : kind === 'after' ? { kind: 'after', motionId: list.find((x) => x.id !== m.id)?.id }
                   : { kind: kind as MotionTriggerKind, sourceId: targets[0] ?? board.id } }))} />
-            </div>
-            {motion.trigger.kind === 'after' ? <div className="design-field"><span>After</span>
-              <Select aria-label="After" value={motion.trigger.motionId ?? ''} options={list.filter((x) => x.id !== motion.id).map((x) => ({ value: x.id, label: x.name }))}
-                onChange={(id) => write((m) => ({ ...m, trigger: { kind: 'after', motionId: id } }))} />
-            </div> : motion.trigger.kind !== 'load' && <p className="design-hint">From {layerNames.get(motion.trigger.sourceId ?? '') ?? 'a deleted layer'}</p>}
-            <div className="design-field"><span>Curve</span>
-              <Select aria-label="Curve" value={typeof timing.easing === 'string' ? timing.easing : timing.easing.type === 'spring' ? 'spring' : 'ease'}
+            {motion.trigger.kind === 'after' ? <Select size="sm" label="After" value={motion.trigger.motionId ?? ''} options={list.filter((x) => x.id !== motion.id).map((x) => ({ value: x.id, label: x.name }))}
+                onSelect={(id) => write((m) => ({ ...m, trigger: { kind: 'after', motionId: id } }))} /> : motion.trigger.kind !== 'load' && <p className="design-hint">From {layerNames.get(motion.trigger.sourceId ?? '') ?? 'a deleted layer'}</p>}
+            <Select size="sm" label="Curve" value={typeof timing.easing === 'string' ? timing.easing : timing.easing.type === 'spring' ? 'spring' : 'ease'}
                 options={CURVES.map((c) => ({ value: c, label: cap(c.replace(/-/g, ' ')) }))}
-                onChange={(c) => write((m) => ({ ...m, easing: c === 'spring' ? { type: 'spring', stiffness: 170, damping: 12, mass: 1 } : c as MotionCurve }))} />
-            </div>
+                onSelect={(c) => write((m) => ({ ...m, easing: c === 'spring' ? { type: 'spring', stiffness: 170, damping: 12, mass: 1 } : c as MotionCurve }))} />
             <NumField label="Duration" suffix="ms" min={1} max={MOTION_MAX_MS} value={timing.duration} onCommit={(duration) => write((m) => ({ ...m, duration }))} />
             <NumField label="Delay" suffix="ms" min={0} max={MOTION_MAX_MS} value={timing.delay} onCommit={(delay) => write((m) => ({ ...m, delay }))} />
             <NumField label="Stagger" suffix="ms" min={0} max={MOTION_MAX_MS} value={timing.stagger} onCommit={(stagger) => write((m) => ({ ...m, stagger }))} />
             <NumField label="Plays" min={1} max={MOTION_MAX_ITERATIONS} value={timing.iterations} onCommit={(n) => write((m) => ({ ...m, iterations: Math.round(n) }))} />
-            <div className="design-field"><span>Direction</span>
-              <Select aria-label="Direction" value={timing.direction} options={['normal', 'reverse', 'alternate'].map((d) => ({ value: d, label: cap(d) }))}
-                onChange={(direction) => write((m) => ({ ...m, direction: direction as DesignMotion['direction'] }))} />
-            </div>
+            <Select size="sm" label="Direction" value={timing.direction} options={['normal', 'reverse', 'alternate'].map((d) => ({ value: d, label: cap(d) }))}
+                onSelect={(direction) => write((m) => ({ ...m, direction: direction as DesignMotion['direction'] }))} />
           </div>
           {selectedTrack && selectedKey && <div className="design-timeline-key-fields">
             <NumField label="Key time" suffix="ms" min={0} max={timing.duration} value={ms(selectedKey.offset)}
@@ -243,10 +233,8 @@ export function MotionTimeline({ board, selection, presets = [], onChange, onSel
             {[...new Set(problems.map((p) => p.message))].map((p) => <li key={p}>{p}</li>)}
           </ul>}
           {exported && <div className="design-timeline-export">
-            <div className="design-field"><span>Export</span>
-              <Select aria-label="Export format" value={format} options={[{ value: 'css', label: 'CSS' }, { value: 'waapi', label: 'Web Animations' }]}
-                onChange={(f) => setFormat(f as MotionExportFormat)} />
-            </div>
+            <Select size="sm" label="Export" aria-label="Export format" value={format} options={[{ value: 'css', label: 'CSS' }, { value: 'waapi', label: 'Web Animations' }]}
+                onSelect={(f) => setFormat(f as MotionExportFormat)} />
             <Button size="sm" onClick={() => {
               void navigator.clipboard?.writeText(exported.code).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1500); },
                 (err: unknown) => console.warn('Motion export: copy failed', err));
@@ -254,7 +242,7 @@ export function MotionTimeline({ board, selection, presets = [], onChange, onSel
             {exported.warnings.map((w) => <p key={w} className="design-hint">{w}</p>)}
           </div>}
         </div>
-      </div>}
-    </details>
+      </div>}</>}
+    </section>
   );
 }
