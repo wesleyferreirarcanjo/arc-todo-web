@@ -1,7 +1,7 @@
 import { userMessage, WEB_ERROR } from '../lib/errors/messages';
 import { useState, type CSSProperties } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { Button, Field, Notice, Select, Toast } from 'arc-frontend/react';
+import { Button, ConfirmDialog, Dialog, Field, Notice, Select, Toast } from 'arc-frontend/react';
 import { useAssignableUsers } from '../hooks/useAssignableUsers';
 import { BOARD_MOBILE_QUERY, useMediaQuery } from '../hooks/useMediaQuery';
 import { deleteProject, updateProject } from '../lib/api/projects';
@@ -10,9 +10,8 @@ import { getProjectColor } from '../lib/color/entityColor';
 import { UNASSIGNED_VALUE } from '../lib/users/assigneeDisplay';
 import type { Project, UpdateProjectInput } from '../types/project';
 import { ColorField } from './ColorField';
-import { ConfirmDialog } from './ConfirmDialog';
-import { Modal } from './Modal';
 import { assigneeOptions } from './ProjectForm';
+import { focusAfterDelete } from '../lib/ui/focusAfterDelete';
 
 interface ProjectListProps {
   projects: Project[];
@@ -214,7 +213,7 @@ export function ProjectList({ projects, canManage = false, onUpdated }: ProjectL
           </article>
         );
       })}
-      <Modal
+      <Dialog
         open={editing !== null}
         onClose={() => (saving ? undefined : handleCancelEdit())}
         title="Edit project"
@@ -270,14 +269,15 @@ export function ProjectList({ projects, canManage = false, onUpdated }: ProjectL
             </div>
           </form>
         )}
-      </Modal>
+      </Dialog>
       <ConfirmDialog
         open={Boolean(confirmProject)}
         title="Delete project"
         description={`Delete "${confirmProject?.name ?? 'this project'}"? This will remove the project and its tasks.`}
         confirmLabel="Delete"
-        variant="danger"
-        loading={Boolean(confirmProject && deletingId === confirmProject.id)}
+        danger
+        returnFocus={focusAfterDelete}
+        busy={Boolean(confirmProject && deletingId === confirmProject.id)}
         onConfirm={() => {
           if (confirmProject) void commitDelete(confirmProject);
         }}

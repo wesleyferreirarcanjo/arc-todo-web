@@ -1,8 +1,7 @@
-import { ConfirmDialog } from '../components/ConfirmDialog';
 import { userMessage, WEB_ERROR } from '../lib/errors/messages';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Button, Icon, Notice } from 'arc-frontend/react';
+import { Button, ConfirmDialog, Icon, Notice } from 'arc-frontend/react';
 import { advanceBoardCycle, fetchBoardCycleHistory, fetchCurrentBoardCycle } from '../lib/api/boardCycles';
 import {
   createProjectTask,
@@ -63,6 +62,7 @@ import type {
   TaskWithContext,
   UpdateTaskInput,
 } from '../types/todo';
+import { focusAfterDelete } from '../lib/ui/focusAfterDelete';
 
 function addMovingTaskId(current: Set<string>, taskId: string): Set<string> {
   return new Set(current).add(taskId);
@@ -951,8 +951,9 @@ export function AllTasksBoardPage() {
         title="Close the weekly cycle early?"
         description="Done tasks move to sprint history and a new cycle starts. This cannot be undone."
         confirmLabel="Close early"
-        variant="danger"
-        loading={advancing}
+        danger
+        returnFocus={focusAfterDelete}
+        busy={advancing}
         onConfirm={() => void handleAdvanceCycle()}
         onCancel={() => {
           if (!advancing) {

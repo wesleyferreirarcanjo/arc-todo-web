@@ -1,6 +1,5 @@
 import { useState } from 'react';
-import { Button, Field, Notice } from 'arc-frontend/react';
-import { Modal } from '../Modal';
+import { Button, Dialog, Field, Notice } from 'arc-frontend/react';
 import { RatingScale } from '../RatingScale';
 import { userMessage, WEB_ERROR } from '../../lib/errors/messages';
 import { ApiError } from '../../lib/api/client';
@@ -517,7 +516,7 @@ export function ShortlistMode(props: {
           <p className="names-meta">A team round is open.</p>
         ) : null}
       </div>
-      <Modal
+      <Dialog
         open={Boolean(ratingCandidate)}
         onClose={() => setRatingId(null)}
         title={
@@ -564,7 +563,7 @@ export function ShortlistMode(props: {
             </div>
           </form>
         ) : null}
-      </Modal>
+      </Dialog>
       <VariationPicker
         open={Boolean(variationCandidate)}
         sourceName={variationCandidate?.name ?? ''}

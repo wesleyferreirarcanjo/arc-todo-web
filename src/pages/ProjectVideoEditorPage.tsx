@@ -37,6 +37,7 @@ import type {
   ProjectVideo,
   VideoEditState,
 } from '../types/video';
+import { focusAfterDelete } from '../lib/ui/focusAfterDelete';
 
 const AUTOSAVE_DELAY_MS = 2000;
 
@@ -721,6 +722,7 @@ export function ProjectVideoEditorPage({
         description="Replace the current recording? Edits and zooms will be reset."
         confirmLabel="Replace"
         danger
+        returnFocus={focusAfterDelete}
         onConfirm={() => {
           setRerecordConfirmOpen(false);
           setRerecording(true);

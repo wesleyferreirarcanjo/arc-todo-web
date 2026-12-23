@@ -1,5 +1,4 @@
-import { Button } from 'arc-frontend/react';
-import { Modal } from '../Modal';
+import { Button, Dialog } from 'arc-frontend/react';
 
 export function VariationPicker(props: {
   open: boolean;
@@ -10,7 +9,7 @@ export function VariationPicker(props: {
   onClose: () => void;
 }) {
   return (
-    <Modal
+    <Dialog
       open={props.open}
       onClose={props.busy ? () => undefined : props.onClose}
       title={`More like ${props.sourceName}`}
@@ -31,6 +30,6 @@ export function VariationPicker(props: {
           ))}
         </ul>
       )}
-    </Modal>
+    </Dialog>
   );
 }

@@ -2,7 +2,7 @@ import { userMessage, WEB_ERROR } from '../lib/errors/messages';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { apiRequest } from '../lib/api/client';
 import { Link } from 'react-router-dom';
-import { Button, Checkbox, Field, Input, Pressable } from 'arc-frontend/react';
+import { Button, Checkbox, ConfirmDialog, Dialog, Field, Input, Pressable } from 'arc-frontend/react';
 import {
   createProjectTask,
   deleteTaskEvidence,
@@ -38,11 +38,11 @@ import {
   updateChecklistItemBugNote,
 } from '../lib/tasks/taskQaChecklist';
 import type { QaChecklistState, Task, TaskEvidence, TaskLog } from '../types/todo';
-import { ConfirmDialog } from './ConfirmDialog';
 import { MarkdownContent } from './MarkdownContent';
-import { Modal } from './Modal';
 import { ProjectQaInfoForm } from './ProjectQaInfoForm';
 import { SessionLogInlineView } from './SessionLogInlineView';
+import { entityAccentStyle } from './WorkspaceChrome';
+import { focusAfterDelete } from '../lib/ui/focusAfterDelete';
 
 interface TaskQaChecklistModalProps {
   open: boolean;
@@ -794,12 +794,13 @@ export function TaskQaChecklistModal({
 
   return (
     <>
-    <Modal
+    <Dialog
       open={open}
       onClose={() => void persistAndClose()}
       title={task.title.trim() || 'Checklist de QA'}
       className="task-qa-checklist-modal"
       accentColor={accentColor}
+      style={entityAccentStyle(accentColor)}
       eyebrow={
         <p className="task-qa-checklist-kicker">
           {task.displayId ? (
@@ -1328,7 +1329,7 @@ export function TaskQaChecklistModal({
           )}
         </div>
       )}
-    </Modal>
+    </Dialog>
 
       <ConfirmDialog
         open={Boolean(notePendingDelete)}
@@ -1336,7 +1337,8 @@ export function TaskQaChecklistModal({
         description="Excluir este motivo de bug? O item sai da lista de bugs abertos se não restar nenhum motivo."
         confirmLabel="Excluir"
         cancelLabel="Cancelar"
-        variant="danger"
+        danger
+        returnFocus={focusAfterDelete}
         onConfirm={handleConfirmDeleteNote}
         onCancel={() => setNotePendingDelete(null)}
       />

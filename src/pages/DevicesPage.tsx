@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Button, Checkbox, EmptyState, Notice } from 'arc-frontend/react';
+import { Button, Checkbox, ConfirmDialog, EmptyState, Notice } from 'arc-frontend/react';
 import { AnalyticsTable } from '../components/AnalyticsTable';
-import { ConfirmDialog } from '../components/ConfirmDialog';
 import { useAuth } from '../context/AuthContext';
 import { SHELL_MOBILE_QUERY, useMediaQuery } from '../hooks/useMediaQuery';
 import {
@@ -17,6 +16,7 @@ import {
 } from '../lib/api/devices';
 import { setMachineRemote } from '../lib/api/machines';
 import { userMessage, WEB_ERROR } from '../lib/errors/messages';
+import { focusAfterDelete } from '../lib/ui/focusAfterDelete';
 
 export const DEVICES_EMPTY = 'No devices yet.';
 export const SESSIONS_EMPTY = 'No sessions yet.';
@@ -434,8 +434,9 @@ export function DevicesPage() {
             : ''
         }
         confirmLabel={REVOKE_CONFIRM_LABEL}
-        variant="danger"
-        loading={busy}
+        danger
+        returnFocus={focusAfterDelete}
+        busy={busy}
         onConfirm={() => void confirmRevoke()}
         onCancel={() => setRevoking(null)}
       />

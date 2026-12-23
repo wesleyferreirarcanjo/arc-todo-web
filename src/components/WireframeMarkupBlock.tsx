@@ -3,7 +3,6 @@ import { useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Button, ConfirmDialog, Dialog, Field, Notice, Toast } from 'arc-frontend/react';
 import { useDeferredDelete } from '../hooks/useDeferredDelete';
-import { useExitContent } from '../lib/ui/useExitContent';
 import { ApiError } from '../lib/api/client';
 import {
   deleteProjectDiagram,
@@ -12,6 +11,7 @@ import {
 import { fetchProjectWireframe } from '../lib/api/wireframes';
 import { createWireframeMarkupDiagram } from '../lib/wireframes/createMarkup';
 import type { ProjectDiagramSummary } from '../types/diagram';
+import { focusAfterDelete } from '../lib/ui/focusAfterDelete';
 
 interface WireframeMarkupBlockProps {
   orgId: string;
@@ -180,7 +180,6 @@ export function WireframeMarkupBlock({
   }
 
   const nameBusy = savingName || capturing;
-  const shownMode = useExitContent(nameMode !== null, nameMode);
 
   return (
     <div className="wireframe-markup">
@@ -233,7 +232,7 @@ export function WireframeMarkupBlock({
         open={Boolean(nameMode)}
         onClose={closeNameModal}
         dismissible={!nameBusy}
-        title={shownMode === 'rename' ? 'Rename markup' : 'New markup'}
+        title={nameMode === 'rename' ? 'Rename markup' : 'New markup'}
         footer={
           <>
             <Button
@@ -247,7 +246,7 @@ export function WireframeMarkupBlock({
               disabled={nameBusy}
               onClick={() => void handleConfirmName()}
             >
-              {shownMode === 'rename'
+              {nameMode === 'rename'
                 ? savingName
                   ? 'Saving...'
                   : 'Save'
@@ -279,6 +278,7 @@ export function WireframeMarkupBlock({
         description={`Delete "${deleteTarget?.title ?? 'this markup'}"? This cannot be undone.`}
         confirmLabel="Delete"
         danger
+        returnFocus={focusAfterDelete}
         busy={deleting}
         onConfirm={markupDelete.confirm}
         onCancel={() => {

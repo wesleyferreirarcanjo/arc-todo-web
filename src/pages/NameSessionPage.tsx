@@ -8,12 +8,11 @@ import { NamesComposer } from '../components/names/NamesSection';
 import { ShortlistMode, yourShortlist } from '../components/names/ShortlistMode';
 import { TeamViewsMode } from '../components/names/TeamViewsMode';
 import { CandidateCard } from '../components/names/CandidateCard';
-import { Modal } from '../components/Modal';
 import { CandidateReviewDialog, NamesPasteDialog } from '../components/names/CandidateReviewDialog';
 import { userMessage, WEB_ERROR } from '../lib/errors/messages';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, Navigate, useParams, useSearchParams } from 'react-router-dom';
-import { Button, Field, Notice, Pressable, Select } from 'arc-frontend/react';
+import { Button, Dialog, Field, Notice, Pressable, Select } from 'arc-frontend/react';
 import { ApiError } from '../lib/api/client';
 import { ChatApiError, generateNameSuggestions } from '../lib/api/chat';
 import {
@@ -909,7 +908,7 @@ export function NameSessionPage() {
         onReview={() => openReviewFromText(pasteText, 'chatbot')}
         onCancel={() => setPasteOpen(false)}
       />
-      <Modal
+      <Dialog
         open={Boolean(inspector)}
         onClose={() => setInspectorId(null)}
         title={inspector?.name ?? 'Name'}
@@ -965,7 +964,7 @@ export function NameSessionPage() {
             </p>
           )
         )}
-      </Modal>
+      </Dialog>
     </div>
   );
 }

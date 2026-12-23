@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { Link, Navigate, useLocation, useNavigationType, useParams, useSearchParams } from 'react-router-dom';
-import { Button, EmptyState, Field, Notice } from 'arc-frontend/react';
-import { Modal } from '../components/Modal';
+import { Button, Dialog, EmptyState, Field, Notice } from 'arc-frontend/react';
 import { WorkspaceEyebrow } from '../components/WorkspaceChrome';
 import { FeatureDetail } from '../components/product/FeatureDetail';
 import { ProductList, ProductMap, pathOf } from '../components/product/ProductMap';
@@ -388,6 +387,7 @@ export function ProjectProductPage() {
           <EmptyState
             icon="product"
             title="No Product map yet"
+            level={2}
             body="Describe what readers should understand, then run the prompt with the arc-todo-product skill."
             action={
               <Button variant="primary" onClick={() => setExtendOpen(true)}>
@@ -474,7 +474,7 @@ export function ProjectProductPage() {
         onNavigate={openRecord}
       />
 
-      <Modal
+      <Dialog
         open={extendOpen}
         onClose={() => setExtendOpen(false)}
         title="Extend map"
@@ -513,7 +513,7 @@ export function ProjectProductPage() {
             </Button>
           </div>
         </div>
-      </Modal>
+      </Dialog>
     </div>
   );
 }

@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Notice, Tabs } from 'arc-frontend/react';
-import { ConfirmDialog } from '../ConfirmDialog';
+import { ConfirmDialog, Notice, Tabs } from 'arc-frontend/react';
 import { userMessage, WEB_ERROR } from '../../lib/errors/messages';
 import {
   appAction,
@@ -36,6 +35,7 @@ import { AppDetailEnvironment } from './AppDetailEnvironment';
 import { AppDetailLogs } from './AppDetailLogs';
 import { AppDetailOverview } from './AppDetailOverview';
 import { AppDetailSource } from './AppDetailSource';
+import { focusAfterDelete } from '../../lib/ui/focusAfterDelete';
 
 
 export type Tab = 'overview' | 'source' | 'deployments' | 'environment' | 'logs';
@@ -592,8 +592,9 @@ export function AppDetail({ app, servers, onChanged, onDeleted }: Props) {
         title="Delete app"
         description={`Delete ${app.name}? Its container/compose stack is stopped and removed, and deployment history is deleted.`}
         confirmLabel="Delete"
-        variant="danger"
-        loading={busy === 'delete'}
+        danger
+        returnFocus={focusAfterDelete}
+        busy={busy === 'delete'}
         onConfirm={() => void handleDelete()}
         onCancel={() => setDeleteOpen(false)}
       />

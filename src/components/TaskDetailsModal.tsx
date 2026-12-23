@@ -1,6 +1,6 @@
 import { userMessage, WEB_ERROR } from '../lib/errors/messages';
 import { useEffect, useState } from 'react';
-import { Button, Field, Notice, Textarea } from 'arc-frontend/react';
+import { Button, ConfirmDialog, Dialog, Field, Notice, Textarea } from 'arc-frontend/react';
 import { useAuth } from '../context/AuthContext';
 import type { CodingTaskMetadata } from '../lib/tasks/taskCategory';
 import { formatTaskCategoryLabel } from '../lib/tasks/taskCategory';
@@ -22,10 +22,10 @@ import {
   type ClipboardMediaKind,
 } from '../lib/tasks/clipboardImage';
 import { copyTaskSmartToClipboard, copyTaskToClipboard } from '../lib/taskCopy';
-import { ConfirmDialog } from './ConfirmDialog';
 import { MarkdownContent } from './MarkdownContent';
-import { Modal } from './Modal';
 import { TaskQaSection } from './TaskQaSection';
+import { entityAccentStyle } from './WorkspaceChrome';
+import { focusAfterDelete } from '../lib/ui/focusAfterDelete';
 
 function TaskDescriptionView({
   content,
@@ -456,12 +456,14 @@ export function TaskDetailsModal({
   });
 
   return (
-    <Modal
+    <Dialog
       open={open}
       onClose={onClose}
       title="Task details"
+      hideTitle
       className="task-details-modal"
       accentColor={identity.accentColor}
+      style={entityAccentStyle(identity.accentColor)}
       eyebrow={
         <TaskModalIdentity
           organizationName={identity.organizationName}
@@ -892,7 +894,7 @@ export function TaskDetailsModal({
       </div>
 
       {hasPlanCode && (
-        <Modal
+        <Dialog
           open={planCodeOpen}
           onClose={() => setPlanCodeOpen(false)}
           title="Plan / code description"
@@ -903,7 +905,7 @@ export function TaskDetailsModal({
             content={descriptionFields.planCodeDescription}
             emptyLabel="No plan / code description"
           />
-        </Modal>
+        </Dialog>
       )}
 
       <ConfirmDialog
@@ -911,8 +913,9 @@ export function TaskDetailsModal({
         title="Delete comment"
         description="Delete this comment? This cannot be undone."
         confirmLabel="Delete"
-        variant="danger"
-        loading={deletingComment}
+        danger
+        returnFocus={focusAfterDelete}
+        busy={deletingComment}
         onConfirm={() => void handleConfirmDeleteComment()}
         onCancel={() => {
           if (!deletingComment) {
@@ -920,6 +923,6 @@ export function TaskDetailsModal({
           }
         }}
       />
-    </Modal>
+    </Dialog>
   );
 }

@@ -1,5 +1,4 @@
-import { Button, Checkbox, Field, Input, Notice } from 'arc-frontend/react';
-import { Modal } from '../Modal';
+import { Button, Checkbox, Dialog, Field, Input, Notice } from 'arc-frontend/react';
 import type { NamingReviewRow } from '../../lib/names/smartCopy';
 import { GENERATE_MAX, selectedReviewNames } from '../../lib/names/smartCopy';
 
@@ -11,7 +10,7 @@ export function NamesPasteDialog(props: {
   onCancel: () => void;
 }) {
   return (
-    <Modal
+    <Dialog
       open={props.open}
       onClose={props.onCancel}
       title="Paste AI response"
@@ -35,7 +34,7 @@ export function NamesPasteDialog(props: {
           Cancel
         </Button>
       </div>
-    </Modal>
+    </Dialog>
   );
 }
 
@@ -53,7 +52,7 @@ export function CandidateReviewDialog(props: {
   const tooMany = selected.length > GENERATE_MAX;
 
   return (
-    <Modal
+    <Dialog
       open={props.open}
       onClose={props.onCancel}
       title="Review suggested names"
@@ -143,6 +142,6 @@ export function CandidateReviewDialog(props: {
           Cancel
         </Button>
       </div>
-    </Modal>
+    </Dialog>
   );
 }

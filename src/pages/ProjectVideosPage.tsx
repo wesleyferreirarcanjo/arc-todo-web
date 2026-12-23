@@ -29,6 +29,7 @@ import { useDeferredDelete } from '../hooks/useDeferredDelete';
 import { usePageTitle } from '../hooks/useDocumentChrome';
 import { SHELL_MOBILE_QUERY, useMediaQuery } from '../hooks/useMediaQuery';
 import type { ProjectVideoSummary } from '../types/video';
+import { focusAfterDelete } from '../lib/ui/focusAfterDelete';
 
 type VideoSort = 'updated_desc' | 'updated_asc' | 'title_asc' | 'title_desc';
 
@@ -525,6 +526,7 @@ export function ProjectVideosPage() {
         description={`Delete "${deleteTarget?.title ?? 'this video'}"? This cannot be undone.`}
         confirmLabel="Delete"
         danger
+        returnFocus={focusAfterDelete}
         busy={deleting}
         onConfirm={() => void deferredDelete.confirm()}
         onCancel={() => deferredDelete.undo()}

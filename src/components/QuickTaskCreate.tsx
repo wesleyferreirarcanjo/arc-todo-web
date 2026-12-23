@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Button, Select } from 'arc-frontend/react';
+import { Button, Dialog, Select } from 'arc-frontend/react';
 import { createProjectTask } from '../lib/api/todos';
 import { fetchProjects } from '../lib/api/projects';
 import {
@@ -12,7 +12,6 @@ import { useWorkspace } from '../context/WorkspaceContext';
 import type { CreateTaskInput } from '../types/todo';
 import type { Project } from '../types/project';
 import { getProjectColor } from '../lib/color/entityColor';
-import { Modal } from './Modal';
 import { TaskForm } from './TaskForm';
 
 interface QuickTaskCreateProps {
@@ -111,7 +110,7 @@ export function QuickTaskCreate({ onCreated }: QuickTaskCreateProps) {
         New task
       </Button>
 
-      <Modal
+      <Dialog
         open={open}
         onClose={closeModal}
         title="New task"
@@ -122,6 +121,7 @@ export function QuickTaskCreate({ onCreated }: QuickTaskCreateProps) {
           <Select
             className="board-filter-field"
             label="Organization"
+            data-autofocus
             value={organizationId}
             placeholder={
               loadingOrganizations ? 'Loading...' : 'Select organization'
@@ -180,7 +180,7 @@ export function QuickTaskCreate({ onCreated }: QuickTaskCreateProps) {
             defaultAssigneeId={selectedProject?.defaultAssigneeId}
           />
         )}
-      </Modal>
+      </Dialog>
     </>
   );
 }

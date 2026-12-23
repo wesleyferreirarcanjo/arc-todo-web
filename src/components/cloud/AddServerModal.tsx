@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { flushSync } from 'react-dom';
-import { Button, Checkbox, Field, Notice, Segmented } from 'arc-frontend/react';
-import { Modal } from '../Modal';
+import { Button, Checkbox, Dialog, Field, Notice, Segmented } from 'arc-frontend/react';
 import { userMessage, WEB_ERROR } from '../../lib/errors/messages';
 import {
   agentInstallCommand,
@@ -114,7 +113,7 @@ export function AddServerModal({ open, onClose, onCreated }: Props) {
   }
 
   return (
-    <Modal open={open} onClose={closeForm} title="Add server">
+    <Dialog open={open} onClose={closeForm} title="Add server">
       {open && agentToken ? (
         <div className="cloud-agent-once">
           <Field
@@ -231,6 +230,6 @@ export function AddServerModal({ open, onClose, onCreated }: Props) {
           </div>
         </form>
       ) : null}
-    </Modal>
+    </Dialog>
   );
 }

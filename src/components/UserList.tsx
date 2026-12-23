@@ -1,12 +1,12 @@
 import { userMessage, WEB_ERROR } from '../lib/errors/messages';
 import { FormEvent, useRef, useState } from 'react';
-import { Button, Checkbox, Field, Notice, Toast } from 'arc-frontend/react';
+import { Button, Checkbox, ConfirmDialog, Field, Notice, Toast } from 'arc-frontend/react';
 import { useDeferredDelete } from '../hooks/useDeferredDelete';
 import { PasswordInput } from './PasswordInput';
 import { ProjectAccessFieldset } from './ProjectAccessFieldset';
 import { ApiError } from '../lib/api/client';
 import type { ManagedUser, ProjectOption, UpdateUserInput } from '../types/user';
-import { ConfirmDialog } from './ConfirmDialog';
+import { focusAfterDelete } from '../lib/ui/focusAfterDelete';
 
 interface UserListProps {
   users: ManagedUser[];
@@ -243,8 +243,9 @@ export function UserList({
         title="Delete user"
         description={`Delete user "${pendingDelete?.username ?? ''}"? This cannot be undone.`}
         confirmLabel="Delete"
-        variant="danger"
-        loading={loading}
+        danger
+        returnFocus={focusAfterDelete}
+        busy={loading}
         onConfirm={deferredDelete.confirm}
         onCancel={deferredDelete.cancel}
       />

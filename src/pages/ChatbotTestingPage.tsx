@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Button,
   Checkbox,
+  ConfirmDialog,
   Field,
   Notice,
   Select,
@@ -11,7 +12,6 @@ import {
 } from 'arc-frontend/react';
 import { ChatbotSettingsNav } from '../components/ChatbotSettingsNav';
 import { SettingsPageShell } from '../components/SettingsPageShell';
-import { ConfirmDialog } from '../components/ConfirmDialog';
 import { useWorkspace } from '../context/WorkspaceContext';
 import { useDeferredDelete } from '../hooks/useDeferredDelete';
 import {
@@ -29,6 +29,7 @@ import {
   type ConversationSummary,
 } from '../lib/api/conversations';
 import type { ChatbotSettings } from '../types/chatbotSettings';
+import { focusAfterDelete } from '../lib/ui/focusAfterDelete';
 
 interface TestScenario {
   id: string;
@@ -404,7 +405,8 @@ function SavedRunCard({
         title="Delete saved run"
         description="Delete this saved test run? This cannot be undone."
         confirmLabel="Delete"
-        variant="danger"
+        danger
+        returnFocus={focusAfterDelete}
         onConfirm={deferred.confirm}
         onCancel={deferred.cancel}
       />
@@ -471,7 +473,8 @@ function SavedRunCards({
         title="Clear saved runs"
         description="Clear all saved test runs? This cannot be undone."
         confirmLabel="Clear"
-        variant="danger"
+        danger
+        returnFocus={focusAfterDelete}
         onConfirm={deferredClear.confirm}
         onCancel={deferredClear.cancel}
       />

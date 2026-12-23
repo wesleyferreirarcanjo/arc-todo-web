@@ -1,6 +1,5 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
-import { Badge, Button, Pressable } from 'arc-frontend/react';
-import { Modal } from '../Modal';
+import { Badge, Button, Dialog, Pressable } from 'arc-frontend/react';
 import type { EvidenceStatus, ProductBody, ProductIndexItem, ProductSource } from '../../types/product';
 
 const EVIDENCE: Record<EvidenceStatus, { label: string; tone: 'success' | 'info' | 'warning' | 'neutral' }> = {
@@ -182,7 +181,7 @@ export function ReferenceDialog({
   }, [stack]);
 
   return (
-    <Modal
+    <Dialog
       open={stack.length > 0}
       onClose={onClose}
       title={record?.title ?? lastTitle}
@@ -230,6 +229,6 @@ export function ReferenceDialog({
           ) : null}
         </div>
       ) : null}
-    </Modal>
+    </Dialog>
   );
 }

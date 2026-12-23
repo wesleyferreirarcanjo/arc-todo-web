@@ -31,6 +31,7 @@ import type { ProjectDiagramSummary } from '../types/diagram';
 import type { ProjectWireframeSummary } from '../types/wireframe';
 import type { Organization } from '../types/organization';
 import type { Project } from '../types/project';
+import { focusAfterDelete } from '../lib/ui/focusAfterDelete';
 
 interface HubWireframe {
   wireframe: ProjectWireframeSummary;
@@ -670,6 +671,7 @@ export function WireframesHubPage() {
         description={`Delete "${deleteTarget?.wireframe.title ?? 'this wireframe'}"? This cannot be undone.`}
         confirmLabel="Delete"
         danger
+        returnFocus={focusAfterDelete}
         busy={deleting}
         onConfirm={wireframeDelete.confirm}
         onCancel={() => {

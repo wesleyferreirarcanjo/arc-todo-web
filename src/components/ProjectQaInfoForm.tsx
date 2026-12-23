@@ -1,7 +1,6 @@
 import { useEffect, useId, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Button, Field, Notice, Toast } from 'arc-frontend/react';
-import { ConfirmDialog } from './ConfirmDialog';
+import { Button, ConfirmDialog, Field, Notice, Toast } from 'arc-frontend/react';
 import { useDeferredDelete } from '../hooks/useDeferredDelete';
 import { userMessage, WEB_ERROR } from '../lib/errors/messages';
 import { fetchProjectQaInfo, updateProjectQaInfo } from '../lib/api/qaInfo';
@@ -13,6 +12,7 @@ import {
   type QaUserDraft,
 } from '../lib/qaInfo/validate';
 import type { ProjectQaInfo } from '../types/qaInfo';
+import { focusAfterDelete } from '../lib/ui/focusAfterDelete';
 
 let draftKey = 0;
 function nextKey(): string {
@@ -377,7 +377,8 @@ export function ProjectQaInfoForm({
           title={removeCopyForTarget.title}
           description={removeCopyForTarget.description}
           confirmLabel="Remove"
-          variant="danger"
+          danger
+          returnFocus={focusAfterDelete}
           onConfirm={deferredRemove.confirm}
           onCancel={() => {
             deferredRemove.cancel();

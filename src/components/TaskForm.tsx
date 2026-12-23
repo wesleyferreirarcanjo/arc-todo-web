@@ -144,6 +144,7 @@ export function TaskForm({
         onChange={(event) => setTitle(event.target.value)}
         placeholder="What needs to be done?"
         required
+        data-autofocus
       />
 
       <TaskDescriptionFields

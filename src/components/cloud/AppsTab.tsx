@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
   Button,
+  Dialog,
   EmptyState,
   Field,
   Notice,
@@ -9,7 +10,6 @@ import {
   Segmented,
   Select,
 } from 'arc-frontend/react';
-import { Modal } from '../Modal';
 import { createApp, getApps } from '../../lib/api/cloud';
 import { userMessage, WEB_ERROR } from '../../lib/errors/messages';
 import type {
@@ -322,7 +322,7 @@ export function AppsTab({ servers }: { servers: CloudServer[] }) {
         />
       ) : null}
 
-      <Modal open={formOpen} onClose={() => setFormOpen(false)} title="New app">
+      <Dialog open={formOpen} onClose={() => setFormOpen(false)} title="New app">
         {formOpen ? (
           <form
             className="cloud-add-form"
@@ -414,7 +414,7 @@ export function AppsTab({ servers }: { servers: CloudServer[] }) {
             </div>
           </form>
         ) : null}
-      </Modal>
+      </Dialog>
     </div>
   );
 }

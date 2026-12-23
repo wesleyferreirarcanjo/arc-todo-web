@@ -34,6 +34,7 @@ import {
 } from '../lib/api/wireframes';
 import type { ProjectDiagramSummary } from '../types/diagram';
 import type { ProjectWireframeSummary } from '../types/wireframe';
+import { focusAfterDelete } from '../lib/ui/focusAfterDelete';
 
 function formatUpdatedAt(value: string): string {
   try {
@@ -542,6 +543,7 @@ export function ProjectWireframesPage() {
         description={`Delete "${deleteTarget?.title ?? 'this wireframe'}"? This cannot be undone.`}
         confirmLabel="Delete"
         danger
+        returnFocus={focusAfterDelete}
         busy={deleting}
         onConfirm={deferredDelete.confirm}
         onCancel={() => {

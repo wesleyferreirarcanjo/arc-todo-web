@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Button, Field, Notice } from 'arc-frontend/react';
-import { Modal } from '../Modal';
+import { Button, Dialog, Field, Notice } from 'arc-frontend/react';
 import { userMessage, WEB_ERROR } from '../../lib/errors/messages';
 import { getGithubAppStatus, updateGithubApp } from '../../lib/api/cloud';
 import type { CloudGithubAppStatus } from '../../types/cloud';
@@ -67,7 +66,7 @@ export function GitHubAppModal({ open, onClose }: Props) {
   }
 
   return (
-    <Modal open={open} onClose={onClose} title="GitHub App">
+    <Dialog open={open} onClose={onClose} title="GitHub App">
       {open ? (
         <form
           className="cloud-add-form"
@@ -136,6 +135,6 @@ export function GitHubAppModal({ open, onClose }: Props) {
           </div>
         </form>
       ) : null}
-    </Modal>
+    </Dialog>
   );
 }

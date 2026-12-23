@@ -1,6 +1,6 @@
 import { userMessage, WEB_ERROR } from '../lib/errors/messages';
 import { FormEvent, useCallback, useEffect, useState } from 'react';
-import { Button, Field, Notice, Select } from 'arc-frontend/react';
+import { Button, Dialog, Field, Notice, Select } from 'arc-frontend/react';
 import { createProjectTask } from '../lib/api/todos';
 import { fetchProjects } from '../lib/api/projects';
 import {
@@ -12,7 +12,6 @@ import {
 import { useWorkspace } from '../context/WorkspaceContext';
 import type { Project } from '../types/project';
 import { getProjectColor } from '../lib/color/entityColor';
-import { Modal } from './Modal';
 
 export interface MobileQuickCreateScope {
   /** When set, skip org/project pickers and create in this project. */
@@ -130,7 +129,7 @@ export function MobileQuickCreateSheet({
     ?? workspaceProjects.find((project) => project.id === projectId);
 
   return (
-    <Modal
+    <Dialog
       open={open}
       onClose={loading ? () => undefined : onClose}
       title="New task"
@@ -214,6 +213,6 @@ export function MobileQuickCreateSheet({
           </Button>
         </div>
       </form>
-    </Modal>
+    </Dialog>
   );
 }

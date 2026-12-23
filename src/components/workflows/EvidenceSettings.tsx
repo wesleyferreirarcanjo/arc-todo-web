@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { apiRequest } from '../../lib/api/client';
-import { useExitContent } from '../../lib/ui/useExitContent';
 import { runsPath } from '../../lib/workflows/runStream';
 import { Button, Dialog, Field, Notice, Radio } from 'arc-frontend/react';
 
@@ -14,14 +13,13 @@ type Policy = {
 
 export function EvidenceSettings({ project }: { project: string }) {
   const [open, setOpen] = useState(false);
-  const shown = useExitContent(open, true);
   return (
     <>
       <Button variant="quiet" onClick={() => setOpen(true)}>
         Capture
       </Button>
       <Dialog open={open} title="Project capture" onClose={() => setOpen(false)}>
-        {shown && <Settings path={runsPath(project) + '/evidence-policy'} />}
+        <Settings path={runsPath(project) + '/evidence-policy'} />
       </Dialog>
     </>
   );
@@ -85,6 +83,7 @@ function Settings({ path }: { path: string }) {
             label={['Every approved test step', 'Failures only', 'Off'][i]}
             value={value}
             checked={mode === value}
+            autoFocus={policy.mode === value}
             onChange={() => setMode(value)}
           />
         ))}

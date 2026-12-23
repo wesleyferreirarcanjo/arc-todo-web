@@ -1,9 +1,7 @@
 import { userMessage, catalogMessage, WEB_ERROR } from '../lib/errors/messages';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Button, EmptyState, Field, Notice, Select, Toast } from 'arc-frontend/react';
-import { ConfirmDialog } from '../components/ConfirmDialog';
-import { Modal } from '../components/Modal';
+import { Button, ConfirmDialog, Dialog, EmptyState, Field, Notice, Select, Toast } from 'arc-frontend/react';
 import { PageFiltersToolbar } from '../components/PageFiltersToolbar';
 import { hubCountLabel } from '../lib/ui/hubCount';
 import { NamesParticipationChoice } from '../components/names/NamesParticipationChoice';
@@ -24,6 +22,7 @@ import {
 } from '../lib/api/names';
 import { DEFAULT_NAMING_GOAL, NAMING_GOAL_OPTIONS } from '../lib/names/catalog';
 import type { NamingGoal, ParticipationMode, ProjectNameSessionSummary } from '../types/name-session';
+import { focusAfterDelete } from '../lib/ui/focusAfterDelete';
 
 type NameSort = 'updated_desc' | 'updated_asc' | 'title_asc' | 'title_desc';
 
@@ -338,7 +337,7 @@ export function NamesHubPage() {
         </>
       )}
 
-      <Modal
+      <Dialog
         open={createOpen}
         onClose={() => (creating ? undefined : setCreateOpen(false))}
         title="New name session"
@@ -393,9 +392,9 @@ export function NamesHubPage() {
             </Button>
           </div>
         </div>
-      </Modal>
+      </Dialog>
 
-      <Modal
+      <Dialog
         open={Boolean(renameTarget)}
         onClose={() => (renaming ? undefined : setRenameTarget(null))}
         title="Rename session"
@@ -423,15 +422,16 @@ export function NamesHubPage() {
             Cancel
           </Button>
         </div>
-      </Modal>
+      </Dialog>
 
       <ConfirmDialog
         open={Boolean(deleteTarget)}
         title="Delete session"
         description={`Delete "${deleteTarget?.title ?? 'this session'}"? This cannot be undone.`}
         confirmLabel="Delete"
-        variant="danger"
-        loading={deleting}
+        danger
+        returnFocus={focusAfterDelete}
+        busy={deleting}
         onConfirm={() => {
           if (deleteTarget) void commitDelete(deleteTarget);
         }}

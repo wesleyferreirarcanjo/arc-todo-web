@@ -4,7 +4,19 @@ import { useDraggable } from '@dnd-kit/core';
 import { CSS } from '@dnd-kit/utilities';
 import { motion } from 'framer-motion';
 import type { CSSProperties, MouseEvent as ReactMouseEvent, PointerEvent as ReactPointerEvent, ReactNode } from 'react';
-import { Button, Field, Icon, IconButton, MenuRow, Popover, Pressable, Select } from 'arc-frontend/react';
+import {
+  Button,
+  ConfirmDialog,
+  Dialog,
+  Field,
+  Icon,
+  IconButton,
+  MenuRow,
+  Popover,
+  Pressable,
+  Select,
+  Toast,
+} from 'arc-frontend/react';
 import type { CreateTaskInput, Task, TaskCategory, TaskCriticity, TaskStatus, TaskWithContext, UpdateTaskInput } from '../types/todo';
 import { mergeSubtaskProgress, listParentCandidates, splitSubtasksByParentStatus } from '../lib/tasks/taskTree';
 import {
@@ -40,10 +52,8 @@ import { useMotionTransition } from '../lib/motion/useMotionTransition';
 import { DURATION_BASE } from '../lib/motion/variants';
 import { useStatusMoveAnimation } from '../lib/motion/StatusMoveAnimationContext';
 import { AgentRunPopover } from './AgentRunPopover';
-import { ConfirmDialog } from './ConfirmDialog';
 import { EntityScatterLights } from './EntityScatterLights';
 import { IosHapticHit } from './IosHapticHit';
-import { Modal } from './Modal';
 import { TaskDetailsModal } from './TaskDetailsModal';
 import { DEFAULT_TASK_CATEGORY, TaskCategoryFormFields } from './TaskCategoryFormFields';
 import { TaskDescriptionFields } from './TaskDescriptionFields';
@@ -51,7 +61,7 @@ import { TaskForm } from './TaskForm';
 import { AssigneeSelect } from './AssigneeSelect';
 import { UNASSIGNED_VALUE } from '../lib/users/assigneeDisplay';
 import { TaskQaChecklistModal } from './TaskQaChecklistModal';
-import { UndoToast } from './UndoToast';
+import { focusAfterDelete } from '../lib/ui/focusAfterDelete';
 
 function formatDueDateForInput(dueDate: string | null): string {
   if (!dueDate) return '';
@@ -1273,7 +1283,7 @@ export function TaskCard({
       )}
 
       {!isSubtask && canAddSubtask && (
-        <Modal
+        <Dialog
           open={subtaskModalOpen}
           onClose={() => setSubtaskModalOpen(false)}
           title={`Add subtask to ${task.title}`}
@@ -1293,11 +1303,11 @@ export function TaskCard({
               setSubtaskModalOpen(false);
             }}
           />
-        </Modal>
+        </Dialog>
       )}
 
       {canSetParent && (
-        <Modal
+        <Dialog
           open={setParentModalOpen}
           onClose={() => setSetParentModalOpen(false)}
           title={`Set parent for ${task.title}`}
@@ -1316,6 +1326,7 @@ export function TaskCard({
           >
             <Select
               label="Parent task"
+              data-autofocus
               value={selectedParentId}
               placeholder="Choose parent task"
               onSelect={setSelectedParentId}
@@ -1332,10 +1343,10 @@ export function TaskCard({
               Set parent
             </Button>
           </form>
-        </Modal>
+        </Dialog>
       )}
 
-      <Modal
+      <Dialog
         open={editModalOpen}
         onClose={handleCancelEdit}
         title="Edit task"
@@ -1355,6 +1366,7 @@ export function TaskCard({
             value={title}
             onChange={(event) => setTitle(event.target.value)}
             required
+            data-autofocus
           />
 
           <TaskDescriptionFields
@@ -1437,25 +1449,32 @@ export function TaskCard({
             </Button>
           </div>
         </form>
-      </Modal>
+      </Dialog>
 
       <ConfirmDialog
         open={deferredDelete.confirmOpen}
         title="Delete task"
         description={`Delete ${task.displayId ? `${task.displayId} ` : ''}${task.title}? This cannot be undone.`}
         confirmLabel="Delete task"
-        variant="danger"
-        loading={deleting}
+        danger
+        returnFocus={focusAfterDelete}
+        busy={deleting}
         onConfirm={deferredDelete.confirm}
         onCancel={deferredDelete.cancel}
       />
 
-      <UndoToast
-        open={deferredDelete.toastOpen}
-        message="Task deleted"
-        onUndo={deferredDelete.undo}
-        onDismiss={deferredDelete.dismiss}
-      />
+      {/* A column lays out its cards as a list, where the toast would take a place. */}
+      {deferredDelete.toastOpen &&
+        createPortal(
+          <Toast
+            open
+            message="Task deleted"
+            actionLabel="Undo"
+            onAction={deferredDelete.undo}
+            onDismiss={deferredDelete.dismiss}
+          />,
+          document.body,
+        )}
     </>
   );
 }

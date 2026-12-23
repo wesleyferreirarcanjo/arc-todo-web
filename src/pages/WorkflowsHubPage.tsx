@@ -6,7 +6,6 @@ import { fetchProjects } from '../lib/api/projects';
 import { getProjectColor } from '../lib/color/entityColor';
 import { userMessage, WEB_ERROR } from '../lib/errors/messages';
 import { hubCountLabel } from '../lib/ui/hubCount';
-import { useExitContent } from '../lib/ui/useExitContent';
 import {
   createWorkflow,
   listLibrary,
@@ -122,9 +121,6 @@ export function WorkflowsHubPage() {
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string>();
   const [params, setParams] = useSearchParams();
-  // The dialogs keep their content while they close.
-  const manageShown = useExitContent(managing, true);
-  const dialog = useExitContent(editing !== undefined, { entry: editing });
 
   useEffect(() => {
     document.title = 'Workflows';
@@ -239,7 +235,7 @@ export function WorkflowsHubPage() {
           </section>
         ))
       )}
-      {library?.canManage && manageShown && (
+      {library?.canManage && (
         <Dialog open={managing} onClose={() => setManaging(false)} title="Manage links">
           {library.workflows.some(entry => !entry.projects.length) && (
             <>
@@ -256,25 +252,25 @@ export function WorkflowsHubPage() {
         open={editing !== undefined}
         onClose={() => setEditing(undefined)}
         dismissible={!saving}
-        title={dialog?.entry ? 'Projects for ' + title(dialog.entry) : 'New workflow'}
+        title={editing ? 'Projects for ' + title(editing) : 'New workflow'}
         footer={
           <>
             <Button disabled={saving} onClick={() => setEditing(undefined)}>
               Cancel
             </Button>
             <Button variant="primary" disabled={saving} onClick={() => void save()}>
-              {saving ? 'Saving...' : dialog?.entry ? 'Save projects' : 'Create workflow'}
+              {saving ? 'Saving...' : editing ? 'Save projects' : 'Create workflow'}
             </Button>
           </>
         }
       >
-        {dialog?.entry === null && (
+        {editing === null && (
           <>
             <Field label="Name" value={name} onChange={e => setName(e.target.value)} data-autofocus />
             <Field label="Module" value={module} onChange={e => setModule(e.target.value)} />
           </>
         )}
-        {dialog && <ProjectPicker projects={projects} selected={selected} onChange={setSelected} />}
+        <ProjectPicker projects={projects} selected={selected} onChange={setSelected} />
         {saveError && <Notice tone="danger" title={saveError} />}
       </Dialog>
     </div>

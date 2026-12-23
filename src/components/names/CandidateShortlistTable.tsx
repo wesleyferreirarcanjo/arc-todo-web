@@ -1,6 +1,5 @@
 import { useState } from 'react';
-import { Button, Field, Pressable } from 'arc-frontend/react';
-import { Modal } from '../Modal';
+import { Button, Dialog, Field, Pressable } from 'arc-frontend/react';
 import { RatingScale } from '../RatingScale';
 import { normalizeNameKey } from '../../lib/names/catalog';
 import {
@@ -175,7 +174,7 @@ export function CandidateShortlistTable(props: {
           </tbody>
         </table>
       </div>
-      <Modal
+      <Dialog
         open={Boolean(ratingRow)}
         onClose={() => setRatingId(null)}
         title={
@@ -222,7 +221,7 @@ export function CandidateShortlistTable(props: {
             </div>
           </form>
         ) : null}
-      </Modal>
+      </Dialog>
     </div>
   );
 }

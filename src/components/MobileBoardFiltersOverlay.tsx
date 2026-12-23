@@ -14,12 +14,8 @@ export function MobileBoardFiltersOverlay({
   children,
   title = 'Filters',
 }: MobileBoardFiltersOverlayProps) {
-  if (!open) {
-    return null;
-  }
-
   return (
-    <Dialog open onClose={onClose} title={title} className="mobile-filters-overlay">
+    <Dialog open={open} onClose={onClose} title={title} className="mobile-filters-overlay">
       <div className="board-filters">{children}</div>
     </Dialog>
   );

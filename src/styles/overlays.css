@@ -12,10 +12,6 @@
   height: 1.15rem;
 }
 
-/* Small screens: dialogs become full-screen sheets. */
-
-/* has-accent sets its own radius above; keep the full-screen sheet at 640. */
-
 .quick-create-context {
   display: flex;
   flex-wrap: wrap;

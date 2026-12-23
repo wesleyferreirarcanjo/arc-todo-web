@@ -13,6 +13,7 @@ import { History } from './History';
 import { MiniPlayer, Path } from './MiniPlayer';
 import './inspection.css';
 import './live.css';
+import { focusAfterDelete } from '../../lib/ui/focusAfterDelete';
 
 export type RunProgress = { activeStepId?: string; passedStepIds: string[]; failedStepId?: string };
 type Props = {
@@ -775,6 +776,7 @@ function Viewer({ projectId, run, mobile, onEnvironment, onProgress }: Props & {
         description={'Stop ' + (draft?.journey || run) + ' for all personas. This run cannot resume.'}
         confirmLabel="Stop run"
         danger
+        returnFocus={focusAfterDelete}
         busy={!!pending}
         onConfirm={() => command('stop')}
         onCancel={() => setConfirm(false)}

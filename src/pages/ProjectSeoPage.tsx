@@ -1,9 +1,7 @@
 import { catalogMessage, userMessage, WEB_ERROR } from '../lib/errors/messages';
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { Button, EmptyState, Field, Notice, Toast } from 'arc-frontend/react';
-import { ConfirmDialog } from '../components/ConfirmDialog';
-import { Modal } from '../components/Modal';
+import { Button, ConfirmDialog, Dialog, EmptyState, Field, Notice, Toast } from 'arc-frontend/react';
 import { PageFiltersToolbar } from '../components/PageFiltersToolbar';
 import { WorkspaceEyebrow } from '../components/WorkspaceChrome';
 import { useWorkspace } from '../context/WorkspaceContext';
@@ -14,6 +12,7 @@ import { createSeoSite, deleteSeoSite, fetchProjectSeoSites } from '../lib/api/s
 import { projectTasksHref } from '../lib/board/boardShellPath';
 import { getProjectColor } from '../lib/color/entityColor';
 import type { SeoSite } from '../types/seo';
+import { focusAfterDelete } from '../lib/ui/focusAfterDelete';
 
 const FORBIDDEN_CODE = 'ERR-ARC-ACL-02';
 
@@ -305,7 +304,7 @@ export function ProjectSeoPage() {
         </div>
       )}
 
-      <Modal
+      <Dialog
         open={createOpen}
         onClose={() => (creating ? undefined : setCreateOpen(false))}
         title="New SEO site"
@@ -342,15 +341,16 @@ export function ProjectSeoPage() {
             </Button>
           </div>
         </div>
-      </Modal>
+      </Dialog>
 
       <ConfirmDialog
         open={deferredDelete.confirmOpen}
         title="Delete SEO site"
         description={`Delete "${deleteTarget?.hostname ?? 'this site'}"? This cannot be undone.`}
         confirmLabel="Delete"
-        variant="danger"
-        loading={deleting}
+        danger
+        returnFocus={focusAfterDelete}
+        busy={deleting}
         onConfirm={() => void deferredDelete.confirm()}
         onCancel={() => deferredDelete.cancel()}
       />

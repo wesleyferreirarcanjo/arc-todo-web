@@ -2,13 +2,13 @@ import { useEffect, useState, type Dispatch, type SetStateAction } from 'react';
 import {
   Button,
   Checkbox,
+  ConfirmDialog,
   EmptyState,
   Field,
   Notice,
   Pressable,
 } from 'arc-frontend/react';
 import { SHELL_MOBILE_QUERY, useMediaQuery } from '../../hooks/useMediaQuery';
-import { ConfirmDialog } from '../ConfirmDialog';
 import { userMessage, WEB_ERROR } from '../../lib/errors/messages';
 import {
   getContainers,
@@ -24,6 +24,7 @@ import type {
   CloudProxyState,
   CloudServer,
 } from '../../types/cloud';
+import { focusAfterDelete } from '../../lib/ui/focusAfterDelete';
 
 const EMPTY_SERVERS =
   'No servers yet. Add a Docker server over SSH or with an outbound agent.';
@@ -536,8 +537,9 @@ export function ServersTab({
         title="Remove server"
         description={`Remove ${removeTarget?.name ?? ''} from Cloud? Containers on the host are left running.`}
         confirmLabel="Remove"
-        variant="danger"
-        loading={removing}
+        danger
+        returnFocus={focusAfterDelete}
+        busy={removing}
         onConfirm={() => void handleRemove()}
         onCancel={() => setRemoveTarget(null)}
       />
@@ -547,8 +549,9 @@ export function ServersTab({
         title="Remove Coolify"
         description={`Completely remove Coolify from ${panelRemove?.name ?? ''}? Every coolify* container — including the apps Coolify deployed — its networks and volumes, and /data/coolify are permanently deleted. This cannot be undone.`}
         confirmLabel="Remove Coolify"
-        variant="danger"
-        loading={panelBusy}
+        danger
+        returnFocus={focusAfterDelete}
+        busy={panelBusy}
         onConfirm={() => void handleRemovePanel()}
         onCancel={() => setPanelRemove(null)}
       />
@@ -568,8 +571,8 @@ export function ServersTab({
         confirmLabel={
           proxyConfirm?.action === 'install' ? 'Install' : 'Roll back'
         }
-        variant={proxyConfirm?.action === 'rollback' ? 'danger' : 'default'}
-        loading={proxyBusy}
+        danger={proxyConfirm?.action === 'rollback'}
+        busy={proxyBusy}
         onConfirm={() => void handleProxyAction()}
         onCancel={() => setProxyConfirm(null)}
       />

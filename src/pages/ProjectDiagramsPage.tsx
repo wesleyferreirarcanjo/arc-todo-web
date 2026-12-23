@@ -23,7 +23,6 @@ import { useWorkspace } from '../context/WorkspaceContext';
 import { SHELL_MOBILE_QUERY, useMediaQuery } from '../hooks/useMediaQuery';
 import { ApiError } from '../lib/api/client';
 import { projectTasksHref } from '../lib/board/boardShellPath';
-import { useExitContent } from '../lib/ui/useExitContent';
 import { getProjectColor } from '../lib/color/entityColor';
 import {
   createProjectDiagram,
@@ -32,6 +31,7 @@ import {
   updateProjectDiagram,
 } from '../lib/api/diagrams';
 import type { ProjectDiagramSummary } from '../types/diagram';
+import { focusAfterDelete } from '../lib/ui/focusAfterDelete';
 
 function formatUpdatedAt(value: string): string {
   try {
@@ -216,9 +216,6 @@ export function ProjectDiagramsPage() {
       setRenaming(false);
     }
   }
-
-  // The name stays in the dialog while it closes.
-  const shownDelete = useExitContent(deleteTarget !== null, deleteTarget);
 
   async function commitDelete(diagram: ProjectDiagramSummary) {
     if (!orgId || !projectId) return;
@@ -522,9 +519,10 @@ export function ProjectDiagramsPage() {
       <ConfirmDialog
         open={Boolean(deleteTarget)}
         title="Delete diagram"
-        description={`Delete "${shownDelete?.title ?? 'this diagram'}"? This cannot be undone.`}
+        description={`Delete "${deleteTarget?.title ?? 'this diagram'}"? This cannot be undone.`}
         confirmLabel="Delete"
         danger
+        returnFocus={focusAfterDelete}
         busy={deleting}
         onConfirm={() => {
           if (deleteTarget) void commitDelete(deleteTarget);

@@ -31,12 +31,13 @@ export function History({
       (!band || e.evaluation?.band === band),
   );
   const selectedIndex = filtered.findIndex((e) => e.seq === selected?.seq);
-  function filter(label: string, value: string, set: (s: string) => void, items: (string | undefined)[]) {
+  function filter(label: string, value: string, set: (s: string) => void, items: (string | undefined)[], first = false) {
     return (
       <Select
         label={label}
         value={value}
         onSelect={set}
+        data-autofocus={first || undefined}
         options={[
           { value: '', label: 'All' },
           ...Array.from(new Set(items)).flatMap((v) => (v ? [{ value: v, label: v }] : [])),
@@ -71,6 +72,7 @@ export function History({
           persona,
           setPersona,
           events.map((e) => e.persona),
+          true,
         )}
         {filter(
           'Outcome',

@@ -57,6 +57,7 @@ export function ExportDialog({
   const [saved, setSaved] = useState(false);
   const abortRef = useRef<AbortController | null>(null);
 
+  const formatRef = useRef<HTMLDivElement>(null);
   const selected =
     formats.find((format) => format.mimeType === mimeType) ??
     formats[0] ??
@@ -79,6 +80,11 @@ export function ExportDialog({
     },
     [],
   );
+
+  // Segmented has no focus mark of its own, so the dialog would start on Close.
+  useEffect(() => {
+    if (open && phase === 'choose') formatRef.current?.querySelector<HTMLElement>('input:checked')?.focus();
+  }, [open, phase]);
 
   async function handleExport() {
     if (!selected) return;
@@ -200,7 +206,7 @@ export function ExportDialog({
               This browser cannot record video, so export is unavailable.
             </p>
           ) : (
-            <div className="video-panel-field">
+            <div className="video-panel-field" ref={formatRef}>
               <span className="video-panel-label">Format</span>
               <Segmented
                 label="Format"

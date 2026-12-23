@@ -1,10 +1,9 @@
 import { useCallback, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
-import { Button, EmptyState, Field, Notice, Toast } from 'arc-frontend/react';
+import { Button, ConfirmDialog, Dialog, EmptyState, Field, Notice, Toast } from 'arc-frontend/react';
 import { useDeferredDelete } from '../../hooks/useDeferredDelete';
-import { ConfirmDialog } from '../ConfirmDialog';
-import { Modal } from '../Modal';
 import type { MetricsAgentToken, MetricsCreatedToken } from '../../types/metrics';
+import { focusAfterDelete } from '../../lib/ui/focusAfterDelete';
 
 export function MetricsTokenPanel({
   tokens,
@@ -151,7 +150,7 @@ export function MetricsTokenPanel({
         </div>
       )}
 
-      <Modal open={formOpen} onClose={closeForm} title="New agent token">
+      <Dialog open={formOpen} onClose={closeForm} title="New agent token">
         {formOpen && created ? (
           <div className="metrics-token-once">
             <p className="metrics-token-value">{created.token}</p>
@@ -195,15 +194,16 @@ export function MetricsTokenPanel({
             </div>
           </form>
         ) : null}
-      </Modal>
+      </Dialog>
 
       <ConfirmDialog
         open={deferredRevoke.confirmOpen}
         title="Revoke token"
         description={`Revoke token for ${revokeTarget?.serverName ?? ''}? Its agent will stop reporting.`}
         confirmLabel="Revoke"
-        variant="danger"
-        loading={revoking}
+        danger
+        returnFocus={focusAfterDelete}
+        busy={revoking}
         onConfirm={deferredRevoke.confirm}
         onCancel={() => {
           deferredRevoke.cancel();

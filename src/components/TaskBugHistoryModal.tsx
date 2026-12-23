@@ -2,8 +2,7 @@ import { userMessage, WEB_ERROR } from '../lib/errors/messages';
 import { useEffect, useMemo, useState } from 'react';
 import { fetchTaskHistory } from '../lib/api/todos';
 import type { Task, TaskHistoryEntry } from '../types/todo';
-import { Notice } from 'arc-frontend/react';
-import { Modal } from './Modal';
+import { Dialog, Notice } from 'arc-frontend/react';
 
 interface TaskBugHistoryModalProps {
   open: boolean;
@@ -102,7 +101,7 @@ export function TaskBugHistoryModal({
   }, [entries, task.bugResolveCount]);
 
   return (
-    <Modal
+    <Dialog
       open={open}
       onClose={onClose}
       title="Histórico de bug"
@@ -141,6 +140,6 @@ export function TaskBugHistoryModal({
           ))}
         </ul>
       )}
-    </Modal>
+    </Dialog>
   );
 }

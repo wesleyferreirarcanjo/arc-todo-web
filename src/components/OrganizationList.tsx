@@ -1,14 +1,13 @@
 import { userMessage, WEB_ERROR } from '../lib/errors/messages';
 import { useCallback, useRef, useState, type CSSProperties } from 'react';
 import { Link } from 'react-router-dom';
-import { Button, Field, Notice, Toast } from 'arc-frontend/react';
+import { Button, ConfirmDialog, Dialog, Field, Notice, Toast } from 'arc-frontend/react';
 import { deleteOrganization, updateOrganization } from '../lib/api/organizations';
 import { getOrganizationColor } from '../lib/color/entityColor';
 import { useDeferredDelete } from '../hooks/useDeferredDelete';
 import type { Organization, UpdateOrganizationInput } from '../types/organization';
 import { ColorField } from './ColorField';
-import { ConfirmDialog } from './ConfirmDialog';
-import { Modal } from './Modal';
+import { focusAfterDelete } from '../lib/ui/focusAfterDelete';
 
 interface OrganizationListProps {
   organizations: Organization[];
@@ -102,7 +101,7 @@ export function OrganizationList({
   return (
     <div className="entity-list organizations-list">
       {deleteError && <Notice tone="danger" title={deleteError} />}
-      <Modal
+      <Dialog
         open={editing !== null}
         onClose={() => (saving ? undefined : handleCancelEdit())}
         title="Edit organization"
@@ -149,7 +148,7 @@ export function OrganizationList({
             </div>
           </form>
         )}
-      </Modal>
+      </Dialog>
       {organizations.map((organization) => {
         const accent = getOrganizationColor(organization);
         const isDeleting = deletingId === organization.id;
@@ -203,8 +202,9 @@ export function OrganizationList({
         title={`Delete "${pendingDelete?.name ?? 'this organization'}"?`}
         description="This will remove the organization and its projects."
         confirmLabel="Delete"
-        variant="danger"
-        loading={deletingId !== null}
+        danger
+        returnFocus={focusAfterDelete}
+        busy={deletingId !== null}
         onConfirm={() => void deferredDelete.confirm()}
         onCancel={() => {
           pendingDeleteRef.current = null;

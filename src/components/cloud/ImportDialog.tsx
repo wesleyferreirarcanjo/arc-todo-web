@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Button, Field, Notice, Select } from 'arc-frontend/react';
-import { Modal } from '../Modal';
+import { Button, Dialog, Field, Notice, Select } from 'arc-frontend/react';
 import {
   confirmImport,
   getPanels,
@@ -184,7 +183,7 @@ export function ImportDialog({ panel, servers, open, onClose, onImported }: Prop
   const summary = result?.summary ?? null;
 
   return (
-    <Modal open={open} onClose={onClose} title={`Import from ${PANEL_NAME[panel]}`}>
+    <Dialog open={open} onClose={onClose} title={`Import from ${PANEL_NAME[panel]}`}>
       {open ? (
         <div className="cloud-add-form">
           {error ? <Notice tone="danger" title={error} /> : null}
@@ -333,6 +332,6 @@ export function ImportDialog({ panel, servers, open, onClose, onImported }: Prop
           ) : null}
         </div>
       ) : null}
-    </Modal>
+    </Dialog>
   );
 }

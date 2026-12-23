@@ -3,7 +3,6 @@ import { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { findings, routeFinding, scores, type Decision, type Finding } from '../../lib/workflows/findings';
 import { Badge, Button, Dialog, Notice, Pressable, Select } from 'arc-frontend/react';
-import { useExitContent } from '../../lib/ui/useExitContent';
 import { Frame } from './VisitInspector';
 import { StepSettings } from './StepSettings';
 import { getRevision, type WorkflowRevision } from '../../lib/workflows/library';
@@ -34,7 +33,6 @@ export function Investigation({ projectId, workflowTitle, onProgress }: {
   const [failed, setFailed] = useState(false);
   const [retry, setRetry] = useState(0);
   const [open, setOpen] = useState(false);
-  const evidence = useExitContent(open, true);
   const [editing, setEditing] = useState<WorkflowRevision | null>(null);
   const [editError, setEditError] = useState('');
   useEffect(() => {
@@ -179,7 +177,6 @@ export function Investigation({ projectId, workflowTitle, onProgress }: {
       <Button onClick={() => navigate('live')}>Run again</Button>
     </div>
     <Dialog open={open} title="Evidence" onClose={() => setOpen(false)}>
-      {evidence && <>
       <p>Revision {result.state.revision ?? result.state.revisionId} · Step {event.stepId} · Event {event.seq}</p>
       <h3>{event.action} · {event.intent}</h3>
       <div className="wf-evidence"><Frame project={projectId} visit={visit} title="Before action" /></div>
@@ -199,7 +196,6 @@ export function Investigation({ projectId, workflowTitle, onProgress }: {
           const route = await routeFinding(projectId, run, diagnosis.findingId, decision);
           setResult(previous => previous && ({ ...previous, routes: [route, ...previous.routes] }));
         }} />}
-      </>}
     </Dialog>
   </div>;
 }

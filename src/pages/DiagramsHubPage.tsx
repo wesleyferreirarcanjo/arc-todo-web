@@ -27,6 +27,7 @@ import { useDeferredDelete } from '../hooks/useDeferredDelete';
 import type { ProjectDiagramSummary } from '../types/diagram';
 import type { Organization } from '../types/organization';
 import type { Project } from '../types/project';
+import { focusAfterDelete } from '../lib/ui/focusAfterDelete';
 
 interface HubDiagram {
   diagram: ProjectDiagramSummary;
@@ -625,6 +626,7 @@ export function DiagramsHubPage() {
         description={`Delete "${deleteTarget?.diagram.title ?? 'this diagram'}"? This cannot be undone.`}
         confirmLabel="Delete"
         danger
+        returnFocus={focusAfterDelete}
         busy={deleting}
         onConfirm={() => void deferredDelete.confirm()}
         onCancel={() => {

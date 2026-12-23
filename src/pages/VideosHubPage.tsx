@@ -31,6 +31,7 @@ import { usePageTitle } from '../hooks/useDocumentChrome';
 import type { ProjectVideoSummary } from '../types/video';
 import type { Organization } from '../types/organization';
 import type { Project } from '../types/project';
+import { focusAfterDelete } from '../lib/ui/focusAfterDelete';
 
 interface HubVideo {
   video: ProjectVideoSummary;
@@ -644,6 +645,7 @@ export function VideosHubPage() {
         description={`Delete "${deleteTarget?.video.title ?? 'this video'}"? This cannot be undone.`}
         confirmLabel="Delete"
         danger
+        returnFocus={focusAfterDelete}
         busy={deleting}
         onConfirm={deferredDelete.confirm}
         onCancel={() => {

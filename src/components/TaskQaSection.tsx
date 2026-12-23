@@ -1,6 +1,6 @@
 import { userMessage, WEB_ERROR } from '../lib/errors/messages';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Button, Field, Input, Notice, Pressable } from 'arc-frontend/react';
+import { Button, Dialog, Field, Input, Notice, Pressable } from 'arc-frontend/react';
 import {
   createProjectTask,
   deleteTaskEvidence,
@@ -31,7 +31,6 @@ import {
   parseQaChecklistDocument,
 } from '../lib/tasks/taskQaChecklist';
 import type { Task, TaskEvidence, TaskLog } from '../types/todo';
-import { Modal } from './Modal';
 import { SessionLogInlineView } from './SessionLogInlineView';
 import { TaskBugHistoryModal } from './TaskBugHistoryModal';
 import { TaskQaChecklistModal } from './TaskQaChecklistModal';
@@ -865,7 +864,7 @@ export function TaskQaSection({
 
       {qaError && <Notice tone="danger" title={qaError} />}
 
-      <Modal
+      <Dialog
         open={Boolean(lightboxItem)}
         onClose={() => setLightboxItem(null)}
         title={lightboxItem?.originalFilename ?? 'Evidence'}
@@ -881,7 +880,7 @@ export function TaskQaSection({
         ) : (
           <p className="task-details-muted">Loading preview...</p>
         )}
-      </Modal>
+      </Dialog>
 
       {!isSubtask && (
         <TaskQaChecklistModal

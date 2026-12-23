@@ -13,6 +13,7 @@ import {
 } from '../lib/api/wireframes';
 import type { ProjectDiagramSummary } from '../types/diagram';
 import type { ProjectWireframe } from '../types/wireframe';
+import { focusAfterDelete } from '../lib/ui/focusAfterDelete';
 
 const ACL_PROJECT = 'ERR-ARC-ACL-02';
 
@@ -249,6 +250,7 @@ export function ProjectWireframePreviewPage() {
         description={`Delete "${wireframe?.title ?? 'this wireframe'}"? This cannot be undone.`}
         confirmLabel="Delete"
         danger
+        returnFocus={focusAfterDelete}
         busy={deleting}
         onConfirm={() => void deferredDelete.confirm()}
         onCancel={deferredDelete.cancel}
