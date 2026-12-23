@@ -454,6 +454,22 @@
   gap: 0.35rem;
 }
 
+/* On a phone it sits above the status tabs, beside the round button. */
+@media (max-width: 1023px) {
+  .smart-copy-basket-tray {
+    left: 1rem;
+    right: 5.5rem;
+    bottom: calc(env(safe-area-inset-bottom, 0px) + var(--mobile-bottom-bar-tabs-h) + 0.75rem);
+    transform: none;
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .smart-copy-basket-tray-actions {
+    flex-direction: row;
+  }
+}
+
 .task-card-tooltip {
   position: absolute;
   left: 50%;
