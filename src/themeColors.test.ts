@@ -24,7 +24,7 @@ describe('Deep Slate theme tokens (#arc-333)', () => {
     expect(dark).toContain('--accent: #4862ce');
     expect(dark).toContain('--accent-secondary: #6846b8');
     expect(dark).toContain(
-      '--gradient-accent: linear-gradient(135deg, #4862ce 0%, #6846b8 100%)',
+      '--gradient-accent: linear-gradient(135deg, var(--accent) 0%, var(--accent-secondary) 100%)',
     );
     expect(dark).toContain('--danger-text: #e38a90');
     expect(dark).toContain('--info-text: #7fc8dd');
@@ -42,7 +42,7 @@ describe('Deep Slate theme tokens (#arc-333)', () => {
     expect(light).toContain('--accent: #3d52b8');
     expect(light).toContain('--accent-secondary: #5a3ea8');
     expect(light).toContain(
-      '--gradient-accent: linear-gradient(135deg, #3d52b8 0%, #5a3ea8 100%)',
+      '--gradient-accent: linear-gradient(135deg, var(--accent) 0%, var(--accent-secondary) 100%)',
     );
     expect(light).not.toContain('#8f6230');
     expect(light).not.toContain('#f3eee6');
