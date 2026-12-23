@@ -246,6 +246,12 @@
   gap: 0.125rem;
 }
 
+/* A group's label lines up with the icons of its rows. */
+.sidebar-nav-section[role='group'] > :first-child,
+.sidebar-settings-menu > div > :first-child {
+  padding: 0 8px 4px;
+}
+
 /* Group rows sit closer than the two top links. A touch screen keeps the library's height. */
 @media (pointer: fine) {
   .sidebar-nav-section[role='group'] a {

@@ -1734,6 +1734,10 @@
 }
 
 /* The task title is the visible heading; "Task details" stays the dialog's name. */
+.task-details-modal > :first-child {
+  justify-content: flex-end;
+}
+
 .task-details-modal > :first-child h2 {
   position: absolute;
   width: 1px;
