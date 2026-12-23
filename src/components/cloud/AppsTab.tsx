@@ -295,6 +295,7 @@ export function AppsTab({ servers }: { servers: CloudServer[] }) {
 
       {selected ? (
         <AppDetail
+          key={selected.id}
           app={selected}
           servers={servers}
           onChanged={(next) =>
