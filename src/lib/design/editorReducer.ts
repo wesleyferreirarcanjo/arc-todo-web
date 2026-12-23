@@ -744,17 +744,19 @@ function reduce(state: EditorState, action: EditorAction): EditorState {
     }
 
     case 'measure': {
+      // Only text takes its measured size. A copy of a text component is measured too but keeps its own
+      // box; counting it as changed would return a new doc on every pass and never settle.
+      const differs = (n: DesignNode, s: { w: number; h: number }) =>
+        n.type === 'text' && (Math.abs(n.w - s.w) > 0.5 || Math.abs(n.h - s.h) > 0.5);
       const changed = Object.entries(action.sizes).some(([id, s]) => {
         const n = findNode(doc.nodes, id);
-        return n && (Math.abs(n.w - s.w) > 0.5 || Math.abs(n.h - s.h) > 0.5);
+        return n && differs(n, s);
       });
       if (!changed) return state;
       const nodes = normalize(
         mapTree(doc.nodes, (n) => {
           const s = action.sizes[n.id];
-          return s && n.type === 'text' && (Math.abs(n.w - s.w) > 0.5 || Math.abs(n.h - s.h) > 0.5)
-            ? { ...n, w: s.w, h: s.h }
-            : n;
+          return s && differs(n, s) ? { ...n, w: s.w, h: s.h } : n;
         }),
       );
       // Measured sizes are derived layout, not an edit: no history entry.
