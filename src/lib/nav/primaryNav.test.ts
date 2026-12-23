@@ -25,7 +25,7 @@ function linkByTo(to: string) {
 afterEach(cleanup);
 
 describe('primaryNav destination glyphs', () => {
-  it('keeps All tasks as four squares and Make as a different mark', () => {
+  it('keeps All tasks as board columns and Make as a different mark', () => {
     const allTasks = linkByTo('/board');
     const make = primaryNav.find((entry) => entry.kind === 'group' && entry.id === 'make');
     expect(allTasks?.icon).toBe('tasks');
@@ -33,7 +33,7 @@ describe('primaryNav destination glyphs', () => {
 
     const tasksGeom = geometry('tasks');
     const makeGeom = geometry('make');
-    expect(tasksGeom).toContain('<rect');
+    expect(tasksGeom).toContain('M3 3v10M8 3v6M13 3v8');
     expect(tasksGeom).not.toEqual(makeGeom);
     expect(makeGeom).not.toContain('<rect');
   });

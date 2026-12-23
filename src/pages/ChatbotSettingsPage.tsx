@@ -101,7 +101,8 @@ export function ChatbotSettingsPage() {
 
     if (Object.keys(errors).length > 0) {
       setFieldErrors(errors);
-      setError(Object.values(errors).join(' '));
+      // Each field shows and announces its own error.
+      setError(null);
       setSuccess(null);
       const firstInvalid = fieldOrder.find((key) => errors[key]);
       document.getElementById(`chatbot-settings-${firstInvalid}`)?.focus();
