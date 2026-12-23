@@ -1,7 +1,6 @@
-import { ErrorAlert } from './ErrorAlert';
 import { userMessage, WEB_ERROR } from '../lib/errors/messages';
 import { FormEvent, useEffect, useState } from 'react';
-import { Button } from 'arc-frontend/react';
+import { Button, Field, Notice, Select } from 'arc-frontend/react';
 import type { CreateTaskInput, TaskCategory, TaskCriticity, TaskStatus } from '../types/todo';
 import {
   buildTaskMetadataInput,
@@ -25,7 +24,6 @@ import {
 } from './TaskCategoryFormFields';
 import { TaskDescriptionFields } from './TaskDescriptionFields';
 import { AssigneeSelect } from './AssigneeSelect';
-import { Select } from './Select';
 
 interface TaskFormProps {
   onSubmit: (input: CreateTaskInput) => Promise<void>;
@@ -137,18 +135,16 @@ export function TaskForm({
   return (
     <form className="task-form" onSubmit={handleSubmit}>
       {!hideHeading && <h2>{heading}</h2>}
-      {error && <ErrorAlert>{error}</ErrorAlert>}
+      {error && <Notice tone="danger" title={error} />}
 
-      <label>
-        Title
-        <input
-          type="text"
-          value={title}
-          onChange={(event) => setTitle(event.target.value)}
-          placeholder="What needs to be done?"
-          required
-        />
-      </label>
+      <Field
+        label="Title"
+        type="text"
+        value={title}
+        onChange={(event) => setTitle(event.target.value)}
+        placeholder="What needs to be done?"
+        required
+      />
 
       <TaskDescriptionFields
         values={descriptions}
@@ -158,48 +154,37 @@ export function TaskForm({
       />
 
       <div className="form-row">
-        <label>
-          Category
-          <CategorySelect category={category} onCategoryChange={setCategory} />
-        </label>
+        <CategorySelect category={category} onCategoryChange={setCategory} />
 
-        <label>
-          Status
-          <Select
-            value={status}
-            onChange={(nextStatus) => setStatus(nextStatus as TaskStatus)}
-            options={statuses}
-          />
-        </label>
+        <Select
+          label="Status"
+          value={status}
+          onSelect={(nextStatus) => setStatus(nextStatus as TaskStatus)}
+          options={statuses}
+        />
 
-        <label>
-          Criticity
-          <Select
-            value={criticity}
-            onChange={(nextCriticity) => setCriticity(nextCriticity as TaskCriticity)}
-            options={criticities}
-          />
-        </label>
+        <Select
+          label="Criticity"
+          value={criticity}
+          onSelect={(nextCriticity) => setCriticity(nextCriticity as TaskCriticity)}
+          options={criticities}
+        />
 
-        <label>
-          Due date
-          <input
-            type="date"
-            value={dueDate}
-            onChange={(event) => setDueDate(event.target.value)}
-          />
-        </label>
+        <Field
+          label="Due date"
+          type="date"
+          value={dueDate}
+          onChange={(event) => setDueDate(event.target.value)}
+        />
 
         {isAdmin && (
-          <label>
-            Assignee
-            <AssigneeSelect
-              orgId={organizationId}
-              projectId={projectId}
-              value={assigneeId}
-              onChange={setAssigneeId}
-            />
-          </label>
+          <AssigneeSelect
+            label="Assignee"
+            orgId={organizationId}
+            projectId={projectId}
+            value={assigneeId}
+            onChange={setAssigneeId}
+          />
         )}
       </div>
 
