@@ -150,6 +150,12 @@ describe('editorReducer', () => {
     expect(state.doc.nodes[0].w).toBe(80);
     expect(state.past.length).toBe(0);
   });
+
+  it('measure settles on a copy of a text component, which keeps its own box', () => {
+    const copy = createNode('instance', { id: 'copy', w: 280, h: 24, componentId: 'c' });
+    const state = initialEditorState({ schema: 1, nodes: [copy] });
+    expect(editorReducer(state, { type: 'measure', sizes: { copy: { w: 280, h: 21 } } })).toBe(state);
+  });
 });
 
 describe('paths and booleans', () => {

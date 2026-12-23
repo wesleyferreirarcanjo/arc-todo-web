@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
+import { flushSync } from 'react-dom';
 import {
   DndContext,
   PointerSensor,
@@ -22,6 +23,11 @@ interface Row {
   depth: number;
   siblings: number;
 }
+
+/** Height of `.design-layer-row` in design-pages.css; the two must match. */
+const ROW_H = 29;
+/** Rows mounted past each edge, so scrolling and tabbing never reach a gap. */
+const OVERSCAN = 10;
 
 const TYPE_ICON = {
   board: 'tool-board',
@@ -47,6 +53,7 @@ interface LayersPanelProps {
 
 function LayerRow({
   row,
+  top,
   selected,
   expanded,
   hint,
@@ -58,6 +65,7 @@ function LayerRow({
   onKeyNav,
 }: {
   row: Row;
+  top: number;
   selected: boolean;
   expanded: boolean;
   hint: DropPos | null;
@@ -101,7 +109,7 @@ function LayerRow({
       className={`design-layer-row${selected ? ' is-selected' : ''}${node.visible ? '' : ' is-hidden'}${
         drag.isDragging ? ' is-dragging' : ''
       }${hint ? ` is-drop-${hint}` : ''}${node.view?.instanceOf ? ' is-copy' : ''}${node.mainComponentId ? ' is-main' : ''}`}
-      style={{ paddingLeft: 6 + row.depth * 14 }}
+      style={{ top, paddingLeft: 6 + row.depth * 14 }}
       data-layer-row={node.id}
     >
       {container ? (
@@ -182,6 +190,31 @@ export function LayersPanel({ doc, selection, readOnly, onSelect, onRename, onTo
     return out;
   }, [doc.nodes, collapsed]);
 
+  // A component copy brings every hidden icon glyph with it, so a small page can have tens of
+  // thousands of rows. Only the rows in view are mounted, plus the one being focused or dragged.
+  const [view, setView] = useState({ first: 0, count: 0 });
+  const [pinned, setPinned] = useState<string | null>(null);
+
+  function updateView() {
+    const el = listRef.current;
+    if (!el) return;
+    const first = Math.floor(el.scrollTop / ROW_H);
+    const count = Math.ceil(el.clientHeight / ROW_H) + 1;
+    setView((prev) => (prev.first === first && prev.count === count ? prev : { first, count }));
+  }
+
+  useLayoutEffect(() => {
+    updateView();
+    if (typeof ResizeObserver === 'undefined') return undefined;
+    const observer = new ResizeObserver(updateView);
+    observer.observe(listRef.current!);
+    return () => observer.disconnect();
+  }, []);
+
+  const start = Math.max(0, view.first - OVERSCAN);
+  const end = view.first + view.count + OVERSCAN;
+  const mounted = rows.flatMap((row, at) => ((at >= start && at < end) || row.node.id === pinned ? [{ row, at }] : []));
+
   function dropPosition(e: DragMoveEvent | DragEndEvent): DropPos | null {
     const over = e.over;
     const start = e.activatorEvent as PointerEvent;
@@ -214,53 +247,59 @@ export function LayersPanel({ doc, selection, readOnly, onSelect, onRename, onTo
     }
   }
 
-  function onKeyNav(e: KeyboardEvent<HTMLElement>) {
+  function onKeyNav(e: KeyboardEvent<HTMLElement>, at: number) {
     if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
-    const buttons = [...(listRef.current?.querySelectorAll<HTMLElement>('.design-layer-main') ?? [])];
-    const at = buttons.indexOf(e.currentTarget);
-    const next = buttons[at + (e.key === 'ArrowDown' ? 1 : -1)];
-    if (next) {
-      e.preventDefault();
-      next.focus();
-    }
+    const next = rows[at + (e.key === 'ArrowDown' ? 1 : -1)]?.node.id;
+    if (!next) return;
+    e.preventDefault();
+    // The next row may be out of view and not mounted yet; focusing it scrolls it in.
+    flushSync(() => setPinned(next));
+    [...listRef.current!.querySelectorAll<HTMLElement>('[data-layer-row]')]
+      .find((el) => el.dataset.layerRow === next)
+      ?.querySelector<HTMLElement>('.design-layer-main')
+      ?.focus();
   }
 
   return (
     <section className="design-layers" aria-label="Layers">
       <GroupLabel text="Layers" />
-      <DndContext sensors={sensors} onDragMove={onDragMove} onDragEnd={onDragEnd} onDragCancel={() => setHint(null)}>
-        <div ref={listRef} className="design-layer-list" role="group" aria-label="Layer tree">
+      <DndContext sensors={sensors} onDragStart={(e) => setPinned(String(e.active.id))} onDragMove={onDragMove} onDragEnd={onDragEnd} onDragCancel={() => setHint(null)}>
+        <div ref={listRef} className="design-layer-list" role="group" aria-label="Layer tree" onScroll={updateView}
+          onFocus={(e) => setPinned(e.target.closest<HTMLElement>('[data-layer-row]')?.dataset.layerRow ?? null)}>
           {rows.length === 0 && <p className="design-panel-empty">No layers yet.</p>}
-          {rows.map((row) => (
-            <LayerRow
-              key={row.node.id}
-              row={row}
-              selected={selection.includes(row.node.id)}
-              expanded={!collapsed.has(row.node.id)}
-              hint={hint?.id === row.node.id ? hint.pos : null}
-              readOnly={readOnly}
-              onToggleExpand={() =>
-                setCollapsed((prev) => {
-                  const next = new Set(prev);
-                  if (next.has(row.node.id)) next.delete(row.node.id);
-                  else next.add(row.node.id);
-                  return next;
-                })
-              }
-              onClick={(additive) =>
-                onSelect(
-                  additive
-                    ? selection.includes(row.node.id)
-                      ? selection.filter((s) => s !== row.node.id)
-                      : [...selection, row.node.id]
-                    : [row.node.id],
-                )
-              }
-              onRename={(name) => onRename(row.node.id, name)}
-              onToggle={(key) => onToggle(row.node.id, key)}
-              onKeyNav={onKeyNav}
-            />
-          ))}
+          <div className="design-layer-rows" style={{ height: rows.length * ROW_H }}>
+            {mounted.map(({ row, at }) => (
+              <LayerRow
+                key={row.node.id}
+                row={row}
+                top={at * ROW_H}
+                selected={selection.includes(row.node.id)}
+                expanded={!collapsed.has(row.node.id)}
+                hint={hint?.id === row.node.id ? hint.pos : null}
+                readOnly={readOnly}
+                onToggleExpand={() =>
+                  setCollapsed((prev) => {
+                    const next = new Set(prev);
+                    if (next.has(row.node.id)) next.delete(row.node.id);
+                    else next.add(row.node.id);
+                    return next;
+                  })
+                }
+                onClick={(additive) =>
+                  onSelect(
+                    additive
+                      ? selection.includes(row.node.id)
+                        ? selection.filter((s) => s !== row.node.id)
+                        : [...selection, row.node.id]
+                      : [row.node.id],
+                  )
+                }
+                onRename={(name) => onRename(row.node.id, name)}
+                onToggle={(key) => onToggle(row.node.id, key)}
+                onKeyNav={(e) => onKeyNav(e, at)}
+              />
+            ))}
+          </div>
         </div>
       </DndContext>
     </section>
