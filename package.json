@@ -13,7 +13,7 @@
     "@dnd-kit/core": "^6.3.1",
     "@dnd-kit/utilities": "^3.2.2",
     "@excalidraw/excalidraw": "^0.18.1",
-    "arc-frontend": "file:vendor/arc-frontend-0.3.2.tgz",
+    "arc-frontend": "file:vendor/arc-frontend-0.3.3.tgz",
     "framer-motion": "^12.40.0",
     "paper": "^0.17.0",
     "react": "^19.0.0",
