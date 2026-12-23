@@ -1,8 +1,7 @@
-import { ErrorAlert } from '../ErrorAlert';
 import { userMessage, WEB_ERROR } from '../../lib/errors/messages';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Button } from 'arc-frontend/react';
+import { Button, Field, Notice } from 'arc-frontend/react';
 import { createNameSession } from '../../lib/api/names';
 import { fetchSeoOfferings, saveSeoOfferings } from '../../lib/api/seo';
 import {
@@ -118,7 +117,7 @@ export function SeoKeywordsResearch({
 
   return (
     <div className="seo-research">
-      {error && <ErrorAlert>{error}</ErrorAlert>}
+      {error && <Notice tone="danger" title={error} />}
       {saved && !error && (
         <p className="status-message" role="status">
           Saved.
@@ -129,17 +128,15 @@ export function SeoKeywordsResearch({
         without retyping the sentence. Find keywords stays optional.
       </p>
       {offerings.map((value, index) => (
-        <label key={index} className="form-field">
-          <span>{index === 0 ? 'Offerings' : `Offering ${index + 1}`}</span>
-          <input
-            ref={index === 0 ? firstOfferingRef : undefined}
-            type="text"
-            value={value}
-            placeholder="e.g. automate lead extraction"
-            autoComplete="off"
-            onChange={(event) => updateOffering(index, event.target.value)}
-          />
-        </label>
+        <Field
+          key={index}
+          label={index === 0 ? 'Offerings' : `Offering ${index + 1}`}
+          ref={index === 0 ? firstOfferingRef : undefined}
+          value={value}
+          placeholder="e.g. automate lead extraction"
+          autoComplete="off"
+          onChange={(event) => updateOffering(index, event.target.value)}
+        />
       ))}
       {offerings.length < MAX_OFFERINGS && (
         <Button

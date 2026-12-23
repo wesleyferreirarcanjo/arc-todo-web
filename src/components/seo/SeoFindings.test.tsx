@@ -135,9 +135,8 @@ describe('SeoFindings', () => {
     const user = userEvent.setup();
     render(<SeoFindings audit={audit([])} />);
     const empty = screen.getByText('Nothing here.');
-    expect(empty.closest('.diagrams-empty')).toBeTruthy();
-    expect(empty.closest('.diagrams-empty')?.querySelector('.hub-empty-glyph')).toBeTruthy();
+    expect(empty.closest('.arc-empty')?.querySelector('svg')).toBeTruthy();
     await user.click(screen.getByRole('button', { name: 'Watch 0' }));
-    expect(screen.getByText('Nothing here.').closest('.diagrams-empty')).toBeTruthy();
+    expect(screen.getByText('Nothing here.').closest('.arc-empty')).toBeTruthy();
   });
 });

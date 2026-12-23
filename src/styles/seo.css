@@ -5,6 +5,12 @@
   margin-inline: auto;
 }
 
+@media (min-width: 641px) {
+  .seo-max-pages {
+    max-width: 20.5rem;
+  }
+}
+
 .seo-audit-toolbar {
   display: flex;
   flex-wrap: wrap;
@@ -23,54 +29,6 @@
   padding: 0;
   display: grid;
   gap: 0.45rem;
-}
-
-.seo-finding-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.45rem 0.75rem;
-  width: 100%;
-  padding: 0.65rem 0.75rem;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  background: var(--bg-surface);
-  color: var(--text-primary);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-
-.seo-finding-title {
-  font-weight: 600;
-}
-
-.seo-finding-subtitle {
-  color: var(--text-muted);
-  font-size: 0.875rem;
-}
-
-.seo-severity {
-  margin-left: auto;
-  padding: 0.1rem 0.45rem;
-  border-radius: var(--radius-sm);
-  font-size: 0.75rem;
-  font-weight: 600;
-}
-
-.seo-severity-critical {
-  background: var(--danger-bg);
-  color: var(--danger-text);
-}
-
-.seo-severity-warning {
-  background: var(--warning-bg);
-  color: var(--warning-text);
-}
-
-.seo-severity-info {
-  background: var(--info-bg);
-  color: var(--info-text);
 }
 
 .seo-finding-panel {
@@ -145,7 +103,6 @@
   flex-wrap: wrap;
   gap: 0.6rem;
 }
-
 
 @media (max-width: 640px) {
   .seo-table th:nth-child(n + 4),
