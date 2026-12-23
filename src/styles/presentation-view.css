@@ -15,19 +15,38 @@
   gap: 1.25rem;
 }
 
+@media (min-width: 641px) {
+  .presentation-gate .login-card {
+    max-width: 400px;
+    padding: 32px;
+    border-radius: var(--radius-blob);
+    background: var(--glow-dialog), var(--bg-panel);
+    box-shadow: var(--shadow-dialog);
+  }
+}
+
+.presentation-page {
+  padding: 8px;
+}
+
 .presentation-view {
-  min-height: 100dvh;
   display: flex;
   flex-direction: column;
-  gap: 1rem;
-  padding: 1rem 1.5rem;
-  background: var(--bg-page);
-  color: var(--text-primary);
+  gap: 16px;
+  min-height: calc(100dvh - 16px);
+  padding: 16px;
+}
+
+/* One centered column. It grows with the window, so a big screen still shows a big slide. */
+.presentation-view > * {
+  width: 100%;
+  max-width: max(1000px, 70vw);
+  margin-inline: auto;
 }
 
 .presentation-header {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   gap: 1rem;
 }
@@ -35,16 +54,14 @@
 .presentation-header h1 {
   min-width: 0;
   font-family: var(--font-display);
-  font-size: var(--type-section);
+  font-size: var(--type-heading-compact);
   font-weight: 500;
   overflow-wrap: anywhere;
 }
 
 .presentation-counter {
   flex-shrink: 0;
-  color: var(--text-muted);
-  font-size: var(--type-body);
-  font-variant-numeric: tabular-nums;
+  margin: 0;
 }
 
 .presentation-stage {
@@ -64,19 +81,9 @@
   display: grid;
   place-items: center;
   width: min(100%, max(36rem, calc((100dvh - 12rem) * var(--presentation-ratio, 1))));
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-blob);
   overflow: hidden;
-  background: var(--bg-surface);
-}
-
-@media (max-width: 639px) {
-  .presentation-view {
-    padding: 0.75rem;
-  }
-
-  .presentation-frame {
-    width: 100%;
-  }
+  background: var(--bg-panel);
 }
 
 .presentation-image {
@@ -91,15 +98,16 @@
 .presentation-skeleton {
   position: absolute;
   inset: 0;
-  background: var(--bg-panel);
+  background: var(--bg-elevated);
   animation: presentation-pulse 1.2s ease-in-out infinite;
 }
 
 .presentation-caption {
+  align-self: flex-start;
   max-width: 65ch;
+  margin: 0;
   color: var(--text-soft);
-  font-size: var(--type-card);
-  text-align: center;
+  font-size: var(--type-body);
 }
 
 .presentation-actions {
@@ -114,13 +122,29 @@
 }
 
 .presentation-pdf {
-  margin-inline: auto;
+  margin-inline-start: auto;
 }
 
 .presentation-footer {
   color: var(--text-muted);
-  font-size: var(--type-meta);
-  text-align: center;
+  font-size: var(--type-label);
+}
+
+@media (max-width: 639px) {
+  .presentation-frame {
+    width: 100%;
+  }
+
+  .presentation-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .presentation-pdf {
+    order: 1;
+    grid-column: 1 / -1;
+    margin-inline: 0;
+  }
 }
 
 @keyframes presentation-fade {

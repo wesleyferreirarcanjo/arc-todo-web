@@ -9,7 +9,7 @@ import {
   useState,
 } from 'react';
 import { useParams } from 'react-router-dom';
-import { Button, Field, Notice } from 'arc-frontend/react';
+import { Badge, Button, Field, Notice } from 'arc-frontend/react';
 import {
   fetchPresentationPdf,
   fetchPresentationSlide,
@@ -328,84 +328,86 @@ export function PresentationViewPage() {
   const position = current ? slides!.indexOf(current) : 0;
 
   return (
-    <main className="presentation-view">
-      <header className="presentation-header">
-        <h1>{session.title}</h1>
-        {total > 0 ? (
-          <p className="presentation-counter" aria-live="polite">
-            <span aria-hidden="true">
-              {position + 1} / {total}
-            </span>
-            <span className="sr-only">{copy.slideOf(position + 1, total)}</span>
-          </p>
-        ) : null}
-      </header>
+    <div className="arc-frame presentation-page">
+      <main className="arc-work-area presentation-view">
+        <header className="presentation-header">
+          <h1>{session.title}</h1>
+          {total > 0 ? (
+            <p className="presentation-counter" aria-live="polite">
+              <Badge aria-hidden="true">
+                {position + 1} / {total}
+              </Badge>
+              <span className="sr-only">{copy.slideOf(position + 1, total)}</span>
+            </p>
+          ) : null}
+        </header>
 
-      <div
-        className="presentation-stage"
-        onPointerDown={onPointerDown}
-        onPointerUp={onPointerUp}
-        onPointerCancel={() => {
-          swipeRef.current = null;
-        }}
-      >
-        {current ? (
-          <div
-            className="presentation-frame"
-            aria-busy={!currentUrl && !currentFailed}
-            style={{
-              aspectRatio: `${current.w} / ${current.h}`,
-              ['--presentation-ratio' as string]: String(current.w / current.h),
-            }}
-          >
-            {currentUrl ? (
-              <img
-                key={current.n}
-                className="presentation-image"
-                src={currentUrl}
-                alt={current.caption || copy.slideOf(position + 1, total)}
-                draggable={false}
-              />
-            ) : currentFailed ? (
-              <Notice tone="danger" title={copy.loadFailed} />
-            ) : showSkeleton ? (
-              <div className="presentation-skeleton" />
-            ) : null}
-          </div>
-        ) : listFailed ? (
-          <Notice tone="danger" title={copy.loadFailed} />
-        ) : null}
-        {current?.caption ? <p className="presentation-caption">{current.caption}</p> : null}
-      </div>
+        <div
+          className="presentation-stage"
+          onPointerDown={onPointerDown}
+          onPointerUp={onPointerUp}
+          onPointerCancel={() => {
+            swipeRef.current = null;
+          }}
+        >
+          {current ? (
+            <div
+              className="presentation-frame"
+              aria-busy={!currentUrl && !currentFailed}
+              style={{
+                aspectRatio: `${current.w} / ${current.h}`,
+                ['--presentation-ratio' as string]: String(current.w / current.h),
+              }}
+            >
+              {currentUrl ? (
+                <img
+                  key={current.n}
+                  className="presentation-image"
+                  src={currentUrl}
+                  alt={current.caption || copy.slideOf(position + 1, total)}
+                  draggable={false}
+                />
+              ) : currentFailed ? (
+                <Notice tone="danger" title={copy.loadFailed} />
+              ) : showSkeleton ? (
+                <div className="presentation-skeleton" />
+              ) : null}
+            </div>
+          ) : listFailed ? (
+            <Notice tone="danger" title={copy.loadFailed} />
+          ) : null}
+          {current?.caption ? <p className="presentation-caption">{current.caption}</p> : null}
+        </div>
 
-      <nav ref={navRef} className="presentation-actions" aria-label={copy.title}>
-        {position > 0 ? (
-          <Button className="presentation-prev" onClick={() => step(-1)}>
-            {copy.previous}
-          </Button>
-        ) : (
-          <span />
-        )}
-        {session.allow_pdf ? (
-          <Button
-            variant="quiet"
-            className="presentation-pdf"
-            busy={pdfPending}
-            onClick={() => void downloadPdf()}
-          >
-            {copy.downloadPdf}
-          </Button>
-        ) : null}
-        {total > 0 && position < last ? (
-          <Button variant="primary" className="presentation-next" onClick={() => step(1)}>
-            {copy.next}
-          </Button>
-        ) : (
-          <span />
-        )}
-      </nav>
+        <nav ref={navRef} className="presentation-actions" aria-label={copy.title}>
+          {position > 0 ? (
+            <Button className="presentation-prev" onClick={() => step(-1)}>
+              {copy.previous}
+            </Button>
+          ) : (
+            <span />
+          )}
+          {session.allow_pdf ? (
+            <Button
+              variant="quiet"
+              className="presentation-pdf"
+              busy={pdfPending}
+              onClick={() => void downloadPdf()}
+            >
+              {copy.downloadPdf}
+            </Button>
+          ) : null}
+          {total > 0 && position < last ? (
+            <Button variant="primary" className="presentation-next" onClick={() => step(1)}>
+              {copy.next}
+            </Button>
+          ) : (
+            <span />
+          )}
+        </nav>
 
-      <footer className="presentation-footer">Arc Todo</footer>
-    </main>
+        <footer className="presentation-footer">Arc Todo</footer>
+      </main>
+    </div>
   );
 }
