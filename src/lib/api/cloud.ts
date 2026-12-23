@@ -266,10 +266,11 @@ export function buildDeployApp(
   appId: string,
   ref?: string,
   archiveId?: string,
+  previewKey?: string,
 ): Promise<{ deploymentId: string }> {
   return apiRequest<{ deploymentId: string }>(
     `/cloud/apps/${encodeURIComponent(appId)}/build-deploy`,
-    { method: 'POST', body: { ref, archiveId } },
+    { method: 'POST', body: { ref, archiveId, previewKey } },
   );
 }
 

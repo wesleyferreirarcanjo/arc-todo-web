@@ -102,6 +102,7 @@ export interface CloudUpload {
 }
 
 export interface CloudBuildPlan {
+  previewKey: string;
   revision: string;
   plan: string;
   builder: string;

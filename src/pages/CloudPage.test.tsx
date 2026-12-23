@@ -894,7 +894,7 @@ describe('CloudPage apps tab', () => {
     };
     getServers.mockResolvedValue([server]);
     getApps.mockResolvedValue([gitApp]);
-    previewBuild.mockResolvedValue({ revision: 'a'.repeat(40), plan: 'Node / Buildpacks / npm start', builder: 'lab' });
+    previewBuild.mockResolvedValue({ previewKey: 'checked-source', revision: 'a'.repeat(40), plan: 'Node / Buildpacks / npm start', builder: 'lab' });
     buildDeployApp.mockResolvedValue({ deploymentId: 'dep-9' });
     getDeployments.mockResolvedValue([]);
 
@@ -907,7 +907,7 @@ describe('CloudPage apps tab', () => {
     );
 
     await waitFor(() => {
-      expect(buildDeployApp).toHaveBeenCalledWith(gitApp.id, 'a'.repeat(40), undefined);
+      expect(buildDeployApp).toHaveBeenCalledWith(gitApp.id, 'a'.repeat(40), undefined, 'checked-source');
     });
     expect(streamDeployment).toHaveBeenCalledWith(
       'dep-9',
