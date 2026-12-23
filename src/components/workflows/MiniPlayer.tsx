@@ -101,9 +101,11 @@ export function Path({
         style={{
           width: Math.max(...nodes.map((n) => n.x)) + width + 6,
           height: Math.max(
-            mini ? (mobile ? 506 : 680) : 500,
+            mini ? (mobile ? 0 : 680) : 500,
             ...nodes.map((n) => n.y + (mobile ? 124 : 165)),
           ),
+          // Room above the first step is only for branches that go up.
+          marginTop: mini ? 40 + (width * 5) / 16 - Math.min(...nodes.map((n) => n.y)) : undefined,
         }}
       >
         {!!curves.length && <Branch curves={curves} />}
@@ -155,7 +157,8 @@ export function Path({
                   <Button
                     key={e.seq}
                     aria-current={e === events[events.length - 1]}
-                    variant="link"
+                    variant="quiet"
+                    size="sm"
                     onClick={() => select(e.seq)}
                   >
                     {e.seq} {draft.steps.find((s) => s.id === e.stepId)?.target || e.stepId}

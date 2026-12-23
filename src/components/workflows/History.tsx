@@ -107,7 +107,7 @@ export function History({
                   onClick={() => select(e.seq)}
                 >
                   {e.seq} · {e.stepId} · {e.persona} · {e.outcome}
-                  {density && ' · ' + (counts.get(e.stepId) ?? 0) + ' clicks'}
+                  {density && ' · Clicks: ' + (counts.get(e.stepId) ?? 0)}
                 </Button>
               ))}
             </div>

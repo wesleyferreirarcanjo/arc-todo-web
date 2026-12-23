@@ -164,7 +164,7 @@ export function Investigation({ projectId, workflowTitle, onProgress }: {
           ? 'The response window closed. Other branches continued. The next MCP session can resume here.'
           : status === 'decision' ? 'Waiting for a diagnosis.' : 'Inspect the step to verify the cause.'}</p>
         <footer>
-          {pending ? <span>Pending diagnosis</span> : <span>{diagnosis.classification}</span>}
+          {pending && <span>Pending diagnosis</span>}
           <Button onClick={() => navigate('offline')}>View offline readiness</Button>
           <Button onClick={() => setOpen(true)}>Evidence</Button>
         </footer>

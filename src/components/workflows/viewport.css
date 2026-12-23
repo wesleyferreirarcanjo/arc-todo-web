@@ -7,7 +7,7 @@
 .wf-widths { margin-block: 0; }
 .wf-matrix { container-type: inline-size; }
 
-.wf-width-nav { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--wf-gutter, 1rem); }
+.wf-width-nav { display: flex; flex-wrap: wrap; align-items: end; justify-content: center; gap: var(--wf-gutter, 1rem); }
 
 .wf-width-table { overflow: auto; max-height: 45dvh; }
 .wf-width-table table { width: 100%; }

@@ -444,7 +444,7 @@ function Viewer({ projectId, run, mobile, onEnvironment, onProgress }: Props & {
   const usage =
     state?.mode === 'offline' && !state.clef
       ? '0 AI calls'
-      : calls + ' Clef calls · ' + responses + ' responses';
+      : calls + (calls === 1 ? ' Clef call · ' : ' Clef calls · ') + responses + (responses === 1 ? ' response' : ' responses');
   const info = (
     <>
       <h3>
@@ -602,7 +602,7 @@ function Viewer({ projectId, run, mobile, onEnvironment, onProgress }: Props & {
             ))}
           </ol>
         )}
-        {later > 0 && <small className="run-more">{later} more steps</small>}
+        {later > 0 && <small className="run-more">{later} more {later === 1 ? 'step' : 'steps'}</small>}
         {canControl && paused && <p role="status">Paused. Select Take control to claim this browser.</p>}
         {taking && lease.current && (
           <Button variant="primary" disabled={blocked || !!seq} onClick={() => command('input')}>
@@ -654,7 +654,7 @@ function Viewer({ projectId, run, mobile, onEnvironment, onProgress }: Props & {
             {paused ? 'Resume' : 'Pause'}
           </Button>
         )}
-        <Button variant="link" aria-pressed={!seq} onClick={follow}>
+        <Button variant="quiet" size="sm" pressed={!seq} onClick={follow}>
           Follow live
         </Button>
         {review && (

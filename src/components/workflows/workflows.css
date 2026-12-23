@@ -62,6 +62,8 @@
   margin-top: auto;
   margin-bottom: calc(-1 * var(--wf-panel-pad, 0px));
   padding-block: 12px var(--wf-panel-pad, 0px);
+  /* The chat button floats over the right end of the panel. */
+  padding-inline-end: 36px;
   background: var(--bg-surface);
 }
 
@@ -159,6 +161,9 @@
 
   .wf-canvas { display: block; }
   .wf-panel { --wf-panel-pad: 16px; padding: 20px var(--wf-panel-pad) var(--wf-panel-pad); border-radius: var(--radius-md) var(--radius-md) 0 0; overflow: visible; }
+
+  /* Above the frame edge, and clear of the round menu button. */
+  .run-dock { bottom: 0; padding-inline-end: 60px; }
 
   .wf-page > .wf-show-all { align-self: start; min-height: var(--touch-target); }
 

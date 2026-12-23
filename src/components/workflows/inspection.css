@@ -29,7 +29,7 @@
 .wf-node[data-entry=true] .wf-frame i { outline: none; }
 .wf-frame i::before { content: ''; position: absolute; inset: 6px; background: var(--accent-contrast); border-radius: 50%; }
 .wf-frame i { position: absolute; transform: translate(-50%, -50%); width: 22px; height: 22px; border: 2px solid var(--accent-contrast); border-radius: 50%; background: var(--accent); pointer-events: none; }
-.wf-evidence { overflow: auto; max-height: 50dvh; }
+.wf-evidence { flex-shrink: 0; overflow: auto; max-height: 50dvh; }
 .wf-evidence img { max-width: none; width: auto; height: auto; }
 @media (max-width: 63.99em) {
   .wf-inline { display: flex; gap: 12px; padding: 0 16px; }
