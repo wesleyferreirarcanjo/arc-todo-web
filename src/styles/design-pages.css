@@ -1,5 +1,13 @@
 /* Page tree, boards, layers and assets: the left side of Design. Tokens only (tokens.css). */
 
+/* Status badges on the navy rail in the light theme. ponytail: remove when .arc-frame sets these inks itself. */
+[data-theme='light'] :is(.design-left, .view-rail) {
+  --arc-success-ink: color-mix(in srgb, var(--success-text) 25%, var(--frame-text-strong));
+  --arc-info-ink: color-mix(in srgb, var(--info-text) 25%, var(--frame-text-strong));
+  --arc-warning-ink: color-mix(in srgb, var(--warning-text) 25%, var(--frame-text-strong));
+  --arc-danger-ink: color-mix(in srgb, var(--danger-text) 25%, var(--frame-text-strong));
+}
+
 .design-pages,
 .design-boards,
 .design-layers {

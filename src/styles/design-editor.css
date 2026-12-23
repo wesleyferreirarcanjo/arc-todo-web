@@ -6,7 +6,8 @@
   height: 100dvh;
 }
 
-.design-editor-page:not(.arc-frame) {
+/* While the design loads, or when it cannot load. */
+.design-editor-plain {
   background: var(--bg-page);
   color: var(--text-primary);
 }

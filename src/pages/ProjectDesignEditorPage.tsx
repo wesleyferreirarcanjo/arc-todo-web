@@ -818,7 +818,7 @@ export function ProjectDesignEditorPage() {
   );
 
   return (
-    <div className={`design-editor-page${ready ? ' arc-frame' : ''}`} data-review-view={hasAgentChanges ? (reviewDraft ? 'draft' : 'original') : undefined}>
+    <div className={`design-editor-page ${ready ? 'arc-frame' : 'design-editor-plain'}`} data-review-view={hasAgentChanges ? (reviewDraft ? 'draft' : 'original') : undefined}>
       {ready && !edit ? <DesignViewer header={header} banner={banner} canvas={canvas} tray={tray} trayOpen={trayOpen} onTrayOpen={setTrayOpen}
         label={currentBoardName ?? currentPage?.name ?? 'Page'} zoom={zoom} canvasRef={canvasRef}
         labelActions={<ViewLabelActions currentPage={currentPage} onSignOff={signOff} onPresent={() => setPresenting(true)}

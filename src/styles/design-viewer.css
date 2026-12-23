@@ -540,11 +540,6 @@
   min-width: 0;
 }
 
-.design-change-badge {
-  flex: none;
-  margin-left: 0.5rem;
-}
-
 @media (prefers-reduced-motion: reduce) {
   @starting-style {
     .design-change-banner {

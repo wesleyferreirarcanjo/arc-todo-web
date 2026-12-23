@@ -35,6 +35,7 @@ export const DesignViewContext = createContext<DesignViewContextValue>({
 function hexToRgba(hex: string, alpha: number): string {
   const m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex);
   if (!m) return hex;
+  // arc-frontend-allow: draws user content
   return `rgba(${parseInt(m[1], 16)}, ${parseInt(m[2], 16)}, ${parseInt(m[3], 16)}, ${alpha})`;
 }
 
@@ -343,6 +344,7 @@ function NodeViewBase({ node, parentLocked = false, parentLayout = null }: NodeV
         const { type, checked, accent, scheme } = node.control;
         return (
           <div className={className} style={frame} data-node-id={node.id} data-measure={measure}>
+            {/* arc-frontend-allow: draws user content */}
             <input inert={!preview} aria-hidden={!preview} aria-label={preview ? node.name : undefined}
               type={type} checked={preview?.values.get(node.id) === undefined ? checked : !!preview.values.get(node.id)}
               onChange={preview ? (e) => preview.set(node.id, e.target.checked) : undefined} readOnly={!preview}
