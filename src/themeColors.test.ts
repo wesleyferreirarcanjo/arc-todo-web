@@ -14,7 +14,7 @@ function themeBlock(marker: string): string {
 
 describe('Deep Slate theme tokens (#arc-333)', () => {
   it('locks the approved dark page/shell/surface/accent ladder', () => {
-    const dark = themeBlock(":root,\n[data-theme='dark'] {");
+    const dark = themeBlock(":root,\n:host,\n[data-theme='dark'] {");
     expect(dark).toContain('--bg-page: #0d1119');
     expect(dark).toContain('--bg-shell: #131924');
     expect(dark).toContain('--bg-surface: #1b2230');
@@ -33,7 +33,7 @@ describe('Deep Slate theme tokens (#arc-333)', () => {
   });
 
   it('rebuilds light as a cool Deep Slate companion, not warm bronze paper', () => {
-    const light = themeBlock("[data-theme='light'] {");
+    const light = themeBlock("[data-theme='light'],\n:host([data-theme='light']) {");
     expect(light).toContain('--bg-page: #e6eaf2');
     expect(light).toContain('--bg-shell: #f3f5f9');
     expect(light).toContain('--bg-surface: #fbfcfe');
