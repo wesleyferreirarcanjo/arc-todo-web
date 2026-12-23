@@ -1,7 +1,14 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Button, Icon } from 'arc-frontend/react';
-import { ErrorAlert } from '../ErrorAlert';
+import {
+  Button,
+  EmptyState,
+  Field,
+  Notice,
+  Pressable,
+  Segmented,
+  Select,
+} from 'arc-frontend/react';
 import { Modal } from '../Modal';
 import { createApp, getApps } from '../../lib/api/cloud';
 import { userMessage, WEB_ERROR } from '../../lib/errors/messages';
@@ -220,18 +227,16 @@ export function AppsTab({ servers }: { servers: CloudServer[] }) {
         </Button>
       </div>
 
-      {error ? <ErrorAlert>{error}</ErrorAlert> : null}
+      {error ? <Notice tone="danger" title={error} /> : null}
 
       {loading && apps.length === 0 && !error ? (
         <p className="status-message">Loading applications...</p>
       ) : null}
       {!loading && apps.length === 0 && !error ? (
-        <div className="diagrams-empty">
-          <span className="hub-empty-glyph" aria-hidden="true">
-            <Icon name="deploys" />
-          </span>
-          <p className="status-message">{EMPTY_APPS}</p>
-        </div>
+        <EmptyState
+          icon="deploys"
+          title={EMPTY_APPS}
+        />
       ) : null}
 
       {apps.length > 0 ? (
@@ -253,8 +258,7 @@ export function AppsTab({ servers }: { servers: CloudServer[] }) {
                   className={selectedId === app.id ? 'is-selected' : undefined}
                 >
                   <th scope="row">
-                    <button
-                      type="button"
+                    <Pressable
                       className="analytics-row-name"
                       aria-expanded={selectedId === app.id}
                       onClick={() =>
@@ -262,7 +266,7 @@ export function AppsTab({ servers }: { servers: CloudServer[] }) {
                       }
                     >
                       {app.name}
-                    </button>
+                    </Pressable>
                   </th>
                   <td data-label="Source">
                     {app.gitProvider
@@ -327,110 +331,78 @@ export function AppsTab({ servers }: { servers: CloudServer[] }) {
               void handleCreate();
             }}
           >
-            {formError ? <ErrorAlert>{formError}</ErrorAlert> : null}
-            <div
-              className="board-view-toggle"
-              role="group"
-              aria-label="Source type"
-            >
-              <button
-                type="button"
-                className={`board-view-toggle-btn${source === 'image' ? ' is-active' : ''}`}
-                aria-pressed={source === 'image'}
-                onClick={() => setSource('image')}
-              >
-                Image
-              </button>
-              <button
-                type="button"
-                className={`board-view-toggle-btn${source === 'compose' ? ' is-active' : ''}`}
-                aria-pressed={source === 'compose'}
-                onClick={() => setSource('compose')}
-              >
-                Compose
-              </button>
-            </div>
-            <label className="board-filter-field">
-              App name
-              <input
-                type="text"
-                value={formName}
-                onChange={(event) => setFormName(event.target.value)}
-                autoComplete="off"
-                spellCheck={false}
-                placeholder="my-app"
-              />
-            </label>
-            <label className="board-filter-field">
-              Server
-              <select
-                value={serverId}
-                onChange={(event) => setServerId(event.target.value)}
-              >
-                <option value="">Pick a target server…</option>
-                {targets.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.name}
-                  </option>
-                ))}
-              </select>
-            </label>
+            {formError ? <Notice tone="danger" title={formError} /> : null}
+            <Segmented
+              className="cloud-choice"
+              label="Source type"
+              value={source}
+              onSelect={(value) => setSource(value as CloudAppSource)}
+              options={[
+                { value: 'image', label: 'Image' },
+                { value: 'compose', label: 'Compose' },
+              ]}
+            />
+            <Field
+              label="App name"
+              value={formName}
+              onChange={(event) => setFormName(event.target.value)}
+              autoComplete="off"
+              spellCheck={false}
+              placeholder="my-app"
+            />
+            <Select
+              label="Server"
+              value={serverId}
+              onSelect={setServerId}
+              options={[
+                { value: '', label: 'Pick a target server…' },
+                ...targets.map((s) => ({ value: s.id, label: s.name })),
+              ]}
+            />
             {source === 'image' ? (
-              <label className="board-filter-field">
-                Image
-                <input
-                  type="text"
-                  value={image}
-                  onChange={(event) => setImage(event.target.value)}
-                  autoComplete="off"
-                  spellCheck={false}
-                  placeholder="ghcr.io/org/app:tag"
-                />
-              </label>
+              <Field
+                label="Image"
+                value={image}
+                onChange={(event) => setImage(event.target.value)}
+                autoComplete="off"
+                spellCheck={false}
+                placeholder="ghcr.io/org/app:tag"
+              />
             ) : (
-              <label className="board-filter-field">
-                Compose YAML
-                <textarea
-                  value={composeYaml}
-                  onChange={(event) => setComposeYaml(event.target.value)}
-                  rows={8}
-                  autoComplete="off"
-                  spellCheck={false}
-                  placeholder={'services:\n  web:\n    image: nginx:alpine'}
-                />
-              </label>
+              <Field
+                label="Compose YAML"
+                as="textarea"
+                value={composeYaml}
+                onChange={(event) => setComposeYaml(event.target.value)}
+                rows={8}
+                autoComplete="off"
+                spellCheck={false}
+                placeholder={'services:\n  web:\n    image: nginx:alpine'}
+              />
             )}
-            <label className="board-filter-field">
-              Port
-              <input
-                type="number"
-                value={port}
-                onChange={(event) => setPort(event.target.value)}
-                min={1}
-                max={65535}
-              />
-            </label>
-            <label className="board-filter-field">
-              Health check path
-              <input
-                type="text"
-                value={healthPath}
-                onChange={(event) => setHealthPath(event.target.value)}
-                autoComplete="off"
-                spellCheck={false}
-              />
-            </label>
-            <label className="board-filter-field">
-              Domains (comma separated)
-              <input
-                type="text"
-                value={domains}
-                onChange={(event) => setDomains(event.target.value)}
-                autoComplete="off"
-                spellCheck={false}
-                placeholder="app.example.com, www.example.com"
-              />
-            </label>
+            <Field
+              label="Port"
+              type="number"
+              value={port}
+              onChange={(event) => setPort(event.target.value)}
+              min={1}
+              max={65535}
+            />
+            <Field
+              label="Health check path"
+              value={healthPath}
+              onChange={(event) => setHealthPath(event.target.value)}
+              autoComplete="off"
+              spellCheck={false}
+            />
+            <Field
+              label="Domains (comma separated)"
+              value={domains}
+              onChange={(event) => setDomains(event.target.value)}
+              autoComplete="off"
+              spellCheck={false}
+              placeholder="app.example.com, www.example.com"
+            />
             <div className="hub-actions">
               <Button
                 type="submit"

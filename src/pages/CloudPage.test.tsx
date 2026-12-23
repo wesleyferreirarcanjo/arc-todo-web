@@ -165,15 +165,9 @@ describe('CloudPage', () => {
 
     await user.click(screen.getByRole('button', { name: 'Add server' }));
     expect(screen.getByRole('group', { name: 'Connection type' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'SSH' })).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    );
-    await user.click(screen.getByRole('button', { name: 'Agent' }));
-    expect(screen.getByRole('button', { name: 'Agent' })).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    );
+    expect(screen.getByRole('radio', { name: 'SSH' })).toBeChecked();
+    await user.click(screen.getByRole('radio', { name: 'Agent' }));
+    expect(screen.getByRole('radio', { name: 'Agent' })).toBeChecked();
     await user.type(screen.getByLabelText('Server name'), 'arc-lab-2');
     await user.click(screen.getByRole('button', { name: 'Create agent token' }));
 
@@ -206,7 +200,7 @@ describe('CloudPage', () => {
     await screen.findByText(/No servers yet/);
 
     await user.click(screen.getByRole('button', { name: 'Add server' }));
-    await user.click(screen.getByRole('button', { name: 'Agent' }));
+    await user.click(screen.getByRole('radio', { name: 'Agent' }));
     await user.type(screen.getByLabelText('Server name'), 'wesley-pc');
     await user.click(screen.getByLabelText(/Build machine only/));
     await user.click(screen.getByRole('button', { name: 'Create agent token' }));
@@ -597,8 +591,8 @@ describe('CloudPage apps tab', () => {
   async function openAppsTab() {
     const user = userEvent.setup();
     renderPage();
-    await screen.findByRole('button', { name: 'Apps' });
-    await user.click(screen.getByRole('button', { name: 'Apps' }));
+    await screen.findByRole('tab', { name: 'Apps' });
+    await user.click(screen.getByRole('tab', { name: 'Apps' }));
     return user;
   }
 
@@ -608,8 +602,8 @@ describe('CloudPage apps tab', () => {
 
     renderPage('/cloud?tab=apps');
 
-    expect(await screen.findByRole('button', { name: 'Apps' })).toHaveAttribute(
-      'aria-pressed',
+    expect(await screen.findByRole('tab', { name: 'Apps' })).toHaveAttribute(
+      'aria-selected',
       'true',
     );
     expect(await screen.findByText('whoami')).toBeInTheDocument();
@@ -628,8 +622,8 @@ describe('CloudPage apps tab', () => {
     expect(await screen.findByLabelText('Container logs')).toHaveTextContent(
       'whoami started',
     );
-    expect(screen.getByRole('button', { name: 'Logs' })).toHaveAttribute(
-      'aria-pressed',
+    expect(screen.getByRole('tab', { name: 'Logs' })).toHaveAttribute(
+      'aria-selected',
       'true',
     );
     expect(screen.getByTestId('location').textContent).toContain(`app=${app.id}`);
@@ -643,7 +637,7 @@ describe('CloudPage apps tab', () => {
 
     const user = userEvent.setup();
     renderPage();
-    await user.click(await screen.findByRole('button', { name: 'Apps' }));
+    await user.click(await screen.findByRole('tab', { name: 'Apps' }));
     await waitFor(() => {
       expect(screen.getByTestId('location').textContent).toContain('tab=apps');
     });
@@ -653,7 +647,7 @@ describe('CloudPage apps tab', () => {
       expect(screen.getByTestId('location').textContent).toContain(`app=${app.id}`);
     });
 
-    await user.click(screen.getByRole('button', { name: 'Logs' }));
+    await user.click(screen.getByRole('tab', { name: 'Logs' }));
     await waitFor(() => {
       expect(screen.getByTestId('location').textContent).toContain('section=logs');
     });
@@ -678,8 +672,8 @@ describe('CloudPage apps tab', () => {
 
     const user = userEvent.setup();
     renderPage();
-    await screen.findByRole('button', { name: 'Apps' });
-    await user.click(screen.getByRole('button', { name: 'Apps' }));
+    await screen.findByRole('tab', { name: 'Apps' });
+    await user.click(screen.getByRole('tab', { name: 'Apps' }));
 
     const loading = screen.getByText('Loading applications...');
     expect(loading).toHaveClass('status-message');
@@ -713,12 +707,13 @@ describe('CloudPage apps tab', () => {
     await screen.findByText(/No applications yet/);
     await user.click(screen.getByRole('button', { name: 'New app' }));
 
+    await user.click(screen.getByRole('combobox', { name: 'Server' }));
     expect(screen.getByRole('option', { name: 'arc-lab-1' })).toBeInTheDocument();
     expect(screen.queryByRole('option', { name: 'wesley-pc' })).toBeNull();
+    await user.click(screen.getByRole('option', { name: 'arc-lab-1' }));
 
     await user.type(screen.getByLabelText('App name'), 'whoami');
-    await user.selectOptions(screen.getByLabelText('Server'), serverId);
-    await user.type(screen.getByLabelText('Image'), 'traefik/whoami:v1.10');
+    await user.type(screen.getByRole('textbox', { name: 'Image' }), 'traefik/whoami:v1.10');
     await user.type(screen.getByLabelText(/Domains/), 'app.arc.test');
     await user.click(screen.getByRole('button', { name: 'Create app' }));
 
@@ -786,7 +781,7 @@ describe('CloudPage apps tab', () => {
 
     const user = await openAppsTab();
     await user.click(await screen.findByRole('button', { name: 'whoami' }));
-    await user.click(screen.getByRole('button', { name: 'Environment' }));
+    await user.click(screen.getByRole('tab', { name: 'Environment' }));
 
     expect(await screen.findByText('SECRET')).toBeInTheDocument();
     expect(screen.getByText('••••••••')).toBeInTheDocument();
@@ -822,12 +817,10 @@ describe('CloudPage apps tab', () => {
 
     const user = await openAppsTab();
     await user.click(await screen.findByRole('button', { name: 'whoami' }));
-    await user.click(screen.getByRole('button', { name: 'Source' }));
+    await user.click(screen.getByRole('tab', { name: 'Source' }));
 
-    await user.selectOptions(
-      screen.getByLabelText('Git provider'),
-      'public',
-    );
+    await user.click(screen.getByRole('combobox', { name: 'Git provider' }));
+    await user.click(screen.getByRole('option', { name: 'Public repository' }));
     await user.type(screen.getByLabelText('Repository'), 'owner/repo');
     await user.click(screen.getByRole('button', { name: 'Save source' }));
 

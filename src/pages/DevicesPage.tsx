@@ -300,7 +300,7 @@ export function DevicesPage() {
       ) : null}
 
       {visible.length > 0 && isPhone ? (
-        <ul className="devices-cards">
+        <ul className="phone-cards">
           {visible.map((device) => (
             <li key={device.id} className="entity-card management-card">
               <h2 className="hub-card-title">
