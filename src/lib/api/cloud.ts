@@ -62,9 +62,9 @@ export function removeServer(serverId: string): Promise<void> {
   });
 }
 
-export function getProxyStatus(serverId: string): Promise<CloudProxyView> {
+export function getProxyStatus(serverId: string, inspect = false): Promise<CloudProxyView> {
   return apiRequest<CloudProxyView>(
-    `/cloud/servers/${encodeURIComponent(serverId)}/proxy`,
+    `/cloud/servers/${encodeURIComponent(serverId)}/proxy${inspect ? '?inspect=true' : ''}`,
   );
 }
 

@@ -250,3 +250,18 @@
     flex-wrap: wrap;
   }
 }
+
+.cloud-route-check th {
+  overflow-wrap: anywhere;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .cloud-route-check {
+    animation: cloud-route-in 150ms ease-out;
+  }
+}
+
+@keyframes cloud-route-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}

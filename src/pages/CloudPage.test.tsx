@@ -295,6 +295,25 @@ describe('CloudPage', () => {
     });
   });
 
+  it('shows unresolved routes and blocks an unverified takeover', async () => {
+    getServers.mockResolvedValue([server]);
+    getContainers.mockResolvedValue([]);
+    getProxyStatus.mockResolvedValue({
+      state: 'not_installed', hosts: ['shop.test'],
+      inspection: {
+        owner: 'coolify', ok: false, detail: 'Certificate verification failed',
+        routes: [{ hostname: 'shop.test', owner: 'coolify', baseline: 'tls-failed', result: 'unchecked', recovery: 'none' }],
+      },
+    });
+    const user = userEvent.setup();
+    renderPage();
+    await user.click(await screen.findByRole('button', { name: 'Install proxy' }));
+    expect(await screen.findByText('shop.test')).toBeInTheDocument();
+    expect(getProxyStatus).toHaveBeenCalledWith(serverId, true);
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.getByText('Certificate verification failed')).toBeInTheDocument();
+  });
+
   it('shows the proxy column and installs after confirmation', async () => {
     getServers.mockResolvedValue([server]);
     // Install is async: POST answers 202 + `installing`, the status poll
@@ -305,9 +324,14 @@ describe('CloudPage', () => {
       detail: 'installing arc-cloud-proxy',
       hosts: [],
     });
-    getProxyStatus.mockResolvedValue({
+    getProxyStatus.mockResolvedValueOnce({
+      state: 'not_installed',
+      inspection: { owner: 'coolify', ok: true, routes: [] },
+      hosts: ['app.coolify.test'],
+    }).mockResolvedValue({
       state: 'running',
       version: '3.5.0',
+      inspection: { owner: 'arc', ok: true, routes: [] },
       detail: 'arc-cloud-proxy running',
       hosts: ['app.coolify.test'],
     });
@@ -344,9 +368,14 @@ describe('CloudPage', () => {
       detail: 'restoring the previous proxy',
       hosts: [],
     });
-    getProxyStatus.mockResolvedValue({
+    getProxyStatus.mockResolvedValueOnce({
+      state: 'running',
+      inspection: { owner: 'arc', ok: true, routes: [] },
+      hosts: ['app.coolify.test'],
+    }).mockResolvedValue({
       state: 'not_installed',
       version: null,
+      inspection: { owner: 'coolify', ok: true, routes: [] },
       detail: 'restored stop:coolify-proxy',
       hosts: ['app.coolify.test'],
     });

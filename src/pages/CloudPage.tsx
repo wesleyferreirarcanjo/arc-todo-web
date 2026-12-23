@@ -84,10 +84,12 @@ export function CloudPage() {
     if (busy.length === 0) {
       return;
     }
+    let cancelled = false;
     const timer = window.setInterval(() => {
       for (const server of busy) {
         void getProxyStatus(server.id)
           .then((view) => {
+            if (cancelled) return;
             setServers((current) =>
               current.map((item) =>
                 item.id === server.id
@@ -104,11 +106,14 @@ export function CloudPage() {
             }
           })
           .catch(() => {
-            // Keep polling — a transient API failure must not wedge the row.
+            if (!cancelled) setError('Proxy status unavailable. Retrying…');
           });
       }
     }, 3000);
-    return () => window.clearInterval(timer);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+    };
   }, [servers]);
 
   return (

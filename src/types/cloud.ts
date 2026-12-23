@@ -31,7 +31,23 @@ export interface CloudServer {
 }
 
 /** Result of install / status / rollback calls on the arc-cloud proxy. */
+export interface ProxyReport {
+  owner: string;
+  replicas: number | null;
+  networks: string[];
+  certificateSource: string;
+  routes: {
+    hostname: string;
+    owner: string;
+    baseline: string;
+    result: string;
+    recovery: string;
+  }[];
+}
+
 export interface CloudProxyView {
+  report?: ProxyReport | null;
+  inspection?: (ProxyReport & { ok: boolean; detail: string }) | null;
   state: CloudProxyState;
   version: string | null;
   detail: string | null;

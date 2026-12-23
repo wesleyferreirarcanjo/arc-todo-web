@@ -12,6 +12,7 @@ import { SHELL_MOBILE_QUERY, useMediaQuery } from '../../hooks/useMediaQuery';
 import { userMessage, WEB_ERROR } from '../../lib/errors/messages';
 import {
   getContainers,
+  getProxyStatus,
   installProxy,
   refreshServer,
   removePanel,
@@ -22,6 +23,7 @@ import {
 import type {
   CloudContainer,
   CloudProxyState,
+  CloudProxyView,
   CloudServer,
 } from '../../types/cloud';
 import { focusAfterDelete } from '../../lib/ui/focusAfterDelete';
@@ -81,6 +83,10 @@ export function ServersTab({
     server: CloudServer;
     action: ProxyAction;
   } | null>(null);
+  const [review, setReview] = useState<{ id: string; action: ProxyAction } | null>(null);
+  const [checkingId, setCheckingId] = useState<string | null>(null);
+  const [inspectionFailed, setInspectionFailed] = useState(false);
+  const [evidence, setEvidence] = useState<{ id: string; view: CloudProxyView } | null>(null);
   const [proxyBusy, setProxyBusy] = useState(false);
   const [acceptBuilds, setAcceptBuilds] = useState(true);
   const [buildPriority, setBuildPriority] = useState('10');
@@ -100,7 +106,7 @@ export function ServersTab({
       try {
         const next = await getContainers(id);
         if (!cancelled) {
-          setContainers(next);
+          setContainers(next ?? []);
         }
       } catch (err) {
         if (!cancelled) {
@@ -128,6 +134,49 @@ export function ServersTab({
       setMaxParallel(String(selectedServer.maxParallelBuilds));
     }
   }, [selectedServer]);
+
+  const current = evidence?.id === selectedId ? evidence.view : null;
+  const inspection = current?.inspection;
+  const routes = inspection?.routes.length ? inspection.routes : current?.report?.routes ?? [];
+
+  useEffect(() => {
+    if (!selectedId || selectedServer?.role !== 'target' || isProxyBusy(selectedServer.proxyState)) {
+      setCheckingId(null);
+      return;
+    }
+    let cancelled = false;
+    const id = selectedId;
+    setCheckingId(id);
+    setInspectionFailed(false);
+    const inspect = async () => {
+      try {
+        const view = await getProxyStatus(id, true);
+        if (cancelled || !view) return;
+        setEvidence({ id, view });
+        if (review?.id === id && view.inspection) {
+          const { ok, owner } = view.inspection;
+          const rollback = review.action === 'rollback';
+          if ((rollback && owner === 'arc') || (!rollback && ok && owner !== 'arc')) {
+            setProxyConfirm({ server: selectedServer, action: review.action });
+          }
+        }
+      } catch (err) {
+        if (!cancelled) {
+          setInspectionFailed(true);
+          onError(errorMessage(err));
+        }
+      } finally {
+        if (!cancelled) setCheckingId(null);
+      }
+    };
+    void inspect();
+    return () => { cancelled = true; };
+  }, [selectedId, selectedServer?.role, selectedServer?.proxyState, review, onError]);
+
+  function reviewProxy(server: CloudServer, action: ProxyAction) {
+    setSelectedId(server.id);
+    setReview({ id: server.id, action });
+  }
 
   async function handleRefresh(server: CloudServer) {
     setRefreshingId(server.id);
@@ -200,6 +249,7 @@ export function ServersTab({
       return;
     }
     const { server, action } = proxyConfirm;
+    setReview(null);
     setProxyBusy(true);
     try {
       const view =
@@ -260,6 +310,9 @@ export function ServersTab({
   }
 
   function serverActions(server: CloudServer) {
+    const checking = checkingId === server.id;
+    const busy = checking || proxyBusy || isProxyBusy(server.proxyState);
+    const owner = evidence?.id === server.id ? evidence.view.inspection?.owner : null;
     return (
       <>
         {server.role === 'build' ? null : isProxyBusy(
@@ -268,25 +321,23 @@ export function ServersTab({
           <Button disabled>
             Working…
           </Button>
-        ) : server.proxyState === 'running' ? (
+        ) : owner === 'arc' || (!owner && server.proxyState === 'running') ? (
           <Button
-            onClick={() =>
-              setProxyConfirm({ server, action: 'rollback' })
-            }
+            disabled={busy}
+            onClick={() => reviewProxy(server, 'rollback')}
           >
             Roll back proxy
           </Button>
         ) : (
           <Button
-            onClick={() =>
-              setProxyConfirm({ server, action: 'install' })
-            }
+            disabled={busy}
+            onClick={() => reviewProxy(server, 'install')}
           >
             Install proxy
           </Button>
         )}
         <Button
-          disabled={refreshingId === server.id}
+          disabled={busy || refreshingId === server.id}
           onClick={() => void handleRefresh(server)}
         >
           {refreshingId === server.id ? 'Refreshing…' : 'Refresh'}
@@ -294,7 +345,7 @@ export function ServersTab({
         {server.panel === 'coolify' ? (
           <Button
             variant="quiet-danger"
-            disabled={panelBusy || isProxyBusy(server.proxyState)}
+            disabled={panelBusy || busy}
             onClick={() => setPanelRemove(server)}
           >
             Remove Coolify
@@ -302,6 +353,7 @@ export function ServersTab({
         ) : null}
         <Button
           variant="quiet-danger"
+          disabled={busy}
           onClick={() => setRemoveTarget(server)}
         >
           Remove
@@ -330,8 +382,9 @@ export function ServersTab({
                 <span className={`hub-card-dot is-${server.status}`} aria-hidden="true" />
                 <Pressable
                   className="cloud-server-name"
+                  id={`proxy-row-${server.id}`}
                   aria-expanded={selectedId === server.id}
-                  onClick={() => setSelectedId(selectedId === server.id ? null : server.id)}
+                  onClick={() => { setReview(null); setSelectedId(selectedId === server.id ? null : server.id); }}
                 >
                   {server.name}
                 </Pressable>
@@ -392,10 +445,9 @@ export function ServersTab({
                   <th scope="row">
                     <Pressable
                       className="analytics-row-name"
+                      id={`proxy-row-${server.id}`}
                       aria-expanded={selectedId === server.id}
-                      onClick={() =>
-                        setSelectedId(selectedId === server.id ? null : server.id)
-                      }
+                      onClick={() => { setReview(null); setSelectedId(selectedId === server.id ? null : server.id); }}
                     >
                       {server.name}
                     </Pressable>
@@ -449,6 +501,48 @@ export function ServersTab({
             </tbody>
           </table>
         </div>
+      ) : null}
+
+      {selectedServer?.role === 'target' ? (
+        <section className="cloud-containers cloud-route-check" aria-label={`Routing on ${selectedServer.name}`}>
+          <h2>Routing on {selectedServer.name}</h2>
+          <p className="status-message" role="status">
+            {isProxyBusy(selectedServer.proxyState) ? 'Switching routing…'
+              : inspectionFailed ? 'Current routing unknown'
+              : checkingId === selectedId || !current ? 'Checking routes…'
+              : `Owner · ${inspection?.owner || 'unknown'} · ${routes.length} routes`}
+          </p>
+          {inspection && !inspection.ok ? <Notice tone="danger" title={inspection.detail} /> : null}
+          {current?.detail && current.state === 'error' && current.detail !== inspection?.detail ? (
+            <Notice tone="danger" title={current.detail} />
+          ) : null}
+          {routes.length ? (
+            <div className="analytics-table-wrap">
+              <table className="analytics-table">
+                <thead>
+                  <tr>
+                    {['Host', 'Before', 'After', 'Recovery'].map((label) => (
+                      <th key={label} scope="col">{label}</th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {routes.map((route) => {
+                    const saved = current?.report?.routes.find((r) => r.hostname === route.hostname);
+                    return (
+                      <tr key={route.hostname}>
+                        <th scope="row">{route.hostname}</th>
+                        <td data-label="Before">{saved?.baseline ?? route.baseline}</td>
+                        <td data-label="After">{saved?.result ?? route.result}</td>
+                        <td data-label="Recovery">{saved?.recovery ?? route.recovery}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          ) : null}
+        </section>
       ) : null}
 
       {selectedServer?.role === 'build' ? (
@@ -565,16 +659,17 @@ export function ServersTab({
         }
         description={
           proxyConfirm?.action === 'install'
-            ? `Install arc-cloud-proxy on ${proxyConfirm?.server.name ?? ''}? It takes over ports 80/443 and keeps routing the detected panel's apps. If any existing route stops answering, the install rolls back automatically.`
-            : `Roll back the proxy on ${proxyConfirm?.server.name ?? ''}? arc-cloud-proxy is removed and the previous panel proxy is restored.`
+            ? `Switch ports 80 and 443 on ${proxyConfirm.server.name} from ${inspection?.owner} to Arc? Traffic may pause. Routes: ${current?.hosts.join(', ') || 'none'}.`
+            : `Restore the previous proxy on ${proxyConfirm?.server.name}? Traffic may pause. Routes: ${current?.hosts.join(', ') || 'none'}.`
         }
+        returnFocus={() => document.getElementById(`proxy-row-${proxyConfirm?.server.id ?? selectedId}`)}
         confirmLabel={
           proxyConfirm?.action === 'install' ? 'Install' : 'Roll back'
         }
         danger={proxyConfirm?.action === 'rollback'}
         busy={proxyBusy}
         onConfirm={() => void handleProxyAction()}
-        onCancel={() => setProxyConfirm(null)}
+        onCancel={() => { setProxyConfirm(null); setReview(null); }}
       />
     </>
   );
