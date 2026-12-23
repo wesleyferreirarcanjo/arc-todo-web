@@ -1,9 +1,8 @@
 import { userMessage, WEB_ERROR } from '../lib/errors/messages';
 import { useCallback, useEffect, useState } from 'react';
-import { Button } from 'arc-frontend/react';
+import { Button, Field, Notice, Switch } from 'arc-frontend/react';
 import { ChatbotSettingsNav } from '../components/ChatbotSettingsNav';
 import { SettingsPageShell } from '../components/SettingsPageShell';
-import { ErrorAlert } from '../components/ErrorAlert';
 import { PasswordInput } from '../components/PasswordInput';
 import {
   fetchChatbotSettings,
@@ -147,7 +146,7 @@ export function ChatbotSettingsPage() {
           Loading chatbot settings...
         </p>
       ) : null}
-      {error ? <ErrorAlert>{error}</ErrorAlert> : null}
+      {error ? <Notice tone="danger" title={error} /> : null}
       {!loading && error && !settings ? (
         <Button
           onClick={() => void loadSettings()}
@@ -167,118 +166,101 @@ export function ChatbotSettingsPage() {
           noValidate
           onSubmit={(event) => void handleSubmit(event)}
         >
-          <label>
-            <span>Provider</span>
-            <input
-              id="chatbot-settings-provider"
-              value={provider}
-              aria-invalid={Boolean(fieldErrors.provider)}
-              autoComplete="off"
-              onChange={(event) => {
-                setProvider(event.target.value);
-                clearFieldError('provider');
-              }}
-            />
-          </label>
+          <Field
+            label="Provider"
+            id="chatbot-settings-provider"
+            value={provider}
+            error={fieldErrors.provider}
+            autoComplete="off"
+            onChange={(event) => {
+              setProvider(event.target.value);
+              clearFieldError('provider');
+            }}
+          />
 
-          <label>
-            <span>Base URL</span>
-            <input
-              id="chatbot-settings-baseUrl"
-              value={baseUrl}
-              aria-invalid={Boolean(fieldErrors.baseUrl)}
-              autoComplete="off"
-              inputMode="url"
-              onChange={(event) => {
-                setBaseUrl(event.target.value);
-                clearFieldError('baseUrl');
-              }}
-            />
-          </label>
+          <Field
+            label="Base URL"
+            id="chatbot-settings-baseUrl"
+            value={baseUrl}
+            error={fieldErrors.baseUrl}
+            autoComplete="off"
+            inputMode="url"
+            onChange={(event) => {
+              setBaseUrl(event.target.value);
+              clearFieldError('baseUrl');
+            }}
+          />
 
-          <label>
-            <span>Model</span>
-            <input
-              id="chatbot-settings-model"
-              value={model}
-              aria-invalid={Boolean(fieldErrors.model)}
-              autoComplete="off"
-              onChange={(event) => {
-                setModel(event.target.value);
-                clearFieldError('model');
-              }}
-            />
-          </label>
+          <Field
+            label="Model"
+            id="chatbot-settings-model"
+            value={model}
+            error={fieldErrors.model}
+            autoComplete="off"
+            onChange={(event) => {
+              setModel(event.target.value);
+              clearFieldError('model');
+            }}
+          />
 
-          <label>
-            <span>Temperature</span>
-            <input
-              id="chatbot-settings-temperature"
-              type="number"
-              min="0"
-              max="2"
-              step="0.1"
-              value={temperature}
-              aria-invalid={Boolean(fieldErrors.temperature)}
-              onChange={(event) => {
-                setTemperature(event.target.value);
-                clearFieldError('temperature');
-              }}
-            />
-          </label>
+          <Field
+            label="Temperature"
+            id="chatbot-settings-temperature"
+            type="number"
+            min="0"
+            max="2"
+            step="0.1"
+            value={temperature}
+            error={fieldErrors.temperature}
+            onChange={(event) => {
+              setTemperature(event.target.value);
+              clearFieldError('temperature');
+            }}
+          />
 
-          <label>
-            <span>API key</span>
-            <PasswordInput
-              id="chatbot-settings-apiKey"
-              value={apiKey}
-              placeholder={settings.hasApiKey ? 'Saved. Enter a new key to replace.' : 'Enter API key'}
-              autoComplete="off"
-              onChange={(event) => setApiKey(event.target.value)}
-            />
-          </label>
+          <PasswordInput
+            label="API key"
+            id="chatbot-settings-apiKey"
+            value={apiKey}
+            placeholder={settings.hasApiKey ? 'Saved. Enter a new key to replace.' : 'Enter API key'}
+            autoComplete="off"
+            onChange={(event) => setApiKey(event.target.value)}
+          />
 
-          <label>
-            <span>Max history messages</span>
-            <input
-              id="chatbot-settings-maxHistoryMessages"
-              type="number"
-              min="1"
-              max="500"
-              value={maxHistoryMessages}
-              aria-invalid={Boolean(fieldErrors.maxHistoryMessages)}
-              onChange={(event) => {
-                setMaxHistoryMessages(event.target.value);
-                clearFieldError('maxHistoryMessages');
-              }}
-            />
-          </label>
+          <Field
+            label="Max history messages"
+            id="chatbot-settings-maxHistoryMessages"
+            type="number"
+            min="1"
+            max="500"
+            value={maxHistoryMessages}
+            error={fieldErrors.maxHistoryMessages}
+            onChange={(event) => {
+              setMaxHistoryMessages(event.target.value);
+              clearFieldError('maxHistoryMessages');
+            }}
+          />
 
-          <label>
-            <span>Max history tokens</span>
-            <input
-              id="chatbot-settings-maxHistoryTokens"
-              type="number"
-              min="1024"
-              max="200000"
-              value={maxHistoryTokens}
-              aria-invalid={Boolean(fieldErrors.maxHistoryTokens)}
-              onChange={(event) => {
-                setMaxHistoryTokens(event.target.value);
-                clearFieldError('maxHistoryTokens');
-              }}
-            />
-          </label>
+          <Field
+            label="Max history tokens"
+            id="chatbot-settings-maxHistoryTokens"
+            type="number"
+            min="1024"
+            max="200000"
+            value={maxHistoryTokens}
+            error={fieldErrors.maxHistoryTokens}
+            onChange={(event) => {
+              setMaxHistoryTokens(event.target.value);
+              clearFieldError('maxHistoryTokens');
+            }}
+          />
 
-          <label className="switch settings-form-full">
-            <input
-              type="checkbox"
-              role="switch"
-              checked={enabled}
-              onChange={(event) => setEnabled(event.target.checked)}
-            />
-            Enabled
-          </label>
+          <Switch
+            className="settings-form-full"
+            label="Enabled"
+            checked={enabled}
+            onChange={(event) => setEnabled(event.target.checked)}
+          />
 
           <div className="settings-form-actions settings-form-full">
             <Button type="submit" variant="primary" disabled={saving}>

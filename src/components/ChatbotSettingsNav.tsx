@@ -1,5 +1,5 @@
 import { matchPath, NavLink, useLocation, useNavigate } from 'react-router-dom';
-import { Select } from './Select';
+import { Select } from 'arc-frontend/react';
 
 const settingsTabs = [
   { to: '/settings/chatbot', label: 'Chatbot', end: true },
@@ -24,14 +24,13 @@ export function ChatbotSettingsNav() {
           </NavLink>
         ))}
       </nav>
-      <label className="settings-picker">
-        <span>Settings</span>
-        <Select
-          value={current?.to ?? ''}
-          onChange={(to) => navigate(to)}
-          options={settingsTabs.map(({ to, label }) => ({ value: to, label }))}
-        />
-      </label>
+      <Select
+        className="settings-picker"
+        label="Settings"
+        value={current?.to ?? ''}
+        onSelect={(to) => navigate(to)}
+        options={settingsTabs.map(({ to, label }) => ({ value: to, label }))}
+      />
     </>
   );
 }
