@@ -102,6 +102,7 @@ export function RatingScale({
               key={rating}
               className={`rating-scale-option${filled ? ' is-filled' : ''}${selected ? ' is-selected' : ''}`}
             >
+              {/* arc-frontend-allow: a filled 1 to 5 or 1 to 10 scale; Segmented marks one choice only */}
               <input
                 ref={(node) => {
                   if (node) {

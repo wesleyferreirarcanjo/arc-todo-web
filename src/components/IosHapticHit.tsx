@@ -9,6 +9,7 @@ export function IosHapticHit() {
   }
 
   return (
+    // arc-frontend-allow: an invisible iOS switch, only there for its tap feedback
     <input
       type="checkbox"
       className="ios-haptic-hit"

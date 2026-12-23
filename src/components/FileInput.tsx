@@ -1,3 +1,4 @@
+import { Input } from 'arc-frontend/react';
 import {
   forwardRef,
   useId,
@@ -18,7 +19,7 @@ function formatFileSummary(files: FileList | null): string {
   return `${files.length} file${files.length === 1 ? '' : 's'} selected`;
 }
 
-type FileInputProps = Omit<InputHTMLAttributes<HTMLInputElement>, 'type'>;
+type FileInputProps = Omit<InputHTMLAttributes<HTMLInputElement>, 'type' | 'size'>;
 
 export const FileInput = forwardRef<HTMLInputElement, FileInputProps>(
   function FileInput(
@@ -88,7 +89,7 @@ export const FileInput = forwardRef<HTMLInputElement, FileInputProps>(
             {summary || placeholder}
           </span>
         </div>
-        <input
+        <Input
           {...rest}
           ref={setRefs}
           id={inputId}
