@@ -437,6 +437,7 @@ export function DecisionMode(props: {
                       {REACTIONS.map((item) => (
                         <Button
                           key={item.id}
+                          variant="quiet"
                           pressed={entry.reaction === item.id}
                           onClick={() => patchEntry(id, { reaction: item.id })}
                         >
