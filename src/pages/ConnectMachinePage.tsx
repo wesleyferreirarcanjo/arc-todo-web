@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { Button, Icon } from 'arc-frontend/react';
-import { ErrorAlert } from '../components/ErrorAlert';
+import { Button, Icon, Notice } from 'arc-frontend/react';
 import {
   authorizeMachineConnect,
   getMachineConnectStatus,
@@ -209,12 +208,12 @@ export function ConnectMachinePage() {
                 Reconnects this PC if it was connected before.
               </p>
               {phase === 'timeout' ? (
-                <ErrorAlert>
-                  {displayName} did not finish connecting. Open the Arc Windows
-                  tray and choose Connect this machine… again.
-                </ErrorAlert>
+                <Notice
+                  tone="danger"
+                  title={`${displayName} did not finish connecting. Open the Arc Windows tray and choose Connect this machine… again.`}
+                />
               ) : null}
-              {error && <ErrorAlert code={errorCode}>{error}</ErrorAlert>}
+              {error && <Notice tone="danger" title={error} data-error-code={errorCode} />}
               {phase === 'authorizing' ? (
                 <p
                   className="status-message"

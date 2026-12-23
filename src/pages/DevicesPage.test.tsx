@@ -118,7 +118,7 @@ describe('DevicesPage', () => {
     expect(
       screen.getByRole('heading', { level: 1, name: 'Devices' }),
     ).toBeInTheDocument();
-    expect(document.querySelector('.hub-empty-glyph')).not.toBeNull();
+    expect(document.querySelector('.arc-empty svg')).not.toBeNull();
   });
 
   it('alerts when sessions fail to load', async () => {
@@ -153,10 +153,10 @@ describe('DevicesPage', () => {
     expect(
       screen.getByRole('columnheader', { name: 'Actions' }),
     ).toBeInTheDocument();
-    // New · Devices: table-row primitive, Name first so it stays sticky on phones.
+    // New · Devices: table-row primitive, Kind first. Phones show cards instead.
     const table = screen.getByRole('table');
     expect(table).toHaveClass('data-table');
-    expect(within(table).getAllByRole('columnheader')[0]).toHaveTextContent('Name');
+    expect(within(table).getAllByRole('columnheader')[0]).toHaveTextContent('Kind');
     expect(screen.getByText('Office Chrome')).toHaveClass('is-primary');
     expect(screen.queryByText('Studio')).not.toBeInTheDocument();
     expect(screen.queryByText('IDE')).not.toBeInTheDocument();
