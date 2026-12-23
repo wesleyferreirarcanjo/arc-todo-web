@@ -5,7 +5,11 @@ import { acceptChanges, buildSelectionContext, CONNECT_PROMPT, formatRequest, mi
 import type { DesignDoc } from '../../types/design';
 import { useAgentRuns } from '../../hooks/useAgentRuns';
 import { AgentRunPopover } from '../AgentRunPopover';
-import { Button, Icon } from 'arc-frontend/react';
+import {
+  Badge, Button, Checkbox, Field, GroupLabel, IconButton, Notice, Panel, Pressable, Segmented,
+} from 'arc-frontend/react';
+import type { Tone } from 'arc-frontend/react';
+import { Fold } from './Fold';
 import { ReviewPanel } from './ReviewPanel';
 import type { DesignReviewApi } from './useDesignReview';
 
@@ -59,18 +63,18 @@ export function AgentStatus({ review, orgId, projectId }: { review: DesignReview
     );
   }
   const { pairing } = review;
-  const [text, tone] =
+  const [text, tone]: [string, Tone] =
     pairing.status !== 'paired'
-      ? ['No agent', 'badge-neutral']
+      ? ['No agent', 'neutral']
       : pairing.agent_state === 'working'
-        ? ['Working', 'badge-warning']
+        ? ['Working', 'warning']
         : hasAgentDraft(review)
-          ? ['Proposal ready', '']
-          : [`Connected: ${pairing.agent_name ?? 'Agent'}`, 'badge-success'];
+          ? ['Proposal ready', 'info']
+          : [`Connected: ${pairing.agent_name ?? 'Agent'}`, 'success'];
   return (
-    <span className={`badge ${tone} design-agent-status`} role="status">
+    <Badge tone={tone} className="design-agent-status" role="status">
       {text}
-    </span>
+    </Badge>
   );
 }
 
@@ -96,7 +100,7 @@ export const ReviewTray = forwardRef<ReviewTrayHandle, ReviewTrayProps>(function
 ) {
   const { state, dispatch, branch, pairing, invite } = review;
   const ids = useId();
-  const root = useRef<HTMLElement>(null);
+  const root = useRef<HTMLDivElement>(null);
   const [expanded, setExpanded] = useState(false);
   const [sending, setSending] = useState(false);
   const [status, setStatus] = useState<string | null>(null);
@@ -127,11 +131,11 @@ export const ReviewTray = forwardRef<ReviewTrayHandle, ReviewTrayProps>(function
   const busy = sending || pairing.pending > 0 || pairing.agent_state === 'working';
   const hasNotes = state.pins.length > 0 || state.request.trim() !== '';
   const open = !compact || expanded;
-  const pill = draftShown
-    ? { text: 'Draft shown', tone: 'badge' }
+  const pill: { text: string; tone: Tone } = draftShown
+    ? { text: 'Draft shown', tone: 'info' }
     : pairing.status === 'paired' && busy
-      ? { text: 'Waiting for agent', tone: 'badge badge-warning' }
-      : { text: 'Off', tone: 'badge badge-neutral' };
+      ? { text: 'Waiting for agent', tone: 'warning' }
+      : { text: 'Off', tone: 'neutral' };
 
   useImperativeHandle(
     ref,
@@ -244,43 +248,17 @@ export const ReviewTray = forwardRef<ReviewTrayHandle, ReviewTrayProps>(function
   const count = `${state.pins.length} ${state.pins.length === 1 ? 'pin' : 'pins'}`;
 
   return (
-    <section ref={root} className={`review-tray${compact ? ' is-compact' : ''}`} aria-labelledby={`${ids}-title`}>
-      <header className="review-tray-head">
-        {compact && !expanded ? (
-          <>
-            <h2 id={`${ids}-title`} className="sr-only">Ask AI</h2>
-            <button type="button" className="review-tray-count" aria-expanded="false" aria-controls={`${ids}-body`}
-              onClick={() => setExpanded(true)}>
-              {count}
-            </button>
-            {hasDraft ? (
-              <Button variant="primary" size="sm" onClick={accept}>Accept {enabled.length}</Button>
-            ) : primary}
-          </>
-        ) : (
-          <>
-            <h2 id={`${ids}-title`}>Ask AI</h2>
-            <span className="review-tray-meta">{count}</span>
-            {compact ? (
-              <button type="button" className="icon-btn icon-btn-quiet" aria-label="Collapse Ask AI" aria-expanded="true"
-                aria-controls={`${ids}-body`} onClick={() => setExpanded(false)}>
-                <Icon name="close" className="icon-btn-glyph" />
-              </button>
-            ) : onCollapse && (
-              <button type="button" className="icon-btn icon-btn-quiet" aria-label="Hide Ask AI" onClick={onCollapse}>
-                <Icon name="close" className="icon-btn-glyph" />
-              </button>
-            )}
-          </>
-        )}
-      </header>
-
-      <div id={`${ids}-body`} className="review-tray-body" hidden={!open}>
-        {review.error && (
-          <p className="design-panel-error" role="alert">
-            {review.error}
-          </p>
-        )}
+    <Panel className={`review-tray${open ? '' : ' is-folded'}`} title="Ask AI" detail={open ? count : undefined}
+      closeLabel={compact ? 'Collapse Ask AI' : 'Hide Ask AI'}
+      onClose={!open ? undefined : compact ? () => setExpanded(false) : onCollapse}
+      actions={!open && <>
+        <Button variant="quiet" iconEnd="chevron-up" aria-expanded={false} aria-controls={`${ids}-body`} onClick={() => setExpanded(true)}>
+          {count}
+        </Button>
+        {hasDraft ? <Button variant="primary" onClick={accept}>Accept {enabled.length}</Button> : primary}
+      </>}>
+      <div ref={root} id={`${ids}-body`} className="review-tray-body" hidden={!open}>
+        {review.error && <Notice tone="danger" title={review.error} />}
         <p className="sr-only" role="status" aria-live="polite">
           {status}
         </p>
@@ -290,8 +268,8 @@ export const ReviewTray = forwardRef<ReviewTrayHandle, ReviewTrayProps>(function
 
         {state.pins.length === 0 ? (
           <div className="review-tray-empty">
-            <h3>No pins yet</h3>
-            <p id={emptyId}>Click a layer on the design to pin it.</p>
+            <GroupLabel level={3} inset="none" text="No pins yet" />
+            <p id={emptyId} className="design-hint">Click a layer on the design to pin it.</p>
           </div>
         ) : (
           <ol className="design-review-pins">
@@ -301,8 +279,7 @@ export const ReviewTray = forwardRef<ReviewTrayHandle, ReviewTrayProps>(function
               return (
                 <li key={pin.n} className={lost ? 'is-missing' : undefined} data-state={removing.has(pin.n) ? 'removing' : undefined}>
                   <div className="design-review-pin-head">
-                    <button
-                      type="button"
+                    <Pressable
                       className="design-review-pin-name"
                       disabled={lost}
                       onClick={() => {
@@ -311,32 +288,22 @@ export const ReviewTray = forwardRef<ReviewTrayHandle, ReviewTrayProps>(function
                       }}
                     >
                       <span className="design-review-num">{pin.n}</span>
-                      {lost ? 'Layer removed' : node?.node.name}
-                    </button>
+                      <span>{lost ? 'Layer removed' : node?.node.name}</span>
+                    </Pressable>
                     {lost && (
                       <Button size="sm" disabled={selection.length !== 1}
                         onClick={() => dispatch({ type: 'retarget', n: pin.n, nodeId: selection[0] })}>
                         Use selection
                       </Button>
                     )}
-                    <button type="button" className="icon-btn icon-btn-quiet" aria-label={`Remove pin ${pin.n}`}
-                      disabled={removing.has(pin.n)} onClick={() => removePin(pin.n)}>
-                      <Icon name="close" className="icon-btn-glyph" />
-                    </button>
+                    <IconButton size="sm" variant="quiet" icon="close" label={`Remove pin ${pin.n}`}
+                      disabled={removing.has(pin.n)} onClick={() => removePin(pin.n)} />
                   </div>
-                  {view ? (
-                    <label className="review-tray-label" htmlFor={`${ids}-note-${pin.n}`}>
-                      <span className="sr-only">Pin {pin.n}: </span>What should change?
-                    </label>
-                  ) : (
-                    <label className="sr-only" htmlFor={`${ids}-note-${pin.n}`}>
-                      Note for pin {pin.n}
-                    </label>
-                  )}
-                  <input
-                    id={`${ids}-note-${pin.n}`}
+                  <Field
+                    size={view ? 'md' : 'sm'}
+                    label={view ? <><span className="sr-only">Pin {pin.n}: </span>What should change?</> : `Note for pin ${pin.n}`}
+                    hideLabel={!view}
                     data-pin-node={pin.nodeId}
-                    className="design-review-note"
                     value={pin.note}
                     placeholder={view ? undefined : 'What should change?'}
                     onChange={(e) => dispatch({ type: 'setNote', n: pin.n, note: e.target.value })}
@@ -347,16 +314,11 @@ export const ReviewTray = forwardRef<ReviewTrayHandle, ReviewTrayProps>(function
           </ol>
         )}
 
-        <div className="design-comment-form">
-          <label htmlFor={`${ids}-ask`}>Overall request</label>
-          <textarea id={`${ids}-ask`} rows={3} value={state.request} onChange={(e) => dispatch({ type: 'setRequest', text: e.target.value })} />
-        </div>
+        <Field as="textarea" size={view ? 'md' : 'sm'} label="Overall request" rows={3} value={state.request}
+          onChange={(e) => dispatch({ type: 'setRequest', text: e.target.value })} />
 
-        <section className="review-tray-live" aria-labelledby={`${ids}-live`}>
-          <div className="review-tray-row">
-            <h3 id={`${ids}-live`}>Live changes</h3>
-            <span className={pill.tone}>{pill.text}</span>
-          </div>
+        <section className="design-stack" aria-label="Live changes">
+          <GroupLabel level={3} inset="none" text="Live changes" actions={<Badge tone={pill.tone}>{pill.text}</Badge>} />
           <div className="review-tray-agent" aria-live="polite">
             {pairing.agent_message && (
               <p>
@@ -368,12 +330,10 @@ export const ReviewTray = forwardRef<ReviewTrayHandle, ReviewTrayProps>(function
             )}
           </div>
           {review.dropped && pairing.status === 'none' && (
-            <p className="design-panel-error" role="alert">
-              The agent disconnected. Connect again to resend.
-            </p>
+            <Notice tone="danger" title="The agent disconnected. Connect again to resend." />
           )}
           {pairing.status === 'invited' && (
-            <div className="design-comment-form">
+            <div className="design-stack">
               {invite && <output className="design-review-code" aria-label="Connection code">{invite.code}</output>}
               {invite?.expires_at && (
                 <p className="design-hint">Works once, until {new Date(invite.expires_at).toLocaleTimeString()}.</p>
@@ -387,64 +347,43 @@ export const ReviewTray = forwardRef<ReviewTrayHandle, ReviewTrayProps>(function
             </div>
           )}
           {pairing.status === 'paired' && (
-            <label className="design-check">
-              <input type="checkbox" checked={state.continuous} onChange={(e) => dispatch({ type: 'setContinuous', on: e.target.checked })} />
-              Send pins as I add them
-            </label>
+            <Checkbox label="Send pins as I add them" checked={state.continuous}
+              onChange={(e) => dispatch({ type: 'setContinuous', on: e.target.checked })} />
           )}
           {hasDraft && (
-            <div className="design-tabs" role="group" aria-label="Canvas shows">
-              {(['original', 'draft'] as const).map((shown) => {
-                const label = shown === 'original' ? 'Original' : 'Draft';
-                const toggle = { 'aria-pressed': state.view === shown, onClick: () => dispatch({ type: 'setView', view: shown }) };
-                return view
-                  ? <Button key={shown} variant="quiet" size="sm" {...toggle}>{label}</Button>
-                  : <button key={shown} type="button" className="design-tab" {...toggle}>{label}</button>;
-              })}
-            </div>
+            <Segmented label="Canvas shows" value={state.view} onSelect={(shown) => dispatch({ type: 'setView', view: shown as 'original' | 'draft' })}
+              options={[{ value: 'original', label: 'Original' }, { value: 'draft', label: 'Draft' }]} />
           )}
         </section>
 
-        <details className="review-tray-more">
-          <summary>
-            More
-            {state.branches.length > 1 && <span className="review-tray-meta">{state.branches.length} alternatives</span>}
-          </summary>
+        <Fold text="More" meta={state.branches.length > 1 ? `${state.branches.length} alternatives` : undefined}>
           <ReviewPanel review={review} version={version} base={base} resolved={resolved} selection={selection} />
           {pairing.status !== 'none' && (
             <Button size="sm" onClick={() => void review.disconnect()}>
               Disconnect
             </Button>
           )}
-        </details>
+        </Fold>
 
         {children}
 
         {manualCopy !== null && (
-          <div className="design-comment-form">
-            <label htmlFor={`${ids}-manual`}>Copying was blocked. Select and copy this text.</label>
-            <textarea id={`${ids}-manual`} rows={5} readOnly value={manualCopy} onFocus={(e) => e.currentTarget.select()} />
-          </div>
+          <Field as="textarea" label="Copying was blocked. Select and copy this text." rows={5} readOnly value={manualCopy}
+            onFocus={(e) => e.currentTarget.select()} />
         )}
       </div>
 
       <footer className="review-tray-foot" hidden={!open}>
         {acceptError && (
-          <p className="design-panel-error" role="alert">
-            {acceptError.text}
-            {acceptError.stale && (
-              <>
-                {' '}
-                <Button size="sm"
-                  onClick={() => {
-                    dispatch({ type: 'markCurrent', changeIds: enabled.map((c) => c.id), version });
-                    setAcceptError(null);
-                  }}>
-                  Mark current
-                </Button>
-              </>
-            )}
-          </p>
+          <Notice tone="danger" title={acceptError.text} actions={acceptError.stale && (
+            <Button size="sm"
+              onClick={() => {
+                dispatch({ type: 'markCurrent', changeIds: enabled.map((c) => c.id), version });
+                setAcceptError(null);
+              }}>
+              Mark current
+            </Button>
+          )} />
         )}
         <div className="review-tray-row">
           {primary}
@@ -454,11 +393,11 @@ export const ReviewTray = forwardRef<ReviewTrayHandle, ReviewTrayProps>(function
           </Button>
         </div>
         {hasDraft && (
-          <Button variant="primary" className="review-tray-accept" onClick={accept}>
+          <Button variant="primary" onClick={accept}>
             Accept {enabled.length}
           </Button>
         )}
       </footer>
-    </section>
+    </Panel>
   );
 });

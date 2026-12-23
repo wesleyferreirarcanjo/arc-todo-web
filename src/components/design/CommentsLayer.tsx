@@ -1,3 +1,4 @@
+import { Pressable } from 'arc-frontend/react';
 import type { NodeInfo } from '../../lib/design/editorReducer';
 import type { DesignCommentThread } from '../../types/design';
 
@@ -33,9 +34,8 @@ export function CommentsLayer({ threads, index, selectedId, draft, onSelect }: C
       {threads.map((t) => {
         const at = pinPosition(index, { boardId: t.board_id, x: t.x, y: t.y });
         return (
-          <button
+          <Pressable
             key={t.id}
-            type="button"
             className={`design-pin${t.id === selectedId ? ' is-selected' : ''}${t.status === 'resolved' ? ' is-resolved' : ''}`}
             style={{ left: at.x, top: at.y }}
             aria-label={label(t)}
@@ -45,7 +45,7 @@ export function CommentsLayer({ threads, index, selectedId, draft, onSelect }: C
             onClick={() => onSelect(t.id)}
           >
             {t.replies.length > 0 ? t.replies.length + 1 : ''}
-          </button>
+          </Pressable>
         );
       })}
       {draft && (

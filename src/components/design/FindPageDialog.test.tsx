@@ -70,7 +70,7 @@ describe('FindPageDialog', () => {
     const { input, onSelect } = setup();
     fireEvent.change(input, { target: { value: 'zzzz' } });
     expect(screen.getByText('No matching pages')).toBeInTheDocument();
-    expect(screen.getByRole('status')).toHaveTextContent('0 pages');
+    expect(screen.getByText('0 pages')).toHaveAttribute('role', 'status');
     fireEvent.keyDown(input, { key: 'Enter' });
     expect(onSelect).not.toHaveBeenCalled();
   });

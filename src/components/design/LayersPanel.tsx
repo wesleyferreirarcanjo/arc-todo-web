@@ -10,7 +10,7 @@ import {
   type DragMoveEvent,
 } from '@dnd-kit/core';
 import type { DesignDoc, DesignNode } from '../../types/design';
-import { Icon } from 'arc-frontend/react';
+import { GroupLabel, Icon, IconButton, Input, Pressable } from 'arc-frontend/react';
 
 type DropPos = 'before' | 'inside' | 'after';
 
@@ -105,22 +105,15 @@ function LayerRow({
       data-layer-row={node.id}
     >
       {container ? (
-        <button
-          type="button"
-          className="design-layer-caret"
-          aria-label={expanded ? `Collapse ${node.name}` : `Expand ${node.name}`}
-          aria-expanded={expanded}
-          onClick={onToggleExpand}
-        >
-          {expanded ? <Icon name="chevron-down" /> : <Icon name="chevron-right" />}
-        </button>
+        <IconButton size="xs" variant="quiet" icon={expanded ? 'chevron-down' : 'chevron-right'}
+          label={expanded ? `Collapse ${node.name}` : `Expand ${node.name}`} aria-expanded={expanded} onClick={onToggleExpand} />
       ) : (
         <span className="design-layer-caret" aria-hidden="true" />
       )}
       {renaming ? (
-        <input
+        <Input
           ref={input}
-          className="design-inline-input"
+          size="sm"
           aria-label="Layer name"
           value={name}
           onChange={(e) => setName(e.target.value)}
@@ -131,8 +124,7 @@ function LayerRow({
           }}
         />
       ) : (
-        <button
-          type="button"
+        <Pressable
           className="design-layer-main"
           {...drag.attributes}
           {...drag.listeners}
@@ -156,30 +148,14 @@ function LayerRow({
         >
           <Icon name={icon} />
           <span className="design-layer-name">{node.name}</span>
-        </button>
+        </Pressable>
       )}
       {!readOnly && (
         <>
-          <button
-            type="button"
-            className="design-layer-toggle"
-            aria-label={node.visible ? `Hide ${node.name}` : `Show ${node.name}`}
-            aria-pressed={!node.visible}
-            onClick={() => onToggle('visible')}
-          >
-            {node.visible ? <Icon name="eye" /> : <Icon name="eye-off" />}
-          </button>
-          {!inner && (
-          <button
-            type="button"
-            className="design-layer-toggle"
-            aria-label={node.locked ? `Unlock ${node.name}` : `Lock ${node.name}`}
-            aria-pressed={node.locked}
-            onClick={() => onToggle('locked')}
-          >
-            {node.locked ? <Icon name="lock" /> : <Icon name="unlock" />}
-          </button>
-          )}
+          <IconButton size="xs" variant="quiet" icon={node.visible ? 'eye' : 'eye-off'}
+            label={node.visible ? `Hide ${node.name}` : `Show ${node.name}`} aria-pressed={!node.visible} onClick={() => onToggle('visible')} />
+          {!inner && <IconButton size="xs" variant="quiet" icon={node.locked ? 'lock' : 'unlock'}
+            label={node.locked ? `Unlock ${node.name}` : `Lock ${node.name}`} aria-pressed={node.locked} onClick={() => onToggle('locked')} />}
         </>
       )}
     </div>
@@ -250,10 +226,8 @@ export function LayersPanel({ doc, selection, readOnly, onSelect, onRename, onTo
   }
 
   return (
-    <section className="design-panel design-layers" aria-label="Layers">
-      <header className="design-panel-head">
-        <h2>Layers</h2>
-      </header>
+    <section className="design-layers" aria-label="Layers">
+      <GroupLabel text="Layers" />
       <DndContext sensors={sensors} onDragMove={onDragMove} onDragEnd={onDragEnd} onDragCancel={() => setHint(null)}>
         <div ref={listRef} className="design-layer-list" role="group" aria-label="Layer tree">
           {rows.length === 0 && <p className="design-panel-empty">No layers yet.</p>}

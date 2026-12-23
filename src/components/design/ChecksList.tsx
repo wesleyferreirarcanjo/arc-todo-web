@@ -1,6 +1,7 @@
 import { useEffect, useId, useState } from 'react';
 import type { Box } from '../../lib/design/diagnostics';
-import { Button } from 'arc-frontend/react';
+import { Button, ListRow, Notice, Skeleton } from 'arc-frontend/react';
+import { Fold } from './Fold';
 import type { DesignChecks } from './useDesignChecks';
 
 /**
@@ -17,38 +18,30 @@ export function ChecksList({ checks, onPick }: { checks: DesignChecks; onPick: (
   }, [open, status, run]);
 
   return (
-    <details className="review-tray-more design-checks" onToggle={(e) => setOpen(e.currentTarget.open)}>
-      <summary>
-        Checks{status === 'ready' && <span className="design-checks-count">{total}</span>}
-      </summary>
-      <div className="design-checks-body" aria-busy={status === 'loading'} aria-live="polite">
-        {status === 'loading' && <div className="design-checks-skeleton" aria-hidden="true" />}
-        {status === 'error' && (
-          <>
-            <p className="design-panel-error" role="alert">Could not run the checks. Try again.</p>
-            <Button size="sm" onClick={run}>Try again</Button>
-          </>
-        )}
+    <Fold text="Checks" meta={status === 'ready' ? String(total) : undefined} onToggle={setOpen}>
+      <div className="design-stack" aria-busy={status === 'loading'} aria-live="polite">
+        {status === 'loading' && <Skeleton className="design-checks-skeleton" height="36px" />}
+        {status === 'error' && <>
+          <Notice tone="danger" title="Could not run the checks. Try again." />
+          <Button size="sm" className="design-start" onClick={run}>Try again</Button>
+        </>}
         {status === 'ready' && total === 0 && <p className="design-hint">No layout problems found.</p>}
         {status === 'ready' && groups.map((group, i) => (
-          <div key={group.boardId} className="design-checks-group">
+          <div key={group.boardId}>
             <p className="design-checks-board" id={`${ids}-${i}`}>
-              {group.boardName}
-              <span className="design-checks-count">{group.findings.reduce((n, f) => n + f.count, 0)}</span>
+              {group.boardName} <span>{group.findings.reduce((n, f) => n + f.count, 0)}</span>
             </p>
-            <ul aria-labelledby={`${ids}-${i}`}>
+            <ul className="design-page-list" aria-labelledby={`${ids}-${i}`}>
               {group.findings.map((finding) => (
                 <li key={`${finding.code}:${finding.severity}`}>
-                  <button type="button" className="design-checks-finding" onClick={() => onPick(group.boardId, { ...finding.region, x: group.x + finding.region.x, y: group.y + finding.region.y })}>
-                    {finding.message}
-                    {finding.count > 1 && <span className="design-checks-count">{finding.count}</span>}
-                  </button>
+                  <ListRow title={finding.message} inset="sm" meta={finding.count > 1 ? String(finding.count) : undefined}
+                    onClick={() => onPick(group.boardId, { ...finding.region, x: group.x + finding.region.x, y: group.y + finding.region.y })} />
                 </li>
               ))}
             </ul>
           </div>
         ))}
       </div>
-    </details>
+    </Fold>
   );
 }

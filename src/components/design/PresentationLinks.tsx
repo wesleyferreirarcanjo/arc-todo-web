@@ -1,9 +1,7 @@
-import { useEffect, useId, useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { linkLabel, presentUrl } from '../../lib/design/presentation';
 import type { DesignPresentationLink, DesignPresentationLinkSecret } from '../../types/design';
-import { Button, Icon } from 'arc-frontend/react';
-import { ConfirmDialog } from '../ConfirmDialog';
-import { Select } from '../Select';
+import { Button, Checkbox, ConfirmDialog, Field, ListRow, Notice, Select } from 'arc-frontend/react';
 
 const EXPIRY_OPTIONS = [
   { value: '1', label: '1 day' },
@@ -25,7 +23,6 @@ interface LinksProps {
 }
 
 export function PresentationLinks({ links, formOpen, onFormOpenChange, onCreate, onRevoke }: LinksProps) {
-  const expiryId = useId();
   const [days, setDays] = useState('7');
   const [allowPdf, setAllowPdf] = useState(false);
   const [creating, setCreating] = useState(false);
@@ -67,38 +64,28 @@ export function PresentationLinks({ links, formOpen, onFormOpenChange, onCreate,
 
   return (
     <>
-      {links.length === 0 && !formOpen && <p className="status-message">No links yet</p>}
+      {links.length === 0 && !formOpen && <p className="present-note">No links yet</p>}
       {links.length > 0 && (
         <ul className="present-links">
           {links.map((link) => (
-            <li key={link.id} className={`present-link is-${link.state}`}>
-              <span>
-                {linkLabel(link)}
-                {link.allow_pdf && <span className="present-meta"> · PDF download on</span>}
-              </span>
+            <li key={link.id}>
+              <ListRow inset="none" title={linkLabel(link)} detail={link.allow_pdf ? 'PDF download on' : undefined} />
               {(link.state === 'active' || link.state === 'locked') && (
-                <Button variant="quiet" size="sm" onClick={() => setRevoking(link)}>Revoke</Button>
+                <Button variant="quiet-danger" size="sm" onClick={() => setRevoking(link)}>Revoke</Button>
               )}
             </li>
           ))}
         </ul>
       )}
-      {revokeError && <p className="alert alert-error" role="alert">{revokeError}</p>}
+      {revokeError && <Notice tone="danger" title={revokeError} />}
 
       {formOpen && (
         <form className="present-link-form" onSubmit={(e) => void submit(e)} aria-label="New link">
-          <label htmlFor={expiryId}>Expires in</label>
-          <Select id={expiryId} value={days} options={EXPIRY_OPTIONS} onChange={setDays} />
-          <label className="checkbox-field">
-            <input type="checkbox" checked={allowPdf} onChange={(e) => setAllowPdf(e.target.checked)} />
-            Let viewers download the PDF
-          </label>
-          {createError && <p className="alert alert-error" role="alert">{createError}</p>}
+          <Select label="Expires in" value={days} options={EXPIRY_OPTIONS} onSelect={setDays} />
+          <Checkbox label="Let viewers download the PDF" checked={allowPdf} onChange={(e) => setAllowPdf(e.target.checked)} />
+          {createError && <Notice tone="danger" title={createError} />}
           <div className="present-actions">
-            <Button variant="primary" type="submit" size="sm" className="present-busy" disabled={creating} busy={creating}>
-              <span>{creating ? 'Creating…' : 'Create'}</span>
-              <span aria-hidden="true">Creating…</span>
-            </Button>
+            <Button variant="primary" type="submit" size="sm" busy={creating}>Create</Button>
             <Button variant="quiet" size="sm" disabled={creating} onClick={() => onFormOpenChange(false)}>Cancel</Button>
           </div>
         </form>
@@ -109,8 +96,8 @@ export function PresentationLinks({ links, formOpen, onFormOpenChange, onCreate,
         title="Revoke this link?"
         description="People with this link will no longer be able to open the presentation."
         confirmLabel="Revoke link"
-        variant="danger"
-        loading={revokeBusy}
+        danger
+        busy={revokeBusy}
         onConfirm={() => void confirmRevoke()}
         onCancel={() => setRevoking(null)}
       />
@@ -119,7 +106,6 @@ export function PresentationLinks({ links, formOpen, onFormOpenChange, onCreate,
 }
 
 function CopyField({ label, value }: { label: string; value: string }) {
-  const id = useId();
   const [status, setStatus] = useState<'copied' | 'failed'>();
 
   useEffect(() => {
@@ -130,38 +116,32 @@ function CopyField({ label, value }: { label: string; value: string }) {
 
   return (
     <div className="present-copy">
-      <label htmlFor={id}>{label}</label>
-      <div className="present-copy-row">
-        <input id={id} readOnly value={value} onFocus={(e) => e.target.select()} spellCheck={false} />
-        <button type="button" className="icon-btn" aria-label={`Copy ${label.toLowerCase()}`} title={`Copy ${label.toLowerCase()}`}
-          onClick={async () => {
-            try {
-              await navigator.clipboard.writeText(value);
-              setStatus('copied');
-            } catch {
-              setStatus('failed');
-            }
-          }}>
-          <Icon name="copy" className="icon-btn-glyph" />
-        </button>
-        <span className="present-meta" aria-live="polite">
-          {status === 'copied' ? 'Copied' : status === 'failed' ? 'Select the text and copy it' : ''}
-        </span>
-      </div>
+      <Field label={label} readOnly value={value} onFocus={(e) => e.target.select()} spellCheck={false} />
+      <Button aria-label={`Copy ${label.toLowerCase()}`}
+        onClick={async () => {
+          try {
+            await navigator.clipboard.writeText(value);
+            setStatus('copied');
+          } catch {
+            setStatus('failed');
+          }
+        }}>
+        Copy
+      </Button>
+      <span className="present-meta" aria-live="polite">
+        {status === 'copied' ? 'Copied' : status === 'failed' ? 'Select the text and copy it' : ''}
+      </span>
     </div>
   );
 }
 
 /** Shown once after create. The parent drops `secret` when this closes. */
-export function LinkCreatedPanel({ secret, onDone }: { secret: DesignPresentationLinkSecret; onDone: () => void }) {
+export function LinkCreatedPanel({ secret }: { secret: DesignPresentationLinkSecret }) {
   return (
-    <div className="present-created">
+    <>
       <CopyField label="Address" value={presentUrl(secret.token)} />
       <CopyField label="Password" value={secret.password} />
       <p className="present-note">The password is shown only now.</p>
-      <div className="present-actions">
-        <Button variant="primary" onClick={onDone}>Done</Button>
-      </div>
-    </div>
+    </>
   );
 }

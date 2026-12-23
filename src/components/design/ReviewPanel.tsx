@@ -1,9 +1,10 @@
-import { useId, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { indexDoc } from '../../lib/design/editorReducer';
 import { parseLivePaste, type LivePasteResult } from '../../lib/design/livePaste';
 import { impactOf, planCombine, type EditScope } from '../../lib/design/review';
 import type { DesignDoc } from '../../types/design';
-import { Button } from 'arc-frontend/react';
+import { Button, Checkbox, Field, GroupLabel, IconButton, Select } from 'arc-frontend/react';
+import { Fold } from './Fold';
 import type { DesignReviewApi } from './useDesignReview';
 
 interface ReviewPanelProps {
@@ -27,7 +28,6 @@ const touchesCopy = (ops: { op: string; id?: string }[]) => ops.some((o) => o.op
 /** Live paste and Proposals (alternatives, combine, scope); rendered inside the review tray's More. */
 export function ReviewPanel({ review, version, base, resolved, selection }: ReviewPanelProps) {
   const { state, dispatch, branch, projection } = review;
-  const ids = useId();
   const [paste, setPaste] = useState('');
   const [pending, setPending] = useState<Extract<LivePasteResult, { ok: true }> | null>(null);
   const [pasteError, setPasteError] = useState<string | null>(null);
@@ -79,31 +79,16 @@ export function ReviewPanel({ review, version, base, resolved, selection }: Revi
       <p className="sr-only" role="status" aria-live="polite">
         {status}
       </p>
-      <section className="design-section" aria-labelledby={`${ids}-paste`}>
-        <details>
-          <summary id={`${ids}-paste`}>Live paste</summary>
+      <Fold text="Live paste">
           <form
-            className="design-comment-form"
+            className="design-stack"
             onSubmit={(e) => {
               e.preventDefault();
               preview(paste);
             }}
           >
-            <label htmlFor={`${ids}-paste-input`}>Agent reply or HTML and CSS</label>
-            <textarea
-              id={`${ids}-paste-input`}
-              rows={5}
-              value={paste}
-              spellCheck={false}
-              aria-invalid={pasteError ? true : undefined}
-              aria-describedby={pasteError ? `${ids}-paste-error` : undefined}
-              onChange={(e) => setPaste(e.target.value)}
-            />
-            {pasteError && (
-              <p id={`${ids}-paste-error`} className="design-panel-error" role="alert">
-                {pasteError}
-              </p>
-            )}
+            <Field as="textarea" size="sm" label="Agent reply or HTML and CSS" rows={5} value={paste} spellCheck={false}
+              error={pasteError ?? undefined} onChange={(e) => setPaste(e.target.value)} />
             {pending ? (
               <>
                 <ul className="design-review-warnings" aria-label="Conversion warnings">
@@ -111,7 +96,7 @@ export function ReviewPanel({ review, version, base, resolved, selection }: Revi
                     <li key={w}>{w}</li>
                   ))}
                 </ul>
-                <div className="design-comment-actions">
+                <div className="design-chips">
                   <Button variant="primary" size="sm" onClick={() => addPasted(pending)}>
                     Add anyway
                   </Button>
@@ -121,43 +106,23 @@ export function ReviewPanel({ review, version, base, resolved, selection }: Revi
                 </div>
               </>
             ) : (
-              <div className="design-comment-actions">
+              <div className="design-chips">
                 <Button variant="primary" size="sm" type="submit" disabled={!paste.trim()}>
                   Add to draft
                 </Button>
               </div>
             )}
           </form>
-        </details>
-      </section>
+      </Fold>
 
-      <section className="design-section" aria-labelledby={`${ids}-alts`}>
-        <div className="design-section-head">
-          <h3 id={`${ids}-alts`}>Proposals</h3>
+      <section className="design-stack" aria-label="Proposals">
+        <GroupLabel level={3} inset="none" text="Proposals" actions={
           <div className="design-header-group" role="group" aria-label="Proposal history">
-            <Button size="sm" disabled={branch.past.length === 0} onClick={() => dispatch({ type: 'undo' })}>
-              Undo
-            </Button>
-            <Button size="sm" disabled={branch.future.length === 0} onClick={() => dispatch({ type: 'redo' })}>
-              Redo
-            </Button>
-          </div>
-        </div>
-        <div className="design-field">
-          <label htmlFor={`${ids}-branch`}>Alternative</label>
-          <select
-            id={`${ids}-branch`}
-            className="design-review-select"
-            value={branch.id}
-            onChange={(e) => dispatch({ type: 'selectBranch', branchId: e.target.value })}
-          >
-            {state.branches.map((b) => (
-              <option key={b.id} value={b.id}>
-                {b.name} ({b.changes.length})
-              </option>
-            ))}
-          </select>
-        </div>
+            <IconButton size="sm" variant="quiet" icon="undo" label="Undo" disabled={branch.past.length === 0} onClick={() => dispatch({ type: 'undo' })} />
+            <IconButton size="sm" variant="quiet" icon="redo" label="Redo" disabled={branch.future.length === 0} onClick={() => dispatch({ type: 'redo' })} />
+          </div>} />
+        <Select size="sm" label="Alternative" value={branch.id} onSelect={(branchId) => dispatch({ type: 'selectBranch', branchId })}
+          options={state.branches.map((b) => ({ value: b.id, label: `${b.name} (${b.changes.length})` }))} />
         <div className="design-chips">
           <Button size="sm" onClick={() => dispatch({ type: 'addBranch', name: '' })}>
             New
@@ -173,22 +138,11 @@ export function ReviewPanel({ review, version, base, resolved, selection }: Revi
           </Button>
         </div>
         {state.branches.length > 1 && (
-          <div className="design-field">
-            <label htmlFor={`${ids}-combine`}>Combine from</label>
-            <select id={`${ids}-combine`} className="design-review-select" value={combineFrom} onChange={(e) => setCombineFrom(e.target.value)}>
-              <option value="">Choose an alternative</option>
-              {state.branches
-                .filter((b) => b.id !== branch.id)
-                .map((b) => (
-                  <option key={b.id} value={b.id}>
-                    {b.name}
-                  </option>
-                ))}
-            </select>
-          </div>
+          <Select size="sm" label="Combine from" placeholder="Choose an alternative" value={combineFrom} onSelect={setCombineFrom}
+            options={state.branches.filter((b) => b.id !== branch.id).map((b) => ({ value: b.id, label: b.name }))} />
         )}
         {combineSource && combinePlan && (
-          <div className="design-comment-form" role="group" aria-label="Combine">
+          <div className="design-stack" role="group" aria-label="Combine">
             <p className="design-hint">
               {combinePlan.clean.length} combine cleanly
               {combinePlan.clashes.length > 0 ? `, ${combinePlan.clashes.length} conflict` : ''}.
@@ -198,7 +152,7 @@ export function ReviewPanel({ review, version, base, resolved, selection }: Revi
                 Conflict: "{c.incoming.label}". {c.reason}
               </p>
             ))}
-            <div className="design-comment-actions">
+            <div className="design-chips">
               <Button variant="primary"
                 size="sm"
                 onClick={() => {
@@ -230,10 +184,7 @@ export function ReviewPanel({ review, version, base, resolved, selection }: Revi
             const impact = impactOf(base, change);
             return (
               <li key={change.id}>
-                <label className="design-check">
-                  <input type="checkbox" checked={change.enabled} onChange={() => dispatch({ type: 'toggle', changeId: change.id })} />
-                  <span className="design-review-change-label">{change.label}</span>
-                </label>
+                <Checkbox label={change.label} checked={change.enabled} onChange={() => dispatch({ type: 'toggle', changeId: change.id })} />
                 <p className="design-hint">
                   {change.source === 'agent' ? `From ${change.agent ?? 'agent'}` : change.source === 'markup' ? 'From markup' : 'Pasted'}
                   {` · ${impact.count} ${impact.count === 1 ? 'layer' : 'layers'}`}
@@ -241,25 +192,10 @@ export function ReviewPanel({ review, version, base, resolved, selection }: Revi
                   {stale ? ' · older page version' : ''}
                 </p>
                 {problem && <p className="design-review-conflict">Doesn't apply: {problem}</p>}
-                <div className="design-comment-actions">
+                <div className="design-chips">
                   {touchesCopy(change.ops) && (
-                    <>
-                      <label className="sr-only" htmlFor={`${ids}-scope-${change.id}`}>
-                        Apply to
-                      </label>
-                      <select
-                        id={`${ids}-scope-${change.id}`}
-                        className="design-review-select"
-                        value={change.scope}
-                        onChange={(e) => dispatch({ type: 'setScope', changeId: change.id, scope: e.target.value as EditScope })}
-                      >
-                        {SCOPES.map((s) => (
-                          <option key={s.value} value={s.value}>
-                            {s.label}
-                          </option>
-                        ))}
-                      </select>
-                    </>
+                    <Select size="sm" label="Apply to" hideLabel value={change.scope} options={SCOPES}
+                      onSelect={(scope) => dispatch({ type: 'setScope', changeId: change.id, scope: scope as EditScope })} />
                   )}
                   <Button size="sm" onClick={() => dispatch({ type: 'reject', changeId: change.id })}>
                     Reject

@@ -1,7 +1,5 @@
-import { useEffect, useState } from 'react';
-import { Button } from 'arc-frontend/react';
-import { Modal } from '../Modal';
-import { ConfirmDialog } from '../ConfirmDialog';
+import { useState } from 'react';
+import { Button, Checkbox, ConfirmDialog, Dialog, Field, Notice, SearchField, Segmented, Select } from 'arc-frontend/react';
 import { DesignPageBrowser, type BrowserProps } from './DesignPageBrowser';
 import type { DesignFolder, DesignOrganizationAction, DesignPageSummary, DesignTag } from '../../types/design';
 
@@ -17,30 +15,6 @@ export function PagesPanel({ readOnly, onAdd, onRename, onDelete, onOrganize, ..
   return <DesignPageBrowser {...props} actions={readOnly ? undefined : { onAdd, onRename, onDelete, onOrganize }} allowCopy />;
 }
 
-export function CopyId({ id, label }: { id: string; label: string }) {
-  const [status, setStatus] = useState<'copied' | 'manual'>();
-  useEffect(() => {
-    if (status !== 'copied') return;
-    const timer = setTimeout(() => setStatus(undefined), 1800);
-    return () => clearTimeout(timer);
-  }, [status]);
-
-  return <>
-    <Button variant="quiet" size="sm" aria-live="polite" onClick={async () => {
-      try {
-        await navigator.clipboard.writeText(id);
-        setStatus('copied');
-      } catch {
-        setStatus('manual');
-      }
-    }}>{status === 'copied' ? 'Copied' : label}</Button>
-    {status === 'manual' && <label>Copy manually
-      <input className="design-inline-input" readOnly autoFocus value={id}
-        onFocus={(e) => e.target.select()} onBlur={() => setStatus(undefined)} />
-    </label>}
-  </>;
-}
-
 interface Choice {
   id: string;
   name: string;
@@ -54,15 +28,14 @@ export function Choices({ label, items, selected, change }: {
   const shown = items.filter((item) => item.name.toLowerCase().includes(q.toLowerCase()));
   return <fieldset className="design-choices">
     <legend>{label}</legend>
-    {items.length > 5 && <input type="search" className="design-inline-input" aria-label={`Search ${label}`}
+    {items.length > 5 && <SearchField size="sm" label={`Search ${label}`}
       placeholder={`Search ${label.toLowerCase()}`} value={q} onChange={(e) => setQ(e.target.value)} />}
     <div>
-      {shown.map((item) => <label key={item.id}>
-        <input type="checkbox" checked={selected.includes(item.id)} onChange={(e) =>
+      {shown.map((item) => <div key={item.id} className="design-choice">
+        <Checkbox label={item.name} checked={selected.includes(item.id)} onChange={(e) =>
           change(e.target.checked ? [...selected, item.id] : selected.filter((id) => id !== item.id))} />
         {item.color && <span className="design-tag-dot" style={{ background: item.color }} />}
-        {item.name}
-      </label>)}
+      </div>)}
       {!shown.length && <span>No {label.toLowerCase()} found</span>}
     </div>
   </fieldset>;
@@ -73,23 +46,16 @@ export function OrganizeDialog({ ids, folder, destinations, tags, tasks, close, 
   close: () => void; submit: (action: DesignOrganizationAction) => void; busy: boolean; error: string;
 }) {
   const [destination, setDestination] = useState(folder?.parent_id ?? '');
-  const [mode, setMode] = useState<'Move' | 'Tags' | 'Tasks'>('Move');
+  const [mode, setMode] = useState('Move');
   const [selected, setSelected] = useState<string[]>([]);
   const task = mode === 'Tasks';
-  return <Modal open onClose={close} title={folder ? `Move ${folder.name}` : `Organize pages (${ids.length})`}>
+  return <Dialog open size="sm" onClose={close} title={folder ? `Move ${folder.name}` : `Organize pages (${ids.length})`}>
     <div className="design-organize">
-      {!folder && <div className="design-page-tools">
-        {(['Move', 'Tags', 'Tasks'] as const).map((action) =>
-          <Button key={action} aria-pressed={action === mode}
-            onClick={() => { setMode(action); setSelected([]); }}>{action}</Button>)}
-      </div>}
+      {!folder && <Segmented label="Change" value={mode} onSelect={(next) => { setMode(next); setSelected([]); }}
+        options={['Move', 'Tags', 'Tasks'].map((action) => ({ value: action, label: action }))} />}
       {mode === 'Move' ? <>
-        <label>Destination
-          <select className="design-inline-input" value={destination} onChange={(e) => setDestination(e.target.value)}>
-            <option value="">Root</option>
-            {destinations.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
-          </select>
-        </label>
+        <Select label="Destination" value={destination} onSelect={setDestination}
+          options={[{ value: '', label: 'Root' }, ...destinations.map((item) => ({ value: item.id, label: item.name }))]} />
         <Button variant="primary" disabled={busy} onClick={() => submit(folder
           ? { action: 'move_folder', folder_id: folder.id, parent_id: destination || null }
           : { action: 'organize_pages', page_ids: ids, folder_id: destination || null })}>Move here</Button>
@@ -103,9 +69,9 @@ export function OrganizeDialog({ ids, folder, destinations, tags, tasks, close, 
           })}>{task ? 'Unlink tasks' : 'Remove tags'}</Button>
         </div>
       </>}
-      {error && <p role="alert" data-organize-error tabIndex={-1}>{error} Try again.</p>}
+      {error && <Notice tone="danger" data-organize-error tabIndex={-1} title={`${error} Try again.`} />}
     </div>
-  </Modal>;
+  </Dialog>;
 }
 
 export function TagDialog({ tags, pages, submit, close, busy, error }: {
@@ -114,11 +80,11 @@ export function TagDialog({ tags, pages, submit, close, busy, error }: {
 }) {
   const [tag, setTag] = useState<DesignTag>();
   const [deleting, setDeleting] = useState(false);
-  return <Modal open onClose={close} title="Manage tags">
+  return <Dialog open size="sm" onClose={close} title="Manage tags">
     <div className="design-organize">
       <div className="design-page-tools">
-        <Button onClick={() => setTag(undefined)} aria-pressed={!tag}>New tag</Button>
-        {tags.map((item) => <Button key={item.id} aria-pressed={item.id === tag?.id}
+        <Button onClick={() => setTag(undefined)} pressed={!tag}>New tag</Button>
+        {tags.map((item) => <Button key={item.id} pressed={item.id === tag?.id}
           onClick={() => setTag(item)}><span className="design-tag-dot" style={{ background: item.color }} />{item.name}</Button>)}
       </div>
       <form key={tag?.id} className="design-organize" onSubmit={(e) => {
@@ -128,18 +94,18 @@ export function TagDialog({ tags, pages, submit, close, busy, error }: {
         const color = String(data.get('color'));
         if (name) submit(tag ? { action: 'update_tag', tag_id: tag.id, name, color } : { action: 'create_tag', name, color });
       }}>
-        <label>Tag name<input required pattern=".*\S.*" className="design-inline-input" name="name" defaultValue={tag?.name} /></label>
-        <label>Color<input type="color" name="color" defaultValue={tag?.color} /></label>
+        <Field label="Tag name" required pattern=".*\S.*" name="name" defaultValue={tag?.name} />
+        <Field label="Color" type="color" name="color" defaultValue={tag?.color} />
         <div className="design-page-tools">
           <Button variant="primary" type="submit" disabled={busy}>{tag ? 'Save tag' : 'Create tag'}</Button>
           {tag && <Button variant="danger" disabled={busy} onClick={() => setDeleting(true)}>Delete tag</Button>}
         </div>
       </form>
-      {error && <p role="alert" data-organize-error tabIndex={-1}>{error} Try again.</p>}
-      {tag && <ConfirmDialog open={deleting} variant="danger" title={`Delete ${tag.name}?`}
+      {error && <Notice tone="danger" data-organize-error tabIndex={-1} title={`${error} Try again.`} />}
+      {tag && <ConfirmDialog open={deleting} danger title={`Delete ${tag.name}?`}
         description={`This removes the tag from ${pages.filter((p) => p.tag_ids.includes(tag.id)).length} pages.`}
         confirmLabel="Delete tag" onCancel={() => setDeleting(false)}
         onConfirm={() => { setDeleting(false); submit({ action: 'delete_tag', tag_id: tag.id }); }} />}
     </div>
-  </Modal>;
+  </Dialog>;
 }

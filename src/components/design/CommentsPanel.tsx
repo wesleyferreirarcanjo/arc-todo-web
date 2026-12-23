@@ -1,6 +1,6 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useState } from 'react';
 import type { DesignCommentThread } from '../../types/design';
-import { Button } from 'arc-frontend/react';
+import { Button, Field, ListRow, Notice, Panel, Segmented } from 'arc-frontend/react';
 import { CommentThread } from './CommentThread';
 
 interface CommentsPanelProps {
@@ -23,65 +23,41 @@ export function CommentsPanel(props: CommentsPanelProps) {
   const { threads, selectedId, hasDraft, userId, busy, error, onSelect } = props;
   const [filter, setFilter] = useState<'open' | 'resolved'>('open');
   const [draft, setDraft] = useState('');
-  const fieldId = useId();
-  const field = useRef<HTMLTextAreaElement>(null);
   const selected = threads.find((t) => t.id === selectedId) ?? null;
   const shown = threads.filter((t) => t.status === filter);
 
-  useEffect(() => {
-    if (hasDraft) field.current?.focus();
-  }, [hasDraft]);
-
   return (
-    <aside className="design-panel design-props design-panel-swap" aria-label="Comments">
-      <header className="design-panel-head">
-        <h2>Comments</h2>
-        <div className="design-tabs" role="group" aria-label="Show">
-          {(['open', 'resolved'] as const).map((f) => (
-            <button
-              key={f}
-              type="button"
-              className="design-tab"
-              aria-pressed={filter === f}
-              onClick={() => {
-                setFilter(f);
-                onSelect(null);
-              }}
-            >
-              {f === 'open' ? 'Open' : 'Resolved'}
-            </button>
-          ))}
-        </div>
-      </header>
-      <div className="design-props-body">
-        {error && (
-          <p className="design-panel-error" role="alert">
-            {error}
-          </p>
-        )}
+    <Panel className="design-side design-panel-swap" role="complementary" title="Comments">
+      <div className="design-stack">
+        <Segmented className="design-panel-tabs" label="Show" value={filter}
+          options={[{ value: 'open', label: 'Open' }, { value: 'resolved', label: 'Resolved' }]}
+          onSelect={(f) => {
+            setFilter(f as 'open' | 'resolved');
+            onSelect(null);
+          }} />
+        {error && <Notice tone="danger" title={error} />}
         {hasDraft && (
           <form
-            className="design-comment-form design-section"
+            className="design-stack"
             onSubmit={(e) => {
               e.preventDefault();
               void props.onPost(draft).then(() => setDraft(''));
             }}
           >
-            <label htmlFor={fieldId}>New comment</label>
-            <textarea id={fieldId} ref={field} rows={3} value={draft} onChange={(e) => setDraft(e.target.value)} />
-            <div className="design-comment-actions">
+            <Field as="textarea" size="sm" label="New comment" autoFocus rows={3} value={draft} onChange={(e) => setDraft(e.target.value)} />
+            <div className="design-chips">
               <Button variant="primary" size="sm" type="submit" disabled={busy || !draft.trim()}>
                 Post
               </Button>
-              <Button size="sm" onClick={props.onCancelDraft}>
+              <Button size="sm" variant="quiet" onClick={props.onCancelDraft}>
                 Cancel
               </Button>
             </div>
           </form>
         )}
         {selected ? (
-          <section className="design-section" aria-label="Thread">
-            <Button size="sm" onClick={() => onSelect(null)}>
+          <section className="design-stack" aria-label="Thread">
+            <Button size="sm" variant="quiet" icon="arrow-left" className="design-start" onClick={() => onSelect(null)}>
               All comments
             </Button>
             <CommentThread
@@ -98,19 +74,16 @@ export function CommentsPanel(props: CommentsPanelProps) {
             {filter === 'open' ? 'No open comments. Click the canvas to add one.' : 'No resolved comments.'}
           </p>
         ) : (
-          <ul className="design-comment-list">
+          <ul className="design-page-list">
             {shown.map((t) => (
               <li key={t.id}>
-                <button type="button" className="design-comment-row" onClick={() => onSelect(t.id)}>
-                  <strong>{t.author_name ?? 'Unknown'}</strong>
-                  <span>{t.body.slice(0, 80)}</span>
-                  {t.replies.length > 0 && <small>{t.replies.length} replies</small>}
-                </button>
+                <ListRow title={t.author_name ?? 'Unknown'} detail={t.body.slice(0, 80)} inset="none"
+                  meta={t.replies.length > 0 ? `${t.replies.length} replies` : undefined} onClick={() => onSelect(t.id)} />
               </li>
             ))}
           </ul>
         )}
       </div>
-    </aside>
+    </Panel>
   );
 }

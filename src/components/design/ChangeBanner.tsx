@@ -1,5 +1,5 @@
 import { formatAnalyticsRelativeTime } from '../../lib/analytics/formatRelative';
-import { ChoiceGroup } from '../ChoiceGroup';
+import { Segmented } from 'arc-frontend/react';
 import type { ChangeAuthor, ChangeSide } from './useDesignChanges';
 
 const SIDES = [{ value: 'before', label: 'Before' }, { value: 'after', label: 'After' }];
@@ -27,8 +27,8 @@ export function ChangeBanner({ by, canCompare, side, onSide }: {
         <time dateTime={by.at}>{formatAnalyticsRelativeTime(by.at)}</time>
       </p>
       {canCompare && (
-        <ChoiceGroup name="design-change-side" label="Compare" value={side} options={SIDES}
-          onChange={(next) => {
+        <Segmented label="Compare" value={side} options={SIDES}
+          onSelect={(next) => {
             onSide(next === 'before' ? 'before' : 'after');
             requestAnimationFrame(fadeCanvas);
           }} />
