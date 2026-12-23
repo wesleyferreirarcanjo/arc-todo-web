@@ -10,6 +10,7 @@ ENV VITE_CHAT_API_BASE_URL=$VITE_CHAT_API_BASE_URL
 ENV VITE_GOOGLE_CLIENT_ID=$VITE_GOOGLE_CLIENT_ID
 
 COPY package.json package-lock.json ./
+COPY vendor ./vendor
 RUN npm ci
 
 COPY . .
