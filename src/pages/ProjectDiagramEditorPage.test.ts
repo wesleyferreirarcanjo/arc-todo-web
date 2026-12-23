@@ -31,9 +31,9 @@ describe('diagram editor board-standard polish (#arc-667)', () => {
     expect(css).not.toContain('.diagram-editor-title:focus {\n  outline: none');
   });
 
-  it('announces save status and uses ErrorAlert for save and forbidden', () => {
+  it('announces save status and uses a danger Notice for save and forbidden', () => {
     expect(page).toContain('role="status"');
-    expect(page).toContain('ErrorAlert');
+    expect(page).toContain('<Notice tone="danger"');
     expect(page).toContain('ERR-ARC-ACL-02');
     expect(page).toContain('code={WEB_ERROR.SAVE}');
   });

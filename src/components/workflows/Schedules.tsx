@@ -3,8 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import { apiRequest } from '../../lib/api/client';
 import type { WorkflowRevision } from '../../lib/workflows/library';
 import { runsPath } from '../../lib/workflows/runStream';
-import { Button } from 'arc-frontend/react';
-import { ErrorAlert } from '../ErrorAlert';
+import { Button, Field, Notice, Select } from 'arc-frontend/react';
 
 type Schedule = {
   id: string;
@@ -35,8 +34,12 @@ export function Schedules({ project, revision }: { project: string; revision?: W
   const [refresh, setRefresh] = useState(0);
   const [zone, setZone] = useState(localZone);
   const [first, setFirst] = useState('');
+  const [cadence, setCadence] = useState('once');
+  const [chosen, setPersona] = useState('');
   const path = runsPath(project) + '/schedules';
   const environmentRef = revision?.draft.environmentRef;
+  const personas = revision?.draft.personaRefs ?? [];
+  const persona = personas.includes(chosen) ? chosen : personas[0];
   const due = new Date(first + (zone === 'UTC' ? 'Z' : ''));
   const valid = due.getTime() > Date.now() && (zone === 'UTC' ||
     (due.getHours() === Number(first.slice(11, 13)) && due.getDate() === Number(first.slice(8, 10))));
@@ -85,36 +88,23 @@ export function Schedules({ project, revision }: { project: string; revision?: W
           ? <p>Choose an offline revision with a deployed test environment.</p>
           : <form onSubmit={event => {
             event.preventDefault();
-            if (!valid) return;
-            const fields = new FormData(event.currentTarget);
-            void save({ environmentRef, revisionRefs: [revision.id], personas: [fields.get('persona')],
-              timeZone: zone, cadence: fields.get('cadence'), nextDueAt: due.toISOString(), enabled: true });
+            if (!valid || !persona) return;
+            void save({ environmentRef, revisionRefs: [revision.id], personas: [persona],
+              timeZone: zone, cadence, nextDueAt: due.toISOString(), enabled: true });
           }}>
             <p>Revision {revision.revision} · {data.origin} · Remote Chrome · Offline</p>
-            <label>Persona
-              <select name="persona" required>
-                {revision.draft.personaRefs.map(p => <option key={p}>{p}</option>)}
-              </select>
-            </label>
-            <label>Repeat
-              <select name="cadence">
-                <option value="once">Once</option>
-                <option value="daily">Daily</option>
-                <option value="weekly">Weekly</option>
-              </select>
-            </label>
-            <label>Time zone
-              <select value={zone} onChange={e => setZone(e.target.value)}>
-                {[...new Set([localZone, 'UTC'])].map(z => <option key={z}>{z}</option>)}
-              </select>
-            </label>
-            <label>First run
-              <input type="datetime-local" required value={first} onChange={e => setFirst(e.target.value)} />
-            </label>
+            <Select label="Persona" value={persona ?? ''} onSelect={setPersona}
+              options={personas.map(p => ({ value: p, label: p }))} />
+            <Select label="Repeat" value={cadence} onSelect={setCadence} options={[
+              { value: 'once', label: 'Once' }, { value: 'daily', label: 'Daily' }, { value: 'weekly', label: 'Weekly' },
+            ]} />
+            <Select label="Time zone" value={zone} onSelect={setZone}
+              options={[...new Set([localZone, 'UTC'])].map(z => ({ value: z, label: z }))} />
+            <Field label="First run" type="datetime-local" required value={first} onChange={e => setFirst(e.target.value)} />
             <output>{first && (valid ? 'Next run · ' + when(due, zone) : 'Choose a valid future time.')}</output>
             <Button variant="primary" type="submit" disabled={busy}>Enable schedule</Button>
           </form>)}
-      <ErrorAlert>{error}</ErrorAlert>
+      {error && <Notice tone="danger" title={error} />}
       <h2>Your schedules</h2>
       <Button disabled={busy} onClick={() => { setData(undefined); setRefresh(refresh + 1); }}>
         Refresh schedules
@@ -125,7 +115,7 @@ export function Schedules({ project, revision }: { project: string; revision?: W
         <article key={s.id}>
           <h3>{s.cadence} · {s.status} · {s.personas.join(', ')}</h3>
           <span>{s.origin} · Revision {s.revisionRefs.map(id => revision?.id === id ? revision.revision : id).join(', ')}</span>
-          {s.reason && <ErrorAlert>{s.reason} Review the pinned revision and test access.</ErrorAlert>}
+          {s.reason && <Notice tone="danger" title={s.reason + ' Review the pinned revision and test access.'} />}
           {s.outcomes.length > 0 && <span>Last run · {s.outcomes.join(', ')}</span>}
           {s.outcomes.includes('uncertain') && <p>Check the result with the test account before running again.</p>}
           {s.runIds.map((id, i) => <Button key={id} onClick={() => watch(id)}>

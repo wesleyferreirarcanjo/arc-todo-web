@@ -1,8 +1,7 @@
 import { useEffect, useState } from 'react';
 import { apiRequest } from '../../lib/api/client';
 import { getRevision } from '../../lib/workflows/library';
-import { Button } from 'arc-frontend/react';
-import { ErrorAlert } from '../ErrorAlert';
+import { Button, Notice } from 'arc-frontend/react';
 
 type Change = {
   impactId: string;
@@ -50,7 +49,8 @@ export function useImpact(project: string, workflow: string, version: number, bu
   }, [active, project, workflow, version, build, key]);
   const report = result?.key === key ? result.report : undefined;
   const status = result?.key !== key || result.pending ? <p role="status">Checking changes...</p>
-    : !report && <ErrorAlert>Could not check changes. <Button variant="primary" onClick={() => retry(attempt + 1)}>Retry</Button></ErrorAlert>;
+    : !report && <Notice tone="danger" title="Could not check changes."
+      actions={<Button variant="primary" onClick={() => retry(attempt + 1)}>Retry</Button>} />;
   return { report, status, revision: result?.key === key ? result.revision : undefined };
 }
 
@@ -80,7 +80,7 @@ function Recommendation({ projectId, id }: { projectId: string; id: string }) {
   }
   return <>
     <Button variant="link" aria-disabled={busy} busy={busy} onClick={request}>{busy ? 'Requesting...' : 'Request recommendation'}</Button>
-    <ErrorAlert>{failed && 'Could not load the recommendation. Try again.'}</ErrorAlert>
+    {failed && <Notice tone="danger" title="Could not load the recommendation. Try again." />}
     <p role="status">{note}</p>
   </>;
 }

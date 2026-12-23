@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { IconButton, Pressable } from 'arc-frontend/react';
 import { fetchProjectDiagram } from '../lib/api/diagrams';
 import { extractMarkupPageImages } from '../lib/wireframes/markupScene';
 import type { ProjectDiagramSummary } from '../types/diagram';
@@ -18,28 +19,6 @@ function latestMarkup(
   return [...diagrams].sort(
     (a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt),
   )[0];
-}
-
-function Chevron({ dir }: { dir: 'prev' | 'next' }) {
-  return (
-    <svg
-      width="16"
-      height="16"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      {dir === 'prev' ? (
-        <path d="M15 18l-6-6 6-6" />
-      ) : (
-        <path d="M9 18l6-6-6-6" />
-      )}
-    </svg>
-  );
 }
 
 export function WireframeCardPreview({
@@ -119,22 +98,18 @@ export function WireframeCardPreview({
       </Link>
       {pages && pages.length > 1 ? (
         <>
-          <button
-            type="button"
+          <IconButton
+            icon="chevron-left"
+            label="Previous page"
             className="wireframe-preview-nav wireframe-preview-nav--prev"
-            aria-label="Previous page"
             onClick={() => step(-1)}
-          >
-            <Chevron dir="prev" />
-          </button>
-          <button
-            type="button"
+          />
+          <IconButton
+            icon="chevron-right"
+            label="Next page"
             className="wireframe-preview-nav wireframe-preview-nav--next"
-            aria-label="Next page"
             onClick={() => step(1)}
-          >
-            <Chevron dir="next" />
-          </button>
+          />
           <div className="wireframe-preview-caption">
             <span>
               {current?.name || 'Page'} ({index + 1}/{pageCount})
@@ -145,9 +120,8 @@ export function WireframeCardPreview({
               aria-label="Wireframe pages"
             >
               {pages.map((page, pageIndex) => (
-                <button
+                <Pressable
                   key={`${page.name}-${pageIndex}`}
-                  type="button"
                   aria-label={`Show ${page.name || `page ${pageIndex + 1}`}`}
                   aria-current={pageIndex === index ? 'true' : undefined}
                   className={

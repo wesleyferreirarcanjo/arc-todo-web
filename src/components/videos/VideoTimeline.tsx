@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { Button } from 'arc-frontend/react';
+import { Button, Select } from 'arc-frontend/react';
 import type { VideoEditorState } from '../../pages/ProjectVideoEditorPage';
 import {
   deleteClip,
@@ -211,30 +211,29 @@ export function VideoTimeline({ editor }: VideoTimelineProps) {
         >
           Split
         </Button>
-        <label className="video-timeline-speed">
-          Speed
-          <select
-            value={selectedClip?.speed ?? 1}
+        <div className="video-timeline-speed">
+          <span aria-hidden="true">Speed</span>
+          <Select
+            aria-label="Speed"
+            value={String(selectedClip?.speed ?? 1)}
             disabled={!selectedClip}
-            onChange={(event) => {
+            onSelect={(value) => {
               if (selectedClip) {
                 editor.setEditState(
                   setClipSpeed(
                     editState,
                     selectedClip.id,
-                    Number(event.target.value),
+                    Number(value),
                   ),
                 );
               }
             }}
-          >
-            {SPEEDS.map((speed) => (
-              <option key={speed} value={speed}>
-                {speed}x
-              </option>
-            ))}
-          </select>
-        </label>
+            options={SPEEDS.map((speed) => ({
+              value: String(speed),
+              label: `${speed}x`,
+            }))}
+          />
+        </div>
         <Button
           disabled={!selectedClip || editState.clips.length <= 1}
           onClick={() => {

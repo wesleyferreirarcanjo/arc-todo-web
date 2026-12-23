@@ -1,7 +1,5 @@
 import { useState } from 'react';
-import { Modal } from '../Modal';
-import { Button } from 'arc-frontend/react';
-import { ErrorAlert } from '../ErrorAlert';
+import { Button, Checkbox, Dialog, Field, Notice, Select } from 'arc-frontend/react';
 import { Frame } from './VisitInspector';
 import { exportBranch, type Recorded } from '../../lib/workflows/runStream';
 
@@ -35,13 +33,15 @@ export function History({
   const selectedIndex = filtered.findIndex((e) => e.seq === selected?.seq);
   function filter(label: string, value: string, set: (s: string) => void, items: (string | undefined)[]) {
     return (
-      <label>
-        {label}{' '}
-        <select value={value} onChange={(e) => set(e.target.value)}>
-          <option value="">All</option>
-          {Array.from(new Set(items)).map((v) => v && <option key={v}>{v}</option>)}
-        </select>
-      </label>
+      <Select
+        label={label}
+        value={value}
+        onSelect={set}
+        options={[
+          { value: '', label: 'All' },
+          ...Array.from(new Set(items)).flatMap((v) => (v ? [{ value: v, label: v }] : [])),
+        ]}
+      />
     );
   }
   async function download(branch: string) {
@@ -59,7 +59,12 @@ export function History({
     if (e.geometry?.x != null) counts.set(e.stepId, (counts.get(e.stepId) ?? 0) + 1);
   }
   return (
-    <Modal open title="Recorded actions" onClose={close}>
+    <Dialog
+      open
+      title="Recorded actions"
+      onClose={close}
+      footer={<Button variant="primary" onClick={close}>Close history</Button>}
+    >
       <div className="run-history">
         {filter(
           'Persona',
@@ -79,23 +84,18 @@ export function History({
           setBand,
           events.map((e) => e.evaluation?.band),
         )}
-        <label>
-          <input type="checkbox" checked={density} onChange={(e) => setDensity(e.target.checked)} />{' '}
-          Interaction density
-        </label>
+        <Checkbox label="Interaction density" checked={density} onChange={(e) => setDensity(e.target.checked)} />
         {filtered.length ? (
           <>
-            <label>
-              Visit{' '}
-              <input
-                type="range"
-                min={selectedIndex < 0 ? -1 : 0}
-                max={filtered.length - 1}
-                value={selectedIndex}
-                aria-valuetext={selectedIndex < 0 ? 'Select a visit' : String(selected?.seq)}
-                onChange={(e) => select(filtered[e.target.valueAsNumber].seq)}
-              />
-            </label>
+            <Field
+              label="Visit"
+              type="range"
+              min={selectedIndex < 0 ? -1 : 0}
+              max={filtered.length - 1}
+              value={selectedIndex}
+              aria-valuetext={selectedIndex < 0 ? 'Select a visit' : String(selected?.seq)}
+              onChange={(e) => select(filtered[e.target.valueAsNumber].seq)}
+            />
             <div className="run-visits">
               {filtered.map((e) => (
                 <Button
@@ -137,11 +137,10 @@ export function History({
             <Button disabled={busy} onClick={() => download(selected.branchId)}>
               Export regression
             </Button>
-            <ErrorAlert>{message}</ErrorAlert>
+            {message && <Notice tone="danger" title={message} />}
           </section>
         )}
-        <Button variant="primary" onClick={close}>Close history</Button>
       </div>
-    </Modal>
+    </Dialog>
   );
 }

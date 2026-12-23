@@ -1,7 +1,6 @@
 import { useState, useSyncExternalStore } from 'react';
 import { useLocation, useParams } from 'react-router-dom';
-import { Button, Icon } from 'arc-frontend/react';
-import { ErrorAlert } from '../ErrorAlert';
+import { Button, Checkbox, Icon, Notice, Radio } from 'arc-frontend/react';
 import { userMessage, WEB_ERROR } from '../../lib/errors/messages';
 import { recordingSession } from '../../lib/videos/recordingSession';
 import type { RecordingSource } from '../../lib/videos/recorder';
@@ -75,36 +74,27 @@ export function RecordPanel({ previousFrame, onCancel }: RecordPanelProps) {
           aria-label="Recording source"
         >
           {supportsThisTab && (
-            <label className="record-panel-option">
-              <input
-                type="radio"
-                name="record-source"
-                checked={source === 'this-tab'}
-                onChange={() => setSource('this-tab')}
-              />
-              This tab
-            </label>
-          )}
-          <label className="record-panel-option">
-            <input
-              type="radio"
+            <Radio
+              label="This tab"
               name="record-source"
-              checked={source === 'other'}
-              onChange={() => setSource('other')}
+              checked={source === 'this-tab'}
+              onChange={() => setSource('this-tab')}
             />
-            Screen or window
-          </label>
-        </div>
-        <label className="record-panel-option">
-          <input
-            type="checkbox"
-            checked={microphone}
-            onChange={(event) => setMicrophone(event.target.checked)}
+          )}
+          <Radio
+            label="Screen or window"
+            name="record-source"
+            checked={source === 'other'}
+            onChange={() => setSource('other')}
           />
-          Microphone
-        </label>
+        </div>
+        <Checkbox
+          label="Microphone"
+          checked={microphone}
+          onChange={(event) => setMicrophone(event.target.checked)}
+        />
       </div>
-      {error && <ErrorAlert>{error}</ErrorAlert>}
+      {error && <Notice tone="danger" title={error} />}
       <div className="record-panel-actions">
         <Button
           variant="primary"

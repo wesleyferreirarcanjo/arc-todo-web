@@ -1,10 +1,9 @@
 import { useEffect, useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { apiRequest } from '../../lib/api/client';
+import { useExitContent } from '../../lib/ui/useExitContent';
 import { runsPath } from '../../lib/workflows/runStream';
-import { Button } from 'arc-frontend/react';
-import { ErrorAlert } from '../ErrorAlert';
-import { Modal } from '../Modal';
+import { Button, Dialog, Field, Notice, Radio } from 'arc-frontend/react';
 
 type Policy = {
   mode: 'all' | 'failures' | 'off';
@@ -15,14 +14,15 @@ type Policy = {
 
 export function EvidenceSettings({ project }: { project: string }) {
   const [open, setOpen] = useState(false);
+  const shown = useExitContent(open, true);
   return (
     <>
       <Button variant="quiet" onClick={() => setOpen(true)}>
         Capture
       </Button>
-      <Modal open={open} title="Project capture" onClose={() => setOpen(false)}>
-        {open && <Settings path={runsPath(project) + '/evidence-policy'} />}
-      </Modal>
+      <Dialog open={open} title="Project capture" onClose={() => setOpen(false)}>
+        {shown && <Settings path={runsPath(project) + '/evidence-policy'} />}
+      </Dialog>
     </>
   );
 }
@@ -47,7 +47,7 @@ function Settings({ path }: { path: string }) {
       });
     return () => c.abort();
   }, [path]);
-  if (!policy) return error ? <ErrorAlert>{error}</ErrorAlert> : <p role="status">Loading settings...</p>;
+  if (!policy) return error ? <Notice tone="danger" title={error} /> : <p role="status">Loading settings...</p>;
   return (
     <form
       className="wf-capture"
@@ -79,45 +79,39 @@ function Settings({ path }: { path: string }) {
       <fieldset disabled={!isAdmin || busy}>
         <legend>Before and after images</legend>
         {(['all', 'failures', 'off'] as const).map((value, i) => (
-          <label key={value}>
-            <input
-              type="radio"
-              name="mode"
-              value={value}
-              checked={mode === value}
-              onChange={() => setMode(value)}
-            />
-            {['Every approved test step', 'Failures only', 'Off'][i]}
-          </label>
+          <Radio
+            key={value}
+            name="mode"
+            label={['Every approved test step', 'Failures only', 'Off'][i]}
+            value={value}
+            checked={mode === value}
+            onChange={() => setMode(value)}
+          />
         ))}
-        <label>
-          Retention (days)
-          <input
-            type="number"
-            name="days"
-            required
-            min={1}
-            max={3650000}
-            defaultValue={policy.retentionDays}
-          />
-        </label>
-        <label>
-          Storage limit (bytes)
-          <input
-            type="number"
-            name="bytes"
-            min={Math.max(1, policy.usedBytes)}
-            max={Number.MAX_SAFE_INTEGER}
-            required={mode !== 'off'}
-            defaultValue={policy.maxBytes ?? ''}
-          />
-        </label>
+        <Field
+          label="Retention (days)"
+          type="number"
+          name="days"
+          required
+          min={1}
+          max={3650000}
+          defaultValue={policy.retentionDays}
+        />
+        <Field
+          label="Storage limit (bytes)"
+          type="number"
+          name="bytes"
+          min={Math.max(1, policy.usedBytes)}
+          max={Number.MAX_SAFE_INTEGER}
+          required={mode !== 'off'}
+          defaultValue={policy.maxBytes ?? ''}
+        />
       </fieldset>
       <small>
         {policy.usedBytes.toLocaleString()} bytes used. Capture requires a storage limit. Stricter limits
         apply to new images in active runs.
       </small>
-      <ErrorAlert>{error}</ErrorAlert>
+      {error && <Notice tone="danger" title={error} />}
       <span role="status">{status}</span>
       {isAdmin ? (
         <Button variant="primary" type="submit" aria-disabled={busy}>

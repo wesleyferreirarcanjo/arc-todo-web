@@ -3,8 +3,7 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { EvidenceSettings } from '../components/workflows/EvidenceSettings';
 import { useWorkspace } from '../context/WorkspaceContext';
 import { useMediaQuery, SHELL_MOBILE_QUERY } from '../hooks/useMediaQuery';
-import { ErrorAlert } from '../components/ErrorAlert';
-import { Button, EmptyState } from 'arc-frontend/react';
+import { Button, EmptyState, Notice, Select } from 'arc-frontend/react';
 import { useImpact } from '../components/workflows/Impact';
 import { StepPanel, useSummaries, WorkflowHead } from '../components/workflows/Panel';
 import { SystemMap, type MapLook } from '../components/workflows/SystemMap';
@@ -184,7 +183,7 @@ function Workspace({ projectId, orgId }: { projectId: string; orgId: string }) {
     onOpenRun={(run, failure) => go(failure ? 'findings' : 'live', { run, workflow: selected.workflowId, revision: String(selected.revision) })} />;
 
   function pathPanel() {
-    if (failed) return <ErrorAlert>Could not load the workflow. {retryButton}</ErrorAlert>;
+    if (failed) return <Notice tone="danger" title="Could not load the workflow." actions={retryButton} />;
     if (!map) return loading('workflow');
     if (!inspectedGroup) return <>
       <h2>Workflow unavailable</h2>
@@ -224,21 +223,19 @@ function Workspace({ projectId, orgId }: { projectId: string; orgId: string }) {
       <div>
         <h1>Workflows</h1>
         {meta && <p className="page-subtitle">{meta}</p>}
-        <ErrorAlert>{projectsError}</ErrorAlert>
-        <ErrorAlert>{summaries.error && <>{summaries.error} {retryButton}</>}</ErrorAlert>
+        {projectsError && <Notice tone="danger" title={projectsError} />}
+        {summaries.error && <Notice tone="danger" title={summaries.error} actions={retryButton} />}
       </div>
       {(!selected || mobile) && <><EvidenceSettings project={projectId} />
-      <select name="project" aria-label="Project" value={projectId}
-        onChange={e => navigate('/organizations/' + orgId + '/projects/' + e.target.value + '/workflows')}>
-        {projects.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
-      </select>
+      <Select className="wf-project" aria-label="Project" value={projectId} options={projects.map(p => ({ value: p.id, label: p.name }))}
+        onSelect={id => navigate('/organizations/' + orgId + '/projects/' + id + '/workflows')} />
       {canCreate && <Link data-variant="primary" className="arc-btn" to={'/workflows?new=' + encodeURIComponent(projectId)}>New workflow</Link>}</>}
     </header>
   );
   const body = panel === 'offline'
     ? <section className="wf-offline-page">
         <Button variant="link" className="wf-back" onClick={() => go('map')}>‹ {group?.title ?? 'Workflows'}</Button>
-        {failed ? <ErrorAlert>Could not load workflows. {retryButton}</ErrorAlert>
+        {failed ? <Notice tone="danger" title="Could not load workflows." actions={retryButton} />
           : !map ? loading('workflows')
           : !group ? <Button onClick={showList}>All workflows</Button>
           : <Suspense fallback={loading('offline mode')}>
@@ -248,7 +245,7 @@ function Workspace({ projectId, orgId }: { projectId: string; orgId: string }) {
       </section>
     : <>
         <div className="wf-canvas">
-          {failed ? <ErrorAlert>Could not load the map. {retryButton}</ErrorAlert>
+          {failed ? <Notice tone="danger" title="Could not load the map." actions={retryButton} />
             : !map ? loading('map')
             : anchor ? <SystemMap header={inlineHeader && header} summaries={summaries.rows} selected={selected?.workflowId} draft={impact.revision?.draft}
                 step={params.get('step') ?? (selected && impact.revision?.draft.entry)} onShowAll={showList} onOpen={openWorkflow} onLook={showLook} {...{ map, mobile, projectId, look }} {...run} />

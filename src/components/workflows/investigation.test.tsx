@@ -36,7 +36,8 @@ it('keeps a changed warning, a hidden warning and a correct rejection distinct',
     fireEvent.keyDown(document, { key: 'Escape' });
     expect(document.activeElement).toBe(frame);
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
-    fireEvent.change(screen.getByLabelText('Finding'), { target: { value: 'hidden' } });
+    fireEvent.click(screen.getByRole('combobox', { name: 'Finding' }));
+    fireEvent.click(screen.getByRole('option', { name: '2 · Hidden warning', hidden: true }));
     screen.getByText('Confirmed failure');
     screen.getByText('Warning hidden');
     const evidence = screen.getByRole('button', { name: 'Evidence' });

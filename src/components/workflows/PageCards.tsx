@@ -3,6 +3,7 @@ import { layoutPages, sketchKind, type PageLink, type SketchKind } from '../../l
 import type { MapArea, MapCard, MapLink, Tone } from '../../lib/workflows/areas';
 import type { CardView } from './SystemMap';
 import { Thumbnail } from './VisitInspector';
+import { Pressable } from 'arc-frontend/react';
 
 // Geometry in px at a 16px root; rendered in rem so it follows the user's text size.
 export const PAGE = { w: 184, picture: 115, h: 176, x: 240, y: 212, gutter: 28 };
@@ -93,7 +94,7 @@ export function PageArea({ area, links, columns, view, status, project, lit, pic
       </svg>
       {layout.placed.map(({ card, col, row }) => {
         const v = views.get(card.id)!;
-        return <button key={card.id} type="button" className="wm-page" title={card.title} data-card={card.id}
+        return <Pressable key={card.id} className="wm-page" title={card.title} data-card={card.id}
           data-path={v.onPath} data-muted={v.muted} data-tone={v.status?.[1]} aria-current={v.current ? 'step' : undefined}
           style={{ left: rem(col * PAGE.x), top: rem(row * PAGE.y), width: rem(PAGE.w), height: rem(PAGE.h) }}
           onClick={() => pick(card)}>
@@ -101,7 +102,7 @@ export function PageArea({ area, links, columns, view, status, project, lit, pic
           <strong>{card.title}</strong>
           <small>{v.numbers && <b>{v.numbers}</b>}{v.action}</small>
           {v.status && <small className="wm-card-status">{v.status[0]}</small>}
-        </button>;
+        </Pressable>;
       })}
     </div>
   </section>;

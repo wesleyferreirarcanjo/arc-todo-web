@@ -3,7 +3,7 @@ import { ApiError } from '../../lib/api/client';
 import { listWorkflows, type WorkflowRevision, type WorkflowSummary } from '../../lib/workflows/library';
 import type { WorkflowMap } from '../../lib/workflows/map';
 import { actionLabel, resultKey, resultLabels } from '../../lib/workflows/areas';
-import { Button, Icon } from 'arc-frontend/react';
+import { Button, Icon, IconButton, ListRow } from 'arc-frontend/react';
 import { StepSettings } from './StepSettings';
 import { numberedSteps } from './SystemMap';
 
@@ -54,7 +54,7 @@ export function WorkflowHead({ group, revision, summary, page, onRun, onOffline,
   const count = numberedSteps(revision?.draft).length;
   return <header className="wm-head">
     <Heading>{group.title}</Heading>
-    {onClose && <Button variant="quiet" className="wm-close" aria-label="Close workflow" onClick={onClose}><Icon name="close" /></Button>}
+    {onClose && <IconButton icon="close" label="Close workflow" variant="quiet" className="wm-close" onClick={onClose} />}
     <p>{[count && (count === 1 ? '1 step' : count + ' steps'), 'revision ' + group.revision, label.toLowerCase()].filter(Boolean).join(', ')}</p>
     <div className="wm-actions">
       <Button variant="primary" onClick={onRun}>Run workflow</Button>
@@ -105,14 +105,13 @@ export function StepPanel({ revision, map, stepId, onStep, onOpen, onDetails, on
     {others.length > 0 && <>
       <h4>This screen is also in</h4>
       <ul className="wm-others">{others.map(({ group, step }) => <li key={group.workflowId}>
-        <button type="button" onClick={() => onOpen(group.workflowId, group.revision, step)}>
-          <strong>{group.title}</strong><small>{group.module}</small>
-        </button>
+        <ListRow title={group.title} detail={group.module} inset="none"
+          onClick={() => onOpen(group.workflowId, group.revision, step)} />
       </li>)}</ul>
     </>}
     <footer>
-      <Button aria-label="Previous step" disabled={!index} onClick={() => onStep(steps[index - 1].id)}><Icon name="chevron-left" /></Button>
-      <Button aria-label="Next step" disabled={index === steps.length - 1} onClick={() => onStep(steps[index + 1].id)}><Icon name="chevron-right" /></Button>
+      <IconButton icon="chevron-left" label="Previous step" disabled={!index} onClick={() => onStep(steps[index - 1].id)} />
+      <IconButton icon="chevron-right" label="Next step" disabled={index === steps.length - 1} onClick={() => onStep(steps[index + 1].id)} />
       <Button variant="link" onClick={() => onDetails(step.id)}>Evidence and changes</Button>
     </footer>
   </section>;

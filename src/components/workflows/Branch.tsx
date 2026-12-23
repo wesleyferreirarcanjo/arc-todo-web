@@ -34,6 +34,7 @@ export function Branch({ curves }: { curves: Curve[] }) {
     if (!ctx) return;
     const ratio = window.devicePixelRatio || 1;
     const start = performance.now();
+    const line = getComputedStyle(canvas).color;
     const paths = curves.map(curve => {
       const { width, dy } = curve;
       const trackWidth = width === 74 ? 72 : width;
@@ -60,7 +61,7 @@ export function Branch({ curves }: { curves: Curve[] }) {
         // Cross-links to an already placed screen can run backwards or span columns.
         if (!path.pattern) {
           ctx!.globalAlpha = muted ? .4 : 1;
-          ctx!.strokeStyle = '#805FD0';
+          ctx!.strokeStyle = line;
           ctx!.lineWidth = 3;
           ctx!.setLineDash([8, 6]);
           ctx!.lineDashOffset = -42 * t;
@@ -81,12 +82,13 @@ export function Branch({ curves }: { curves: Curve[] }) {
         ctx!.scale(width === 74 ? 74 / 72 : 1, dy / rise);
         ctx!.translate(0, Math.min(0,rise) - 10);
         ctx!.globalAlpha = muted ? .4 : 1;
-        ctx!.fillStyle = '#805FD0';
+        ctx!.fillStyle = line;
         ctx!.fill(tip);
         for (const [cx,cy,r,position,opacity,fill] of pattern.dots) {
           const alpha = sample(opacity, t);
           if (!alpha) continue;
           ctx!.globalAlpha = alpha * (muted ? .4 : 1);
+          // arc-frontend-allow: colour sampled from the recorded animation track
           ctx!.fillStyle = 'rgb(' + [16,8,0].map(s => Math.round(sample(fill,t,1,s))).join(',') + ')';
           ctx!.beginPath();
           ctx!.arc(cx + sample(position,t), cy + sample(position,t,2), r, 0, Math.PI * 2);

@@ -3,14 +3,15 @@ import { useSearchParams } from 'react-router-dom';
 import { apiRequest } from '../../lib/api/client';
 import { loadOffline } from '../../lib/workflows/readiness';
 import type { WorkflowMap } from '../../lib/workflows/map';
-import { Button } from 'arc-frontend/react';
-import { ErrorAlert } from '../ErrorAlert';
+import { Button, Checkbox, ListRow, Notice, Pressable } from 'arc-frontend/react';
 import { Frame } from './VisitInspector';
 import './inspection.css';
 import './offline.css';
 
 type Data = Awaited<ReturnType<typeof loadOffline>>;
 type Row = NonNullable<Data>['rows'][number];
+
+const tones: Record<string, string> = { Verified: 'success', 'Needs review': 'warning', 'AI required': 'warning' };
 
 function result({ branch, replay, finding, status }: Row) {
   if (finding?.reason === 'text') return 'The expected text changed. Review the wording.';
@@ -64,9 +65,9 @@ export default function Offline({ project, group, environment }: {
     else next.delete('finding');
     setParams(next);
   }
-  const alert = <ErrorAlert>{error && <>{error} <Button variant="primary" onClick={() => {
+  const alert = error && <Notice tone="danger" title={error} actions={<Button variant="primary" onClick={() => {
     setError(''); setRetry(retry + 1);
-  }}>Retry</Button></>}</ErrorAlert>;
+  }}>Retry</Button>} />;
   if (data === undefined) return error ? alert : <p role="status">Loading readiness...</p>;
   const row = data?.rows.find(r => r.branch.branchId === selected) ?? data?.rows[0];
   if (!data || !row) return <div className="wf-offline"><h1>Offline mode</h1>
@@ -117,10 +118,10 @@ export default function Offline({ project, group, environment }: {
       <section>
         <small>01    Guided run   /   Local model via MCP</small>
         <div className="wf-guided">
-          <div>{visit && step ? <button type="button" aria-label={'Open ' + step.screenId}
+          <div>{visit && step ? <Pressable aria-label={'Open ' + step.screenId}
             onClick={() => navigate('workflow', row, undefined, data.run, step.id)}>
             <Frame project={project} visit={{ ...visit, order: visit.seq }} title={step.screenId} />
-          </button> : 'No image recorded'}</div>
+          </Pressable> : 'No image recorded'}</div>
           <div><h2>Turn actions into repeatable steps</h2>
             <p>{draft.screens.find(s => s.id === step?.screenId)?.description || branch.persona}</p>
             <small>{learned ? 'Saved action' : 'Guided action'}</small>
@@ -138,7 +139,8 @@ export default function Offline({ project, group, environment }: {
       <aside>
         <h2>Offline readiness</h2>
         {rows.map(r => <div key={r.branch.branchId} className="wf-ready">
-          <Button variant="quiet" aria-pressed={row === r} disabled={busy} onClick={() => {
+          <ListRow title={r.branch.persona} selected={row === r} disabled={busy}
+            end={<span className="wf-result" data-tone={tones[r.status]}>{r.status}</span>} onClick={() => {
             request.current = '';
             const next = new URLSearchParams(params);
             next.set('branch', r.branch.branchId);
@@ -147,14 +149,13 @@ export default function Offline({ project, group, environment }: {
             next.set('revision', String(group.revision));
             next.delete('step');
             setParams(next, { replace: true });
-          }}>{r.branch.persona}<span data-status={r.status}>{r.status}</span></Button>
+          }} />
           <p>{result(r)}</p>
         </div>)}
         <Button disabled={!issue} onClick={() => navigate('findings', issue, issue?.finding?.findingId)}>Inspect finding</Button>
-        <label><input type="checkbox" checked={clef} disabled={busy} onChange={e => {
-          request.current = ''; setClef(e.target.checked);
-        }} />Use Clef for visual checks</label>
-        <p>Clef only evaluates selected checkpoints. It cannot change the next action.</p>
+        <Checkbox className="wf-clef" label="Use Clef for visual checks" checked={clef} disabled={busy}
+          detail="Clef only evaluates selected checkpoints. It cannot change the next action."
+          onChange={e => { request.current = ''; setClef(e.target.checked); }} />
         <small>Local model   /   {model ?? 'No offline replay'}</small>
         <small>Browser   /   {browser === 'remote' ? 'Remote Chrome' : 'Local extension'}</small>
         {(row.status !== 'Verified' || clef) && !branch.blockers.length &&

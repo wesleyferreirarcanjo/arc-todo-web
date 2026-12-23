@@ -35,28 +35,28 @@ describe('video editor polish (#arc-694)', () => {
     expect(page).toContain('ConfirmDialog');
     expect(page).toContain('Replace the current recording? Edits and zooms will be reset.');
     expect(page).toContain('confirmLabel="Replace"');
-    expect(page).toContain('variant="danger"');
+    expect(page).toMatch(/<ConfirmDialog[\s\S]*\n\s+danger\r?\n/);
   });
 
   it('wires Zoom and Frame as tabpanels', () => {
+    // The library Tabs names each tab `idBase-id` and points it at `idBase-id-panel`.
+    expect(page).toContain('idBase="video-tab"');
+    expect(page).toContain("{ id: 'zoom', label: 'Zoom' }");
+    expect(page).toContain("{ id: 'frame', label: 'Frame' }");
     expect(page).toContain('role="tabpanel"');
-    expect(page).toContain('aria-controls="video-panel-zoom"');
-    expect(page).toContain('id="video-tab-zoom"');
-    expect(page).toContain('aria-controls="video-panel-frame"');
-    expect(page).toContain('id="video-tab-frame"');
-    expect(page).toContain('id="video-panel-zoom"');
-    expect(page).toContain('id="video-panel-frame"');
+    expect(page).toContain('id="video-tab-zoom-panel"');
+    expect(page).toContain('id="video-tab-frame-panel"');
     expect(page).toContain('aria-labelledby="video-tab-zoom"');
     expect(page).toContain('aria-labelledby="video-tab-frame"');
   });
 
-  it('uses ErrorAlert for forbidden and save failures, with status on save', () => {
+  it('uses a danger Notice for forbidden and save failures, with status on save', () => {
     const forbidden = page.slice(page.indexOf('if (forbidden)'));
-    expect(forbidden).toContain('ErrorAlert');
+    expect(forbidden).toContain('<Notice tone="danger"');
     expect(forbidden).toContain('ERR-ARC-ACL-02');
     expect(page).toContain('role="status"');
     expect(page).toContain('WEB_ERROR.SAVE');
-    expect(page).toMatch(/saveStatus === 'error'[\s\S]*ErrorAlert/);
+    expect(page).toMatch(/saveStatus === 'error'[\s\S]*<Notice tone="danger"/);
   });
 
   it('uses the hub empty pattern in RecordPanel', () => {

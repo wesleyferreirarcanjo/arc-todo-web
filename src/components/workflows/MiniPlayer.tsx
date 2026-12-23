@@ -3,7 +3,7 @@ import { Branch, type Curve } from './Branch';
 import { Frame } from './VisitInspector';
 import type { WorkflowDraft, WorkflowStep } from '../../lib/workflows/library';
 import type { Recorded } from '../../lib/workflows/runStream';
-import { Button } from 'arc-frontend/react';
+import { Button, Pressable } from 'arc-frontend/react';
 
 export function MiniPlayer({
   header,
@@ -111,7 +111,7 @@ export function Path({
           const visit = [...events].reverse().find((e) => e.stepId === s.id);
           const preview = draft.screens.find((screen) => screen.id === s.screenId)?.maskedImageRef;
           return (
-            <button
+            <Pressable
               className="wf-node"
               key={s.id}
               data-entry={!depth}
@@ -138,7 +138,7 @@ export function Path({
                         ? 'Other branch'
                         : 'Pending')}
               </small>
-            </button>
+            </Pressable>
           );
         })}
         {mini && !mobile && (

@@ -2,8 +2,7 @@ import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { apiRequest, ApiError } from '../../lib/api/client';
 import { runsPath, type Recorded, type RunState } from '../../lib/workflows/runStream';
-import { Button } from 'arc-frontend/react';
-import { ErrorAlert } from '../ErrorAlert';
+import { Button, Notice, Select } from 'arc-frontend/react';
 import { Frame } from './VisitInspector';
 import './viewport.css';
 
@@ -40,15 +39,14 @@ export function ViewportMatrix({ project, events, steps, plan }: Props) {
   }
   return <section className="wf-matrix">
     <h2>Width comparison</h2>
-    {personas.length > 1 && <label>Persona <select value={persona} onChange={e => choose(width, step, e.target.value)}>
-      {personas.map(p => <option key={p}>{p}</option>)}
-    </select></label>}
+    {personas.length > 1 && <Select label="Persona" value={persona ?? ''} onSelect={who => choose(width, step, who)}
+      options={personas.map(p => ({ value: p, label: p }))} />}
     <div className="wf-width-nav">
       <Button variant="quiet" disabled={index <= 0} onClick={() => choose(widths[index - 1], step)}>Previous</Button>
-      <label>Width <select value={width} onChange={e => choose(Number(e.target.value), step)}>
-        {index < 0 && <option value={width}>Unavailable</option>}
-        {widths.map(w => <option key={w} value={w}>{w} px</option>)}
-      </select></label>
+      <Select label="Width" value={String(width)} onSelect={w => choose(Number(w), step)} options={[
+        ...(index < 0 ? [{ value: String(width), label: 'Unavailable' }] : []),
+        ...widths.map(w => ({ value: String(w), label: w + ' px' })),
+      ]} />
       <Button variant="quiet" disabled={index >= widths.length - 1} onClick={() => choose(widths[index + 1], step)}>Next</Button>
     </div>
     <div className="wf-width-table" tabIndex={0} role="region" aria-label="Results by width">
@@ -107,7 +105,7 @@ function Comparison({ project, event }: { project: string; event: Recorded }) {
       </div>
       <div>Recorded result<Frame title="Recorded result" project={project} after visit={visit} /></div>
     </div>
-    <ErrorAlert>{error}</ErrorAlert>
+    {error && <Notice tone="danger" title={error} />}
     <p role="status">{status}</p>
     {layout.digest && event.after && !layout.findings.length && layout.status !== 'passed' &&
       <Button variant="primary" onClick={approve} disabled={!!status}>{layout.baselineRevision ? 'Replace reference' : 'Approve reference'}</Button>}

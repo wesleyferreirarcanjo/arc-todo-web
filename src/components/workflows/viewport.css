@@ -4,25 +4,18 @@
   gap: var(--wf-gutter, 1rem);
   margin-block: var(--wf-gutter, 1rem);
 }
+.wf-widths { margin-block: 0; }
 .wf-matrix { container-type: inline-size; }
-.wf-widths input[name=widths] {
-  display: block;
-  width: 100%;
-  color: var(--text);
-  background: var(--bg-control);
-  min-height: var(--control-height);
-  font: inherit;
-}
+
 .wf-width-nav { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--wf-gutter, 1rem); }
-.wf-width-nav select { margin: 0; }
+
 .wf-width-table { overflow: auto; max-height: 45dvh; }
 .wf-width-table table { width: 100%; }
 .wf-width-table th { position: sticky; background: var(--bg-control); }
 .wf-width-table thead th { top: 0; }
 .wf-width-table th:first-child { left: 0; max-width: 12rem; }
 .wf-width-table td { text-align: center; }
-.wf-width-table .btn { min-height: var(--touch-target); }
-.wf-width-table .btn[aria-pressed=true] { background: var(--bg-control); color: var(--link); text-decoration: underline; }
+
 .wf-width-images { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--wf-gutter, 1rem); }
 .wf-width-images > div > span { display: block; }
 .wf-width-images .wf-frame, .wf-width-images img { display: block; width: 100%; height: auto; }

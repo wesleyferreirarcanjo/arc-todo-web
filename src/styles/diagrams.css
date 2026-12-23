@@ -15,8 +15,7 @@
   --arc-icon-size: 2.25rem;
 }
 
-.diagrams-filters,
-.diagrams-hub-filters {
+.diagrams-filters {
   margin-bottom: 1.25rem;
 }
 
@@ -56,28 +55,8 @@
   top: 50%;
   transform: translateY(-50%);
   z-index: 1;
-  display: grid;
-  place-items: center;
   width: 2.5rem;
   height: 2.5rem;
-  padding: 0;
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--bg-surface) 88%, transparent);
-  color: var(--text-primary);
-  cursor: pointer;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .wireframe-preview-nav:hover {
-    border-color: var(--border-strong);
-    background: var(--bg-surface);
-  }
-}
-
-.wireframe-preview-nav:focus-visible {
-  border-color: var(--border-strong);
-  background: var(--bg-surface);
 }
 
 .wireframe-preview-nav:focus-visible {
@@ -121,11 +100,8 @@
 .wireframe-preview-dot {
   width: 0.45rem;
   height: 0.45rem;
-  padding: 0;
-  border: 0;
   border-radius: 999px;
   background: color-mix(in srgb, var(--text-primary) 35%, transparent);
-  cursor: pointer;
 }
 
 .wireframe-preview-dot.is-active {
@@ -153,7 +129,7 @@
   height: 100%;
   display: grid;
   place-items: center;
-  color: var(--text-muted, var(--text-secondary));
+  color: var(--text-muted);
   font-size: 0.875rem;
 }
 
@@ -190,22 +166,19 @@
 
 .diagram-editor-title {
   width: min(100%, 32rem);
-  font: inherit;
+  min-height: 0;
   font-size: var(--type-page);
   font-weight: 600;
   line-height: 1.2;
-  color: var(--text-primary);
   background: transparent;
-  border: 1px solid transparent;
-  border-radius: 8px;
   padding: 0.25rem 0.5rem;
 }
 
 .diagram-editor-title:focus-visible {
   outline: 2px solid var(--ring);
   outline-offset: 2px;
-  border-color: var(--accent);
   background: var(--bg-page);
+  box-shadow: none;
 }
 
 .diagram-editor-header-actions {
@@ -217,7 +190,7 @@
 
 .diagram-editor-status {
   font-size: 0.875rem;
-  color: var(--text-muted, var(--text-secondary));
+  color: var(--text-muted);
 }
 
 .diagram-editor-status-error {
