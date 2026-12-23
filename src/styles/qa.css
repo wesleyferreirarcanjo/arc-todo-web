@@ -60,6 +60,10 @@
   margin-bottom: 0.75rem;
 }
 
+:is(.task-qa-bug-reason, .task-qa-improvement-reason) > .arc-field {
+  justify-self: stretch;
+}
+
 .task-qa-improvement-list,
 .task-qa-checklist-improvement-refs {
   list-style: none;
@@ -349,4 +353,8 @@
 .qa-info-page .extension-download,
 .download-page .extension-download {
   max-width: 42rem;
+}
+
+.qa-info-form-lede a {
+  color: var(--link);
 }
