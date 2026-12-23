@@ -1,10 +1,10 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useDraggable } from '@dnd-kit/core';
 import { CSS } from '@dnd-kit/utilities';
 import { motion } from 'framer-motion';
 import type { CSSProperties, MouseEvent as ReactMouseEvent, PointerEvent as ReactPointerEvent, ReactNode } from 'react';
-import { Button, Icon } from 'arc-frontend/react';
+import { Button, Field, Icon, IconButton, MenuRow, Popover, Pressable, Select, Toast } from 'arc-frontend/react';
 import type { CreateTaskInput, Task, TaskCategory, TaskCriticity, TaskStatus, TaskWithContext, UpdateTaskInput } from '../types/todo';
 import { mergeSubtaskProgress, listParentCandidates, splitSubtasksByParentStatus } from '../lib/tasks/taskTree';
 import {
@@ -44,7 +44,6 @@ import { ConfirmDialog } from './ConfirmDialog';
 import { EntityScatterLights } from './EntityScatterLights';
 import { IosHapticHit } from './IosHapticHit';
 import { Modal } from './Modal';
-import { Select } from './Select';
 import { TaskDetailsModal } from './TaskDetailsModal';
 import { DEFAULT_TASK_CATEGORY, TaskCategoryFormFields } from './TaskCategoryFormFields';
 import { TaskDescriptionFields } from './TaskDescriptionFields';
@@ -52,33 +51,6 @@ import { TaskForm } from './TaskForm';
 import { AssigneeSelect } from './AssigneeSelect';
 import { UNASSIGNED_VALUE } from '../lib/users/assigneeDisplay';
 import { TaskQaChecklistModal } from './TaskQaChecklistModal';
-import { UndoToast } from './UndoToast';
-
-const CONTEXT_MENU_PAD = 8;
-const CONTEXT_MENU_WIDTH = 220;
-const CONTEXT_MENU_HEIGHT = 380;
-const KEBAB_MENU_GAP = 6;
-
-function clampContextMenuPosition(clientX: number, clientY: number) {
-  return {
-    x: Math.max(
-      CONTEXT_MENU_PAD,
-      Math.min(clientX, window.innerWidth - CONTEXT_MENU_WIDTH - CONTEXT_MENU_PAD),
-    ),
-    y: Math.max(
-      CONTEXT_MENU_PAD,
-      Math.min(clientY, window.innerHeight - CONTEXT_MENU_HEIGHT - CONTEXT_MENU_PAD),
-    ),
-  };
-}
-
-function kebabMenuPosition(trigger: HTMLElement) {
-  const rect = trigger.getBoundingClientRect();
-  return clampContextMenuPosition(
-    rect.right - CONTEXT_MENU_WIDTH,
-    rect.bottom + KEBAB_MENU_GAP,
-  );
-}
 
 function formatDueDateForInput(dueDate: string | null): string {
   if (!dueDate) return '';
@@ -214,8 +186,7 @@ function QaChecklistProgress({
 
   if (clickable) {
     return (
-      <button
-        type="button"
+      <Pressable
         className="task-card-action-btn task-card-qa-progress"
         aria-label={`${label} · ${displayId}`}
         aria-haspopup="dialog"
@@ -223,7 +194,7 @@ function QaChecklistProgress({
         onClick={onClick}
       >
         {inner}
-      </button>
+      </Pressable>
     );
   }
 
@@ -315,19 +286,15 @@ export function TaskCard({
   const { base, reducedMotion } = useMotionTransition();
   const { shouldAnimateStatusMove, markStatusMove } = useStatusMoveAnimation();
   const animateStatusMove = shouldAnimateStatusMove(task.id);
-  const menuRef = useRef<HTMLDivElement>(null);
   const menuTriggerRef = useRef<HTMLButtonElement>(null);
-  const contextMenuRef = useRef<HTMLDivElement>(null);
+  const [contextMenuAnchor, setContextMenuAnchor] = useState<HTMLSpanElement | null>(null);
   const [detailsModalOpen, setDetailsModalOpen] = useState(false);
   const [editModalOpen, setEditModalOpen] = useState(false);
   const [subtaskModalOpen, setSubtaskModalOpen] = useState(false);
   const [setParentModalOpen, setSetParentModalOpen] = useState(false);
   const [qaChecklistOpen, setQaChecklistOpen] = useState(false);
-  const [overlayMenu, setOverlayMenu] = useState<{
-    x: number;
-    y: number;
-    source: 'kebab' | 'context';
-  } | null>(null);
+  /** A right click opens the menu at the pointer, the card button opens it beside itself. */
+  const [overlayMenu, setOverlayMenu] = useState<'kebab' | { x: number; y: number } | null>(null);
   const [copyTooltip, setCopyTooltip] = useState('Copy task');
   const [smartCopyTooltip, setSmartCopyTooltip] = useState('Smart copy');
   const [title, setTitle] = useState(task.title);
@@ -369,7 +336,7 @@ export function TaskCard({
   const deferredDelete = useDeferredDelete(finalizeDelete);
 
   const menusOpen = overlayMenu !== null;
-  const actionMenuOpen = overlayMenu?.source === 'kebab';
+  const actionMenuOpen = overlayMenu === 'kebab';
   const isInteractionLocked =
     detailsModalOpen ||
     editModalOpen ||
@@ -402,60 +369,6 @@ export function TaskCard({
   function closeActionMenus() {
     setOverlayMenu(null);
   }
-
-  function openKebabMenu() {
-    if (overlayMenu?.source === 'kebab') {
-      closeActionMenus();
-      return;
-    }
-    const trigger = menuTriggerRef.current;
-    if (!trigger) return;
-    setOverlayMenu({ ...kebabMenuPosition(trigger), source: 'kebab' });
-  }
-
-  useEffect(() => {
-    if (!menusOpen) return;
-
-    function handlePointerDown(event: MouseEvent) {
-      const target = event.target as Node;
-      if (menuRef.current?.contains(target) || contextMenuRef.current?.contains(target)) {
-        return;
-      }
-      closeActionMenus();
-    }
-
-    function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === 'Escape') {
-        event.preventDefault();
-        closeActionMenus();
-      }
-    }
-
-    document.addEventListener('mousedown', handlePointerDown);
-    document.addEventListener('keydown', handleKeyDown);
-
-    return () => {
-      document.removeEventListener('mousedown', handlePointerDown);
-      document.removeEventListener('keydown', handleKeyDown);
-    };
-  }, [menusOpen]);
-
-  useLayoutEffect(() => {
-    if (overlayMenu?.source !== 'kebab') return;
-
-    function updateKebabPosition() {
-      const trigger = menuTriggerRef.current;
-      if (!trigger) return;
-      setOverlayMenu({ ...kebabMenuPosition(trigger), source: 'kebab' });
-    }
-
-    window.addEventListener('resize', updateKebabPosition);
-    window.addEventListener('scroll', updateKebabPosition, true);
-    return () => {
-      window.removeEventListener('resize', updateKebabPosition);
-      window.removeEventListener('scroll', updateKebabPosition, true);
-    };
-  }, [overlayMenu?.source]);
 
   function resetEditFields() {
     setTitle(task.title);
@@ -490,7 +403,7 @@ export function TaskCard({
     const target = event.target as HTMLElement;
     if (
       target.closest(
-        'button, a, input, select, textarea, label, [role="menu"], .task-card-actions, .task-card-copy-actions, .task-card-context-menu',
+        'button, a, input, select, textarea, label, [role="menu"], .task-card-actions, .task-card-copy-actions',
       )
     ) {
       return;
@@ -504,7 +417,7 @@ export function TaskCard({
     const target = event.target as HTMLElement;
     if (
       target.closest(
-        'input, select, textarea, label, [role="menu"], .task-card-context-menu',
+        'input, select, textarea, label, [role="menu"]',
       )
     ) {
       return;
@@ -518,10 +431,7 @@ export function TaskCard({
 
     event.preventDefault();
     event.stopPropagation();
-    setOverlayMenu({
-      ...clampContextMenuPosition(event.clientX, event.clientY),
-      source: 'context',
-    });
+    setOverlayMenu({ x: event.clientX, y: event.clientY });
   }
 
   async function handleCopyTask() {
@@ -972,108 +882,73 @@ export function TaskCard({
   const taskMenuItems = (
     <>
       {canOpenDetails && isSubtask && !isDetachedSubtask && (
-        <button
-          type="button"
-          role="menuitem"
-          className="task-action-menu-item"
-          onClick={() => {
+        <MenuRow
+          icon="eye"
+          label="View details"
+          onSelect={() => {
             closeActionMenus();
             handleOpenDetails();
           }}
-        >
-          <Icon name="eye" className="task-menu-item-icon" />
-          View details
-        </button>
+        />
       )}
 
-      <button
-        type="button"
-        role="menuitem"
-        className="task-action-menu-item"
-        onClick={handleStartEdit}
-      >
-        <Icon name="pencil" className="task-menu-item-icon" />
-        Edit
-      </button>
+      <MenuRow icon="pencil" label="Edit" onSelect={handleStartEdit} />
 
-      <button
-        type="button"
-        role="menuitem"
-        className="task-action-menu-item"
-        onClick={() => {
+      <MenuRow
+        icon="copy"
+        label={copyTooltip}
+        onSelect={() => {
           closeActionMenus();
           void handleCopyTask();
         }}
-      >
-        <Icon name="copy" className="task-menu-item-icon" />
-        {copyTooltip}
-      </button>
+      />
 
       {showSmartCopyBasketAction && (
-        <button
-          type="button"
-          role="menuitem"
-          className="task-action-menu-item"
-          onClick={handleToggleSmartCopyBasket}
-        >
-          <Icon name="copy" className="task-menu-item-icon" />
-          {inSmartCopyBasket ? 'Remove from Smart Copy' : 'Add to Smart Copy'}
-        </button>
+        <MenuRow
+          icon="copy"
+          label={inSmartCopyBasket ? 'Remove from Smart Copy' : 'Add to Smart Copy'}
+          onSelect={handleToggleSmartCopyBasket}
+        />
       )}
 
       {canAddSubtask && (
-        <button
-          type="button"
-          role="menuitem"
-          className="task-action-menu-item"
-          onClick={() => {
+        <MenuRow
+          label="Add subtask"
+          onSelect={() => {
             closeActionMenus();
             setSubtaskModalOpen(true);
           }}
-        >
-          Add subtask
-        </button>
+        />
       )}
 
       {canSetParent && (
-        <button
-          type="button"
-          role="menuitem"
-          className="task-action-menu-item"
-          onClick={() => {
+        <MenuRow
+          label="Set parent task"
+          onSelect={() => {
             closeActionMenus();
             setSelectedParentId(task.parentTaskId ?? '');
             setSetParentModalOpen(true);
           }}
-        >
-          Set parent task
-        </button>
+        />
       )}
 
       {isSubtask && onSetParent && (
-        <button
-          type="button"
-          role="menuitem"
-          className="task-action-menu-item"
-          onClick={() => {
+        <MenuRow
+          label="Detach from parent"
+          onSelect={() => {
             closeActionMenus();
             void onSetParent(task.id, null);
           }}
-        >
-          Detach from parent
-        </button>
+        />
       )}
 
-      <button
-        type="button"
-        role="menuitem"
-        className="task-action-menu-item task-action-menu-item-danger"
+      <MenuRow
+        icon="trash"
+        tone="danger"
+        label={deleting ? 'Deleting...' : 'Delete'}
         disabled={deleting}
-        onClick={() => void handleDelete()}
-      >
-        <Icon name="trash" className="task-menu-item-icon" />
-        {deleting ? 'Deleting...' : 'Delete'}
-      </button>
+        onSelect={() => void handleDelete()}
+      />
     </>
   );
 
@@ -1145,13 +1020,11 @@ export function TaskCard({
 
         <div
           className="task-card-actions"
-          ref={menuRef}
           onPointerDown={stopCardPointer}
           onClick={stopCardPointer}
         >
           {canOpenDetails && (!isSubtask || isDetachedSubtask) && (
-            <button
-              type="button"
+            <Pressable
               className="task-card-action-btn ios-haptic-host"
               aria-label={`View details · ${task.displayId}`}
               aria-haspopup="dialog"
@@ -1162,22 +1035,20 @@ export function TaskCard({
                 View details
               </span>
               <IosHapticHit />
-            </button>
+            </Pressable>
           )}
 
-          <div className="task-action-menu">
-            <button
-              ref={menuTriggerRef}
-              type="button"
-              className="task-menu-trigger"
-              aria-label="Task actions"
-              aria-haspopup="menu"
-              aria-expanded={actionMenuOpen}
-              onClick={openKebabMenu}
-            >
-              <Icon name="more-vertical" className="task-menu-icon" />
-            </button>
-          </div>
+          <IconButton
+            ref={menuTriggerRef}
+            icon="more-vertical"
+            label="Task actions"
+            variant="quiet"
+            size="xs"
+            className="task-menu-trigger"
+            aria-haspopup="menu"
+            aria-expanded={actionMenuOpen}
+            onClick={() => setOverlayMenu((current) => (current === 'kebab' ? null : 'kebab'))}
+          />
         </div>
 
         <motion.div
@@ -1308,8 +1179,7 @@ export function TaskCard({
             onClick={stopCardPointer}
           >
             {showSmartCopy && (
-              <button
-                type="button"
+              <Pressable
                 className="task-card-action-btn task-card-smart-copy-btn"
                 aria-label={smartCopyTooltip}
                 onClick={(event) => {
@@ -1321,7 +1191,7 @@ export function TaskCard({
                 <span className="task-card-action-tooltip" role="tooltip">
                   {smartCopyTooltip}
                 </span>
-              </button>
+              </Pressable>
             )}
             {qaProgress && (
               <QaChecklistProgress
@@ -1344,21 +1214,30 @@ export function TaskCard({
 
       {overlayMenu &&
         createPortal(
-          <div
-            ref={contextMenuRef}
-            className="task-card-context-menu"
-            role="menu"
-            aria-label="Task actions"
-            style={{ left: overlayMenu.x, top: overlayMenu.y }}
-            onPointerDown={stopCardPointer}
-            onClick={stopCardPointer}
-            onContextMenu={(event) => {
-              event.preventDefault();
-              event.stopPropagation();
-            }}
-          >
-            {taskMenuItems}
-          </div>,
+          // React events cross the portal: a press here must not reach the column behind.
+          <>
+            {overlayMenu !== 'kebab' && (
+              <span
+                ref={setContextMenuAnchor}
+                className="task-context-menu-anchor"
+                style={{ left: overlayMenu.x, top: overlayMenu.y }}
+              />
+            )}
+            <Popover
+              role="menu"
+              label="Task actions"
+              anchor={actionMenuOpen ? menuTriggerRef : contextMenuAnchor}
+              onClose={closeActionMenus}
+              onPointerDown={stopCardPointer}
+              onClick={stopCardPointer}
+              onContextMenu={(event) => {
+                event.preventDefault();
+                event.stopPropagation();
+              }}
+            >
+              {taskMenuItems}
+            </Popover>
+          </>,
           document.body,
         )}
 
@@ -1434,18 +1313,16 @@ export function TaskCard({
               );
             }}
           >
-            <label>
-              Parent task
-              <Select
-                value={selectedParentId}
-                placeholder="Choose parent task"
-                onChange={setSelectedParentId}
-                options={availableParents.map((parent) => ({
-                  value: parent.id,
-                  label: parent.title,
-                }))}
-              />
-            </label>
+            <Select
+              label="Parent task"
+              value={selectedParentId}
+              placeholder="Choose parent task"
+              onSelect={setSelectedParentId}
+              options={availableParents.map((parent) => ({
+                value: parent.id,
+                label: parent.title,
+              }))}
+            />
             <Button
               type="submit"
               variant="primary"
@@ -1471,15 +1348,13 @@ export function TaskCard({
             void handleSave();
           }}
         >
-          <label>
-            Title
-            <input
-              type="text"
-              value={title}
-              onChange={(event) => setTitle(event.target.value)}
-              required
-            />
-          </label>
+          <Field
+            label="Title"
+            type="text"
+            value={title}
+            onChange={(event) => setTitle(event.target.value)}
+            required
+          />
 
           <TaskDescriptionFields
             values={descriptions}
@@ -1494,64 +1369,54 @@ export function TaskCard({
           />
 
           <div className="form-row">
-            <label>
-              Status
-              <Select
-                value={status}
-                onChange={(nextStatus) => setStatus(nextStatus as TaskStatus)}
-                options={statusOptions}
-              />
-            </label>
+            <Select
+              label="Status"
+              value={status}
+              onSelect={(nextStatus) => setStatus(nextStatus as TaskStatus)}
+              options={statusOptions}
+            />
 
-            <label>
-              Criticity
-              <Select
-                value={criticity}
-                onChange={(nextCriticity) =>
-                  setCriticity(nextCriticity as TaskCriticity)
-                }
-                options={criticityOptions}
-              />
-            </label>
+            <Select
+              label="Criticity"
+              value={criticity}
+              onSelect={(nextCriticity) =>
+                setCriticity(nextCriticity as TaskCriticity)
+              }
+              options={criticityOptions}
+            />
 
-            <label>
-              Due date
-              <input
-                type="date"
-                value={dueDate}
-                onChange={(event) => setDueDate(event.target.value)}
-              />
-            </label>
+            <Field
+              label="Due date"
+              type="date"
+              value={dueDate}
+              onChange={(event) => setDueDate(event.target.value)}
+            />
 
             {isAdmin && (
-              <label>
-                Assignee
-                <AssigneeSelect
-                  orgId={resolvedOrganizationId}
-                  projectId={resolvedProjectId}
-                  value={assigneeId}
-                  onChange={setAssigneeId}
-                />
-              </label>
+              <AssigneeSelect
+                label="Assignee"
+                orgId={resolvedOrganizationId}
+                projectId={resolvedProjectId}
+                value={assigneeId}
+                onChange={setAssigneeId}
+              />
             )}
           </div>
 
           {resolvedSubtasks.length === 0 && availableParents.length > 0 && (
-            <label>
-              Parent task
-              <Select
-                value={parentTaskId}
-                placeholder="No parent (top-level task)"
-                onChange={setParentTaskId}
-                options={[
-                  { value: '', label: 'No parent (top-level task)' },
-                  ...availableParents.map((parent) => ({
-                    value: parent.id,
-                    label: parent.title,
-                  })),
-                ]}
-              />
-            </label>
+            <Select
+              label="Parent task"
+              value={parentTaskId}
+              placeholder="No parent (top-level task)"
+              onSelect={setParentTaskId}
+              options={[
+                { value: '', label: 'No parent (top-level task)' },
+                ...availableParents.map((parent) => ({
+                  value: parent.id,
+                  label: parent.title,
+                })),
+              ]}
+            />
           )}
 
           <div className="task-edit-form-actions">
@@ -1583,12 +1448,15 @@ export function TaskCard({
         onCancel={deferredDelete.cancel}
       />
 
-      <UndoToast
-        open={deferredDelete.toastOpen}
-        message="Task deleted"
-        onUndo={deferredDelete.undo}
-        onDismiss={deferredDelete.dismiss}
-      />
+      {deferredDelete.toastOpen ? (
+        <Toast
+          open
+          message="Task deleted"
+          actionLabel="Undo"
+          onAction={deferredDelete.undo}
+          onDismiss={deferredDelete.dismiss}
+        />
+      ) : null}
     </>
   );
 }

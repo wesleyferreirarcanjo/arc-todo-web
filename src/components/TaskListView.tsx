@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { CSSProperties, KeyboardEvent as ReactKeyboardEvent } from 'react';
+import { Select } from 'arc-frontend/react';
 import type { Task, TaskStatus, TaskWithContext } from '../types/todo';
 import { getProjectColor } from '../lib/color/entityColor';
 import { TASK_STATUS_LABELS, TASK_STATUS_OPTIONS } from '../lib/tasks/taskStatus';
-import { Select } from './Select';
 import { TaskDetailsModal } from './TaskDetailsModal';
 
 const STATUS_LABELS = TASK_STATUS_LABELS;
@@ -215,8 +215,10 @@ export function TaskListView({
                 >
                   {onUpdateStatus ? (
                     <Select
+                      size="sm"
+                      aria-label={`Status of ${task.displayId || task.title}`}
                       value={task.status}
-                      onChange={(value) => void handleStatusChange(task, value as TaskStatus)}
+                      onSelect={(value) => void handleStatusChange(task, value as TaskStatus)}
                       options={TASK_STATUS_OPTIONS.map(({ value, label }) => ({
                         value,
                         label,

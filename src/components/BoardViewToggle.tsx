@@ -1,6 +1,12 @@
 import type { ReactNode } from 'react';
+import { Segmented } from 'arc-frontend/react';
 
 export type BoardViewMode = 'board' | 'list';
+
+const VIEW_OPTIONS = [
+  { value: 'board', label: 'Board' },
+  { value: 'list', label: 'List' },
+];
 
 interface BoardViewToggleProps {
   viewMode: BoardViewMode;
@@ -9,24 +15,12 @@ interface BoardViewToggleProps {
 
 export function BoardViewToggle({ viewMode, onChange }: BoardViewToggleProps) {
   return (
-    <div className="board-view-toggle" role="group" aria-label="Task visualization">
-      <button
-        type="button"
-        className={`board-view-toggle-btn${viewMode === 'board' ? ' is-active' : ''}`}
-        aria-pressed={viewMode === 'board'}
-        onClick={() => onChange('board')}
-      >
-        Board
-      </button>
-      <button
-        type="button"
-        className={`board-view-toggle-btn${viewMode === 'list' ? ' is-active' : ''}`}
-        aria-pressed={viewMode === 'list'}
-        onClick={() => onChange('list')}
-      >
-        List
-      </button>
-    </div>
+    <Segmented
+      label="Task visualization"
+      options={VIEW_OPTIONS}
+      value={viewMode}
+      onSelect={(mode) => onChange(mode as BoardViewMode)}
+    />
   );
 }
 

@@ -1,6 +1,6 @@
 import { userMessage, WEB_ERROR } from '../lib/errors/messages';
 import { useEffect, useState } from 'react';
-import { Button } from 'arc-frontend/react';
+import { Button, Field, Notice, Textarea } from 'arc-frontend/react';
 import { useAuth } from '../context/AuthContext';
 import type { CodingTaskMetadata } from '../lib/tasks/taskCategory';
 import { formatTaskCategoryLabel } from '../lib/tasks/taskCategory';
@@ -23,7 +23,6 @@ import {
 } from '../lib/tasks/clipboardImage';
 import { copyTaskSmartToClipboard, copyTaskToClipboard } from '../lib/taskCopy';
 import { ConfirmDialog } from './ConfirmDialog';
-import { ErrorAlert } from './ErrorAlert';
 import { MarkdownContent } from './MarkdownContent';
 import { Modal } from './Modal';
 import { TaskQaSection } from './TaskQaSection';
@@ -480,18 +479,16 @@ export function TaskDetailsModal({
             className="task-details-title-edit"
             onSubmit={(event) => void handleSaveTitle(event)}
           >
-            <label>
-              Title
-              <input
-                type="text"
-                value={titleDraft}
-                onChange={(event) => setTitleDraft(event.target.value)}
-                autoFocus
-                required
-                disabled={savingTitle}
-                aria-label="Task title"
-              />
-            </label>
+            <Field
+              label="Title"
+              type="text"
+              value={titleDraft}
+              onChange={(event) => setTitleDraft(event.target.value)}
+              autoFocus
+              required
+              disabled={savingTitle}
+              aria-label="Task title"
+            />
             <div className="task-details-title-edit-actions">
               <Button
                 type="submit"
@@ -575,7 +572,7 @@ export function TaskDetailsModal({
             Clipboard copy failed.
           </p>
         )}
-        {error && <ErrorAlert>{error}</ErrorAlert>}
+        {error && <Notice tone="danger" title={error} />}
 
         {parentDisplayId && (
           <p className="task-details-parent">Subtask of {parentDisplayId}</p>
@@ -648,7 +645,7 @@ export function TaskDetailsModal({
                   <li key={comment.id} className="task-comment-item">
                     {isEditing ? (
                       <div className="task-comment-edit">
-                        <textarea
+                        <Textarea
                           value={editDraft}
                           onChange={(event) => setEditDraft(event.target.value)}
                           rows={3}
@@ -690,20 +687,20 @@ export function TaskDetailsModal({
                           </div>
                           {showActions && (
                             <div className="task-comment-actions">
-                              <button
-                                type="button"
-                                className="task-comment-action"
+                              <Button
+                                variant="quiet"
+                                size="sm"
                                 onClick={() => handleStartEditComment(comment)}
                               >
                                 Edit
-                              </button>
-                              <button
-                                type="button"
-                                className="task-comment-action is-danger"
+                              </Button>
+                              <Button
+                                variant="quiet-danger"
+                                size="sm"
                                 onClick={() => setCommentPendingDelete(comment)}
                               >
                                 Delete
-                              </button>
+                              </Button>
                             </div>
                           )}
                         </div>
@@ -716,15 +713,14 @@ export function TaskDetailsModal({
           )}
 
           <form className="task-comment-form" onSubmit={(event) => void handlePostComment(event)}>
-            <label>
-              Add comment
-              <textarea
-                value={commentBody}
-                onChange={(event) => setCommentBody(event.target.value)}
-                rows={3}
-                placeholder="Write a comment..."
-              />
-            </label>
+            <Field
+              as="textarea"
+              label="Add comment"
+              value={commentBody}
+              onChange={(event) => setCommentBody(event.target.value)}
+              rows={3}
+              placeholder="Write a comment..."
+            />
             {commentPasteCue && (
               <p className="task-comment-paste-cue" role="status">
                 {evidencePasteCueMessage(commentPasteCue)}

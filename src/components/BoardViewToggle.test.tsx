@@ -52,12 +52,9 @@ describe('BoardViewModePanel', () => {
     render(<ToggleHarness />);
 
     expect(screen.getByTestId('board-view')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Board' })).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    );
+    expect(screen.getByRole('radio', { name: 'Board' })).toBeChecked();
 
-    await user.click(screen.getByRole('button', { name: 'List' }));
+    await user.click(screen.getByRole('radio', { name: 'List' }));
 
     expect(screen.queryByTestId('board-view')).not.toBeInTheDocument();
     expect(screen.getByText('Ship list view')).toBeInTheDocument();
@@ -65,7 +62,7 @@ describe('BoardViewModePanel', () => {
     expect(screen.getByText('To Do')).toBeInTheDocument();
     expect(screen.getByText('medium')).toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: 'Board' }));
+    await user.click(screen.getByRole('radio', { name: 'Board' }));
 
     expect(screen.getByTestId('board-view')).toBeInTheDocument();
     expect(screen.queryByText('Ship list view')).not.toBeInTheDocument();
