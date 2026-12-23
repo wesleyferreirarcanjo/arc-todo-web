@@ -1,5 +1,7 @@
 import type {
   CloudApp,
+  CloudBuildPlan,
+  CloudUpload,
   CloudAppStats,
   CloudContainer,
   CloudCoolifyApp,
@@ -21,7 +23,8 @@ import type {
   SetBuildSettingsInput,
   SetRegistryInput,
 } from '../../types/cloud';
-import { apiRequest, streamSse } from './client';
+import { getToken } from '../auth/tokenStorage';
+import { API_BASE_URL, apiRequest, streamSse } from './client';
 
 export interface FleetApp {
   id: string;
@@ -133,6 +136,35 @@ export function removePanel(serverId: string): Promise<CloudPanelRemoveResult> {
 export function getApps(serverId?: string): Promise<CloudApp[]> {
   const query = serverId ? `?serverId=${encodeURIComponent(serverId)}` : '';
   return apiRequest<CloudApp[]>(`/cloud/apps${query}`);
+}
+
+export function previewBuild(appId: string, ref?: string): Promise<CloudBuildPlan> {
+  return apiRequest('/cloud/apps/' + encodeURIComponent(appId) + '/plan', {
+    method: 'POST',
+    body: { ref },
+  });
+}
+
+export function uploadSource(file: File, signal: AbortSignal, progress: (n: number) => void) {
+  return new Promise<CloudUpload>((resolve, reject) => {
+    const request = new XMLHttpRequest();
+    request.open('POST', API_BASE_URL + '/cloud/uploads');
+    request.setRequestHeader('Authorization', 'Bearer ' + getToken());
+    request.setRequestHeader('Content-Type', 'application/octet-stream');
+    request.responseType = 'json';
+    request.upload.onprogress = (e) => progress(Math.round((e.loaded / file.size) * 100));
+    request.onload = () => {
+      if (request.status >= 200 && request.status < 300 && request.response?.uploadId) {
+        resolve(request.response);
+      } else {
+        reject(new Error(request.response?.message || 'Check the archive and retry.'));
+      }
+    };
+    request.onerror = () => reject(new Error('Upload interrupted. Check your connection.'));
+    request.onabort = () => reject(new Error('Upload cancelled.'));
+    signal.addEventListener('abort', () => request.abort(), { once: true });
+    request.send(file);
+  });
 }
 
 export function createApp(input: CreateAppInput): Promise<CloudApp> {
@@ -269,10 +301,12 @@ export function setRegistry(
 export function buildDeployApp(
   appId: string,
   ref?: string,
+  archiveId?: string,
+  previewKey?: string,
 ): Promise<{ deploymentId: string }> {
   return apiRequest<{ deploymentId: string }>(
     `/cloud/apps/${encodeURIComponent(appId)}/build-deploy`,
-    { method: 'POST', body: ref ? { ref } : {} },
+    { method: 'POST', body: { ref, archiveId, previewKey } },
   );
 }
 

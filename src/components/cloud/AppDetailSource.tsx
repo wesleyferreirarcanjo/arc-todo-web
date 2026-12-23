@@ -1,8 +1,14 @@
+import { ArchiveField, BuildFields, type BuildMode } from './BuildFields';
 import { Button, Checkbox, Field, Select } from 'arc-frontend/react';
 import type { CloudApp, CloudServer } from '../../types/cloud';
 
 interface Props {
   app: CloudApp;
+  mode: BuildMode;
+  start: string;
+  onMode: (value: BuildMode) => void;
+  onStart: (value: string) => void;
+  onUpload: (value: string | undefined) => void;
   gitProvider: string;
   repo: string;
   branch: string;
@@ -39,6 +45,7 @@ interface Props {
 
 export function AppDetailSource({
   app,
+  mode, start, onMode, onStart, onUpload,
   gitProvider,
   repo,
   branch,
@@ -74,6 +81,12 @@ export function AppDetailSource({
 }: Props) {
   return (
     <div className="cloud-app-overview">
+      {app.archiveId ? (
+        <>
+          <p className="status-message">Current revision · {app.archiveDigest?.slice(0, 12)}</p>
+          <ArchiveField key={app.archiveId} onChange={(value) => onUpload(value?.uploadId)} />
+        </>
+      ) : (
       <Select
         label="Git provider"
         value={gitProvider}
@@ -85,6 +98,7 @@ export function AppDetailSource({
           { value: 'public', label: 'Public repository' },
         ]}
       />
+      )}
       {gitProvider ? (
         <>
           <Field
@@ -103,28 +117,16 @@ export function AppDetailSource({
             spellCheck={false}
             placeholder="main"
           />
-          <Field
-            label="Dockerfile"
-            value={dockerfile}
-            onChange={(event) => onDockerfileChange(event.target.value)}
-            autoComplete="off"
-            spellCheck={false}
-            placeholder="Dockerfile"
-          />
-          <Field
-            label="Build context"
-            value={context}
-            onChange={(event) => onContextChange(event.target.value)}
-            autoComplete="off"
-            spellCheck={false}
-            placeholder="."
-          />
           <Checkbox
             label="Auto-deploy on push (signed GitHub webhook)"
             checked={autoDeploy}
             onChange={(event) => onAutoDeployChange(event.target.checked)}
           />
         </>
+      ) : null}
+      {gitProvider || app.archiveId ? (
+        <BuildFields mode={mode} start={start} context={context} dockerfile={dockerfile}
+          onMode={onMode} onStart={onStart} onContext={onContextChange} onDockerfile={onDockerfileChange} />
       ) : null}
       <div className="hub-actions cloud-app-actions">
         <Button
@@ -204,7 +206,7 @@ export function AppDetailSource({
         </Button>
       </div>
 
-      {buildPolicy !== 'server_only' && buildMachines.length > 0 ? (
+      {!app.archiveId && buildPolicy !== 'server_only' && buildMachines.length > 0 ? (
         <fieldset className="cloud-fieldset">
           <legend>Checkout mapping (persistent path per machine)</legend>
           {buildMachines.map((m) => (

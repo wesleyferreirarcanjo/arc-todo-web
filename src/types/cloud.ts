@@ -110,7 +110,25 @@ export type CloudGitProvider = 'github_app' | 'deploy_key' | 'public';
 export type CloudBuildPolicy = 'local_preferred' | 'local_only' | 'server_only';
 export type CloudRegistry = 'ghcr' | 'private';
 
+export interface CloudUpload {
+  uploadId: string;
+  digest: string;
+  size: number;
+  uploadMs: number;
+}
+
+export interface CloudBuildPlan {
+  previewKey: string;
+  revision: string;
+  plan: string;
+  builder: string;
+}
+
 export interface CloudApp {
+  archiveId?: string | null;
+  archiveDigest?: string | null;
+  buildMode?: 'auto' | 'dockerfile';
+  startCommand?: string | null;
   id: string;
   name: string;
   serverId: string;
@@ -225,6 +243,8 @@ export interface CloudDeployment {
   startedAt: string;
   finishedAt: string | null;
   /** Build metadata — set on git-source deployments. */
+  archiveId?: string | null;
+  queueSeconds?: number | null;
   commitSha: string | null;
   builtOnServerId: string | null;
   builtOnName: string | null;
@@ -233,6 +253,9 @@ export interface CloudDeployment {
 }
 
 export interface SetAppSourceInput {
+  uploadId?: string;
+  buildMode?: 'auto' | 'dockerfile';
+  startCommand?: string;
   gitProvider?: CloudGitProvider | '';
   repo?: string;
   branch?: string;
@@ -273,7 +296,7 @@ export interface CloudDeploymentDetail extends CloudDeployment {
   log: string;
 }
 
-export interface CreateAppInput {
+export interface CreateAppInput extends SetAppSourceInput, SetRegistryInput {
   name: string;
   serverId: string;
   source: CloudAppSource;

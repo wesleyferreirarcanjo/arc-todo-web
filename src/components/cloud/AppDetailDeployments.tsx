@@ -35,7 +35,8 @@ export function AppDetailDeployments({
               <tr>
                 <th scope="col">Status</th>
                 <th scope="col">Image ref</th>
-                <th scope="col">Commit</th>
+                <th scope="col">Revision</th>
+                <th scope="col">Queue</th>
                 <th scope="col">Built on</th>
                 <th scope="col">Build</th>
                 <th scope="col">Trigger</th>
@@ -56,7 +57,8 @@ export function AppDetailDeployments({
                     </Pressable>
                   </th>
                   <td data-label="Image ref">{dep.imageRef ?? 'compose'}</td>
-                  <td data-label="Commit">{dep.commitSha ? dep.commitSha.slice(0, 8) : '—'}</td>
+                  <td data-label="Revision">{dep.commitSha?.slice(0, 8) ?? dep.archiveId?.slice(0, 8) ?? '—'}</td>
+                  <td data-label="Queue">{dep.queueSeconds != null ? dep.queueSeconds + 's' : '—'}</td>
                   <td data-label="Built on">{dep.builtOnName ?? '—'}</td>
                   <td data-label="Build">
                     {dep.buildSeconds === null

@@ -289,3 +289,30 @@
   from { opacity: 0; }
   to { opacity: 1; }
 }
+
+.cloud-source-fields,
+.cloud-source-fields input,
+.cloud-add-form .cloud-choice {
+  max-inline-size: 100%;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.cloud-add-form .cloud-choice {
+  flex-wrap: wrap;
+}
+
+.cloud-source-fields progress {
+  accent-color: var(--accent);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .cloud-source-fields,
+  .cloud-source-fields[open] > :not(summary) {
+    animation: cloud-source-enter var(--motion-fast, 150ms) ease-out;
+  }
+
+  @keyframes cloud-source-enter {
+    from { opacity: 0; }
+  }
+}

@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { ConfirmDialog, Notice, Tabs } from 'arc-frontend/react';
+import { ApiError } from '../../lib/api/client';
 import { userMessage, WEB_ERROR } from '../../lib/errors/messages';
 import {
   appAction,
   buildDeployApp,
+  previewBuild,
   confirmImport,
   createDeployKey,
   deleteApp,
@@ -24,6 +26,7 @@ import {
 import type {
   CloudApp,
   CloudAppStats,
+  CloudBuildPlan,
   CloudDeployment,
   CloudGitProvider,
   CloudServer,
@@ -93,6 +96,12 @@ export function AppDetail({ app, servers, onChanged, onDeleted }: Props) {
   const [busy, setBusy] = useState<string | null>(null);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [imageRef, setImageRef] = useState('');
+  const [mode, setMode] = useState(app.buildMode ?? 'dockerfile');
+  const [start, setStart] = useState(app.startCommand ?? '');
+  const [uploadId, setUploadId] = useState<string>();
+  const [plan, setPlan] = useState<CloudBuildPlan | null>(null);
+  const previewGeneration = useRef(0);
+  const allowedBuilders = app.allowedBuildServers.join(',');
   const [gitRef, setGitRef] = useState('');
 
   // Source tab — git, registry, build policy, deploy key, checkouts.
@@ -209,6 +218,11 @@ export function AppDetail({ app, servers, onChanged, onDeleted }: Props) {
     );
   }
 
+  useEffect(() => {
+    const running = deployments.find((d) => d.appId === app.id && (d.status === 'queued' || d.status === 'running'));
+    if (tab === 'deployments' && running && !liveDep.current) watchDeployment(running.id);
+  }, [app.id, tab, deployments]);
+
   async function refreshApp() {
     setBusy('refresh');
     try {
@@ -222,12 +236,38 @@ export function AppDetail({ app, servers, onChanged, onDeleted }: Props) {
     }
   }
 
+  useEffect(() => {
+    previewGeneration.current++;
+    setPlan(null);
+  }, [app.id, app.serverId, app.archiveId, app.repo, app.branch, app.context, app.dockerfile,
+    app.buildMode, app.registry, app.registryRepo, app.startCommand, app.gitProvider,
+    app.buildPolicy, allowedBuilders, gitRef]);
+
   async function handleDeploy() {
+    if ((app.gitProvider || app.archiveId) && !plan) {
+      setBusy('preview');
+      setError(null);
+      const generation = previewGeneration.current;
+      try {
+        const next = await previewBuild(app.id, gitRef.trim() || undefined);
+        if (generation === previewGeneration.current) setPlan(next);
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'Check the source settings and retry.');
+      } finally {
+        setBusy(null);
+      }
+      return;
+    }
     setBusy('deploy');
     setError(null);
     try {
-      const { deploymentId } = app.gitProvider
-        ? await buildDeployApp(app.id, gitRef.trim() || undefined)
+      const { deploymentId } = app.gitProvider || app.archiveId
+        ? await buildDeployApp(
+            app.id,
+            app.gitProvider ? plan?.revision : undefined,
+            app.archiveId ?? undefined,
+            plan?.previewKey,
+          )
         : await deployApp(
             app.id,
             app.source === 'image' && imageRef.trim()
@@ -239,7 +279,12 @@ export function AppDetail({ app, servers, onChanged, onDeleted }: Props) {
       watchDeployment(deploymentId);
       onChanged({ ...app, status: 'deploying' });
     } catch (err) {
-      setError(userMessage(err, WEB_ERROR.LOAD, { thing: 'this app' }));
+      if (err instanceof ApiError && err.status === 409) {
+        setPlan(null);
+        setError(err.message);
+      } else {
+        setError(userMessage(err, WEB_ERROR.LOAD, { thing: 'this app' }));
+      }
     } finally {
       setBusy(null);
     }
@@ -307,13 +352,19 @@ export function AppDetail({ app, servers, onChanged, onDeleted }: Props) {
     setError(null);
     try {
       const next = await setAppSource(app.id, {
-        gitProvider: gitProvider as CloudGitProvider | '',
-        repo: repo.trim() || undefined,
-        branch: branch.trim() || undefined,
+        ...(app.archiveId ? { uploadId } : {
+          gitProvider: gitProvider as CloudGitProvider | '',
+          repo: repo.trim() || undefined,
+          branch: branch.trim() || undefined,
+          autoDeploy,
+        }),
+        buildMode: mode,
+        startCommand: start.trim(),
         dockerfile: dockerfile.trim() || undefined,
         context: context.trim() || undefined,
-        autoDeploy,
       });
+      setUploadId(undefined);
+      setPlan(null);
       onChanged(next);
     } catch (err) {
       setError(userMessage(err, WEB_ERROR.LOAD, { thing: 'this app' }));
@@ -442,6 +493,7 @@ export function AppDetail({ app, servers, onChanged, onDeleted }: Props) {
             isDraft={isDraft}
             stats={stats}
             busy={busy}
+            plan={plan}
             gitRef={gitRef}
             imageRef={imageRef}
             onGitRefChange={setGitRef}
@@ -463,6 +515,11 @@ export function AppDetail({ app, servers, onChanged, onDeleted }: Props) {
         {tab === 'source' ? (
           <AppDetailSource
             app={app}
+            mode={mode}
+            start={start}
+            onMode={setMode}
+            onStart={setStart}
+            onUpload={setUploadId}
             gitProvider={gitProvider}
             repo={repo}
             branch={branch}
