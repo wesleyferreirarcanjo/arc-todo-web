@@ -1,11 +1,7 @@
-import { ErrorAlert } from '../components/ErrorAlert';
 import { userMessage, catalogMessage, WEB_ERROR } from '../lib/errors/messages';
 import { useCallback, useEffect, useState } from 'react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
-import { Button } from 'arc-frontend/react';
-import { ConfirmDialog } from '../components/ConfirmDialog';
-import { Modal } from '../components/Modal';
-import { UndoToast } from '../components/UndoToast';
+import { Button, ConfirmDialog, Dialog, Field, Notice, Toast } from 'arc-frontend/react';
 import { WireframeMarkupBlock } from '../components/WireframeMarkupBlock';
 import { useDeferredDelete } from '../hooks/useDeferredDelete';
 import { ApiError } from '../lib/api/client';
@@ -133,9 +129,7 @@ export function ProjectWireframePreviewPage() {
       <div className="page-shell">
         <header className="page-header">
           <h1>Wireframes</h1>
-          <ErrorAlert code={ACL_PROJECT}>
-            {catalogMessage(ACL_PROJECT)}
-          </ErrorAlert>
+          <Notice tone="danger" title={catalogMessage(ACL_PROJECT)} data-error-code={ACL_PROJECT} />
           <div className="page-links">
             <Link to="/organizations" className="text-link">
               Back to organizations
@@ -197,7 +191,7 @@ export function ProjectWireframePreviewPage() {
 
       <main className="wireframe-preview-main">
         {loading && <p className="status-message">Loading wireframe...</p>}
-        {error && <ErrorAlert code={errorCode}>{error}</ErrorAlert>}
+        {error && <Notice tone="danger" title={error} data-error-code={errorCode} />}
 
         {!loading && !error && wireframe && (
           <iframe
@@ -209,61 +203,62 @@ export function ProjectWireframePreviewPage() {
         )}
       </main>
 
-      <Modal
+      <Dialog
         open={renameOpen}
-        onClose={() => (renaming ? undefined : setRenameOpen(false))}
+        onClose={() => setRenameOpen(false)}
+        dismissible={!renaming}
         title="Rename wireframe"
+        footer={
+          <>
+            <Button
+              disabled={renaming}
+              onClick={() => setRenameOpen(false)}
+            >
+              Cancel
+            </Button>
+            <Button
+              variant="primary"
+              disabled={renaming}
+              onClick={() => void handleRename()}
+            >
+              {renaming ? 'Saving...' : 'Save'}
+            </Button>
+          </>
+        }
       >
-        <label className="form-field">
-          <span>Name</span>
-          <input
-            type="text"
-            value={renameTitle}
-            onChange={(event) => setRenameTitle(event.target.value)}
-            data-autofocus
-            onKeyDown={(event) => {
-              if (event.key === 'Enter') {
-                event.preventDefault();
-                void handleRename();
-              }
-            }}
-          />
-        </label>
+        <Field
+          label="Name"
+          value={renameTitle}
+          onChange={(event) => setRenameTitle(event.target.value)}
+          data-autofocus
+          onKeyDown={(event) => {
+            if (event.key === 'Enter') {
+              event.preventDefault();
+              void handleRename();
+            }
+          }}
+        />
         {renameError && (
-          <ErrorAlert code={renameErrorCode}>{renameError}</ErrorAlert>
+          <Notice tone="danger" title={renameError} data-error-code={renameErrorCode} />
         )}
-        <div className="hub-actions">
-          <Button
-            variant="primary"
-            disabled={renaming}
-            onClick={() => void handleRename()}
-          >
-            {renaming ? 'Saving...' : 'Save'}
-          </Button>
-          <Button
-            disabled={renaming}
-            onClick={() => setRenameOpen(false)}
-          >
-            Cancel
-          </Button>
-        </div>
-      </Modal>
+      </Dialog>
 
       <ConfirmDialog
         open={deferredDelete.confirmOpen}
         title="Delete wireframe"
         description={`Delete "${wireframe?.title ?? 'this wireframe'}"? This cannot be undone.`}
         confirmLabel="Delete"
-        variant="danger"
-        loading={deleting}
+        danger
+        busy={deleting}
         onConfirm={() => void deferredDelete.confirm()}
         onCancel={deferredDelete.cancel}
       />
 
-      <UndoToast
+      <Toast
         open={deferredDelete.toastOpen}
         message="Wireframe deleted"
-        onUndo={deferredDelete.undo}
+        actionLabel="Undo"
+        onAction={deferredDelete.undo}
         onDismiss={() => {
           void deferredDelete.dismiss();
         }}

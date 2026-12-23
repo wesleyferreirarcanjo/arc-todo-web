@@ -35,9 +35,9 @@ describe('wireframe preview polish (#arc-678)', () => {
     expect(page).not.toContain('wireframe-markup-bar');
   });
 
-  it('renders forbidden as ErrorAlert with ERR-ARC-ACL-02', () => {
+  it('renders forbidden as a danger Notice with ERR-ARC-ACL-02', () => {
     expect(page).toContain('ERR-ARC-ACL-02');
-    expect(page).toMatch(/<ErrorAlert[\s\S]*code=/);
+    expect(page).toMatch(/<Notice tone="danger"[\s\S]*data-error-code=/);
   });
 
   it('routes header delete through useDeferredDelete', () => {

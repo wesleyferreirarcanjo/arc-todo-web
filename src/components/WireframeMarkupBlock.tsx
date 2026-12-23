@@ -1,12 +1,9 @@
-import { ErrorAlert } from './ErrorAlert';
 import { userMessage, catalogMessage, WEB_ERROR } from '../lib/errors/messages';
 import { useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Button } from 'arc-frontend/react';
-import { ConfirmDialog } from './ConfirmDialog';
-import { Modal } from './Modal';
-import { UndoToast } from './UndoToast';
+import { Button, ConfirmDialog, Dialog, Field, Notice, Toast } from 'arc-frontend/react';
 import { useDeferredDelete } from '../hooks/useDeferredDelete';
+import { useExitContent } from '../lib/ui/useExitContent';
 import { ApiError } from '../lib/api/client';
 import {
   deleteProjectDiagram,
@@ -71,13 +68,11 @@ export function WireframeMarkupBlock({
     try {
       await deleteProjectDiagram(orgId, projectId, target.id);
       deleteTargetRef.current = null;
-      setDeleteTarget(null);
       onDiagramsChange();
     } catch (err) {
       setError(userMessage(err, WEB_ERROR.DELETE, { thing: 'this markup' }));
       setErrorCode(WEB_ERROR.DELETE);
       deleteTargetRef.current = null;
-      setDeleteTarget(null);
     } finally {
       setDeleting(false);
     }
@@ -185,6 +180,7 @@ export function WireframeMarkupBlock({
   }
 
   const nameBusy = savingName || capturing;
+  const shownMode = useExitContent(nameMode !== null, nameMode);
 
   return (
     <div className="wireframe-markup">
@@ -200,7 +196,7 @@ export function WireframeMarkupBlock({
           </Button>
         </div>
       )}
-      {error && <ErrorAlert code={errorCode}>{error}</ErrorAlert>}
+      {error && <Notice tone="danger" title={error} data-error-code={errorCode} />}
       {showList && diagrams.length > 0 && (
         <ul className="wireframe-markup-list">
           {diagrams.map((diagram) => (
@@ -233,70 +229,69 @@ export function WireframeMarkupBlock({
           ))}
         </ul>
       )}
-      <Modal
+      <Dialog
         open={Boolean(nameMode)}
         onClose={closeNameModal}
-        title={nameMode === 'rename' ? 'Rename markup' : 'New markup'}
+        dismissible={!nameBusy}
+        title={shownMode === 'rename' ? 'Rename markup' : 'New markup'}
+        footer={
+          <>
+            <Button
+              disabled={nameBusy}
+              onClick={closeNameModal}
+            >
+              Cancel
+            </Button>
+            <Button
+              variant="primary"
+              disabled={nameBusy}
+              onClick={() => void handleConfirmName()}
+            >
+              {shownMode === 'rename'
+                ? savingName
+                  ? 'Saving...'
+                  : 'Save'
+                : capturing
+                  ? 'Capturing...'
+                  : 'Create'}
+            </Button>
+          </>
+        }
       >
-        <label className="form-field">
-          <span>Name</span>
-          <input
-            type="text"
-            value={nameValue}
-            onChange={(event) => setNameValue(event.target.value)}
-            placeholder="e.g. Checkout markup"
-            data-autofocus
-            onKeyDown={(event) => {
-              if (event.key === 'Enter') {
-                event.preventDefault();
-                void handleConfirmName();
-              }
-            }}
-          />
-        </label>
-        {nameError && <ErrorAlert code={nameErrorCode}>{nameError}</ErrorAlert>}
-        <div className="hub-actions">
-          <Button
-            variant="primary"
-            disabled={nameBusy}
-            onClick={() => void handleConfirmName()}
-          >
-            {nameMode === 'rename'
-              ? savingName
-                ? 'Saving...'
-                : 'Save'
-              : capturing
-                ? 'Capturing...'
-                : 'Create'}
-          </Button>
-          <Button
-            disabled={nameBusy}
-            onClick={closeNameModal}
-          >
-            Cancel
-          </Button>
-        </div>
-      </Modal>
+        <Field
+          label="Name"
+          value={nameValue}
+          onChange={(event) => setNameValue(event.target.value)}
+          placeholder="e.g. Checkout markup"
+          data-autofocus
+          onKeyDown={(event) => {
+            if (event.key === 'Enter') {
+              event.preventDefault();
+              void handleConfirmName();
+            }
+          }}
+        />
+        {nameError && <Notice tone="danger" title={nameError} data-error-code={nameErrorCode} />}
+      </Dialog>
       <ConfirmDialog
         open={markupDelete.confirmOpen}
         title="Delete markup"
         description={`Delete "${deleteTarget?.title ?? 'this markup'}"? This cannot be undone.`}
         confirmLabel="Delete"
-        variant="danger"
-        loading={deleting}
+        danger
+        busy={deleting}
         onConfirm={markupDelete.confirm}
         onCancel={() => {
           deleteTargetRef.current = null;
-          setDeleteTarget(null);
           markupDelete.cancel();
         }}
       />
-      <UndoToast
+      <Toast
         open={markupDelete.toastOpen}
         message="Markup deleted"
-        onUndo={() => {
+        actionLabel="Undo"
+        onAction={() => {
           deleteTargetRef.current = null;
-          setDeleteTarget(null);
           markupDelete.undo();
         }}
         onDismiss={markupDelete.dismiss}
