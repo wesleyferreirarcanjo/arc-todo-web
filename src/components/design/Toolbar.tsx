@@ -1,5 +1,5 @@
 import { useRef } from 'react';
-import { Icon, type IconName } from 'arc-frontend/react';
+import { Button, IconButton, Input, type IconName } from 'arc-frontend/react';
 import type { DesignBoolOp } from '../../types/design';
 import type { DesignTool } from './Canvas';
 
@@ -64,38 +64,32 @@ export function Toolbar({
   return (
     <div className="design-toolbar" role="toolbar" aria-label="Tools">
       {TOOLS.map(({ tool: t, label, key, icon }) => (
-        <button
+        <IconButton
           key={t}
-          type="button"
-          className={`design-tool${tool === t ? ' is-active' : ''}`}
-          aria-pressed={tool === t && !commentsMode}
-          disabled={commentsMode}
-          aria-keyshortcuts={key}
+          variant="quiet"
+          icon={icon}
+          label={label}
           title={`${label} (${key})`}
+          aria-keyshortcuts={key}
+          pressed={tool === t && !commentsMode}
+          disabled={commentsMode}
           onClick={() => onToolChange(t)}
-        >
-          <Icon name={icon} />
-          <span className="sr-only">{label}</span>
-        </button>
+        />
       ))}
-      <button
-        type="button"
-        className="design-tool"
+      <IconButton
+        variant="quiet"
+        icon="image"
+        label="Image"
+        title="Image (K)"
         aria-keyshortcuts="K"
         disabled={commentsMode}
-        title="Image (K)"
         onClick={() => input.current?.click()}
-      >
-        <Icon name="image" />
-        <span className="sr-only">Image</span>
-      </button>
-      <input
+      />
+      <Input
         ref={input}
         type="file"
         accept={IMAGE_ACCEPT}
-        className="sr-only"
-        tabIndex={-1}
-        aria-hidden="true"
+        style={{ display: 'none' }}
         onChange={(e) => {
           const file = e.target.files?.[0];
           e.target.value = '';
@@ -103,60 +97,37 @@ export function Toolbar({
         }}
       />
       <span className="design-toolbar-sep" aria-hidden="true" />
-      <button
-        type="button"
-        className="design-tool"
-        disabled={!canGroup || commentsMode}
-        aria-keyshortcuts="Control+G"
+      <IconButton
+        variant="quiet"
+        icon="states"
+        label="Group"
         title="Group (Ctrl+G)"
+        aria-keyshortcuts="Control+G"
+        disabled={!canGroup || commentsMode}
         onClick={onGroup}
-      >
-        <Icon name="states" />
-        <span className="sr-only">Group</span>
-      </button>
+      />
       {BOOL_ACTIONS.map(({ op, label, key, icon }) => (
-        <button
+        <IconButton
           key={op}
-          type="button"
-          className="design-tool"
-          disabled={!canBoolean}
-          aria-keyshortcuts={`Control+Alt+${key}`}
+          variant="quiet"
+          icon={icon}
+          label={label}
           title={`${label} (Ctrl+Alt+${key})`}
+          aria-keyshortcuts={`Control+Alt+${key}`}
+          disabled={!canBoolean}
           onClick={() => onBoolean(op)}
-        >
-          <Icon name={icon} />
-          <span className="sr-only">{label}</span>
-        </button>
+        />
       ))}
       <span className="design-toolbar-sep" aria-hidden="true" />
-      <button
-        type="button"
-        className={`design-tool design-tool-text${commentsMode ? ' is-active' : ''}`}
-        aria-pressed={commentsMode}
-        aria-keyshortcuts="C"
-        title="Comments (C)"
-        onClick={onToggleComments}
-      >
+      <Button variant="quiet" pressed={commentsMode} aria-keyshortcuts="C" title="Comments (C)" onClick={onToggleComments}>
         Comments
-      </button>
-      <button
-        type="button"
-        className={`design-tool design-tool-text${historyOpen ? ' is-active' : ''}`}
-        aria-pressed={historyOpen}
-        title="History"
-        onClick={onToggleHistory}
-      >
+      </Button>
+      <Button variant="quiet" pressed={historyOpen} onClick={onToggleHistory}>
         History
-      </button>
-      <button
-        type="button"
-        className={`design-tool design-tool-text${reviewOpen ? ' is-active' : ''}`}
-        aria-pressed={reviewOpen}
-        title="Review proposals"
-        onClick={onToggleReview}
-      >
+      </Button>
+      <Button variant="quiet" pressed={reviewOpen} title="Review proposals" onClick={onToggleReview}>
         Review
-      </button>
+      </Button>
       <p className="design-toolbar-message" role="status" aria-live="polite">
         {message}
       </p>

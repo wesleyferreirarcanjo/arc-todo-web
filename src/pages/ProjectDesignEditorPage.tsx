@@ -32,9 +32,7 @@ import { DesignViewer, useTrayOpen } from '../components/design/DesignViewer';
 import { useDesignChanges } from '../components/design/useDesignChanges';
 import { ChangeBanner } from '../components/design/ChangeBanner';
 import { ViewRail } from '../components/design/ViewRail';
-import { Button } from 'arc-frontend/react';
-import { ConfirmDialog } from '../components/ConfirmDialog';
-import { ErrorAlert } from '../components/ErrorAlert';
+import { Button, ConfirmDialog, EmptyState, Notice, Tabs } from 'arc-frontend/react';
 import { useAuth } from '../context/AuthContext';
 import { SHELL_MOBILE_QUERY, useMediaQuery } from '../hooks/useMediaQuery';
 import { ApiError } from '../lib/api/client';
@@ -98,6 +96,8 @@ const ACL_PROJECT = 'ERR-ARC-ACL-02';
 const IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/webp', 'image/gif'];
 const IMAGE_ERROR = 'Only PNG, JPEG, WebP or GIF images can be added.';
 const GUARDED = new Set<EditorAction['type']>(['add', 'paste', 'duplicate', 'reorder', 'swap', 'duplicateBoardAtSize', 'replaceDoc']);
+
+const LEFT_TABS = [{ id: 'layers', label: 'Layers' }, { id: 'assets', label: 'Assets' }];
 
 export function ProjectDesignEditorPage() {
   const { orgId, projectId } = useParams();
@@ -381,7 +381,7 @@ export function ProjectDesignEditorPage() {
       setPages(rest);
       setDeleting(null);
       requestAnimationFrame(() =>
-        document.querySelector<HTMLElement>('.design-page-main[aria-current]')?.focus(),
+        document.querySelector<HTMLElement>('[data-page-key][aria-current]')?.focus(),
       );
     } catch (err) {
       setDeleting(null);
@@ -726,7 +726,7 @@ export function ProjectDesignEditorPage() {
       <div className="page-shell">
         <header className="page-header">
           <h1>Design</h1>
-          <ErrorAlert code={ACL_PROJECT}>{catalogMessage(ACL_PROJECT)}</ErrorAlert>
+          <Notice tone="danger" title={catalogMessage(ACL_PROJECT)} data-error-code={ACL_PROJECT} />
           <div className="page-links">
             <Link to="/organizations" className="text-link">
               Back to organizations
@@ -818,7 +818,7 @@ export function ProjectDesignEditorPage() {
   );
 
   return (
-    <div className="design-editor-page" data-review-view={hasAgentChanges ? (reviewDraft ? 'draft' : 'original') : undefined}>
+    <div className={`design-editor-page${ready ? ' arc-frame' : ''}`} data-review-view={hasAgentChanges ? (reviewDraft ? 'draft' : 'original') : undefined}>
       {ready && !edit ? <DesignViewer header={header} banner={banner} canvas={canvas} tray={tray} trayOpen={trayOpen} onTrayOpen={setTrayOpen}
         label={currentBoardName ?? currentPage?.name ?? 'Page'} zoom={zoom} canvasRef={canvasRef}
         labelActions={<ViewLabelActions currentPage={currentPage} onSignOff={signOff} onPresent={() => setPresenting(true)}
@@ -832,17 +832,14 @@ export function ProjectDesignEditorPage() {
       {loading && <p className="status-message design-status">Loading design...</p>}
       {error && (
         <div className="design-status">
-          <ErrorAlert code={errorCode}>{error}</ErrorAlert>
+          <Notice tone="danger" title={error} data-error-code={errorCode} />
         </div>
       )}
 
       {!loading && !error && !design && (
-        <div className="diagrams-empty">
-          <p className="status-message">This project has no design yet.</p>
-          <Button variant="primary" disabled={creating} onClick={() => void handleCreate()}>
-            {creating ? 'Creating...' : 'New design'}
-          </Button>
-        </div>
+        <EmptyState icon="design" title="This project has no design yet." action={
+          <Button variant="primary" busy={creating} onClick={() => void handleCreate()}>New design</Button>
+        } />
       )}
 
       {ready && (
@@ -859,150 +856,142 @@ export function ProjectDesignEditorPage() {
           <div className="design-left">
             {pagesPanel}
             {boardList}
-            <div className="design-left-tabs" role="tablist" aria-label="Left panel">
-              {(['layers', 'assets'] as const).map((tab) => (
-                <button
-                  key={tab}
-                  type="button"
-                  role="tab"
-                  className="design-left-tab"
-                  aria-selected={leftTab === tab}
-                  onClick={() => setLeftTab(tab)}
-                >
-                  {tab === 'layers' ? 'Layers' : 'Assets'}
-                </button>
-              ))}
+            <Tabs label="Left panel" idBase="design-left" className="design-left-tabs" tabs={LEFT_TABS} selected={leftTab}
+              onSelect={(tab) => setLeftTab(tab === 'assets' ? 'assets' : 'layers')} />
+            <div className="design-left-panel" role="tabpanel" id={`design-left-${leftTab}-panel`} aria-labelledby={`design-left-${leftTab}`}>
+              {leftTab === 'assets' && (
+                <AssetsPanel
+                  components={[...componentMap.values()].sort((a, b) => fullName(a).localeCompare(fullName(b)))}
+                  readOnly={false}
+                  onPlace={(id) => place(id)}
+                  onRename={(id, name) => void renameComponent(id, name)}
+                  onShowMain={(id) => void showMain(id)}
+                />
+              )}
+              {leftTab === 'layers' && (
+                <LayersPanel
+                  doc={resolvedDoc}
+                  selection={editor.selection}
+                  readOnly={false}
+                  onSelect={(ids) => dispatch({ type: 'select', ids })}
+                  onRename={(id, name) => dispatch({ type: 'update', id, patch: { name } })}
+                  onToggle={(id, key) => update([id], (n) => ({ [key]: !n[key] }))}
+                  onReorder={(id, parentId, at) => dispatch({ type: 'reorder', id, parentId, index: at })}
+                />
+              )}
             </div>
-            {leftTab === 'assets' && (
-              <AssetsPanel
-                components={[...componentMap.values()].sort((a, b) => fullName(a).localeCompare(fullName(b)))}
-                readOnly={false}
-                onPlace={(id) => place(id)}
-                onRename={(id, name) => void renameComponent(id, name)}
-                onShowMain={(id) => void showMain(id)}
+          </div>
+          <div className="arc-work-area design-work">
+            <main className="design-center">
+              <Toolbar
+                tool={tool}
+                onToolChange={setTool}
+                onImageFile={(file) => void addImage(file)}
+                onGroup={() => dispatch({ type: 'group', ids: editor.selection })}
+                canGroup={selected.length > 0}
+                onBoolean={booleanize}
+                canBoolean={editor.selection.length >= 2}
+                commentsMode={commentsMode}
+                historyOpen={panel === 'history'}
+                onToggleComments={() => togglePanel('comments')}
+                onToggleHistory={() => togglePanel('history')}
+                reviewOpen={panel === 'review'}
+                onToggleReview={() => togglePanel('review')}
+                message={editor.error ?? notice ?? imageMessage}
+                pickerRef={pickerRef}
+              />
+              {canvas}
+              {!previewing && motionBoard && (
+                <MotionTimeline
+                  key={motionBoard.id}
+                  board={motionBoard}
+                  selection={editor.selection}
+                  presets={editor.doc.motionPresets}
+                  onChange={(motion) => dispatch({ type: 'update', id: motionBoard.id, patch: { motion: motion.length ? motion : undefined } })}
+                  onSelect={(ids) => dispatch({ type: 'select', ids })}
+                />
+              )}
+            </main>
+            {panel === 'edit' && (
+              <PropertiesPanel
+                nodes={selected}
+                pageName={currentPage?.name ?? 'Page'}
+                inspectItems={selected.map((node) => ({
+                  node,
+                  parent: index.get(node.id)?.parentId ? (index.get(index.get(node.id)!.parentId!)?.node ?? null) : null,
+                }))}
+                onUpdate={update}
+                fonts={design?.fonts}
+                onAddFont={addFont}
+                onBooleanOp={(id, op) => dispatch({ type: 'setBooleanOp', id, op })}
+                onFlatten={(id) => dispatch({ type: 'flatten', id })}
+                onDuplicateAtSize={(id, width) => dispatch({ type: 'duplicateBoardAtSize', boardId: id, width })}
+                parentOf={(id) => {
+                  const parent = index.get(index.get(id)?.parentId ?? '');
+                  return parent?.node.type === 'board' ? parent.node : null;
+                }}
+                onAddFlex={addFlexLayout}
+                onSetLayout={(boardId, layout) => dispatch({ type: 'setLayout', boardId, layout })}
+                onSetLayoutItem={(id, patch) => dispatch({ type: 'setLayoutItem', id, patch })}
+                onSetConstraints={(id, constraints) => dispatch({ type: 'setConstraints', id, constraints })}
+                component={{
+                  canCreate: editor.selection.length > 0,
+                  onCreate: createComponent,
+                  swapOptions: [...componentMap.values()]
+                    .filter((c) => !c.deleted_at)
+                    .map((c) => ({ value: c.id, label: fullName(c) })),
+                  onShowMain: (id) => void showMain(id),
+                  onSwap: (id, componentId) => dispatch({ type: 'swap', id, componentId, components: componentMap }),
+                  onReset: resetCopy,
+                  onDetach: detach,
+                  onRestore: (id) => void restoreMain(id),
+                }}
               />
             )}
-            {leftTab === 'layers' && (
-              <LayersPanel
-                doc={resolvedDoc}
-                selection={editor.selection}
-                readOnly={false}
-                onSelect={(ids) => dispatch({ type: 'select', ids })}
-                onRename={(id, name) => dispatch({ type: 'update', id, patch: { name } })}
-                onToggle={(id, key) => update([id], (n) => ({ [key]: !n[key] }))}
-                onReorder={(id, parentId, at) => dispatch({ type: 'reorder', id, parentId, index: at })}
+            {commentsMode && (
+              <CommentsPanel
+                threads={pageThreads}
+                selectedId={threadId}
+                hasDraft={draftPin !== null}
+                userId={user?.id ?? null}
+                busy={comments.busy}
+                error={comments.error}
+                onSelect={(id) => {
+                  setDraftPin(null);
+                  setThreadId(id);
+                  const thread = pageThreads.find((t) => t.id === id);
+                  if (thread) {
+                    const at = pinPosition(index, { boardId: thread.board_id, x: thread.x, y: thread.y });
+                    canvasRef.current?.centerOn(at.x, at.y);
+                  }
+                }}
+                onPost={async (body) => {
+                  if (!pageId || !draftPin) return;
+                  const created = await comments.post(pageId, draftPin, body);
+                  setDraftPin(null);
+                  setThreadId(created.id);
+                }}
+                onCancelDraft={() => setDraftPin(null)}
+                onReply={comments.reply}
+                onSetStatus={comments.setStatus}
+                onEdit={comments.edit}
+              />
+            )}
+            {panel === 'review' && (
+              <aside className="design-panel design-props design-panel-swap design-review" aria-label="Review">{tray}</aside>
+            )}
+            {panel === 'history' && (
+              <HistoryPanel
+                versions={history.versions}
+                loading={history.loading}
+                error={history.error}
+                selectedId={history.preview?.id ?? null}
+                saving={history.saving}
+                onSelect={(id) => void history.select(id)}
+                onSave={history.save}
               />
             )}
           </div>
-          <main className="design-center">
-            <Toolbar
-              tool={tool}
-              onToolChange={setTool}
-              onImageFile={(file) => void addImage(file)}
-              onGroup={() => dispatch({ type: 'group', ids: editor.selection })}
-              canGroup={selected.length > 0}
-              onBoolean={booleanize}
-              canBoolean={editor.selection.length >= 2}
-              commentsMode={commentsMode}
-              historyOpen={panel === 'history'}
-              onToggleComments={() => togglePanel('comments')}
-              onToggleHistory={() => togglePanel('history')}
-              reviewOpen={panel === 'review'}
-              onToggleReview={() => togglePanel('review')}
-              message={editor.error ?? notice ?? imageMessage}
-              pickerRef={pickerRef}
-            />
-            {canvas}
-            {!previewing && motionBoard && (
-              <MotionTimeline
-                key={motionBoard.id}
-                board={motionBoard}
-                selection={editor.selection}
-                presets={editor.doc.motionPresets}
-                onChange={(motion) => dispatch({ type: 'update', id: motionBoard.id, patch: { motion: motion.length ? motion : undefined } })}
-                onSelect={(ids) => dispatch({ type: 'select', ids })}
-              />
-            )}
-          </main>
-          {panel === 'edit' && (
-            <PropertiesPanel
-              nodes={selected}
-              pageName={currentPage?.name ?? 'Page'}
-              inspectItems={selected.map((node) => ({
-                node,
-                parent: index.get(node.id)?.parentId ? (index.get(index.get(node.id)!.parentId!)?.node ?? null) : null,
-              }))}
-              onUpdate={update}
-              fonts={design?.fonts}
-              onAddFont={addFont}
-              onBooleanOp={(id, op) => dispatch({ type: 'setBooleanOp', id, op })}
-              onFlatten={(id) => dispatch({ type: 'flatten', id })}
-              onDuplicateAtSize={(id, width) => dispatch({ type: 'duplicateBoardAtSize', boardId: id, width })}
-              parentOf={(id) => {
-                const parent = index.get(index.get(id)?.parentId ?? '');
-                return parent?.node.type === 'board' ? parent.node : null;
-              }}
-              onAddFlex={addFlexLayout}
-              onSetLayout={(boardId, layout) => dispatch({ type: 'setLayout', boardId, layout })}
-              onSetLayoutItem={(id, patch) => dispatch({ type: 'setLayoutItem', id, patch })}
-              onSetConstraints={(id, constraints) => dispatch({ type: 'setConstraints', id, constraints })}
-              component={{
-                canCreate: editor.selection.length > 0,
-                onCreate: createComponent,
-                swapOptions: [...componentMap.values()]
-                  .filter((c) => !c.deleted_at)
-                  .map((c) => ({ value: c.id, label: fullName(c) })),
-                onShowMain: (id) => void showMain(id),
-                onSwap: (id, componentId) => dispatch({ type: 'swap', id, componentId, components: componentMap }),
-                onReset: resetCopy,
-                onDetach: detach,
-                onRestore: (id) => void restoreMain(id),
-              }}
-            />
-          )}
-          {commentsMode && (
-            <CommentsPanel
-              threads={pageThreads}
-              selectedId={threadId}
-              hasDraft={draftPin !== null}
-              userId={user?.id ?? null}
-              busy={comments.busy}
-              error={comments.error}
-              onSelect={(id) => {
-                setDraftPin(null);
-                setThreadId(id);
-                const thread = pageThreads.find((t) => t.id === id);
-                if (thread) {
-                  const at = pinPosition(index, { boardId: thread.board_id, x: thread.x, y: thread.y });
-                  canvasRef.current?.centerOn(at.x, at.y);
-                }
-              }}
-              onPost={async (body) => {
-                if (!pageId || !draftPin) return;
-                const created = await comments.post(pageId, draftPin, body);
-                setDraftPin(null);
-                setThreadId(created.id);
-              }}
-              onCancelDraft={() => setDraftPin(null)}
-              onReply={comments.reply}
-              onSetStatus={comments.setStatus}
-              onEdit={comments.edit}
-            />
-          )}
-          {panel === 'review' && (
-            <aside className="design-panel design-props design-panel-swap design-review" aria-label="Review">{tray}</aside>
-          )}
-          {panel === 'history' && (
-            <HistoryPanel
-              versions={history.versions}
-              loading={history.loading}
-              error={history.error}
-              selectedId={history.preview?.id ?? null}
-              saving={history.saving}
-              onSelect={(id) => void history.select(id)}
-              onSave={history.save}
-            />
-          )}
         </div>
       )}
 
@@ -1011,8 +1000,8 @@ export function ProjectDesignEditorPage() {
         title="Delete page"
         description={`Delete page "${deleting?.name ?? ''}"? Everything on it will be removed.`}
         confirmLabel="Delete page"
-        variant="danger"
-        loading={deleteBusy}
+        danger
+        busy={deleteBusy}
         onConfirm={() => void confirmDelete()}
         onCancel={() => setDeleting(null)}
       />

@@ -8,14 +8,12 @@
   min-height: 0;
   display: grid;
   grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
-  background: var(--frame-bg);
 }
 
 .design-viewer-rail {
   min-height: 0;
   overflow: auto;
   padding: 1rem;
-  color: var(--frame-text);
   scrollbar-width: thin;
   scrollbar-color: var(--frame-divider) transparent;
 }
@@ -29,8 +27,6 @@
   min-height: 0;
   margin: var(--frame-inset) var(--frame-inset) var(--frame-inset) 0;
   padding: 1rem;
-  border-radius: var(--radius-blob);
-  background: var(--bg-work);
   overflow: hidden;
 }
 
@@ -58,68 +54,6 @@
 .design-view-head {
   flex: 1;
   min-width: 0;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 0.75rem 1rem;
-}
-
-/* New / Page heading, Compact variant. */
-.design-view-head .page-header {
-  min-width: 0;
-}
-
-.design-view-head .page-header h1 {
-  font-size: var(--type-heading-compact);
-  overflow-wrap: anywhere;
-}
-
-.design-view-head .page-subtitle {
-  margin-top: 0.25rem;
-}
-
-.design-view-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 0.75rem;
-  padding-top: 0.25rem;
-}
-
-/* View/Edit switch (Design viewer board): two 68 x 36 options on a 4px track, the current one filled. */
-.design-view-actions .choice-group {
-  flex-wrap: nowrap;
-  gap: 0.25rem;
-  padding: 0.25rem;
-  border: 0;
-  border-radius: var(--radius-control);
-  background: var(--bg-field);
-}
-
-.design-view-actions .choice-group-option {
-  justify-content: center;
-  min-width: 4.25rem;
-  min-height: 2.25rem;
-  padding: 0 0.875rem;
-  border-radius: var(--radius-control-alt);
-  color: var(--text-soft);
-  font-size: var(--type-body);
-  font-weight: 500;
-  transition: background-color var(--duration-micro) var(--ease-out), color var(--duration-micro) var(--ease-out);
-}
-
-.design-view-actions .choice-group-option.is-selected {
-  background: var(--bg-selected);
-  box-shadow: none;
-  color: var(--text-primary);
-  font-weight: 600;
-}
-
-.design-view-actions .choice-group-option:has(input:focus-visible) {
-  outline: 2px solid var(--ring);
-  outline-offset: 2px;
 }
 
 /* Framed stage (Design viewer board): the toolbar docks on top of the canvas it controls. */
@@ -139,6 +73,8 @@
 /* Board name | zoom, Zoom to fit ........ review state, Approve, Needs changes | Preview, Present. */
 .design-viewer-label {
   flex: none;
+  display: flex;
+  align-items: center;
   flex-wrap: wrap;
   gap: 0.5rem;
   min-height: 3.25rem;
@@ -146,8 +82,11 @@
   border-bottom: 1px solid var(--border-strong);
 }
 
-.design-viewer-label > :first-child {
+.design-viewer-name {
   min-width: 0;
+  color: var(--text-soft);
+  font-size: var(--type-label);
+  font-weight: 600;
   overflow-wrap: anywhere;
 }
 
@@ -185,30 +124,6 @@
 
 .design-viewer-label-actions .design-review-state {
   margin-right: 0.25rem;
-}
-
-/* Board buttons are 36px tall. */
-.design-viewer-label :is(a, button) {
-  min-height: 2.25rem;
-}
-
-.design-viewer-label .design-zoom-value {
-  min-width: 3.5rem;
-  min-height: 2.25rem;
-  margin: 0;
-  padding: 0 0.875rem;
-  border-radius: var(--radius-control);
-  color: var(--text-soft);
-  font-size: var(--type-body);
-}
-
-.design-viewer-label .design-zoom-value:focus-visible {
-  outline: 2px solid var(--ring);
-  outline-offset: 2px;
-}
-
-.design-viewer-label .icon-btn-quiet {
-  color: var(--text-soft);
 }
 
 .design-viewer-canvas {
@@ -477,7 +392,7 @@
 }
 
 .design-viewer-tray[data-state='open'],
-.design-editor-body > :last-child:not(.design-center) {
+.design-work > :last-child:not(.design-center) {
   animation: design-side-in-end var(--duration-overlay) var(--ease-out);
 }
 
@@ -857,8 +772,6 @@
   margin: 0;
   padding: 1rem;
   border: 0;
-  background: var(--frame-bg);
-  color: var(--frame-text);
   opacity: 0;
   transform: translateX(-1.5rem);
   transition: opacity var(--duration-overlay-exit) var(--ease-in),
@@ -891,7 +804,6 @@
   position: absolute;
   top: 1rem;
   right: 1rem;
-  color: var(--frame-text);
 }
 
 /* Phone (Design viewer 375): title and board with Pages, agent status, full-width canvas, tray sheet. */
@@ -911,18 +823,6 @@
 
   .design-viewer-main {
     padding: 1.25rem 1rem 0;
-  }
-
-  .design-view-head {
-    flex-direction: column;
-  }
-
-  .design-view-actions {
-    padding-top: 0;
-  }
-
-  .design-view-actions {
-    justify-content: flex-start;
   }
 
   .design-viewer-stage {
@@ -968,8 +868,7 @@
 /* Reduced motion: no travel, scale or pan; only opacity fades of at most --duration-micro. */
 @media (prefers-reduced-motion: reduce) {
   .view-rail .list-row,
-  .view-rail .design-page-row,
-  .design-view-actions .choice-group-option {
+  .view-rail .design-page-row {
     transition: none;
   }
 
@@ -977,7 +876,7 @@
   .design-viewer-rail,
   .design-left,
   .design-viewer-tray[data-state='open'],
-  .design-editor-body > :last-child:not(.design-center),
+  .design-work > :last-child:not(.design-center),
   .review-tray-live > :not(.review-tray-row),
   .review-tray-more[open] > :not(summary),
   .design-review-pins > li {
