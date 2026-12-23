@@ -9,7 +9,8 @@ import type {
   CloudEasypanelApp,
   CloudGithubAppStatus,
   CloudImportResult,
-  CloudPanelRemoveResult,
+  CloudMigration,
+  CloudRetirement,
   CloudPanelStatus,
   CloudProxyView,
   CloudServer,
@@ -82,12 +83,29 @@ export function rollbackProxy(serverId: string): Promise<CloudProxyView> {
   );
 }
 
-/** Full wipe of the panel installed on the host (Coolify today). */
-export function removePanel(serverId: string): Promise<CloudPanelRemoveResult> {
-  return apiRequest<CloudPanelRemoveResult>(
-    `/cloud/servers/${encodeURIComponent(serverId)}/panel`,
-    { method: 'DELETE' },
-  );
+export function getRetirement(serverId: string): Promise<CloudRetirement> {
+  return apiRequest(`/cloud/servers/${encodeURIComponent(serverId)}/retirement`);
+}
+
+export function getMigration(appId: string): Promise<CloudMigration | null> {
+  return apiRequest(`/cloud/apps/${encodeURIComponent(appId)}/migration`);
+}
+
+export function migrateApp(
+  app: CloudApp,
+  action: 'save' | 'prepare' | 'verify' | 'transfer' | 'undo' | 'observe',
+  settings?: { preview: string; production: string },
+): Promise<CloudMigration> {
+  return apiRequest(`/cloud/apps/${encodeURIComponent(app.id)}/migration`, {
+    method: 'POST',
+    body: {
+      ...settings,
+      action,
+      actionId: crypto.randomUUID(),
+      expectedDeploymentId: app.currentDeploymentId,
+      confirmPause: action === 'transfer',
+    },
+  });
 }
 
 // ---------------------------------------------------------------------------

@@ -38,11 +38,29 @@ export interface CloudProxyView {
   hosts: string[];
 }
 
-/** DELETE /cloud/servers/:id/panel — the wiped server's updated view plus
- *  the remote summary of what was removed. */
-export interface CloudPanelRemoveResult {
-  server: CloudServer;
-  detail: string;
+export interface CloudMigration {
+  id: string;
+  phase: string;
+  writeOwner: 'panel' | 'arc' | 'fenced' | 'unknown';
+  previewReady: boolean;
+  preview: string;
+  production: string;
+  copiedAt: string | null;
+  verifiedAt: string | null;
+  recoveredAt: string | null;
+  switchedAt: string | null;
+  deploymentId: string | null;
+  blocker: string | null;
+  inventory: {
+    pauseSeconds: number;
+    resources: { kind: string; source: string; target: string; version: string; dependencies: string[] }[];
+  } | null;
+}
+
+export interface CloudRetirement {
+  pending: string[];
+  blockers: string[];
+  canRemove: false;
 }
 
 export interface CloudContainer {

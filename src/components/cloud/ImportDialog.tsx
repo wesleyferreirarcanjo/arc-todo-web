@@ -259,8 +259,7 @@ export function ImportDialog({ panel, servers, open, onClose, onImported }: Prop
                 placeholder="my-app"
               />
               <p className="status-message">
-                Importing only creates a draft — nothing is deployed and no
-                domains are claimed until you confirm and deploy.
+                Import creates a draft. The panel keeps the live domain until you verify and transfer it.
               </p>
               <div className="hub-actions">
                 <Button
@@ -303,7 +302,7 @@ export function ImportDialog({ panel, servers, open, onClose, onImported }: Prop
               </div>
               {summary.volumes.length > 0 ? (
                 <p className="status-message">
-                  Volumes to migrate by hand:{' '}
+                  Storage to verify{' '}
                   {summary.volumes
                     .map((v) => `${v.source || v.type}→${v.target}`)
                     .join(', ')}

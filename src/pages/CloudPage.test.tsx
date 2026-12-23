@@ -12,7 +12,9 @@ const refreshServer = vi.hoisted(() => vi.fn());
 const removeServer = vi.hoisted(() => vi.fn());
 const installProxy = vi.hoisted(() => vi.fn());
 const rollbackProxy = vi.hoisted(() => vi.fn());
-const removePanel = vi.hoisted(() => vi.fn());
+const getRetirement = vi.hoisted(() => vi.fn());
+const getMigration = vi.hoisted(() => vi.fn());
+const migrateApp = vi.hoisted(() => vi.fn());
 const getProxyStatus = vi.hoisted(() => vi.fn());
 const getApps = vi.hoisted(() => vi.fn());
 const createApp = vi.hoisted(() => vi.fn());
@@ -48,7 +50,9 @@ vi.mock('../lib/api/cloud', async () => {
     removeServer,
     installProxy,
     rollbackProxy,
-    removePanel,
+    getRetirement,
+    getMigration,
+    migrateApp,
     getProxyStatus,
     getApps,
     createApp,
@@ -168,7 +172,7 @@ describe('CloudPage', () => {
     const card = (await screen.findByRole('heading', { name: 'arc-lab-1' })).closest('li')!;
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
     expect(card).toHaveTextContent('SSH · Target · Online · Coolify · Docker 28.3.0');
-    for (const name of ['Install proxy', 'Refresh', 'Remove Coolify', 'Remove']) {
+    for (const name of ['Install proxy', 'Refresh', 'Panel dependencies', 'Remove']) {
       expect(within(card).getByRole('button', { name })).toBeInTheDocument();
     }
 
@@ -367,35 +371,20 @@ describe('CloudPage', () => {
     ).toBeInTheDocument();
   });
 
-  it('wipes Coolify from the server after confirmation', async () => {
+  it('shows panel-only workloads and recovery blockers without offering a wipe', async () => {
     getServers.mockResolvedValue([server]);
-    removePanel.mockResolvedValue({
-      server: { ...server, panel: 'none' },
-      detail: 'removed 9 containers, 1 networks, 0 volumes, /data/coolify',
+    getRetirement.mockResolvedValue({
+      pending: ['worker · send-mail'],
+      blockers: ['Rehearse panel restart.'],
+      canRemove: false,
     });
-
     const user = userEvent.setup();
     renderPage();
-    await screen.findByText('arc-lab-1');
-
-    await user.click(screen.getByRole('button', { name: 'Remove Coolify' }));
-    expect(removePanel).not.toHaveBeenCalled();
-
-    const dialog = await screen.findByRole('dialog');
-    await user.click(
-      within(dialog).getByRole('button', { name: 'Remove Coolify' }),
-    );
-
-    await waitFor(() => {
-      expect(removePanel).toHaveBeenCalledWith(serverId);
-    });
-    // The badge and the action disappear once the row reports panel `none`.
-    await waitFor(() => {
-      expect(screen.queryByText('Coolify')).not.toBeInTheDocument();
-      expect(
-        screen.queryByRole('button', { name: 'Remove Coolify' }),
-      ).not.toBeInTheDocument();
-    });
+    await user.click(await screen.findByRole('button', { name: 'Panel dependencies' }));
+    expect(getRetirement).toHaveBeenCalledWith(serverId);
+    expect(await screen.findByText('worker · send-mail')).toBeInTheDocument();
+    expect(screen.getByText('Rehearse panel restart.')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Remove Coolify' })).toBeNull();
   });
 
   it('does not offer the Coolify wipe on a panel-less server', async () => {
@@ -619,6 +608,27 @@ describe('CloudPage apps tab', () => {
     await user.click(screen.getByRole('tab', { name: 'Apps' }));
     return user;
   }
+
+  it('reopens a live handoff and confirms recovery before changing ownership', async () => {
+    const imported = { ...app, importSource: 'coolify', importState: null };
+    getServers.mockResolvedValue([server]);
+    getApps.mockResolvedValue([imported]);
+    getMigration.mockResolvedValue({
+      phase: 'active', writeOwner: 'arc', preview: 'stage.example.org', production: 'app.example.org',
+    });
+    migrateApp.mockResolvedValue({
+      phase: 'recovered', writeOwner: 'panel', preview: 'stage.example.org', production: 'app.example.org',
+    });
+    const user = userEvent.setup();
+    renderPage(`/cloud?tab=apps&app=${app.id}`);
+    const undo = await screen.findByRole('button', { name: 'Undo handoff' });
+    expect(screen.getByDisplayValue('stage.example.org')).toHaveAttribute('readonly');
+    await user.click(undo);
+    expect(migrateApp).not.toHaveBeenCalled();
+    await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Restore panel' }));
+    expect(migrateApp).toHaveBeenCalledWith(imported, 'undo', undefined);
+    expect(await screen.findByText('recovered')).toBeInTheDocument();
+  });
 
   it('opens the Apps section from ?tab=apps', async () => {
     getServers.mockResolvedValue([server]);

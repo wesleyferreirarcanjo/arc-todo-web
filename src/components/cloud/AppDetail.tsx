@@ -491,6 +491,7 @@ export function AppDetail({ app, servers, onChanged, onDeleted }: Props) {
 
         {tab === 'overview' ? (
           <AppDetailOverview
+            onChanged={onChanged}
             app={app}
             server={server}
             isDraft={isDraft}
