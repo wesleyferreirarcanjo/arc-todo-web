@@ -630,7 +630,7 @@ function Viewer({ projectId, run, mobile, onEnvironment, onProgress }: Props & {
           </form>
         )}
         {canControl && !seq && (live.challenge || branch?.status === 'manual') && (
-          <section>
+          <section className="wf-decision">
             <h3>Approve {live.action}</h3>
             <p>{live.challenge?.target || live.target}</p>
             <p>

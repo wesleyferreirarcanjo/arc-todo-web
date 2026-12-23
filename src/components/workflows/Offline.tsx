@@ -3,13 +3,15 @@ import { useSearchParams } from 'react-router-dom';
 import { apiRequest } from '../../lib/api/client';
 import { loadOffline } from '../../lib/workflows/readiness';
 import type { WorkflowMap } from '../../lib/workflows/map';
-import { Badge, Button, Checkbox, Notice, Pressable } from 'arc-frontend/react';
+import { Button, Checkbox, ListRow, Notice, Pressable } from 'arc-frontend/react';
 import { Frame } from './VisitInspector';
 import './inspection.css';
 import './offline.css';
 
 type Data = Awaited<ReturnType<typeof loadOffline>>;
 type Row = NonNullable<Data>['rows'][number];
+
+const tones: Record<string, string> = { Verified: 'success', 'Needs review': 'warning', 'AI required': 'warning' };
 
 function result({ branch, replay, finding, status }: Row) {
   if (finding?.reason === 'text') return 'The expected text changed. Review the wording.';
@@ -137,7 +139,8 @@ export default function Offline({ project, group, environment }: {
       <aside>
         <h2>Offline readiness</h2>
         {rows.map(r => <div key={r.branch.branchId} className="wf-ready">
-          <Button variant="quiet" aria-pressed={row === r} disabled={busy} onClick={() => {
+          <ListRow title={r.branch.persona} selected={row === r} disabled={busy}
+            end={<span className="wf-result" data-tone={tones[r.status]}>{r.status}</span>} onClick={() => {
             request.current = '';
             const next = new URLSearchParams(params);
             next.set('branch', r.branch.branchId);
@@ -146,7 +149,7 @@ export default function Offline({ project, group, environment }: {
             next.set('revision', String(group.revision));
             next.delete('step');
             setParams(next, { replace: true });
-          }}>{r.branch.persona}<Badge tone={r.status === 'Verified' ? 'success' : r.status === 'Needs review' || r.status === 'AI required' ? 'warning' : 'neutral'}>{r.status}</Badge></Button>
+          }} />
           <p>{result(r)}</p>
         </div>)}
         <Button disabled={!issue} onClick={() => navigate('findings', issue, issue?.finding?.findingId)}>Inspect finding</Button>

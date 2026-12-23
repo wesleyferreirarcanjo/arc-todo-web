@@ -23,6 +23,7 @@
 }
 .wf-open-frame:active { opacity: .8; }
 .wf-open-frame .wf-frame { display: block; }
+.wf-open-frame img { display: block; width: 100%; height: auto; border-radius: var(--radius-sm); }
 
 .wf-comparison p { margin: 8px 0 38px; }
 .wf-comparison aside { padding: 36px 42px 26px 36px; background: var(--bg-shell); }

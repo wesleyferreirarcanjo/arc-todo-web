@@ -221,7 +221,7 @@ function Routing({ initial, reportable, submit }: {
     catch { setFailed(true); }
     finally { setBusy(false); }
   }
-  return <section aria-busy={busy}>
+  return <section className="wf-decision" aria-busy={busy}>
     {failed && <Notice tone="danger" title="Could not save the decision. Check project access and retry." />}
     <p role="status" ref={status} tabIndex={-1}>{busy ? 'Saving...' : initial?.status === 'deferred' && initial.reportId
       ? 'Evidence upload pending. Retry the report.' : initial && 'Report ' + initial.status}</p>

@@ -5,9 +5,6 @@
 .wf-actions button, .wf-inspector details button { justify-self: start; text-align: start; white-space: normal; }
 
 .wf-inspector {
-  flex: 0 0 376px;
-  padding: var(--wf-gutter);
-  background: var(--bg-shell);
   font-weight: 400;
   overflow-wrap: anywhere;
   min-width: 0;
@@ -20,6 +17,7 @@
 .wf-inspector section:nth-of-type(3) small { color: var(--warning-text); }
 .wf-inspector .wf-question { margin-top: var(--wf-gutter); color: var(--link); }
 .wf-inspector section:nth-of-type(3) > p { margin-top: var(--wf-gutter); }
+.wf-inspector details button { display: flex; width: 100%; justify-content: start; }
 .wf-inspector footer { display: grid; gap: calc(var(--wf-gutter) / 2); }
 
 .wf-inspector details { margin-top: 16px; }
@@ -34,9 +32,8 @@
 .wf-evidence { overflow: auto; max-height: 50dvh; }
 .wf-evidence img { max-width: none; width: auto; height: auto; }
 @media (max-width: 63.99em) {
-  .wf-inline { display: flex; gap: 12px; padding: 0 16px; background: var(--bg-page); }
+  .wf-inline { display: flex; gap: 12px; padding: 0 16px; }
 
-  .wf-inspector { background: var(--bg-page); }
   .wf-inspector summary { min-height: var(--touch-target); }
   .wf-inspector footer { gap: 10px; }
 }

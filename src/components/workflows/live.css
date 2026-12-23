@@ -25,7 +25,7 @@
 .run-history .wf-frame { width:100%; }
 .run-visits { display:grid; max-height:35dvh; overflow:auto; }
 
-.run-live h2 { margin:0; font:700 var(--type-card)/1.5 var(--font-body); }
+.run-live h2:not(dialog *) { margin:0; font:700 var(--type-card)/1.5 var(--font-body); }
 .run-meta, .run-buttons { display:flex; gap:12px; align-items:start; flex-wrap:wrap; justify-content:space-between; }
 .run-meta { padding-bottom:22px; border-bottom:1px solid var(--border); }
 .run-meta p { margin:12px 0; }
@@ -94,7 +94,7 @@
 .wf-panel .run-live { display: flex; flex-direction: column; gap: var(--wf-gutter); min-height: 100%; }
 .wf-panel .run-live small { color: var(--text-soft); }
 .wf-panel .run-browser { padding: 0; }
-.wf-panel .run-live .run-browser > small { color: var(--success-text); }
+.wf-panel .run-live .run-browser > small:first-child { color: var(--success-text); }
 .wf-panel .run-image { margin: 8px 0 12px; }
 .wf-panel .run-meta { display: block; padding-bottom: 12px; }
 .wf-panel .run-meta h3 { margin: 0; font: 700 var(--type-card)/1.5 var(--font-body); }

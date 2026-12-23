@@ -4,6 +4,7 @@
   gap: var(--wf-gutter, 1rem);
   margin-block: var(--wf-gutter, 1rem);
 }
+.wf-widths { margin-block: 0; }
 .wf-matrix { container-type: inline-size; }
 
 .wf-width-nav { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--wf-gutter, 1rem); }

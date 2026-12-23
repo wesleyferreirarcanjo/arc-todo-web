@@ -32,7 +32,7 @@
   background: var(--bg-surface);
   overflow-wrap: anywhere;
 }
-.wf-panel:focus, .wf-panel :is(h1, h2)[tabindex="-1"]:focus { outline: none; }
+.wf-panel:focus, .wf-page :is(h1, h2)[tabindex="-1"]:focus { outline: none; }
 .wf-panel-body { display: grid; gap: var(--wf-gutter); align-content: start; min-height: 100%; }
 @media (prefers-reduced-motion: no-preference) {
   .wf-panel-body { animation: wf-panel-in var(--duration-overlay) var(--ease-out); }
@@ -42,7 +42,8 @@
 }
 @keyframes wf-panel-in { from { opacity: 0; transform: translateX(12px); } }
 @keyframes wf-panel-fade { from { opacity: 0; } }
-.wf-panel h2 { margin: 0; font: 700 var(--type-card)/1.5 var(--font-body); }
+/* A dialog opened from the panel keeps its own title. */
+.wf-panel h2:not(dialog *) { margin: 0; font: 700 var(--type-card)/1.5 var(--font-body); }
 .wf-back { justify-self: start; align-self: flex-start; }
 /* Run and failure panels share the header, link row and bottom dock. */
 .run-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; align-items: center; }
@@ -61,8 +62,12 @@
   margin-top: auto;
   margin-bottom: calc(-1 * var(--wf-panel-pad, 0px));
   padding-block: 12px var(--wf-panel-pad, 0px);
-  background: var(--bg-shell);
+  background: var(--bg-surface);
 }
+
+/* A question with its answers in a row below it. */
+.wf-decision { display: flex; flex-wrap: wrap; gap: 8px; }
+.wf-decision > :not(button) { flex-basis: 100%; margin: 0; }
 
 .wf-result { flex-shrink: 0; font-size: var(--type-meta); font-weight: 400; color: var(--text-soft); }
 .wf-result[data-tone=success] { color: var(--success-text); }
@@ -72,7 +77,9 @@
 
 .wf-tools { display: flex; align-items: center; }
 
-.wf-capture, .wf-capture fieldset { min-width: 0; display: grid; gap: var(--wf-gutter, 1rem); }
+.wf-capture, .wf-capture fieldset { min-width: 0; margin: 0; padding: 0; border: 0; display: grid; gap: var(--wf-gutter, 1rem); }
+.wf-capture legend { padding: 0; margin-bottom: 0.75rem; }
+.wf-capture button { justify-self: end; }
 
 .wf-map {
   position: relative;
@@ -153,7 +160,7 @@
   .wf-canvas { display: block; }
   .wf-panel { --wf-panel-pad: 16px; padding: 20px var(--wf-panel-pad) var(--wf-panel-pad); border-radius: var(--radius-md) var(--radius-md) 0 0; overflow: visible; }
 
-  .wf-page > .wf-show-all { min-height: var(--touch-target); }
+  .wf-page > .wf-show-all { align-self: start; min-height: var(--touch-target); }
 
   .wf-tools { padding: 0 16px; }
 
