@@ -76,6 +76,14 @@ export function CloudPage() {
     };
   }, [loadServers]);
 
+  useEffect(() => {
+    if (pageTab !== 'servers') return;
+    const timer = window.setInterval(() => {
+      if (!document.hidden) void loadServers();
+    }, 15_000);
+    return () => window.clearInterval(timer);
+  }, [loadServers, pageTab]);
+
   // Proxy install/rollback run in a master-side background task (the POST
   // answers 202 immediately) — poll the status route until the row settles
   // on a terminal state.

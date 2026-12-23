@@ -32,7 +32,9 @@ import type {
 } from '../../types/cloud';
 import { AppDetailDeployments } from './AppDetailDeployments';
 import { AppDetailEnvironment } from './AppDetailEnvironment';
-import { AppDetailLogs } from './AppDetailLogs';
+import { AppDetailLogs, RuntimeLogs } from './AppDetailLogs';
+import { AppHistory } from './AppHistory';
+import { sourceState, useFleet } from './Fleet';
 import { AppDetailOverview } from './AppDetailOverview';
 import { AppDetailSource } from './AppDetailSource';
 import { focusAfterDelete } from '../../lib/ui/focusAfterDelete';
@@ -75,6 +77,13 @@ function parseEnvText(text: string): Record<string, string> | null {
 export function AppDetail({ app, servers, onChanged, onDeleted }: Props) {
   const [searchParams, setSearchParams] = useSearchParams();
   const tab = readSection(searchParams.get('section'));
+  const monitor = useFleet(tab === 'logs' || tab === 'overview' || tab === 'deployments');
+  const host = monitor.data?.servers.find(s => s.id === app.serverId);
+  const linked = host?.apps.find(a => a.id === app.id);
+  const logState = sourceState(monitor.data, host, false);
+  const history = host?.observerServerId && linked?.workload && linked.observer && monitor.data?.observerAvailable
+    ? { server: host.observerServerId, workload: linked.workload, period: monitor.period }
+    : null;
   const [error, setError] = useState<string | null>(null);
 
   const patchParams = useCallback(
@@ -120,6 +129,11 @@ export function AppDetail({ app, servers, onChanged, onDeleted }: Props) {
   const [deployments, setDeployments] = useState<CloudDeployment[]>([]);
   const [openLog, setOpenLog] = useState<string | null>(null);
   const [logText, setLogText] = useState('');
+  const logTicket = useRef(0);
+  const release = deployments.find(d => d.id === openLog);
+  const nextRelease = release && deployments.filter(d =>
+    ['healthy','rolled_back'].includes(d.status) && d.startedAt > release.startedAt)
+    .sort((a,b) => a.startedAt.localeCompare(b.startedAt))[0];
   const [liveLines, setLiveLines] = useState<string[]>([]);
   const [liveStatus, setLiveStatus] = useState<string | null>(null);
   const streamClose = useRef<(() => void) | null>(null);
@@ -135,6 +149,7 @@ export function AppDetail({ app, servers, onChanged, onDeleted }: Props) {
   const [tail, setTail] = useState(200);
   const [appLogLines, setAppLogLines] = useState<string[] | null>(null);
   const [logsLoading, setLogsLoading] = useState(false);
+  const tailTicket = useRef(0);
 
   // Overview tab — one-shot CPU/memory sample.
   const [stats, setStats] = useState<CloudAppStats | null>(null);
@@ -145,7 +160,7 @@ export function AppDetail({ app, servers, onChanged, onDeleted }: Props) {
 
   const loadDeployments = useCallback(async () => {
     try {
-      setDeployments(await getDeployments(app.id));
+      setDeployments((await getDeployments(app.id)) ?? []);
       setError(null);
     } catch (err) {
       setError(userMessage(err, WEB_ERROR.LOAD, { thing: 'this app' }));
@@ -164,16 +179,21 @@ export function AppDetail({ app, servers, onChanged, onDeleted }: Props) {
   }, [app.id]);
 
   const loadAppLogs = useCallback(async () => {
+    const ticket = ++tailTicket.current;
     setLogsLoading(true);
+    setAppLogLines(null);
     try {
       const data = await getAppLogs(app.id, tail);
-      setAppLogLines(data.lines);
+      if (ticket !== tailTicket.current) return;
+      const { lines } = data;
+      setAppLogLines(Array.isArray(lines) ? lines : lines ? lines.split(/\r?\n/) : []);
       setError(null);
     } catch (err) {
-      setAppLogLines(null);
+      if (ticket !== tailTicket.current) return;
+      setAppLogLines([]);
       setError(userMessage(err, WEB_ERROR.LOAD, { thing: 'this app' }));
     } finally {
-      setLogsLoading(false);
+      if (ticket === tailTicket.current) setLogsLoading(false);
     }
   }, [app.id, tail]);
 
@@ -188,11 +208,11 @@ export function AppDetail({ app, servers, onChanged, onDeleted }: Props) {
   }, [app.id]);
 
   useEffect(() => {
-    if (tab === 'deployments') void loadDeployments();
+    if (tab === 'deployments' || tab === 'overview') void loadDeployments();
     if (tab === 'environment') void loadEnv();
-    if (tab === 'logs') void loadAppLogs();
+    if (tab === 'logs' && !history && monitor.data !== undefined && (app.source !== 'compose' || linked?.workload)) void loadAppLogs();
     if (tab === 'overview' && !isDraft) void loadStats();
-  }, [tab, isDraft, loadDeployments, loadEnv, loadAppLogs, loadStats]);
+  }, [tab, isDraft, loadDeployments, loadEnv, loadAppLogs, loadStats, Boolean(history), monitor.data === undefined, app.source, linked?.workload]);
 
   // Follow one deployment live until it reaches a terminal status.
   useEffect(() => {
@@ -204,18 +224,21 @@ export function AppDetail({ app, servers, onChanged, onDeleted }: Props) {
 
   function watchDeployment(deploymentId: string) {
     streamClose.current?.();
+    logTicket.current++;
+    setLogText('');
     liveDep.current = deploymentId;
     setLiveLines([]);
     setLiveStatus(null);
     setOpenLog(deploymentId);
     streamClose.current = streamDeployment(
       deploymentId,
-      (line) => setLiveLines((lines) => [...lines, line]),
+      (line) => { if (liveDep.current === deploymentId) setLiveLines((lines) => [...lines, line]); },
       (status) => {
+        if (liveDep.current !== deploymentId) return;
         setLiveStatus(status);
         void loadDeployments();
       },
-      () => setLiveStatus('stream error'),
+      () => { if (liveDep.current === deploymentId) setLiveStatus('stream error'); },
     );
   }
 
@@ -435,8 +458,10 @@ export function AppDetail({ app, servers, onChanged, onDeleted }: Props) {
     );
   }
 
-  async function toggleLog(dep: CloudDeployment) {
-    if (openLog === dep.id) {
+  async function toggleLog(dep: CloudDeployment, force = false) {
+    const ticket = ++logTicket.current;
+    setLogText('');
+    if (!force && openLog === dep.id) {
       setOpenLog(null);
       return;
     }
@@ -446,9 +471,9 @@ export function AppDetail({ app, servers, onChanged, onDeleted }: Props) {
     }
     try {
       const detail = await getDeployment(dep.id);
-      setLogText(detail.log);
+      if (ticket === logTicket.current) setLogText(detail.log);
     } catch {
-      setLogText('');
+      if (ticket === logTicket.current) setLogText('Build output unavailable.');
     }
   }
 
@@ -509,6 +534,11 @@ export function AppDetail({ app, servers, onChanged, onDeleted }: Props) {
           />
         ) : null}
 
+        {tab === 'overview' && !isDraft && (
+          <AppHistory monitor={monitor} server={host} app={linked} releases={deployments}
+            open={dep => { patchParams({ section: 'deployments' }); void toggleLog(dep, true); }} />
+        )}
+
         {tab === 'source' ? (
           <AppDetailSource
             app={app}
@@ -561,6 +591,12 @@ export function AppDetail({ app, servers, onChanged, onDeleted }: Props) {
           />
         ) : null}
 
+        {tab === 'deployments' && release && (
+          history ? <RuntimeLogs {...history} release={release}
+            end={nextRelease ? Date.parse(nextRelease.startedAt) - 1 : undefined} />
+          : <p className="status-message">Runtime logs · {logState === 'Online' ? 'No linked workload' : logState}</p>
+        )}
+
         {tab === 'environment' ? (
           <AppDetailEnvironment
             env={env}
@@ -576,7 +612,14 @@ export function AppDetail({ app, servers, onChanged, onDeleted }: Props) {
           />
         ) : null}
 
-        {tab === 'logs' ? (
+        {tab === 'logs' && <div className="cloud-log-actions">
+          {monitor.picker}
+          <span>{server?.name} · Logs · {logState} · 7 days retained</span>
+        </div>}
+        {tab === 'logs' && history && <RuntimeLogs {...history} />}
+        {tab === 'logs' && monitor.data !== undefined && !history && app.source === 'compose' && !linked?.workload &&
+          <p className="status-message">Link the Compose service in Overview to see its logs.</p>}
+        {tab === 'logs' && monitor.data !== undefined && !history && (app.source !== 'compose' || linked?.workload) ? (
           <AppDetailLogs
             tail={tail}
             appLogLines={appLogLines}

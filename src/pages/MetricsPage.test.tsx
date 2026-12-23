@@ -167,6 +167,16 @@ describe('MetricsPage', () => {
     cleanup();
   });
 
+  it('uses the exact server and range from a Cloud link', async () => {
+    getServers.mockResolvedValue([server, {...server, id:'other', name:'Other'}]);
+    getServerResources.mockResolvedValue(resources);
+    getServerSeries.mockResolvedValue(twoPointSeries);
+    getServerResources.mockClear();
+    renderPage('/metrics?server=other&window=7d');
+    await waitFor(() => expect(getServerResources).toHaveBeenCalledWith('other', '7d'));
+    expect(getServerResources).not.toHaveBeenCalledWith(serverId, '7d');
+  });
+
   it('renders Online servers and resource order, and Last 7 days updates the URL', async () => {
     getServers.mockResolvedValue([server]);
     getServerResources.mockResolvedValue(resources);

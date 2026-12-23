@@ -63,6 +63,13 @@ export function getResourceSeries(
   return apiRequest<MetricsSeries>(`/metrics/resources/${resourceId}/series?${params}`);
 }
 
+export function getWorkloadSeries(
+  serverId: string, workload: string, window: MetricsWindow, signal: AbortSignal,
+): Promise<MetricsSeries> {
+  const params = new URLSearchParams({ workload, window });
+  return apiRequest('/metrics/servers/' + encodeURIComponent(serverId) + '/workload?' + params, { signal });
+}
+
 export function getAgentTokens(): Promise<MetricsAgentToken[]> {
   return apiRequest<MetricsAgentToken[]>('/metrics/agent-tokens');
 }

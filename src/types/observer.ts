@@ -8,7 +8,7 @@ export const OBSERVER_LOG_LEVELS = [
 
 export type ObserverLogLevel = (typeof OBSERVER_LOG_LEVELS)[number];
 
-export const OBSERVER_WINDOWS = ['1h', '24h', '7d', '30d'] as const;
+export const OBSERVER_WINDOWS = ['1h', '24h', '7d'] as const;
 
 export type ObserverWindow = (typeof OBSERVER_WINDOWS)[number];
 
@@ -37,6 +37,8 @@ export interface ObserverSdkApp {
 }
 
 export interface ObserverLogLine {
+  lineId?: string | null;
+  deployment?: string | null;
   ts: string;
   /** null for source='sdk' lines, which arrive without an agent server. */
   server: string | null;

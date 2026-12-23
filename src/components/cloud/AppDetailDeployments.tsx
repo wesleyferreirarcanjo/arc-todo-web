@@ -75,6 +75,7 @@ export function AppDetailDeployments({
         </div>
       )}
       {openLog ? (
+        <><h2>Build output · {openLog.slice(0, 8)}</h2>
         <pre className="cloud-log-view" aria-label="Deployment log">
           {openLog === liveDeploymentId && liveLines.length > 0
             ? liveLines.join('\n')
@@ -83,7 +84,7 @@ export function AppDetailDeployments({
           {openLog === liveDeploymentId && liveStatus
             ? `\nstatus: ${liveStatus}`
             : ''}
-        </pre>
+        </pre></>
       ) : null}
     </div>
   );

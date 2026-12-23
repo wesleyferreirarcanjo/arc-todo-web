@@ -23,6 +23,42 @@ import type {
 } from '../../types/cloud';
 import { apiRequest, streamSse } from './client';
 
+export interface FleetApp {
+  id: string;
+  name: string;
+  source: string;
+  workload: string | null;
+  panelWorkload: string | null;
+  latestStatus: string | null;
+  latestAt: string | null;
+  metrics: { cpuMcores: number | null; memBytes: number | null; restarts: number | null; lastSample: string | null } | null;
+  observer: { errors: number; lastSample: string | null } | null;
+}
+
+export interface FleetServer {
+  id: string;
+  metricsServerId: string | null;
+  observerServerId: string | null;
+  apps: FleetApp[];
+  workloads: string[];
+}
+
+export interface Fleet {
+  servers: FleetServer[];
+  metricsAvailable: boolean;
+  observerAvailable: boolean;
+  metricsServers: import('../../types/metrics').MetricsServer[] | null;
+  observerServers: import('../../types/observer').ObserverServer[] | null;
+}
+
+export function getFleet(window: string, signal: AbortSignal): Promise<Fleet> {
+  return apiRequest('/cloud/fleet?window=' + window, { signal });
+}
+
+export function bindTelemetry(kind: 'apps' | 'servers', id: string, body: Record<string, string | null>) {
+  return apiRequest<void>('/cloud/' + kind + '/' + encodeURIComponent(id) + '/telemetry', { method: 'PUT', body });
+}
+
 export function getServers(): Promise<CloudServer[]> {
   return apiRequest<CloudServer[]>('/cloud/servers');
 }
@@ -182,8 +218,8 @@ export function getDeployment(id: string): Promise<CloudDeploymentDetail> {
 export function getAppLogs(
   appId: string,
   tail = 200,
-): Promise<{ lines: string[] }> {
-  return apiRequest<{ lines: string[] }>(
+): Promise<{ lines: string[] | string }> {
+  return apiRequest<{ lines: string[] | string }>(
     `/cloud/apps/${encodeURIComponent(appId)}/logs?tail=${tail}`,
   );
 }
