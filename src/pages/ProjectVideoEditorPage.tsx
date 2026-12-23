@@ -1,9 +1,7 @@
-import { ConfirmDialog } from '../components/ConfirmDialog';
-import { ErrorAlert } from '../components/ErrorAlert';
 import { catalogMessage, userMessage, WEB_ERROR } from '../lib/errors/messages';
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { Link, Navigate, useParams } from 'react-router-dom';
-import { Button } from 'arc-frontend/react';
+import { Button, ConfirmDialog, Input, Notice, Tabs } from 'arc-frontend/react';
 import { RecordPanel } from '../components/videos/RecordPanel';
 import { VideoPreview } from '../components/videos/VideoPreview';
 import { VideoTimeline } from '../components/videos/VideoTimeline';
@@ -44,6 +42,11 @@ const AUTOSAVE_DELAY_MS = 2000;
 
 type SaveStatus = 'idle' | 'saving' | 'saved' | 'unsaved' | 'error';
 type SideTab = 'zoom' | 'frame';
+
+const SIDE_TABS: { id: SideTab; label: string }[] = [
+  { id: 'zoom', label: 'Zoom' },
+  { id: 'frame', label: 'Frame' },
+];
 
 export interface VideoEditorState {
   video: ProjectVideo | null;
@@ -542,10 +545,7 @@ export function ProjectVideoEditorPage({
       <div className="page-shell">
         <header className="page-header">
           <h1>Videos</h1>
-          <ErrorAlert code="ERR-ARC-ACL-02">
-            You do not have access to this project. Ask an administrator to add
-            you.
-          </ErrorAlert>
+          <Notice tone="danger" title="You do not have access to this project. Ask an administrator to add you." data-error-code="ERR-ARC-ACL-02" />
           <div className="page-links">
             <Link to="/organizations" className="text-link">
               Back to organizations
@@ -588,9 +588,8 @@ export function ProjectVideoEditorPage({
           <Link to={listPath} className="text-link">
             ← Videos
           </Link>
-          <input
+          <Input
             className="diagram-editor-title"
-            type="text"
             value={title}
             onChange={(event) => handleTitleChange(event.target.value)}
             aria-label="Video title"
@@ -645,11 +644,9 @@ export function ProjectVideoEditorPage({
       </header>
 
       {loading && <p className="status-message">Loading video…</p>}
-      {error && <ErrorAlert>{error}</ErrorAlert>}
+      {error && <Notice tone="danger" title={error} />}
       {saveStatus === 'error' && (
-        <ErrorAlert code={WEB_ERROR.SAVE}>
-          {catalogMessage(WEB_ERROR.SAVE, { thing: 'this video' })}
-        </ErrorAlert>
+        <Notice tone="danger" title={catalogMessage(WEB_ERROR.SAVE, { thing: 'this video' })} data-error-code={WEB_ERROR.SAVE} />
       )}
 
       {!loading && !error && video && (
@@ -674,37 +671,17 @@ export function ProjectVideoEditorPage({
                     renderSideTabs(editorState)
                   ) : (
                     <div className="video-editor-side-panel">
-                      <div
+                      <Tabs
                         className="video-editor-side-tabs"
-                        role="tablist"
-                        aria-label="Video tools"
-                      >
-                        <button
-                          type="button"
-                          role="tab"
-                          id="video-tab-zoom"
-                          aria-controls="video-panel-zoom"
-                          aria-selected={sideTab === 'zoom'}
-                          className={`video-editor-side-tab${sideTab === 'zoom' ? ' is-active' : ''}`}
-                          onClick={() => setSideTab('zoom')}
-                        >
-                          Zoom
-                        </button>
-                        <button
-                          type="button"
-                          role="tab"
-                          id="video-tab-frame"
-                          aria-controls="video-panel-frame"
-                          aria-selected={sideTab === 'frame'}
-                          className={`video-editor-side-tab${sideTab === 'frame' ? ' is-active' : ''}`}
-                          onClick={() => setSideTab('frame')}
-                        >
-                          Frame
-                        </button>
-                      </div>
+                        label="Video tools"
+                        idBase="video-tab"
+                        tabs={SIDE_TABS}
+                        selected={sideTab}
+                        onSelect={(id) => setSideTab(id as SideTab)}
+                      />
                       <div
                         role="tabpanel"
-                        id="video-panel-zoom"
+                        id="video-tab-zoom-panel"
                         aria-labelledby="video-tab-zoom"
                         hidden={sideTab !== 'zoom'}
                       >
@@ -712,7 +689,7 @@ export function ProjectVideoEditorPage({
                       </div>
                       <div
                         role="tabpanel"
-                        id="video-panel-frame"
+                        id="video-tab-frame-panel"
                         aria-labelledby="video-tab-frame"
                         hidden={sideTab !== 'frame'}
                       >
@@ -743,7 +720,7 @@ export function ProjectVideoEditorPage({
         title="Re-record"
         description="Replace the current recording? Edits and zooms will be reset."
         confirmLabel="Replace"
-        variant="danger"
+        danger
         onConfirm={() => {
           setRerecordConfirmOpen(false);
           setRerecording(true);

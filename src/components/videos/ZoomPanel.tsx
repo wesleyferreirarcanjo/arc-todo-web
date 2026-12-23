@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { Button } from 'arc-frontend/react';
+import { Button, Checkbox, Input } from 'arc-frontend/react';
 import type { VideoEditorState } from '../../pages/ProjectVideoEditorPage';
 import {
   MIN_ZOOM_MS,
@@ -147,10 +147,10 @@ export function ZoomPanel({ editor }: ZoomPanelProps) {
 
       {selected && (
         <div className="video-panel-section">
-          <div className="form-field">
-            <span>Depth</span>
+          <div className="video-panel-field">
+            <span className="video-panel-label">Depth</span>
             <div className="video-panel-slider">
-              <input
+              <Input
                 type="range"
                 min={MIN_SCALE}
                 max={MAX_SCALE}
@@ -170,8 +170,8 @@ export function ZoomPanel({ editor }: ZoomPanelProps) {
             </div>
           </div>
 
-          <div className="form-field">
-            <span>Focus</span>
+          <div className="video-panel-field">
+            <span className="video-panel-label">Focus</span>
             <div
               className="zoom-focus-picker"
               role="presentation"
@@ -197,17 +197,14 @@ export function ZoomPanel({ editor }: ZoomPanelProps) {
             </div>
           </div>
 
-          <label className="video-panel-check">
-            <input
-              type="checkbox"
-              checked={selected.followCursor}
-              disabled={!editor.cursorTrack}
-              onChange={(event) =>
-                patchZoom(selected, { followCursor: event.target.checked })
-              }
-            />
-            Follow cursor
-          </label>
+          <Checkbox
+            label="Follow cursor"
+            checked={selected.followCursor}
+            disabled={!editor.cursorTrack}
+            onChange={(event) =>
+              patchZoom(selected, { followCursor: event.target.checked })
+            }
+          />
           {!editor.cursorTrack && (
             <p className="status-message">
               Cursor following needs a recording of this tab.

@@ -1,8 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Button } from 'arc-frontend/react';
-import { Modal } from '../Modal';
-import { ChoiceGroup } from '../ChoiceGroup';
-import { ErrorAlert } from '../ErrorAlert';
+import { Button, Dialog, Notice, Segmented } from 'arc-frontend/react';
 import { ApiError, triggerBrowserDownload } from '../../lib/api/client';
 import { uploadProjectVideoFile } from '../../lib/api/videos';
 import { userMessage, WEB_ERROR } from '../../lib/errors/messages';
@@ -154,10 +151,47 @@ export function ExportDialog({
   const progressPct = Math.round(progress * 100);
 
   return (
-    <Modal
+    <Dialog
       open={open}
       onClose={handleClose}
       title="Export video"
+      footer={
+        phase === 'choose' ? (
+          <>
+            <Button onClick={onClose}>Cancel</Button>
+            <Button
+              variant="primary"
+              disabled={!selected}
+              onClick={() => void handleExport()}
+            >
+              Export
+            </Button>
+          </>
+        ) : phase === 'exporting' ? (
+          <Button onClick={() => abortRef.current?.abort()}>Cancel</Button>
+        ) : (
+          <>
+            <Button onClick={onClose}>Close</Button>
+            <Button
+              disabled={saving || saved}
+              busy={saving}
+              onClick={() => void handleSave()}
+            >
+              {saving ? 'Saving…' : saved ? 'Saved' : 'Save to project'}
+            </Button>
+            <Button
+              variant="primary"
+              onClick={() => {
+                if (result && selected) {
+                  triggerBrowserDownload(result, `${title}.${selected.ext}`);
+                }
+              }}
+            >
+              Download
+            </Button>
+          </>
+        )
+      }
     >
       {phase === 'choose' && (
         <>
@@ -166,35 +200,20 @@ export function ExportDialog({
               This browser cannot record video, so export is unavailable.
             </p>
           ) : (
-            <div className="form-field">
-              <span>Format</span>
-              <ChoiceGroup
-                name="export-format"
+            <div className="video-panel-field">
+              <span className="video-panel-label">Format</span>
+              <Segmented
                 label="Format"
                 value={selected?.mimeType ?? ''}
                 options={formats.map((format) => ({
                   value: format.mimeType,
                   label: format.label,
                 }))}
-                onChange={setMimeType}
+                onSelect={setMimeType}
               />
             </div>
           )}
-          {error && <ErrorAlert>{error}</ErrorAlert>}
-          <div className="hub-actions">
-            <Button
-              variant="primary"
-              disabled={!selected}
-              onClick={() => void handleExport()}
-            >
-              Export
-            </Button>
-            <Button
-              onClick={onClose}
-            >
-              Cancel
-            </Button>
-          </div>
+          {error && <Notice tone="danger" title={error} />}
         </>
       )}
 
@@ -203,6 +222,7 @@ export function ExportDialog({
           <div
             className="names-batch-progress-track"
             role="progressbar"
+            aria-label="Export progress"
             aria-valuemin={0}
             aria-valuemax={100}
             aria-valuenow={progressPct}
@@ -212,13 +232,6 @@ export function ExportDialog({
           <p className="status-message">
             Exporting… {progressPct}%. Keep this tab open.
           </p>
-          <div className="hub-actions">
-            <Button
-              onClick={() => abortRef.current?.abort()}
-            >
-              Cancel
-            </Button>
-          </div>
         </>
       )}
 
@@ -227,31 +240,9 @@ export function ExportDialog({
           <p className="status-message">
             {saved ? 'Saved to this project.' : 'Export ready.'}
           </p>
-          {saveError && <ErrorAlert>{saveError}</ErrorAlert>}
-          <div className="hub-actions">
-            <Button
-              variant="primary"
-              onClick={() =>
-                triggerBrowserDownload(result, `${title}.${selected.ext}`)
-              }
-            >
-              Download
-            </Button>
-            <Button
-              disabled={saving || saved}
-              busy={saving}
-              onClick={() => void handleSave()}
-            >
-              {saving ? 'Saving…' : saved ? 'Saved' : 'Save to project'}
-            </Button>
-            <Button
-              onClick={onClose}
-            >
-              Close
-            </Button>
-          </div>
+          {saveError && <Notice tone="danger" title={saveError} />}
         </>
       )}
-    </Modal>
+    </Dialog>
   );
 }
