@@ -1,8 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { Button } from 'arc-frontend/react';
+import { Button, Icon } from 'arc-frontend/react';
 import { ErrorAlert } from '../components/ErrorAlert';
-import { BrandMarkIcon, CheckIcon } from '../components/icons';
 import {
   authorizeMachineConnect,
   getMachineConnectStatus,
@@ -169,7 +168,7 @@ export function ConnectMachinePage() {
     <main className="login-page">
       <div className="login-stage">
         <div className="login-card">
-          <BrandMarkIcon className="arc-icon login-mark" />
+          <Icon name="brand" className="login-mark" />
           <h1>Connect this machine</h1>
 
           {phase === 'waiting' ? (
@@ -191,7 +190,7 @@ export function ConnectMachinePage() {
               aria-live="polite"
             >
               <p className="connect-machine-success">
-                <CheckIcon className="arc-icon connect-machine-check" />
+                <Icon name="check" className="connect-machine-check" />
                 <span>{connected.name} is connected</span>
               </p>
               <p className="subtitle">{remoteLine}</p>

@@ -1,10 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Button } from 'arc-frontend/react';
+import { Button, Icon } from 'arc-frontend/react';
 import { createOrganization } from '../lib/api/organizations';
 import { ErrorAlert } from '../components/ErrorAlert';
 import { OrganizationForm } from '../components/OrganizationForm';
 import { OrganizationList } from '../components/OrganizationList';
-import { OrganizationsIcon } from '../components/icons';
 import { PageFiltersToolbar } from '../components/PageFiltersToolbar';
 import { useAuth } from '../context/AuthContext';
 import { useBoardMobileShell } from '../context/BoardMobileShellContext';
@@ -134,7 +133,7 @@ export function OrganizationsPage() {
         {!loadingOrganizations && organizationCount === 0 && (
           <div className="diagrams-empty">
             <span className="hub-empty-glyph" aria-hidden="true">
-              <OrganizationsIcon className="arc-icon-empty" />
+              <Icon name="organizations" />
             </span>
             <p className="status-message">
               {isAdmin

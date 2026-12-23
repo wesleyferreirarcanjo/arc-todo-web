@@ -6,7 +6,7 @@ import { ErrorAlert } from '../components/ErrorAlert';
 import { PageFiltersToolbar } from '../components/PageFiltersToolbar';
 import { ProjectForm } from '../components/ProjectForm';
 import { ProjectList } from '../components/ProjectList';
-import { OrganizationsIcon } from '../components/icons';
+import { Icon } from 'arc-frontend/react';
 import {
   entityAccentStyle,
   useWorkspaceAccent,
@@ -94,7 +94,7 @@ export function OrganizationProjectsPage() {
       {!loadingProjects && projects.length === 0 && (
         <div className="diagrams-empty">
           <span className="hub-empty-glyph" aria-hidden="true">
-            <OrganizationsIcon className="arc-icon-empty" />
+            <Icon name="organizations" />
           </span>
           <p className="status-message">
             {isAdmin

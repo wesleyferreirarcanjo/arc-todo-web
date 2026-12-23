@@ -10,23 +10,7 @@ import {
   type DragMoveEvent,
 } from '@dnd-kit/core';
 import type { DesignDoc, DesignNode } from '../../types/design';
-import {
-  CaretDownIcon,
-  CaretRightIcon,
-  HideIcon,
-  LockIcon,
-  ShowIcon,
-  ToolBoardIcon,
-  ToolEllipseIcon,
-  ToolComponentIcon,
-  ToolGroupIcon,
-  ToolImageIcon,
-  ToolPenIcon,
-  BoolUnionIcon,
-  ToolRectIcon,
-  ToolTextIcon,
-  UnlockIcon,
-} from '../icons';
+import { Icon } from 'arc-frontend/react';
 
 type DropPos = 'before' | 'inside' | 'after';
 
@@ -40,15 +24,15 @@ interface Row {
 }
 
 const TYPE_ICON = {
-  board: ToolBoardIcon,
-  rect: ToolRectIcon,
-  ellipse: ToolEllipseIcon,
-  text: ToolTextIcon,
-  image: ToolImageIcon,
-  group: ToolGroupIcon,
-  path: ToolPenIcon,
-  bool: BoolUnionIcon,
-  instance: ToolComponentIcon,
+  board: 'tool-board',
+  rect: 'tool-rect',
+  ellipse: 'tool-ellipse',
+  text: 'type',
+  image: 'image',
+  group: 'states',
+  path: 'design',
+  bool: 'bool-union',
+  instance: 'tool-component',
 } as const;
 
 interface LayersPanelProps {
@@ -92,7 +76,7 @@ function LayerRow({
   const [name, setName] = useState(node.name);
   const input = useRef<HTMLInputElement>(null);
   const isComponent = Boolean(node.mainComponentId || (node.view?.instanceOf && !inner));
-  const Icon = isComponent ? ToolComponentIcon : TYPE_ICON[node.type];
+  const icon = isComponent ? 'tool-component' : TYPE_ICON[node.type];
   const container = node.type === 'board' || node.type === 'group' || node.type === 'bool';
 
   useEffect(() => {
@@ -128,7 +112,7 @@ function LayerRow({
           aria-expanded={expanded}
           onClick={onToggleExpand}
         >
-          {expanded ? <CaretDownIcon className="arc-icon" /> : <CaretRightIcon className="arc-icon" />}
+          {expanded ? <Icon name="chevron-down" /> : <Icon name="chevron-right" />}
         </button>
       ) : (
         <span className="design-layer-caret" aria-hidden="true" />
@@ -170,7 +154,7 @@ function LayerRow({
             onKeyNav(e);
           }}
         >
-          <Icon className="arc-icon" />
+          <Icon name={icon} />
           <span className="design-layer-name">{node.name}</span>
         </button>
       )}
@@ -183,7 +167,7 @@ function LayerRow({
             aria-pressed={!node.visible}
             onClick={() => onToggle('visible')}
           >
-            {node.visible ? <ShowIcon className="arc-icon" /> : <HideIcon className="arc-icon" />}
+            {node.visible ? <Icon name="eye" /> : <Icon name="eye-off" />}
           </button>
           {!inner && (
           <button
@@ -193,7 +177,7 @@ function LayerRow({
             aria-pressed={node.locked}
             onClick={() => onToggle('locked')}
           >
-            {node.locked ? <LockIcon className="arc-icon" /> : <UnlockIcon className="arc-icon" />}
+            {node.locked ? <Icon name="lock" /> : <Icon name="unlock" />}
           </button>
           )}
         </>

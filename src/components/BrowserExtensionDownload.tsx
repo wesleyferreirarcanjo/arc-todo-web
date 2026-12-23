@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { userMessage, WEB_ERROR } from '../lib/errors/messages';
 import { ErrorAlert } from './ErrorAlert';
-import { InstallIcon } from './icons';
+import { Icon } from 'arc-frontend/react';
 
 const VERSION_HREF = '/extension/version.json';
 const CHROMIUM_HREF = '/extension/chromium.zip';
@@ -56,11 +56,11 @@ export function BrowserExtensionDownload() {
       </p>
       <div className="extension-download-actions">
         <a data-variant="primary" className="arc-btn" href={CHROMIUM_HREF} download>
-          <InstallIcon />
+          <Icon name="install" />
           Download for Chrome/Edge
         </a>
         <a className="arc-btn" href={FIREFOX_HREF} download>
-          <InstallIcon />
+          <Icon name="install" />
           Download for Firefox
         </a>
       </div>

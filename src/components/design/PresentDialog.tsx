@@ -1,8 +1,7 @@
 import { useState } from 'react';
 import { formatAnalyticsRelativeTime } from '../../lib/analytics/formatRelative';
 import type { DesignPresentationLinkSecret } from '../../types/design';
-import { Button } from 'arc-frontend/react';
-import { BackIcon } from '../icons';
+import { Button, Icon } from 'arc-frontend/react';
 import { Modal } from '../Modal';
 import { LinkCreatedPanel, PresentationLinks } from './PresentationLinks';
 import { PresentationSlides, SlideImage, SlidePicker, slideName } from './PresentationSlides';
@@ -112,7 +111,7 @@ export function PresentDialog({ open, onClose, orgId, projectId, pages }: Presen
           <>
             <div className="present-bar">
               <Button variant="quiet" size="sm" onClick={() => void deck.closePresentation()}>
-                <BackIcon /> All presentations
+                <Icon name="arrow-left" /> All presentations
               </Button>
               <span className={`design-save design-save-${status === 'error' ? 'error' : status}`} role="status" aria-live="polite">
                 <span className="design-save-dot" aria-hidden="true" />

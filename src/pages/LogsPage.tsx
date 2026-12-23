@@ -1,8 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Button } from 'arc-frontend/react';
+import { Button, Icon } from 'arc-frontend/react';
 import { ErrorAlert } from '../components/ErrorAlert';
-import { LogsIcon } from '../components/icons';
 import { MetricsTokenPanel } from '../components/metrics/MetricsTokenPanel';
 import { PageFiltersToolbar } from '../components/PageFiltersToolbar';
 import { Select } from '../components/Select';
@@ -532,7 +531,7 @@ export function LogsPage() {
           {!loading && servers.length === 0 && sdkApps.length === 0 && !error ? (
             <div className="diagrams-empty">
               <div className="hub-empty-glyph" aria-hidden="true">
-                <LogsIcon className="arc-icon arc-icon-empty" />
+                <Icon name="logs" />
               </div>
               <p className="status-message">{EMPTY_SERVERS}</p>
             </div>

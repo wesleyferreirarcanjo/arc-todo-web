@@ -1,9 +1,8 @@
 import { useEffect, useId, useState, type FormEvent } from 'react';
 import { linkLabel, presentUrl } from '../../lib/design/presentation';
 import type { DesignPresentationLink, DesignPresentationLinkSecret } from '../../types/design';
-import { Button } from 'arc-frontend/react';
+import { Button, Icon } from 'arc-frontend/react';
 import { ConfirmDialog } from '../ConfirmDialog';
-import { CopyIcon } from '../icons';
 import { Select } from '../Select';
 
 const EXPIRY_OPTIONS = [
@@ -143,7 +142,7 @@ function CopyField({ label, value }: { label: string; value: string }) {
               setStatus('failed');
             }
           }}>
-          <CopyIcon className="icon-btn-glyph" />
+          <Icon name="copy" className="icon-btn-glyph" />
         </button>
         <span className="present-meta" aria-live="polite">
           {status === 'copied' ? 'Copied' : status === 'failed' ? 'Select the text and copy it' : ''}

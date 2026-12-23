@@ -1,10 +1,9 @@
 import { useEffect, useState } from 'react';
-import { CaretLeft, CaretRight, Check, X } from '@phosphor-icons/react';
 import { ApiError } from '../../lib/api/client';
 import { listWorkflows, type WorkflowRevision, type WorkflowSummary } from '../../lib/workflows/library';
 import type { WorkflowMap } from '../../lib/workflows/map';
 import { actionLabel, resultKey, resultLabels } from '../../lib/workflows/areas';
-import { Button } from 'arc-frontend/react';
+import { Button, Icon } from 'arc-frontend/react';
 import { StepSettings } from './StepSettings';
 import { numberedSteps } from './SystemMap';
 
@@ -55,7 +54,7 @@ export function WorkflowHead({ group, revision, summary, page, onRun, onOffline,
   const count = numberedSteps(revision?.draft).length;
   return <header className="wm-head">
     <Heading>{group.title}</Heading>
-    {onClose && <Button variant="quiet" className="wm-close" aria-label="Close workflow" onClick={onClose}><X aria-hidden /></Button>}
+    {onClose && <Button variant="quiet" className="wm-close" aria-label="Close workflow" onClick={onClose}><Icon name="close" /></Button>}
     <p>{[count && (count === 1 ? '1 step' : count + ' steps'), 'revision ' + group.revision, label.toLowerCase()].filter(Boolean).join(', ')}</p>
     <div className="wm-actions">
       <Button variant="primary" onClick={onRun}>Run workflow</Button>
@@ -92,17 +91,17 @@ export function StepPanel({ revision, map, stepId, onStep, onOpen, onDetails, on
     const member = g.workflowId !== revision.workflowId && state?.members?.find(m => m.workflowId === g.workflowId);
     return member ? [{ group: g, step: member.stepIds[0] }] : [];
   });
-  const checks = (title: string, items: string[], Icon: typeof Check) => items.length > 0 && <>
+  const checks = (title: string, items: string[], icon: 'check' | 'close') => items.length > 0 && <>
     <h4>{title}</h4>
-    <ul className="wm-checks">{items.map(item => <li key={item}><Icon aria-hidden />{item}</li>)}</ul>
+    <ul className="wm-checks">{items.map(item => <li key={item}><Icon name={icon} />{item}</li>)}</ul>
   </>;
   return <section className="wm-step" key={step.id}>
     <header>
       <h3 aria-live="polite">{index + 1}. {actionLabel(step.action, step.target)}</h3>
       <Button className="wm-edit" onClick={() => setEditing(true)}>Edit step</Button>
     </header>
-    {checks('Should appear', step.outcome.expected, Check)}
-    {checks('Must not appear', step.outcome.forbidden, X)}
+    {checks('Should appear', step.outcome.expected, 'check')}
+    {checks('Must not appear', step.outcome.forbidden, 'close')}
     {others.length > 0 && <>
       <h4>This screen is also in</h4>
       <ul className="wm-others">{others.map(({ group, step }) => <li key={group.workflowId}>
@@ -112,8 +111,8 @@ export function StepPanel({ revision, map, stepId, onStep, onOpen, onDetails, on
       </li>)}</ul>
     </>}
     <footer>
-      <Button aria-label="Previous step" disabled={!index} onClick={() => onStep(steps[index - 1].id)}><CaretLeft aria-hidden /></Button>
-      <Button aria-label="Next step" disabled={index === steps.length - 1} onClick={() => onStep(steps[index + 1].id)}><CaretRight aria-hidden /></Button>
+      <Button aria-label="Previous step" disabled={!index} onClick={() => onStep(steps[index - 1].id)}><Icon name="chevron-left" /></Button>
+      <Button aria-label="Next step" disabled={index === steps.length - 1} onClick={() => onStep(steps[index + 1].id)}><Icon name="chevron-right" /></Button>
       <Button variant="link" onClick={() => onDetails(step.id)}>Evidence and changes</Button>
     </footer>
   </section>;

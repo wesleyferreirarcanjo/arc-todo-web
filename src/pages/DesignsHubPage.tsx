@@ -1,10 +1,9 @@
 import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Button } from 'arc-frontend/react';
+import { Button, Icon } from 'arc-frontend/react';
 import { ErrorAlert } from '../components/ErrorAlert';
 import { Modal } from '../components/Modal';
 import { Select } from '../components/Select';
-import { DesignIcon } from '../components/icons';
 import { getProjectColor } from '../lib/color/entityColor';
 import { distinctProjectCount, hubCountLabel } from '../lib/ui/hubCount';
 import {
@@ -191,7 +190,7 @@ export function DesignsHubPage() {
       {!loading && !error && items.length === 0 && (
         <div className="diagrams-empty">
           <span className="hub-empty-glyph" aria-hidden="true">
-            <DesignIcon className="arc-icon-empty" />
+            <Icon name="design" />
           </span>
           <p className="status-message">
             No designs yet.{' '}

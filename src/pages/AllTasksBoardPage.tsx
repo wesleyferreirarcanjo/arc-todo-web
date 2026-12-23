@@ -3,7 +3,7 @@ import { ErrorAlert } from '../components/ErrorAlert';
 import { userMessage, WEB_ERROR } from '../lib/errors/messages';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Button } from 'arc-frontend/react';
+import { Button, Icon } from 'arc-frontend/react';
 import { advanceBoardCycle, fetchBoardCycleHistory, fetchCurrentBoardCycle } from '../lib/api/boardCycles';
 import {
   createProjectTask,
@@ -49,7 +49,6 @@ import { PageFiltersToolbar } from '../components/PageFiltersToolbar';
 import { TaskListView } from '../components/TaskListView';
 import { TaskBoard } from '../components/TaskBoard';
 import { UnifiedTaskBoard } from '../components/UnifiedTaskBoard';
-import { TasksIcon } from '../components/icons';
 import { useAuth } from '../context/AuthContext';
 import { useRegisterBoardMobileActions } from '../context/BoardMobileShellContext';
 import { useWorkspace } from '../context/WorkspaceContext';
@@ -838,7 +837,7 @@ export function AllTasksBoardPage() {
         <div className="diagrams-empty">
           {!projectFocus && !hasFilters && (
             <span className="hub-empty-glyph" aria-hidden="true">
-              <TasksIcon className="arc-icon-empty" />
+              <Icon name="tasks" />
             </span>
           )}
           <p className="status-message">

@@ -1,5 +1,5 @@
 import { InputHTMLAttributes, useState } from 'react';
-import { EyeIcon } from './EyeIcon';
+import { Icon } from 'arc-frontend/react';
 
 type PasswordInputProps = Omit<InputHTMLAttributes<HTMLInputElement>, 'type'>;
 
@@ -20,7 +20,7 @@ export function PasswordInput({ className, ...props }: PasswordInputProps) {
         aria-pressed={visible}
         onClick={() => setVisible((v) => !v)}
       >
-        <EyeIcon visible={visible} />
+        <Icon name={visible ? 'eye' : 'eye-off'} />
       </button>
     </div>
   );

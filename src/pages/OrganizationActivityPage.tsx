@@ -2,9 +2,8 @@ import { ErrorAlert } from '../components/ErrorAlert';
 import { userMessage, WEB_ERROR } from '../lib/errors/messages';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, Navigate, useParams } from 'react-router-dom';
-import { Button } from 'arc-frontend/react';
+import { Button, Icon } from 'arc-frontend/react';
 import { fetchOrganizationActivity } from '../lib/api/activity';
-import { OrganizationsIcon } from '../components/icons';
 import { PageFiltersToolbar } from '../components/PageFiltersToolbar';
 import { Select } from '../components/Select';
 import {
@@ -117,7 +116,7 @@ export function OrganizationActivityPage() {
       {!loading && !error && emptyCatalog && (
         <div className="diagrams-empty">
           <span className="hub-empty-glyph" aria-hidden="true">
-            <OrganizationsIcon className="arc-icon-empty" />
+            <Icon name="organizations" />
           </span>
           <p className="status-message">No activity recorded yet.</p>
         </div>

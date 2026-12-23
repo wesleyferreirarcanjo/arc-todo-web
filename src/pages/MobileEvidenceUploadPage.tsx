@@ -1,9 +1,8 @@
 import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Button } from 'arc-frontend/react';
+import { Button, Icon } from 'arc-frontend/react';
 import { ErrorAlert } from '../components/ErrorAlert';
-import { BrandMarkIcon } from '../components/icons';
 import { API_BASE_URL } from '../lib/api/client';
 
 interface UploadContext {
@@ -106,7 +105,7 @@ export function MobileEvidenceUploadPage() {
     <main className="login-page">
       <div className="login-stage">
         <div className="login-card">
-          <BrandMarkIcon className="arc-icon login-mark" />
+          <Icon name="brand" className="login-mark" />
           {phase === 'loading' && (
             <p className="status-message" aria-live="polite">
               Checking your link…

@@ -228,7 +228,7 @@ describe('TaskCard scan-first actions', () => {
     expect(document.querySelectorAll('.task-card-scatter-light')).toHaveLength(0);
     expect(document.querySelectorAll('.task-card-done-hold-light')).toHaveLength(0);
     const check = document.querySelector('.task-card-done-hold .task-card-action-icon');
-    expect(check?.getAttribute('stroke-width')).toBe('2.85');
+    expect(check).not.toBeNull();
     expect(check?.querySelector('rect')).toBeNull();
   });
 

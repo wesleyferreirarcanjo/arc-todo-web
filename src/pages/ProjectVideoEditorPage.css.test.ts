@@ -62,7 +62,7 @@ describe('video editor polish (#arc-694)', () => {
   it('uses the hub empty pattern in RecordPanel', () => {
     expect(recordPanel).toContain('diagrams-empty');
     expect(recordPanel).toContain('hub-empty-glyph');
-    expect(recordPanel).toContain('VideosIcon');
+    expect(recordPanel).toContain('<Icon name="videos"');
     expect(recordPanel).toContain('Recording needs a desktop browser.');
   });
 

@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 import type { CSSProperties, KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { sessionHubModeLabel, sessionHubNextAction, sessionHubProgress, sessionHubStage, sessionHubSubtitle } from '../../lib/names/hubList';
-import { MoreVerticalIcon } from '../icons';
+import { Icon } from 'arc-frontend/react';
 import type { ParticipationMode } from '../../types/name-session';
 
 export function formatSessionUpdatedAt(value: string): string {
@@ -150,7 +150,7 @@ export function NameSessionRow(props: {
             setMenu(kebabMenuPosition(event.currentTarget));
           }}
         >
-          <MoreVerticalIcon className="names-session-kebab-icon" />
+          <Icon name="more-vertical" className="names-session-kebab-icon" />
         </button>
       </div>
       {menu &&

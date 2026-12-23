@@ -1,13 +1,11 @@
 import '../../styles/design-pages.css';
 import { useEffect, useId, useRef, useState, type CSSProperties, type DragEvent } from 'react';
-import { CaretDown, CaretRight, FolderPlus, Folder, File, Tag, SquaresFour, FunnelSimple, MagnifyingGlass } from '@phosphor-icons/react';
 import { REVIEW_STATE_LABEL, REVIEW_STATE_TONE, reviewStateOf, type ReviewState } from '../../lib/design/changes';
 import type { DesignFolder, DesignOrganization, DesignOrganizationAction, DesignPageSummary } from '../../types/design';
 import { userMessage, WEB_ERROR } from '../../lib/errors/messages';
 import { isPageChanged } from '../../lib/design/changes';
-import { Button } from 'arc-frontend/react';
+import { Button, Icon } from 'arc-frontend/react';
 import { ConfirmDialog } from '../ConfirmDialog';
-import { MoreVerticalIcon, NewTaskIcon } from '../icons';
 import { Choices, CopyId, OrganizeDialog, TagDialog, type PageActions } from './PagesPanel';
 
 export interface BrowserProps extends DesignOrganization {
@@ -210,19 +208,19 @@ export function DesignPageBrowser({ pages, folders, tags, currentId, onSelect, t
       <h2>{drag ? 'Root' : 'Pages'}</h2>
       {!actions && <span className="design-folder-count">{pages.length}</span>}
       {actions && <div className="design-header-group">
-        <Button size="sm" variant="quiet" title="Manage tags" aria-label="Manage tags" onClick={() => setManage(true)}><Tag /></Button>
+        <Button size="sm" variant="quiet" title="Manage tags" aria-label="Manage tags" onClick={() => setManage(true)}><Icon name="tag" /></Button>
         <Button size="sm" variant="quiet" title="New folder" aria-label="New folder"
-          onClick={() => setDraft({ label: 'New folder name', name: 'New folder' })}><FolderPlus /></Button>
+          onClick={() => setDraft({ label: 'New folder name', name: 'New folder' })}><Icon name="folder-plus" /></Button>
         <Button size="sm" title="Add page" aria-label="Add page" onClick={() =>
           setDraft({ label: 'New page name', name: `Page ${pages.filter((p) => p.kind === 'screen').length + 1}` })}>
-          <NewTaskIcon className="arc-icon" />
+          <Icon name="plus" />
         </Button>
       </div>}
     </header>
     <div className="design-page-tools">
       {onFind ? (
         <button ref={finder} type="button" className="design-page-find" data-page-search onClick={onFind}>
-          <MagnifyingGlass aria-hidden />
+          <Icon name="search" />
           <span>Search pages</span>
           <kbd aria-hidden>/</kbd>
         </button>
@@ -232,7 +230,7 @@ export function DesignPageBrowser({ pages, folders, tags, currentId, onSelect, t
       )}
       <button type="button" className="icon-btn design-page-filters" aria-label="Filters" title="Filters" aria-expanded={showFilters}
         onClick={() => setShowFilters(!showFilters)}>
-        <FunnelSimple aria-hidden className="icon-btn-glyph" />
+        <Icon name="filter" className="icon-btn-glyph" />
       </button>
       {filtered && <Button size="sm" variant="quiet" onClick={() => {
         setFilters(empty); setShowFilters(false);
@@ -278,8 +276,8 @@ export function DesignPageBrowser({ pages, folders, tags, currentId, onSelect, t
         const movable = editable && !filtered && !busy && !draft;
         const path = ancestors(parent(item));
         const title = [...path.map((key) => lookup.get(key)!.name), name].join(' / ');
-        const Icon = folder ? Folder : page?.kind === 'components' ? SquaresFour : File;
-        const Chevron = open(id) ? CaretDown : CaretRight;
+        const icon = folder ? 'folder' : page?.kind === 'components' ? 'grid' : 'file';
+        const chevron = open(id) ? 'chevron-down' : 'chevron-right';
         const review = page && reviewStateOf(page);
         const badges = tags.filter((tag) => page?.tag_ids.includes(tag.id));
         const holdsCurrent = !!folder && !open(id) && currentFolders.includes(id);
@@ -312,8 +310,8 @@ export function DesignPageBrowser({ pages, folders, tags, currentId, onSelect, t
                 const up = e.key === 'ArrowUp';
                 if (siblings[index + (up ? -1 : 1)]) relocate(item, parent(item), siblings[index + (up ? -1 : 2)]?.id);
               }}>
-              {folder && <Chevron aria-hidden weight="bold" className="arc-icon" />}
-              <Icon aria-hidden weight={folder && open(id) ? 'fill' : 'regular'} />
+              {folder && <Icon name={chevron} />}
+              <Icon name={icon} />
               <span className="design-page-name">{name}</span>
               {holdsCurrent && <span className="design-page-holds" role="img" aria-label="Contains the open page" />}
               {folder && <span className="design-folder-count">{counts.get(id) ?? 0}</span>}
@@ -333,7 +331,7 @@ export function DesignPageBrowser({ pages, folders, tags, currentId, onSelect, t
                 }
               }}
               onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) e.currentTarget.open = false; }}>
-              <summary aria-label={`Options for ${name}`}><MoreVerticalIcon className="arc-icon" /></summary>
+              <summary aria-label={`Options for ${name}`}><Icon name="more-vertical" /></summary>
               <div className="design-menu-list" onClick={(e) => {
                 if (e.target instanceof HTMLButtonElement && !e.target.classList.contains('arc-btn')) {
                   const menu = e.currentTarget.closest('details')!;

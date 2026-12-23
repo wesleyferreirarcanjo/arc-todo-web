@@ -4,7 +4,7 @@ import type { KeyboardEvent as ReactKeyboardEvent, ReactNode } from 'react';
 import type { TaskStatus } from '../types/todo';
 import { getColumnDroppableId } from '../lib/board/useTaskBoardDnd';
 import { useMotionTransition } from '../lib/motion/useMotionTransition';
-import { EyeIcon } from './EyeIcon';
+import { Icon } from 'arc-frontend/react';
 
 interface BoardColumnProps {
   status: TaskStatus;
@@ -109,7 +109,7 @@ export function BoardColumn({
             }
             onClick={handleToggleVisibility}
           >
-            <EyeIcon visible />
+            <Icon name="eye" />
           </button>
         )}
       </header>

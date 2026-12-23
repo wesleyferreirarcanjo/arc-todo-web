@@ -2,7 +2,7 @@ import { ErrorAlert } from '../components/ErrorAlert';
 import { userMessage, catalogMessage, WEB_ERROR } from '../lib/errors/messages';
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Button } from 'arc-frontend/react';
+import { Button, Icon } from 'arc-frontend/react';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { Modal } from '../components/Modal';
 import { PageFiltersToolbar } from '../components/PageFiltersToolbar';
@@ -10,7 +10,6 @@ import { Select } from '../components/Select';
 import { UndoToast } from '../components/UndoToast';
 import { WireframeCardPreview } from '../components/WireframeCardPreview';
 import { WireframeMarkupBlock } from '../components/WireframeMarkupBlock';
-import { WireframesIcon } from '../components/icons';
 import { useRegisterBoardMobileActions } from '../context/BoardMobileShellContext';
 import { useDeferredDelete } from '../hooks/useDeferredDelete';
 import { getProjectColor } from '../lib/color/entityColor';
@@ -369,7 +368,7 @@ export function WireframesHubPage() {
       {!loading && !error && items.length === 0 && (
         <div className="diagrams-empty">
           <span className="hub-empty-glyph" aria-hidden="true">
-            <WireframesIcon className="arc-icon-empty" />
+            <Icon name="wireframes" />
           </span>
           <p className="status-message">
             No wireframes yet.{' '}

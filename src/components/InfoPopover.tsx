@@ -1,5 +1,5 @@
 import { type ReactNode, useEffect, useId, useRef, useState } from 'react';
-import { InfoIcon } from './icons';
+import { Icon } from 'arc-frontend/react';
 
 export function InfoPopover({
   label,
@@ -44,7 +44,7 @@ export function InfoPopover({
         aria-label={`About ${label}`}
         onClick={() => setOpen((current) => !current)}
       >
-        <InfoIcon />
+        <Icon name="info" />
       </button>
       {open ? (
         <div className="analytics-metric-info-pop" id={panelId} role="note">

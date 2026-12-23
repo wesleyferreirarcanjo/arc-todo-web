@@ -2,13 +2,12 @@ import { ErrorAlert } from '../components/ErrorAlert';
 import { userMessage, catalogMessage, WEB_ERROR } from '../lib/errors/messages';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Button } from 'arc-frontend/react';
+import { Button, Icon } from 'arc-frontend/react';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { Modal } from '../components/Modal';
 import { PageFiltersToolbar } from '../components/PageFiltersToolbar';
 import { Select } from '../components/Select';
 import { UndoToast } from '../components/UndoToast';
-import { VideosIcon } from '../components/icons';
 import { VideoCard } from '../components/videos/VideoCard';
 import { useBoardMobileShell } from '../context/BoardMobileShellContext';
 import { ApiError, triggerBrowserDownload } from '../lib/api/client';
@@ -429,7 +428,7 @@ export function VideosHubPage() {
       {!loading && !error && items.length === 0 && (
         <div className="diagrams-empty">
           <span className="hub-empty-glyph" aria-hidden="true">
-            <VideosIcon className="arc-icon-empty" />
+            <Icon name="videos" />
           </span>
           <p className="status-message">
             No videos yet.{' '}

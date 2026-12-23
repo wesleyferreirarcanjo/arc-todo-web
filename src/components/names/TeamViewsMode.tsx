@@ -1,4 +1,4 @@
-import { NamesIcon } from '../icons';
+import { Icon } from 'arc-frontend/react';
 import type { MemberShortlist, ProjectNameSession } from '../../types/name-session';
 
 function reactionLabel(reaction: MemberShortlist['likedLoved'][number]['reaction']) {
@@ -13,7 +13,7 @@ export function TeamViewsMode(props: { session: ProjectNameSession }) {
     return (
       <div className="diagrams-empty">
         <span className="hub-empty-glyph" aria-hidden="true">
-          <NamesIcon className="arc-icon-empty" />
+          <Icon name="names" />
         </span>
         <p className="names-empty status-message">
           No one else has liked, loved, or scored a name yet.

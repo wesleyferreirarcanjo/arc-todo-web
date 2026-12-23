@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { SeoIcon } from '../icons';
+import { Icon } from 'arc-frontend/react';
 import type { SeoAudit, SeoFinding, SeoFindingBucket } from '../../types/seo';
 
 const BUCKETS: SeoFindingBucket[] = [
@@ -69,7 +69,7 @@ export function SeoFindings({ audit }: { audit: SeoAudit }) {
       {visible.length === 0 ? (
         <div className="diagrams-empty">
           <span className="hub-empty-glyph" aria-hidden="true">
-            <SeoIcon className="arc-icon-empty" />
+            <Icon name="seo" />
           </span>
           <p className="status-message">Nothing here.</p>
         </div>

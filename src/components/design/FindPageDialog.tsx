@@ -1,6 +1,6 @@
 import '../../styles/design-find.css';
 import { Fragment, useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
-import { MagnifyingGlass } from '@phosphor-icons/react';
+import { Icon } from 'arc-frontend/react';
 import { REVIEW_STATE_LABEL, reviewStateOf } from '../../lib/design/changes';
 import { findPages, type FoundPage } from '../../lib/design/findPages';
 import type { DesignFolder, DesignPageSummary } from '../../types/design';
@@ -101,7 +101,7 @@ export function FindPageDialog({ open, pages, folders, currentId, recentIds, onS
     <dialog ref={dialog} className="design-find" aria-label="Find a page" onClose={onClose}
       onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
       <div className="design-find-field">
-        <MagnifyingGlass aria-hidden className="design-find-icon" />
+        <Icon name="search" className="design-find-icon" />
         <input ref={input} type="text" role="combobox" aria-expanded="true" aria-controls={listId} aria-autocomplete="list"
           aria-activedescendant={current?.id} aria-label="Search pages" autoComplete="off" spellCheck={false}
           value={query} onChange={(e) => { setQuery(e.target.value); setActive(0); }} onKeyDown={onKeyDown} />

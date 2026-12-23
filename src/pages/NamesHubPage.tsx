@@ -2,14 +2,13 @@ import { ErrorAlert } from '../components/ErrorAlert';
 import { userMessage, catalogMessage, WEB_ERROR } from '../lib/errors/messages';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Button } from 'arc-frontend/react';
+import { Button, Icon } from 'arc-frontend/react';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { Modal } from '../components/Modal';
 import { PageFiltersToolbar } from '../components/PageFiltersToolbar';
 import { hubCountLabel } from '../lib/ui/hubCount';
 import { Select } from '../components/Select';
 import { UndoToast } from '../components/UndoToast';
-import { NamesIcon } from '../components/icons';
 import { NamesParticipationChoice } from '../components/names/NamesParticipationChoice';
 import { NameSessionRow } from '../components/names/NameSessionRow';
 import {
@@ -285,7 +284,7 @@ export function NamesHubPage() {
       {!loading && !error && items.length === 0 && (
         <div className="diagrams-empty">
           <span className="hub-empty-glyph" aria-hidden="true">
-            <NamesIcon className="arc-icon-empty" />
+            <Icon name="names" />
           </span>
           <p className="status-message">
             No name sessions yet. Describe the tool, then add names yourself or copy the brief for an AI assistant.

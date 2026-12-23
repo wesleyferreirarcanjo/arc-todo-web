@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Button } from 'arc-frontend/react';
+import { Button, Icon } from 'arc-frontend/react';
 import { ErrorAlert } from '../ErrorAlert';
 import { userMessage, WEB_ERROR } from '../../lib/errors/messages';
 import {
@@ -15,7 +15,6 @@ import type {
   NameCandidate,
   ProjectNameSession,
 } from '../../types/name-session';
-import { NamesIcon } from '../icons';
 import { BatchProgress } from './BatchProgress';
 import { CandidateDeck } from './CandidateDeck';
 import { CandidateDeckCard } from './CandidateDeckCard';
@@ -379,7 +378,7 @@ export function ExploreMode(props: {
     return (
       <div className="diagrams-empty">
         <span className="hub-empty-glyph" aria-hidden="true">
-          <NamesIcon className="arc-icon-empty" />
+          <Icon name="names" />
         </span>
         <p className="names-empty status-message">{NEEDS_AI_COPY}</p>
       </div>
@@ -461,7 +460,7 @@ export function ExploreMode(props: {
         ) : (
           <div className="diagrams-empty">
             <span className="hub-empty-glyph" aria-hidden="true">
-              <NamesIcon className="arc-icon-empty" />
+              <Icon name="names" />
             </span>
             <p className="names-empty status-message">No names in this batch yet.</p>
           </div>

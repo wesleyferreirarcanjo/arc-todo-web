@@ -1,10 +1,9 @@
 import { useCallback, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
-import { Button } from 'arc-frontend/react';
+import { Button, Icon } from 'arc-frontend/react';
 import { useDeferredDelete } from '../../hooks/useDeferredDelete';
 import { ConfirmDialog } from '../ConfirmDialog';
 import { ErrorAlert } from '../ErrorAlert';
-import { AnalyticsIcon } from '../icons';
 import { Modal } from '../Modal';
 import { UndoToast } from '../UndoToast';
 import type { MetricsAgentToken, MetricsCreatedToken } from '../../types/metrics';
@@ -116,7 +115,7 @@ export function MetricsTokenPanel({
       {tokens.length === 0 ? (
         <div className="diagrams-empty">
           <span className="hub-empty-glyph" aria-hidden="true">
-            <AnalyticsIcon className="arc-icon arc-icon-empty" />
+            <Icon name="analytics" />
           </span>
           <p className="status-message">
             No servers yet. Create an agent token and install the agent on a server.

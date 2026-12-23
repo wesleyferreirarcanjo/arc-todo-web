@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Button } from 'arc-frontend/react';
+import { Button, Icon } from 'arc-frontend/react';
 import { ErrorAlert } from '../ErrorAlert';
 import { userMessage, WEB_ERROR } from '../../lib/errors/messages';
 import { ApiError } from '../../lib/api/client';
@@ -11,7 +11,6 @@ import {
   upsertNameFeedback,
 } from '../../lib/api/names';
 import { resolveSessionParticipation } from '../../lib/names/hubList';
-import { NamesIcon } from '../icons';
 import { NoBatchDecision } from './DecisionNoBatch';
 import {
   BELOW_TOP_REASON_MESSAGE,
@@ -400,7 +399,7 @@ export function DecisionMode(props: {
     return (
       <div className="diagrams-empty">
         <span className="hub-empty-glyph" aria-hidden="true">
-          <NamesIcon className="arc-icon-empty" />
+          <Icon name="names" />
         </span>
         <p className="names-empty status-message">Decision comes next.</p>
       </div>

@@ -1,6 +1,5 @@
-import { Button } from 'arc-frontend/react';
+import { Button, Icon } from 'arc-frontend/react';
 import type { NameCandidate } from '../../types/name-session';
-import { HeartIcon, NamesIcon } from '../icons';
 import { CheckSummary } from './CheckSummary';
 import { normalizeNameKey } from '../../lib/names/catalog';
 
@@ -32,7 +31,7 @@ export function ShortlistGrid(props: {
     return (
       <div className="diagrams-empty">
         <span className="hub-empty-glyph" aria-hidden="true">
-          <NamesIcon className="arc-icon-empty" />
+          <Icon name="names" />
         </span>
         <p className="names-empty status-message">
           {props.emptyMessage ??
@@ -63,7 +62,7 @@ export function ShortlistGrid(props: {
                 }
                 onClick={() => props.onFavorite(candidate.id, !favorited)}
               >
-                <HeartIcon filled={favorited} />
+                <Icon name="heart" style={favorited ? { fill: 'currentColor' } : undefined} />
               </Button>
             </div>
             <h2 className="names-deck-name">{candidate.name}</h2>

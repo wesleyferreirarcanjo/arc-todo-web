@@ -1,8 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Button } from 'arc-frontend/react';
+import { Button, Icon } from 'arc-frontend/react';
 import { ErrorAlert } from '../ErrorAlert';
-import { CloudIcon } from '../icons';
 import { Modal } from '../Modal';
 import { createApp, getApps } from '../../lib/api/cloud';
 import { userMessage, WEB_ERROR } from '../../lib/errors/messages';
@@ -229,7 +228,7 @@ export function AppsTab({ servers }: { servers: CloudServer[] }) {
       {!loading && apps.length === 0 && !error ? (
         <div className="diagrams-empty">
           <span className="hub-empty-glyph" aria-hidden="true">
-            <CloudIcon className="arc-icon-empty" />
+            <Icon name="deploys" />
           </span>
           <p className="status-message">{EMPTY_APPS}</p>
         </div>

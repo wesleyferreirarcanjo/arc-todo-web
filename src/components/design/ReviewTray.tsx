@@ -5,8 +5,7 @@ import { acceptChanges, buildSelectionContext, CONNECT_PROMPT, formatRequest, mi
 import type { DesignDoc } from '../../types/design';
 import { useAgentRuns } from '../../hooks/useAgentRuns';
 import { AgentRunPopover } from '../AgentRunPopover';
-import { Button } from 'arc-frontend/react';
-import { CloseIcon } from '../icons';
+import { Button, Icon } from 'arc-frontend/react';
 import { ReviewPanel } from './ReviewPanel';
 import type { DesignReviewApi } from './useDesignReview';
 
@@ -265,11 +264,11 @@ export const ReviewTray = forwardRef<ReviewTrayHandle, ReviewTrayProps>(function
             {compact ? (
               <button type="button" className="icon-btn icon-btn-quiet" aria-label="Collapse Ask AI" aria-expanded="true"
                 aria-controls={`${ids}-body`} onClick={() => setExpanded(false)}>
-                <CloseIcon className="icon-btn-glyph" />
+                <Icon name="close" className="icon-btn-glyph" />
               </button>
             ) : onCollapse && (
               <button type="button" className="icon-btn icon-btn-quiet" aria-label="Hide Ask AI" onClick={onCollapse}>
-                <CloseIcon className="icon-btn-glyph" />
+                <Icon name="close" className="icon-btn-glyph" />
               </button>
             )}
           </>
@@ -322,7 +321,7 @@ export const ReviewTray = forwardRef<ReviewTrayHandle, ReviewTrayProps>(function
                     )}
                     <button type="button" className="icon-btn icon-btn-quiet" aria-label={`Remove pin ${pin.n}`}
                       disabled={removing.has(pin.n)} onClick={() => removePin(pin.n)}>
-                      <CloseIcon className="icon-btn-glyph" />
+                      <Icon name="close" className="icon-btn-glyph" />
                     </button>
                   </div>
                   {view ? (

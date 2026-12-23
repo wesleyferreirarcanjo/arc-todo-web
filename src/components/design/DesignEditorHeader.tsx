@@ -1,8 +1,6 @@
 import type { ComponentProps } from 'react';
 import { Link } from 'react-router-dom';
-import { Button } from 'arc-frontend/react';
-import { Monitor, Play } from '@phosphor-icons/react';
-import { RedoIcon, UndoIcon } from '../icons';
+import { Button, Icon } from 'arc-frontend/react';
 import { ModeSwitch, ZoomControls } from './DesignViewer';
 import { CopyId } from './PagesPanel';
 import { AgentStatus } from './ReviewTray';
@@ -70,10 +68,10 @@ export function ViewLabelActions({ currentPage, onSignOff, onPresent, onPreview,
       <span className="design-viewer-divider" aria-hidden />
       <span className="design-viewer-tools">
         <button type="button" className="icon-btn" aria-label="Preview" title="Preview" disabled={!canPreview} onClick={onPreview}>
-          <Play aria-hidden className="icon-btn-glyph" />
+          <Icon name="present" className="icon-btn-glyph" />
         </button>
         <button type="button" className="icon-btn" aria-label="Present" title="Present" onClick={onPresent}>
-          <Monitor aria-hidden className="icon-btn-glyph" />
+          <Icon name="viewport" className="icon-btn-glyph" />
         </button>
       </span>
     </>
@@ -99,11 +97,11 @@ export function DesignEditorHeader(props: DesignEditorHeaderProps) {
           {edit && (
             <div className="design-header-group" role="group" aria-label="History">
               <Button size="sm" disabled={!props.canUndo} onClick={props.onUndo} title="Undo (Ctrl+Z)">
-                <UndoIcon className="arc-icon" />
+                <Icon name="undo" />
                 <span className="sr-only">Undo</span>
               </Button>
               <Button size="sm" disabled={!props.canRedo} onClick={props.onRedo} title="Redo (Ctrl+Shift+Z)">
-                <RedoIcon className="arc-icon" />
+                <Icon name="redo" />
                 <span className="sr-only">Redo</span>
               </Button>
             </div>

@@ -5,8 +5,10 @@ import {
   useState,
   type FocusEvent,
   type KeyboardEvent,
+  type MouseEvent as ReactMouseEvent,
 } from 'react';
-import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
+import { Outlet, useHref, useLinkClickHandler, useLocation } from 'react-router-dom';
+import { GroupLabel, Icon, IconButton, NavRow, type NavRowProps } from 'arc-frontend/react';
 import { useAuth } from '../context/AuthContext';
 import { useWorkspace } from '../context/WorkspaceContext';
 import { BoardMobileShellProvider } from '../context/BoardMobileShellContext';
@@ -31,42 +33,24 @@ import {
   type NavGroupEntry,
   type NavLinkEntry,
 } from '../lib/nav/primaryNav';
-import {
-  CaretRightIcon,
-  CloseIcon,
-  ConfigIcon,
-  LogoutIcon,
-  MenuIcon,
-} from './icons';
 
-function SidebarNavLink({
-  entry,
-  pathname,
-  onNavigate,
-}: {
-  entry: NavLinkEntry;
-  pathname: string;
-  onNavigate?: () => void;
-}) {
-  const Icon = entry.icon;
-  const active = isLinkActive(entry, pathname);
-  // Link, not NavLink: project hubs (e.g. /organizations/:o/projects/:p/diagrams)
-  // mark Diagrams current through `entry.active`, which NavLink cannot express.
+/** A NavRow that the router opens. */
+function RouteRow({ to, onNavigate, ...row }: NavRowProps & { to: string; onNavigate?: () => void }) {
+  const open = useLinkClickHandler<HTMLAnchorElement>(to);
   return (
-    <Link
-      to={entry.to}
-      aria-current={active ? 'page' : undefined}
-      className={active ? 'sidebar-nav-link active' : 'sidebar-nav-link'}
-      onClick={onNavigate}
-    >
-      <Icon className="sidebar-nav-icon" />
-      <span className="sidebar-nav-label">{entry.label}</span>
-    </Link>
+    <NavRow
+      {...row}
+      href={useHref(to)}
+      onClick={(event) => {
+        onNavigate?.();
+        open(event as ReactMouseEvent<HTMLAnchorElement>);
+      }}
+    />
   );
 }
 
 const SETTINGS_LINKS = [
-  { category: 'AI', to: '/settings/chatbot', label: 'Chatbot', end: true },
+  { category: 'AI', to: '/settings/chatbot', label: 'Chatbot' },
   { category: 'AI', to: '/settings/chatbot/testing', label: 'Testing' },
   { category: 'AI', to: '/settings/mcp-tools', label: 'MCP Tools' },
   { category: 'System', to: '/settings/storage', label: 'Storage' },
@@ -86,11 +70,11 @@ function placeBesideSidebar(trigger: HTMLElement): MenuPlacement {
 }
 
 function SettingsFlyout({
-  active,
+  pathname,
   beside = false,
   onNavigate,
 }: {
-  active: boolean;
+  pathname: string;
   /** Desktop sidebar: fixed beside the frame so the sidebar's scroll box cannot clip it. */
   beside?: boolean;
   onNavigate?: () => void;
@@ -98,7 +82,7 @@ function SettingsFlyout({
   const [open, setOpen] = useState(false);
   const [placement, setPlacement] = useState<MenuPlacement | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
-  const triggerRef = useRef<HTMLButtonElement>(null);
+  const triggerRef = useRef<HTMLElement>(null);
   const menuId = useId();
 
   useEffect(() => {
@@ -148,7 +132,6 @@ function SettingsFlyout({
     onNavigate?.();
   }
 
-  let lastCategory = '';
   return (
     <div
       className="sidebar-settings-flyout"
@@ -156,47 +139,39 @@ function SettingsFlyout({
       onBlur={handleBlur}
       onKeyDown={handleKeyDown}
     >
-      <button
-        type="button"
+      <NavRow
         ref={triggerRef}
-        className={`sidebar-nav-link${active ? ' active' : ''}`}
+        icon="settings"
+        label="Settings"
+        selected={pathname.startsWith('/settings')}
         aria-expanded={open}
         aria-controls={menuId}
         onClick={toggle}
       >
-        <ConfigIcon className="sidebar-nav-icon" />
-        <span className="sidebar-nav-label">Settings</span>
-        <CaretRightIcon className="sidebar-nav-icon sidebar-settings-chevron" />
-      </button>
+        <Icon name="chevron-right" />
+      </NavRow>
 
       {open ? (
+        // arc-work-area: the page's colors again, on top of the navy frame.
         <div
-          className={`sidebar-settings-menu${beside ? ' is-beside' : ''}`}
+          className={`arc-work-area sidebar-settings-menu${beside ? ' is-beside' : ''}`}
           id={menuId}
           style={beside && placement ? placement : undefined}
         >
-          {SETTINGS_LINKS.map((item) => {
-            const heading =
-              item.category !== lastCategory ? (
-                <p className="sidebar-settings-category">{item.category}</p>
-              ) : null;
-            lastCategory = item.category;
-            return (
-              <div key={item.to} className="sidebar-settings-entry">
-                {heading}
-                <NavLink
+          {(['AI', 'System'] as const).map((category) => (
+            <div key={category}>
+              <GroupLabel text={category} />
+              {SETTINGS_LINKS.filter((item) => item.category === category).map((item) => (
+                <RouteRow
+                  key={item.to}
                   to={item.to}
-                  end={'end' in item ? item.end : undefined}
-                  className={({ isActive }) =>
-                    isActive ? 'sidebar-settings-menu-item active' : 'sidebar-settings-menu-item'
-                  }
-                  onClick={choose}
-                >
-                  {item.label}
-                </NavLink>
-              </div>
-            );
-          })}
+                  label={item.label}
+                  selected={pathname === item.to}
+                  onNavigate={choose}
+                />
+              ))}
+            </div>
+          ))}
         </div>
       ) : null}
     </div>
@@ -220,20 +195,21 @@ function SidebarBody({
   const { currentProjectId, currentOrgId } = useWorkspace();
   const links = entries.filter((entry): entry is NavLinkEntry => entry.kind === 'link');
   const groups = entries.filter((entry): entry is NavGroupEntry => entry.kind === 'group');
+  const row = (entry: NavLinkEntry, to = entry.to) => (
+    <RouteRow
+      key={entry.to}
+      to={to}
+      icon={entry.icon}
+      label={entry.label}
+      selected={isLinkActive(entry, pathname)}
+      onNavigate={onNavigate}
+    />
+  );
 
   return (
     <>
       <nav className="sidebar-primary-nav" aria-label="Main navigation">
-        <div className="sidebar-nav-section">
-          {links.map((entry) => (
-            <SidebarNavLink
-              key={entry.to}
-              entry={entry}
-              pathname={pathname}
-              onNavigate={onNavigate}
-            />
-          ))}
-        </div>
+        <div className="sidebar-nav-section">{links.map((entry) => row(entry))}</div>
         {groups.map((group) => (
           <div
             key={group.id}
@@ -241,43 +217,37 @@ function SidebarBody({
             role="group"
             aria-labelledby={`${sectionId}-${group.id}`}
           >
-            <p className="sidebar-nav-section-label" id={`${sectionId}-${group.id}`}>
-              {group.label}
-            </p>
-            {group.children.map((child) => (
-              <SidebarNavLink
-                key={child.to}
-                entry={child.to === '/workflows' && currentOrgId && currentProjectId
-                  ? { ...child, to: `/organizations/${currentOrgId}/projects/${currentProjectId}/workflows` }
-                  : child}
-                pathname={pathname}
-                onNavigate={onNavigate}
-              />
-            ))}
+            <GroupLabel id={`${sectionId}-${group.id}`} text={group.label} />
+            {group.children.map((child) =>
+              row(
+                child,
+                child.to === '/workflows' && currentOrgId && currentProjectId
+                  ? `/organizations/${currentOrgId}/projects/${currentProjectId}/workflows`
+                  : undefined,
+              ),
+            )}
           </div>
         ))}
       </nav>
 
       <div className="sidebar-footer">
         {isAdmin ? (
-          <SettingsFlyout
-            active={pathname.startsWith('/settings')}
-            beside={!onNavigate}
-            onNavigate={onNavigate}
-          />
+          <SettingsFlyout pathname={pathname} beside={!onNavigate} onNavigate={onNavigate} />
         ) : null}
-        <ThemeToggle variant="sidebar" />
+        <ThemeToggle />
         <PwaControls />
-        <button
-          type="button"
-          className="sidebar-nav-link sidebar-logout-btn"
-          onClick={logout}
-        >
-          <LogoutIcon className="sidebar-nav-icon" />
-          <span className="sidebar-nav-label">Logout</span>
-        </button>
+        <NavRow icon="logout" label="Logout" tone="danger" onClick={logout} />
       </div>
     </>
+  );
+}
+
+function SidebarBrand() {
+  return (
+    <p className="sidebar-brand notranslate" translate="no">
+      <Icon name="brand" />
+      Arc Todo
+    </p>
   );
 }
 
@@ -336,13 +306,11 @@ export function Layout({ tightPage = false }: { tightPage?: boolean }) {
       <div className="app-body">
         {isMobileShell ? null : (
           <aside
-            className={`sidebar${workspaceColor ? ' has-accent' : ''}`}
+            className={`arc-frame sidebar${workspaceColor ? ' has-accent' : ''}`}
             style={entityAccentStyle(workspaceColor)}
           >
             <div className="sidebar-header">
-              <p className="sidebar-brand notranslate" translate="no">
-                Arc Todo
-              </p>
+              <SidebarBrand />
             </div>
             <SidebarBody
               pathname={location.pathname}
@@ -353,6 +321,7 @@ export function Layout({ tightPage = false }: { tightPage?: boolean }) {
         )}
 
         {isMobileShell ? (
+          // arc-frontend-allow: a full-screen navy menu with the brand in its header, which Dialog has no slot for
           <dialog
             ref={navigateRef}
             className="app-navigate"
@@ -369,20 +338,16 @@ export function Layout({ tightPage = false }: { tightPage?: boolean }) {
             }}
           >
             {navigateOpen ? (
-              <div className="sidebar app-navigate-panel">
+              <div className="arc-frame sidebar app-navigate-panel">
                 <div className="sidebar-header">
-                  <p className="sidebar-brand notranslate" translate="no">
-                    Arc Todo
-                  </p>
-                  <button
-                    type="button"
+                  <SidebarBrand />
+                  <IconButton
                     ref={closeRef}
-                    className="icon-btn icon-btn-quiet"
-                    aria-label="Close menu"
+                    icon="close"
+                    label="Close menu"
+                    variant="quiet"
                     onClick={() => closeNavigate(menuRef.current)}
-                  >
-                    <CloseIcon className="icon-btn-glyph" />
-                  </button>
+                  />
                 </div>
                 <SidebarBody
                   pathname={location.pathname}
@@ -403,17 +368,15 @@ export function Layout({ tightPage = false }: { tightPage?: boolean }) {
                 key={isBoardShell ? 'board-shell' : 'page-shell'}
               >
                 {isMobileShell ? (
-                  <button
-                    type="button"
+                  <IconButton
                     ref={menuRef}
-                    className="icon-btn shell-menu-btn"
-                    aria-label="Open menu"
+                    icon="menu"
+                    label="Open menu"
+                    className="shell-menu-btn"
                     aria-haspopup="dialog"
                     aria-expanded={navigateOpen}
                     onClick={openNavigate}
-                  >
-                    <MenuIcon className="icon-btn-glyph" />
-                  </button>
+                  />
                 ) : null}
                 <OfflineBanner />
                 <main

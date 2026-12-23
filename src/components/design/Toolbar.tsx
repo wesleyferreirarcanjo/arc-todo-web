@@ -1,38 +1,24 @@
-import { useRef, type ComponentType } from 'react';
-import type { ArcIconProps } from '../icons';
-import {
-  ToolBoardIcon,
-  ToolEllipseIcon,
-  ToolGroupIcon,
-  BoolDifferenceIcon,
-  BoolExcludeIcon,
-  BoolIntersectionIcon,
-  BoolUnionIcon,
-  ToolImageIcon,
-  ToolPenIcon,
-  ToolRectIcon,
-  ToolSelectIcon,
-  ToolTextIcon,
-} from '../icons';
+import { useRef } from 'react';
+import { Icon, type IconName } from 'arc-frontend/react';
 import type { DesignBoolOp } from '../../types/design';
 import type { DesignTool } from './Canvas';
 
 const IMAGE_ACCEPT = 'image/png,image/jpeg,image/webp,image/gif';
 
-const TOOLS: { tool: DesignTool; label: string; key: string; Icon: ComponentType<ArcIconProps> }[] = [
-  { tool: 'select', label: 'Select', key: 'V', Icon: ToolSelectIcon },
-  { tool: 'board', label: 'Board', key: 'B', Icon: ToolBoardIcon },
-  { tool: 'rect', label: 'Rectangle', key: 'R', Icon: ToolRectIcon },
-  { tool: 'ellipse', label: 'Ellipse', key: 'E', Icon: ToolEllipseIcon },
-  { tool: 'text', label: 'Text', key: 'T', Icon: ToolTextIcon },
-  { tool: 'pen', label: 'Pen', key: 'P', Icon: ToolPenIcon },
+const TOOLS: { tool: DesignTool; label: string; key: string; icon: IconName }[] = [
+  { tool: 'select', label: 'Select', key: 'V', icon: 'pointer' },
+  { tool: 'board', label: 'Board', key: 'B', icon: 'tool-board' },
+  { tool: 'rect', label: 'Rectangle', key: 'R', icon: 'tool-rect' },
+  { tool: 'ellipse', label: 'Ellipse', key: 'E', icon: 'tool-ellipse' },
+  { tool: 'text', label: 'Text', key: 'T', icon: 'type' },
+  { tool: 'pen', label: 'Pen', key: 'P', icon: 'design' },
 ];
 
-const BOOL_ACTIONS: { op: DesignBoolOp; label: string; key: string; Icon: ComponentType<ArcIconProps> }[] = [
-  { op: 'union', label: 'Union', key: 'U', Icon: BoolUnionIcon },
-  { op: 'difference', label: 'Difference', key: 'D', Icon: BoolDifferenceIcon },
-  { op: 'intersection', label: 'Intersection', key: 'I', Icon: BoolIntersectionIcon },
-  { op: 'exclude', label: 'Exclude', key: 'E', Icon: BoolExcludeIcon },
+const BOOL_ACTIONS: { op: DesignBoolOp; label: string; key: string; icon: IconName }[] = [
+  { op: 'union', label: 'Union', key: 'U', icon: 'bool-union' },
+  { op: 'difference', label: 'Difference', key: 'D', icon: 'bool-difference' },
+  { op: 'intersection', label: 'Intersection', key: 'I', icon: 'bool-intersection' },
+  { op: 'exclude', label: 'Exclude', key: 'E', icon: 'bool-exclude' },
 ];
 
 interface ToolbarProps {
@@ -77,7 +63,7 @@ export function Toolbar({
 
   return (
     <div className="design-toolbar" role="toolbar" aria-label="Tools">
-      {TOOLS.map(({ tool: t, label, key, Icon }) => (
+      {TOOLS.map(({ tool: t, label, key, icon }) => (
         <button
           key={t}
           type="button"
@@ -88,7 +74,7 @@ export function Toolbar({
           title={`${label} (${key})`}
           onClick={() => onToolChange(t)}
         >
-          <Icon className="arc-icon" />
+          <Icon name={icon} />
           <span className="sr-only">{label}</span>
         </button>
       ))}
@@ -100,7 +86,7 @@ export function Toolbar({
         title="Image (K)"
         onClick={() => input.current?.click()}
       >
-        <ToolImageIcon className="arc-icon" />
+        <Icon name="image" />
         <span className="sr-only">Image</span>
       </button>
       <input
@@ -125,10 +111,10 @@ export function Toolbar({
         title="Group (Ctrl+G)"
         onClick={onGroup}
       >
-        <ToolGroupIcon className="arc-icon" />
+        <Icon name="states" />
         <span className="sr-only">Group</span>
       </button>
-      {BOOL_ACTIONS.map(({ op, label, key, Icon }) => (
+      {BOOL_ACTIONS.map(({ op, label, key, icon }) => (
         <button
           key={op}
           type="button"
@@ -138,7 +124,7 @@ export function Toolbar({
           title={`${label} (Ctrl+Alt+${key})`}
           onClick={() => onBoolean(op)}
         >
-          <Icon className="arc-icon" />
+          <Icon name={icon} />
           <span className="sr-only">{label}</span>
         </button>
       ))}

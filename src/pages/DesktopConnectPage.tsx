@@ -1,8 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Button } from 'arc-frontend/react';
+import { Button, Icon } from 'arc-frontend/react';
 import { ErrorAlert } from '../components/ErrorAlert';
-import { BrandMarkIcon } from '../components/icons';
 import { authorizeDesktop } from '../lib/api/client';
 import { catalogMessage, WEB_ERROR } from '../lib/errors/messages';
 
@@ -74,7 +73,7 @@ export function DesktopConnectPage() {
     <main className="login-page">
       <div className="login-stage">
         <div className="login-card">
-          <BrandMarkIcon className="arc-icon login-mark" />
+          <Icon name="brand" className="login-mark" />
           <h1>Connect Arc IDE</h1>
           <p className="subtitle">
             Continue only if you just started this from Arc IDE on this computer.

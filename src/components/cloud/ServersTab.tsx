@@ -1,8 +1,7 @@
 import { useEffect, useState, type Dispatch, type SetStateAction } from 'react';
-import { Button } from 'arc-frontend/react';
+import { Button, Icon } from 'arc-frontend/react';
 import { ConfirmDialog } from '../ConfirmDialog';
 import { ErrorAlert } from '../ErrorAlert';
-import { CloudIcon } from '../icons';
 import { userMessage, WEB_ERROR } from '../../lib/errors/messages';
 import {
   getContainers,
@@ -259,7 +258,7 @@ export function ServersTab({
       {!loading && servers.length === 0 && !error ? (
         <div className="diagrams-empty">
           <span className="hub-empty-glyph" aria-hidden="true">
-            <CloudIcon className="arc-icon-empty" />
+            <Icon name="deploys" />
           </span>
           <p className="status-message">{EMPTY_SERVERS}</p>
         </div>

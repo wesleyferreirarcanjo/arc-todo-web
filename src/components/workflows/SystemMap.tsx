@@ -1,12 +1,11 @@
 import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { ArrowDown, ArrowsOut, CaretDown, Minus, Plus } from '@phosphor-icons/react';
 import type { WorkflowDraft, WorkflowSummary } from '../../lib/workflows/library';
 import type { WorkflowMap } from '../../lib/workflows/map';
 import {
   actionLabel, areaStatus, buildAreas, layoutArea, resultKey, resultLabels, runMarks,
   type MapArea, type MapCard, type Placed, type Tone,
 } from '../../lib/workflows/areas';
-import { Button } from 'arc-frontend/react';
+import { Button, Icon } from 'arc-frontend/react';
 import { PAGE, PageArea, PagePicture } from './PageCards';
 import './map.css';
 
@@ -72,7 +71,7 @@ function Area({ area, links, columns, tree, view, open, path, toggle, status, mu
     <h2><button type="button" className="wm-area-head" aria-expanded={open} onClick={toggle}>
       <span>{area.name}</span>
       <span className="wm-area-status" data-tone={status[1]}>{status[0]}</span>
-      <CaretDown aria-hidden />
+      <Icon name="chevron-down" />
     </button></h2>
     {open && <div className="wm-cards" data-tree={tree} style={{ height: rem(height), width: tree ? undefined : rem(width) }}>
       <svg aria-hidden="true" viewBox={`0 0 ${width} ${height}`} style={{ width: rem(width), height: rem(height) }}>
@@ -266,10 +265,10 @@ export function SystemMap({ header, projectId, look, onLook, map, summaries, mob
         </select>
       </>}
       {canZoom && <div className="wm-zoom" role="group" aria-label="Map zoom">
-        <Button aria-label="Zoom out" disabled={zoom <= minZoom} onClick={() => step25(-.25)}><Minus aria-hidden /></Button>
+        <Button aria-label="Zoom out" disabled={zoom <= minZoom} onClick={() => step25(-.25)}><Icon name="minus" /></Button>
         <output aria-label="Zoom">{Math.round(zoom * 100)}%</output>
-        <Button aria-label="Zoom in" disabled={zoom >= 2} onClick={() => step25(.25)}><Plus aria-hidden /></Button>
-        <Button aria-label="Fit map" title="Fit map" onClick={fit}><ArrowsOut aria-hidden /></Button>
+        <Button aria-label="Zoom in" disabled={zoom >= 2} onClick={() => step25(.25)}><Icon name="plus" /></Button>
+        <Button aria-label="Fit map" title="Fit map" onClick={fit}><Icon name="fit" /></Button>
       </div>}
     </div>
     <div className="wm-viewport" ref={viewport} tabIndex={canZoom ? 0 : undefined} role={canZoom ? 'region' : undefined}
@@ -313,7 +312,7 @@ export function SystemMap({ header, projectId, look, onLook, map, summaries, mob
                 muted={!!selected && !path} pick={card => pick(area, card)}
                 status={path ? pathStatus(area) : areaStatus(area.workflowIds, summaries)}
                 toggle={() => setToggled({ ...toggled, [area.name]: !open })} />
-              {path && i < pathCount - 1 && <ArrowDown className="wm-next" aria-hidden />}
+              {path && i < pathCount - 1 && <Icon name="arrow-down" className="wm-next" />}
             </Fragment>;
           })}
         </div>

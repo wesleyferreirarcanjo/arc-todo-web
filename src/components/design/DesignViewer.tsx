@@ -1,10 +1,8 @@
 import { useEffect, useRef, useState, type MouseEvent, type ReactNode, type RefObject } from 'react';
-import { Button } from 'arc-frontend/react';
+import { Button, Icon } from 'arc-frontend/react';
 import { ChoiceGroup } from '../ChoiceGroup';
 import type { CanvasHandle } from './Canvas';
 import type { DesignMode } from './useDesignLocation';
-import { CornersOut } from '@phosphor-icons/react';
-import { CloseIcon, MenuIcon } from '../icons';
 import { SHELL_MOBILE_QUERY, useMediaQuery } from '../../hooks/useMediaQuery';
 
 const TRAY_KEY = 'arc.design.tray';
@@ -85,7 +83,7 @@ export function DesignViewer({ header, banner, rail, canvas, tray, trayOpen, onT
           onClose={() => opener.current?.focus()}>
           <button type="button" className="icon-btn icon-btn-quiet design-viewer-drawer-close" aria-label="Close pages"
             onClick={() => drawer.current?.close()}>
-            <CloseIcon className="icon-btn-glyph" />
+            <Icon name="close" className="icon-btn-glyph" />
           </button>
           {rail}
         </dialog>
@@ -98,7 +96,7 @@ export function DesignViewer({ header, banner, rail, canvas, tray, trayOpen, onT
             {header}
             {small && (
               <button ref={opener} type="button" className="icon-btn" aria-label="Pages" onClick={() => drawer.current?.showModal()}>
-                <MenuIcon className="icon-btn-glyph" />
+                <Icon name="menu" className="icon-btn-glyph" />
               </button>
             )}
           </div>
@@ -115,7 +113,7 @@ export function DesignViewer({ header, banner, rail, canvas, tray, trayOpen, onT
                 </button>
                 <button type="button" className="icon-btn icon-btn-quiet" aria-label="Zoom to fit" title="Zoom to fit (Shift+1)"
                   onClick={() => canvasRef.current?.fit()}>
-                  <CornersOut aria-hidden className="icon-btn-glyph" />
+                  <Icon name="fit" className="icon-btn-glyph" />
                 </button>
               </span>
               {labelActions && <span className="design-viewer-label-actions">{labelActions}</span>}

@@ -1,8 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Button } from 'arc-frontend/react';
+import { Button, Icon } from 'arc-frontend/react';
 import { ErrorAlert } from '../components/ErrorAlert';
-import { MetricsIcon } from '../components/icons';
 import { PageFiltersToolbar } from '../components/PageFiltersToolbar';
 import { serverStatusLabel } from '../components/metrics/format';
 import { MetricsCpuBreakdown } from '../components/metrics/MetricsCpuBreakdown';
@@ -430,7 +429,7 @@ export function MetricsPage() {
           {!loading && servers.length === 0 && !error ? (
             <div className="diagrams-empty">
               <div className="hub-empty-glyph" aria-hidden="true">
-                <MetricsIcon className="arc-icon arc-icon-empty" />
+                <Icon name="metrics" />
               </div>
               <p className="status-message">{EMPTY_SERVERS}</p>
             </div>

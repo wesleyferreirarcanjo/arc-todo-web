@@ -1,8 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
 import { fullName } from '../../lib/design/components';
 import type { DesignComponent } from '../../types/design';
-import { Button } from 'arc-frontend/react';
-import { ToolComponentIcon } from '../icons';
+import { Button, Icon } from 'arc-frontend/react';
 import { COMPONENT_DRAG_TYPE } from './Canvas';
 
 interface AssetsPanelProps {
@@ -40,7 +39,7 @@ function AssetRow({
         e.dataTransfer.effectAllowed = 'copy';
       }}
     >
-      <ToolComponentIcon className="arc-icon" />
+      <Icon name="tool-component" />
       {renaming ? (
         <input
           ref={input}

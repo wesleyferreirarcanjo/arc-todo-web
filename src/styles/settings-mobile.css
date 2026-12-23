@@ -308,16 +308,14 @@
   line-height: 1;
 }
 
-.mobile-board-fab-glyph,
-.mobile-board-fab-dial .arc-icon {
+.mobile-board-fab-dial svg {
   width: var(--icon-nav);
   height: var(--icon-nav);
   font-size: var(--icon-nav);
   display: block;
 }
 
-.mobile-board-fab-button .mobile-board-fab-glyph,
-.mobile-board-fab-button .arc-icon {
+.mobile-board-fab-button svg {
   width: 1.55rem;
   height: 1.55rem;
   font-size: 1.55rem;
@@ -975,7 +973,6 @@
 
   .entity-card:hover,
   .task-card:hover,
-  .theme-toggle-btn:active,
   .mobile-board-fab-button:active,
   .mobile-board-fab-dial-item:active,
   .chat-widget-back:active,

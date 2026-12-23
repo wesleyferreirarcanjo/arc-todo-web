@@ -21,23 +21,7 @@ import {
   type NavGroupId,
   type NavLinkEntry,
 } from '../lib/nav/primaryNav';
-import {
-  BackIcon,
-  BellIcon,
-  ChatIcon,
-  FilterIcon,
-  FlaskIcon,
-  InstallIcon,
-  LogoutIcon,
-  McpIcon,
-  MoonIcon,
-  NavigateIcon,
-  SeoIcon,
-  NewTaskIcon,
-  SettingsIcon,
-  StorageIcon,
-  SunIcon,
-} from './icons';
+import { Icon } from 'arc-frontend/react';
 
 type DialLevel = 'main' | 'nav' | 'settings' | NavGroupId;
 
@@ -142,7 +126,7 @@ export function MobileBoardFab() {
       {
         id: 'logout',
         label: 'Logout',
-        icon: <LogoutIcon className="mobile-board-fab-glyph" />,
+        icon: <Icon name="logout" className="mobile-board-fab-glyph" />,
         danger: true,
         onClick: () => {
           setMenuOpen(false);
@@ -155,11 +139,10 @@ export function MobileBoardFab() {
         entry.kind === 'link' && entry.isolated === true,
     );
     if (allTasks) {
-      const AllTasksIcon = allTasks.icon;
       items.push({
         id: 'board',
         label: allTasks.label,
-        icon: <AllTasksIcon />,
+        icon: <Icon name={allTasks.icon} />,
         onClick: () => {
           setMenuOpen(false);
           navigate(allTasks.to);
@@ -169,14 +152,14 @@ export function MobileBoardFab() {
     items.push({
       id: 'navigate',
       label: 'Navigate',
-      icon: <NavigateIcon />,
+      icon: <Icon name="navigate" />,
       onClick: () => setDialLevel('nav'),
     });
     if (actions?.openFilters) {
       items.push({
         id: 'filter',
         label: 'Filter',
-        icon: <FilterIcon />,
+        icon: <Icon name="filter" />,
         onClick: () => {
           setMenuOpen(false);
           actions.openFilters();
@@ -187,7 +170,7 @@ export function MobileBoardFab() {
       items.push({
         id: 'new-task',
         label: 'New task',
-        icon: <NewTaskIcon />,
+        icon: <Icon name="plus" />,
         onClick: () => {
           setMenuOpen(false);
           setCreateOpen(true);
@@ -197,7 +180,7 @@ export function MobileBoardFab() {
     items.push({
       id: 'chatbot',
       label: 'Chatbot',
-      icon: <ChatIcon />,
+      icon: <Icon name="chat" />,
       onClick: () => {
         setMenuOpen(false);
         setChatOpen(true);
@@ -206,7 +189,7 @@ export function MobileBoardFab() {
     items.push({
       id: 'theme',
       label: theme === 'dark' ? 'Light theme' : 'Dark theme',
-      icon: theme === 'dark' ? <SunIcon /> : <MoonIcon />,
+      icon: theme === 'dark' ? <Icon name="sun" /> : <Icon name="moon" />,
       onClick: () => {
         toggleTheme();
         setMenuOpen(false);
@@ -216,7 +199,7 @@ export function MobileBoardFab() {
       items.push({
         id: 'install',
         label: 'Install app',
-        icon: <InstallIcon />,
+        icon: <Icon name="install" />,
         onClick: () => {
           setMenuOpen(false);
           if (canInstall) {
@@ -232,7 +215,7 @@ export function MobileBoardFab() {
     items.push({
       id: 'notifications',
       label: optedIn ? 'Disable notifications' : 'Enable notifications',
-      icon: <BellIcon />,
+      icon: <Icon name="bell" />,
       onClick: () => {
         if (pushLoading) return;
         setMenuOpen(false);
@@ -245,7 +228,7 @@ export function MobileBoardFab() {
       items.push({
         id: 'settings',
         label: 'Settings',
-        icon: <SettingsIcon />,
+        icon: <Icon name="settings" />,
         onClick: () => setDialLevel('settings'),
       });
     }
@@ -277,15 +260,14 @@ export function MobileBoardFab() {
     const back = (level: DialLevel): DialAction => ({
       id: 'nav-back',
       label: 'Back',
-      icon: <BackIcon />,
+      icon: <Icon name="arrow-left" />,
       onClick: () => setDialLevel(level),
     });
     const linkAction = (entry: NavLinkEntry): DialAction => {
-      const Icon = entry.icon;
       return {
         id: `nav-${entry.to}`,
         label: entry.label,
-        icon: <Icon />,
+        icon: <Icon name={entry.icon} />,
         onClick: () => go(entry.to),
       };
     };
@@ -298,11 +280,10 @@ export function MobileBoardFab() {
         nav.push(linkAction(entry));
         continue;
       }
-      const Icon = entry.icon;
       nav.push({
         id: `nav-${entry.id}`,
         label: entry.label,
-        icon: <Icon />,
+        icon: <Icon name={entry.icon} />,
         onClick: () => setDialLevel(entry.id),
       });
       groups[entry.id] = [
@@ -320,13 +301,13 @@ export function MobileBoardFab() {
       {
         id: 'back',
         label: 'Back',
-        icon: <BackIcon />,
+        icon: <Icon name="arrow-left" />,
         onClick: () => setDialLevel('main'),
       },
       {
         id: 'settings-chatbot',
         label: 'Chatbot settings',
-        icon: <ChatIcon />,
+        icon: <Icon name="chat" />,
         onClick: () => {
           setMenuOpen(false);
           navigate('/settings/chatbot');
@@ -335,7 +316,7 @@ export function MobileBoardFab() {
       {
         id: 'settings-chatbot-testing',
         label: 'Chatbot testing',
-        icon: <FlaskIcon />,
+        icon: <Icon name="flask" />,
         onClick: () => {
           setMenuOpen(false);
           navigate('/settings/chatbot/testing');
@@ -344,7 +325,7 @@ export function MobileBoardFab() {
       {
         id: 'settings-mcp',
         label: 'MCP Tools',
-        icon: <McpIcon />,
+        icon: <Icon name="mcp" />,
         onClick: () => {
           setMenuOpen(false);
           navigate('/settings/mcp-tools');
@@ -353,7 +334,7 @@ export function MobileBoardFab() {
       {
         id: 'settings-storage',
         label: 'Storage',
-        icon: <StorageIcon />,
+        icon: <Icon name="storage" />,
         onClick: () => {
           setMenuOpen(false);
           navigate('/settings/storage');
@@ -362,7 +343,7 @@ export function MobileBoardFab() {
       {
         id: 'settings-seo',
         label: 'SEO',
-        icon: <SeoIcon />,
+        icon: <Icon name="seo" />,
         onClick: () => {
           setMenuOpen(false);
           navigate('/settings/seo');
@@ -485,7 +466,7 @@ export function MobileBoardFab() {
           transition={{ type: 'spring', stiffness: 380, damping: 22 }}
         >
           <span className="mobile-board-fab-icon" aria-hidden="true">
-            <NewTaskIcon className="mobile-board-fab-glyph" />
+            <Icon name="plus" className="mobile-board-fab-glyph" />
           </span>
           <IosHapticHit />
         </motion.button>

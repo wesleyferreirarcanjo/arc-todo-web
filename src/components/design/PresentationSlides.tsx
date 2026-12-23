@@ -1,12 +1,10 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { motion } from 'framer-motion';
-import { ArrowDown, ArrowUp } from '@phosphor-icons/react';
 import { fetchPresentationSlideUrl } from '../../lib/api/design';
 import { moveSlide } from '../../lib/design/presentation';
 import { useMotionTransition } from '../../lib/motion/useMotionTransition';
 import type { DesignPresentationSlide } from '../../types/design';
-import { Button } from 'arc-frontend/react';
-import { TrashIcon } from '../icons';
+import { Button, Icon } from 'arc-frontend/react';
 import type { PresentPage } from './usePresentations';
 
 const DRAG_THRESHOLD_PX = 4;
@@ -194,15 +192,15 @@ export function PresentationSlides({ slides, catalog, source, selected, onSelect
               <div className="present-slide-tools">
                 <button type="button" className="icon-btn icon-btn-quiet" disabled={index === 0}
                   aria-label={`Move slide ${index + 1} up`} title="Move up (Alt+Arrow Up)" onClick={() => move(index, index - 1)}>
-                  <ArrowUp className="icon-btn-glyph" weight="duotone" aria-hidden />
+                  <Icon name="arrow-up" className="icon-btn-glyph" />
                 </button>
                 <button type="button" className="icon-btn icon-btn-quiet" disabled={index === slides.length - 1}
                   aria-label={`Move slide ${index + 1} down`} title="Move down (Alt+Arrow Down)" onClick={() => move(index, index + 1)}>
-                  <ArrowDown className="icon-btn-glyph" weight="duotone" aria-hidden />
+                  <Icon name="arrow-down" className="icon-btn-glyph" />
                 </button>
                 <button type="button" className="icon-btn icon-btn-quiet" aria-label={`Remove slide ${index + 1}`}
                   title="Remove slide" onClick={() => remove(index)}>
-                  <TrashIcon className="icon-btn-glyph" />
+                  <Icon name="trash" className="icon-btn-glyph" />
                 </button>
               </div>
             </motion.li>

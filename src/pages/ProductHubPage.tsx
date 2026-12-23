@@ -1,7 +1,7 @@
 import { useEffect, useState, type CSSProperties } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ErrorAlert } from '../components/ErrorAlert';
-import { ProductIcon } from '../components/icons';
+import { Icon } from 'arc-frontend/react';
 import { ApiError } from '../lib/api/client';
 import { fetchOrganizations } from '../lib/api/organizations';
 import { fetchProductMaps } from '../lib/api/product';
@@ -93,7 +93,7 @@ export function ProductHubPage() {
       {!loading && !error && items.length === 0 && (
         <div className="diagrams-empty">
           <span className="hub-empty-glyph" aria-hidden="true">
-            <ProductIcon className="arc-icon-empty" />
+            <Icon name="product" />
           </span>
           <p className="status-message">
             No Product maps yet. Ask an agent to map a product with the arc-todo-product skill.

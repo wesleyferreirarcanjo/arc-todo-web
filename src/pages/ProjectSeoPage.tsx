@@ -2,11 +2,10 @@ import { ErrorAlert } from '../components/ErrorAlert';
 import { catalogMessage, userMessage, WEB_ERROR } from '../lib/errors/messages';
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { Button } from 'arc-frontend/react';
+import { Button, Icon } from 'arc-frontend/react';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { Modal } from '../components/Modal';
 import { PageFiltersToolbar } from '../components/PageFiltersToolbar';
-import { SeoIcon } from '../components/icons';
 import { UndoToast } from '../components/UndoToast';
 import { WorkspaceEyebrow } from '../components/WorkspaceChrome';
 import { useWorkspace } from '../context/WorkspaceContext';
@@ -201,7 +200,7 @@ export function ProjectSeoPage() {
       {!loading && !error && sites.length === 0 && (
         <div className="diagrams-empty">
           <span className="hub-empty-glyph" aria-hidden="true">
-            <SeoIcon className="arc-icon-empty" />
+            <Icon name="seo" />
           </span>
           <p className="status-message">
             No SEO sites yet. Add a public site address to run an audit.

@@ -1,8 +1,7 @@
 import { useState, useSyncExternalStore } from 'react';
 import { useLocation, useParams } from 'react-router-dom';
-import { Button } from 'arc-frontend/react';
+import { Button, Icon } from 'arc-frontend/react';
 import { ErrorAlert } from '../ErrorAlert';
-import { VideosIcon } from '../icons';
 import { userMessage, WEB_ERROR } from '../../lib/errors/messages';
 import { recordingSession } from '../../lib/videos/recordingSession';
 import type { RecordingSource } from '../../lib/videos/recorder';
@@ -64,7 +63,7 @@ export function RecordPanel({ previousFrame, onCancel }: RecordPanelProps) {
   return (
     <div className="video-record-empty diagrams-empty record-panel">
       <span className="hub-empty-glyph" aria-hidden="true">
-        <VideosIcon className="arc-icon-empty" />
+        <Icon name="videos" />
       </span>
       <p className="status-message">
         Record your screen, then trim, zoom, and export the result.

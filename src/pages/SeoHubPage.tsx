@@ -2,13 +2,12 @@ import { ErrorAlert } from '../components/ErrorAlert';
 import { catalogMessage, userMessage, WEB_ERROR } from '../lib/errors/messages';
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { Button } from 'arc-frontend/react';
+import { Button, Icon } from 'arc-frontend/react';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { Modal } from '../components/Modal';
 import { PageFiltersToolbar } from '../components/PageFiltersToolbar';
 import { Select } from '../components/Select';
 import { UndoToast } from '../components/UndoToast';
-import { SeoIcon } from '../components/icons';
 import { useRegisterBoardMobileActions } from '../context/BoardMobileShellContext';
 import { fetchOrganizations } from '../lib/api/organizations';
 import { fetchProjects } from '../lib/api/projects';
@@ -223,7 +222,7 @@ export function SeoHubPage() {
       {!loading && !error && items.length === 0 && (
         <div className="diagrams-empty">
           <span className="hub-empty-glyph" aria-hidden="true">
-            <SeoIcon className="arc-icon-empty" />
+            <Icon name="seo" />
           </span>
           <p className="status-message">
             {canCreate ? (

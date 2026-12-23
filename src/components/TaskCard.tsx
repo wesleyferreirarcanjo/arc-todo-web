@@ -4,7 +4,7 @@ import { useDraggable } from '@dnd-kit/core';
 import { CSS } from '@dnd-kit/utilities';
 import { motion } from 'framer-motion';
 import type { CSSProperties, MouseEvent as ReactMouseEvent, PointerEvent as ReactPointerEvent, ReactNode } from 'react';
-import { Button } from 'arc-frontend/react';
+import { Button, Icon } from 'arc-frontend/react';
 import type { CreateTaskInput, Task, TaskCategory, TaskCriticity, TaskStatus, TaskWithContext, UpdateTaskInput } from '../types/todo';
 import { mergeSubtaskProgress, listParentCandidates, splitSubtasksByParentStatus } from '../lib/tasks/taskTree';
 import {
@@ -53,15 +53,6 @@ import { AssigneeSelect } from './AssigneeSelect';
 import { UNASSIGNED_VALUE } from '../lib/users/assigneeDisplay';
 import { TaskQaChecklistModal } from './TaskQaChecklistModal';
 import { UndoToast } from './UndoToast';
-import {
-  CheckIcon,
-  CopyIcon,
-  EyeIcon,
-  MoreVerticalIcon,
-  PencilIcon,
-  QaBoardIcon,
-  TrashIcon,
-} from './icons';
 
 const CONTEXT_MENU_PAD = 8;
 const CONTEXT_MENU_WIDTH = 220;
@@ -212,7 +203,7 @@ function QaChecklistProgress({
     <>
       <span className="task-card-qa-progress-fill" aria-hidden="true" />
       <span className="task-card-qa-progress-well" aria-hidden="true" />
-      <QaBoardIcon className="task-card-action-icon" />
+      <Icon name="clipboard" className="task-card-action-icon" />
       {clickable ? (
         <span className="task-card-action-tooltip" role="tooltip">
           Ver checklist
@@ -248,7 +239,7 @@ function DoneLightHold() {
     <span className="task-card-qa-progress task-card-done-hold" aria-hidden="true">
       <span className="task-card-qa-progress-fill" aria-hidden="true" />
       <span className="task-card-qa-progress-well" aria-hidden="true" />
-      <CheckIcon className="task-card-action-icon" />
+      <Icon name="check" className="task-card-action-icon" />
     </span>
   );
 }
@@ -990,7 +981,7 @@ export function TaskCard({
             handleOpenDetails();
           }}
         >
-          <EyeIcon className="task-menu-item-icon" />
+          <Icon name="eye" className="task-menu-item-icon" />
           View details
         </button>
       )}
@@ -1001,7 +992,7 @@ export function TaskCard({
         className="task-action-menu-item"
         onClick={handleStartEdit}
       >
-        <PencilIcon className="task-menu-item-icon" />
+        <Icon name="pencil" className="task-menu-item-icon" />
         Edit
       </button>
 
@@ -1014,7 +1005,7 @@ export function TaskCard({
           void handleCopyTask();
         }}
       >
-        <CopyIcon className="task-menu-item-icon" />
+        <Icon name="copy" className="task-menu-item-icon" />
         {copyTooltip}
       </button>
 
@@ -1025,7 +1016,7 @@ export function TaskCard({
           className="task-action-menu-item"
           onClick={handleToggleSmartCopyBasket}
         >
-          <CopyIcon className="task-menu-item-icon" />
+          <Icon name="copy" className="task-menu-item-icon" />
           {inSmartCopyBasket ? 'Remove from Smart Copy' : 'Add to Smart Copy'}
         </button>
       )}
@@ -1080,7 +1071,7 @@ export function TaskCard({
         disabled={deleting}
         onClick={() => void handleDelete()}
       >
-        <TrashIcon className="task-menu-item-icon" />
+        <Icon name="trash" className="task-menu-item-icon" />
         {deleting ? 'Deleting...' : 'Delete'}
       </button>
     </>
@@ -1166,7 +1157,7 @@ export function TaskCard({
               aria-haspopup="dialog"
               onClick={handleOpenDetails}
             >
-              <EyeIcon className="task-card-action-icon" />
+              <Icon name="eye" className="task-card-action-icon" />
               <span className="task-card-action-tooltip" role="tooltip">
                 View details
               </span>
@@ -1184,7 +1175,7 @@ export function TaskCard({
               aria-expanded={actionMenuOpen}
               onClick={openKebabMenu}
             >
-              <MoreVerticalIcon className="task-menu-icon" />
+              <Icon name="more-vertical" className="task-menu-icon" />
             </button>
           </div>
         </div>
@@ -1326,7 +1317,7 @@ export function TaskCard({
                   void handleSmartCopyTask();
                 }}
               >
-                <CopyIcon className="task-card-action-icon" />
+                <Icon name="copy" className="task-card-action-icon" />
                 <span className="task-card-action-tooltip" role="tooltip">
                   {smartCopyTooltip}
                 </span>

@@ -1,9 +1,8 @@
 import { userMessage, WEB_ERROR } from '../lib/errors/messages';
 import { useCallback, useEffect, useState } from 'react';
-import { Button } from 'arc-frontend/react';
+import { Button, Icon } from 'arc-frontend/react';
 import { ChatbotSettingsNav } from '../components/ChatbotSettingsNav';
 import { ErrorAlert } from '../components/ErrorAlert';
-import { StorageIcon } from '../components/icons';
 import { SettingsPageShell } from '../components/SettingsPageShell';
 import { fetchEvidenceStorageUsage } from '../lib/api/storage';
 import type { EvidenceStorageUsage } from '../types/storage';
@@ -90,7 +89,7 @@ export function StorageSettingsPage() {
       {usage && usage.fileCount === 0 ? (
         <div className="diagrams-empty">
           <div className="hub-empty-glyph">
-            <StorageIcon className="arc-icon arc-icon-empty" />
+            <Icon name="storage" />
           </div>
           <p className="status-message">{STORAGE_EMPTY}</p>
         </div>

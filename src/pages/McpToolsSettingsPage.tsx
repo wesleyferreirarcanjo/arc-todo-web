@@ -1,9 +1,8 @@
 import { userMessage, WEB_ERROR } from '../lib/errors/messages';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Button } from 'arc-frontend/react';
+import { Button, Icon } from 'arc-frontend/react';
 import { ChatbotSettingsNav } from '../components/ChatbotSettingsNav';
 import { ErrorAlert } from '../components/ErrorAlert';
-import { McpIcon } from '../components/icons';
 import { SettingsPageShell } from '../components/SettingsPageShell';
 import {
   bulkUpdateMcpToolSettings,
@@ -241,7 +240,7 @@ export function McpToolsSettingsPage() {
       {!loading && !error && groups.length === 0 ? (
         <div className="diagrams-empty">
           <span className="hub-empty-glyph" aria-hidden="true">
-            <McpIcon className="arc-icon-empty" />
+            <Icon name="mcp" />
           </span>
           <p className="status-message">
             No MCP tool groups yet. Groups appear here when the MCP catalog has

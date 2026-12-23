@@ -7,13 +7,12 @@ import {
 } from '../lib/errors/messages';
 import { useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
-import { Button } from 'arc-frontend/react';
+import { Button, Icon } from 'arc-frontend/react';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { Modal } from '../components/Modal';
 import { PageFiltersToolbar } from '../components/PageFiltersToolbar';
 import { Select } from '../components/Select';
 import { UndoToast } from '../components/UndoToast';
-import { DiagramsIcon } from '../components/icons';
 import { WorkspaceEyebrow } from '../components/WorkspaceChrome';
 import { useBoardMobileShell } from '../context/BoardMobileShellContext';
 import { useWorkspace } from '../context/WorkspaceContext';
@@ -323,7 +322,7 @@ export function ProjectDiagramsPage() {
       {!loading && !error && canvasDiagrams.length === 0 && (
         <div className="diagrams-empty">
           <span className="hub-empty-glyph" aria-hidden="true">
-            <DiagramsIcon className="arc-icon-empty" />
+            <Icon name="diagrams" />
           </span>
           <p className="status-message">
             No diagrams yet. Create the first whiteboard for this project.

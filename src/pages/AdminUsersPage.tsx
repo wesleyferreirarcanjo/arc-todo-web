@@ -2,11 +2,10 @@ import { ErrorAlert } from '../components/ErrorAlert';
 import { userMessage, WEB_ERROR } from '../lib/errors/messages';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Button } from 'arc-frontend/react';
+import { Button, Icon } from 'arc-frontend/react';
 import { PageFiltersToolbar } from '../components/PageFiltersToolbar';
 import { UserForm } from '../components/UserForm';
 import { matchesUserQuery, UserList } from '../components/UserList';
-import { UsersIcon } from '../components/icons';
 import { useAuth } from '../context/AuthContext';
 import { fetchOrganizations } from '../lib/api/organizations';
 import { fetchProjects } from '../lib/api/projects';
@@ -147,7 +146,7 @@ export function AdminUsersPage() {
       {!loading && users.length === 0 && (
         <div className="diagrams-empty">
           <span className="hub-empty-glyph" aria-hidden="true">
-            <UsersIcon className="arc-icon-empty" />
+            <Icon name="users" />
           </span>
           <p className="status-message">
             No users yet. Create a system login above to assign project access.

@@ -345,9 +345,6 @@ textarea {
   .board-chrome-toggle,
   .board-view-toggle-btn,
   .quick-create-trigger,
-  .sidebar-nav-link,
-  .sidebar-footer-btn,
-  .sidebar-settings-menu-item,
   .names-stepper button,
   .names-card-more > summary,
   .names-funnel-actions button,
@@ -497,11 +494,6 @@ textarea {
     background: var(--bg-control);
     color: var(--text-primary);
   }
-
-  .app-navigate .icon-btn-quiet:hover:not(:disabled) {
-    background: var(--frame-hover);
-    color: var(--frame-text-strong);
-  }
 }
 
 .icon-btn:active:not(:disabled) {
@@ -518,29 +510,6 @@ textarea {
   cursor: not-allowed;
 }
 
-.theme-toggle-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 2.5rem;
-  height: 2.5rem;
-  padding: 0;
-  border-radius: var(--radius-pill);
-  border: 1px solid var(--border-strong);
-  background: var(--bg-elevated);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .theme-toggle-btn:hover {
-    border-color: var(--accent);
-    background: color-mix(in srgb, var(--bg-elevated) 76%, var(--accent) 24%);
-  }
-}
-
-.theme-toggle-btn:active {
-  transform: scale(0.96);
-}
-
 .ios-haptic-host {
   position: relative;
 }
@@ -555,12 +524,6 @@ textarea {
   opacity: 0;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
-}
-
-.theme-icon {
-  width: var(--icon-nav);
-  height: var(--icon-nav);
-  font-size: var(--icon-nav);
 }
 
 .color-field {

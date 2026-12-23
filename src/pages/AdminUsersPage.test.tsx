@@ -149,7 +149,7 @@ describe('AdminUsersPage', () => {
       ),
     ).toBeInTheDocument();
     expect(document.querySelector('.diagrams-empty')).not.toBeNull();
-    expect(document.querySelector('.hub-empty-glyph .arc-icon-empty')).not.toBeNull();
+    expect(document.querySelector('.hub-empty-glyph svg')).not.toBeNull();
   });
 
   it('filters listed rows by the parent query', async () => {

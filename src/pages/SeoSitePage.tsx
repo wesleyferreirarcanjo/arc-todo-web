@@ -2,8 +2,7 @@ import { ErrorAlert } from '../components/ErrorAlert';
 import { userMessage, WEB_ERROR } from '../lib/errors/messages';
 import { useCallback, useEffect, useState, type CSSProperties } from 'react';
 import { Link, Navigate, useParams, useSearchParams } from 'react-router-dom';
-import { Button } from 'arc-frontend/react';
-import { SeoIcon } from '../components/icons';
+import { Button, Icon } from 'arc-frontend/react';
 import { SeoFindings } from '../components/seo/SeoFindings';
 import { SeoKeywordsResearch } from '../components/seo/SeoKeywordsResearch';
 import { WorkspaceEyebrow } from '../components/WorkspaceChrome';
@@ -86,7 +85,7 @@ function GscConnectPrompt({
   return (
     <div className="diagrams-empty">
       <span className="hub-empty-glyph" aria-hidden="true">
-        <SeoIcon className="arc-icon-empty" />
+        <Icon name="seo" />
       </span>
       <p className="status-message">
         Connect Search Console to see real queries, clicks, and positions for
@@ -408,7 +407,7 @@ export function SeoSitePage() {
               {!audit && (
                 <div className="diagrams-empty">
                   <span className="hub-empty-glyph" aria-hidden="true">
-                    <SeoIcon className="arc-icon-empty" />
+                    <Icon name="seo" />
                   </span>
                   <p className="status-message">
                     No audit yet. Run audit to crawl this address with Arc Todo&apos;s
