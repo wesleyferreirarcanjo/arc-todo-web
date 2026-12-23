@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { Link, Navigate, useLocation, useNavigationType, useParams, useSearchParams } from 'react-router-dom';
-import { Button } from 'arc-frontend/react';
-import { ErrorAlert } from '../components/ErrorAlert';
+import { Button, EmptyState, Field, Notice } from 'arc-frontend/react';
 import { Modal } from '../components/Modal';
 import { WorkspaceEyebrow } from '../components/WorkspaceChrome';
 import { FeatureDetail } from '../components/product/FeatureDetail';
@@ -264,7 +263,7 @@ export function ProjectProductPage() {
       <div className="page-shell">
         <header className="page-header">
           <h1>Product</h1>
-          <ErrorAlert code={FORBIDDEN_CODE}>{catalogMessage(FORBIDDEN_CODE)}</ErrorAlert>
+          <Notice tone="danger" title={catalogMessage(FORBIDDEN_CODE)} data-error-code={FORBIDDEN_CODE} />
           <div className="page-links">
             <Link to="/organizations" className="text-link">
               Back to organizations
@@ -317,19 +316,19 @@ export function ProjectProductPage() {
         <nav className="product-trail" aria-label="Product path">
           {selected ? (
             <>
-              <button
-                type="button"
-                className="text-link"
+              <Button
+                variant="link"
+                size="sm"
                 onClick={() => updateParams({ id: null, case: null }, true)}
               >
                 Product
-              </button>
+              </Button>
               {path.slice(0, -1).map((step) => (
                 <span key={step.id} className="product-trail-step">
                   <span aria-hidden="true">/</span>
-                  <button type="button" className="text-link" onClick={() => openRecord(step.id)}>
+                  <Button variant="link" size="sm" onClick={() => openRecord(step.id)}>
                     {step.title}
-                  </button>
+                  </Button>
                 </span>
               ))}
               <span className="product-trail-step">
@@ -341,15 +340,14 @@ export function ProjectProductPage() {
             <span aria-current="page">Product</span>
           )}
         </nav>
-        <label className="board-filter-field board-filter-search product-search">
-          Search
-          <input
-            type="search"
-            value={query}
-            onChange={(event) => updateParams({ q: event.target.value || null }, false)}
-            placeholder="Features, rules, terms, limits"
-          />
-        </label>
+        <Field
+          label="Search"
+          className="board-filter-field board-filter-search product-search"
+          type="search"
+          value={query}
+          onChange={(event) => updateParams({ q: event.target.value || null }, false)}
+          placeholder="Features, rules, terms, limits"
+        />
         <div className="product-view-toggle" role="group" aria-label="Layout">
           {(['map', 'list'] as const).map((value) => (
             <Button
@@ -374,25 +372,29 @@ export function ProjectProductPage() {
       ) : null}
 
       {error ? (
-        <div className="product-inline-error">
-          <ErrorAlert>{error}</ErrorAlert>
-          <Button size="sm" onClick={() => setReloadKey((k) => k + 1)}>
-            Try again
-          </Button>
-        </div>
+        <Notice
+          tone="danger"
+          title={error}
+          actions={
+            <Button size="sm" onClick={() => setReloadKey((k) => k + 1)}>
+              Try again
+            </Button>
+          }
+        />
       ) : null}
 
       <div className="product-stage" aria-busy={loading}>
         {!loading && !error && records.length === 0 ? (
-          <div className="diagrams-empty">
-            <h2>No Product map yet</h2>
-            <p className="status-message">
-              Describe what readers should understand, then run the prompt with the arc-todo-product skill.
-            </p>
-            <Button variant="primary" onClick={() => setExtendOpen(true)}>
-              Extend map
-            </Button>
-          </div>
+          <EmptyState
+            icon="product"
+            title="No Product map yet"
+            body="Describe what readers should understand, then run the prompt with the arc-todo-product skill."
+            action={
+              <Button variant="primary" onClick={() => setExtendOpen(true)}>
+                Extend map
+              </Button>
+            }
+          />
         ) : null}
 
         {searchActive && records.length > 0 ? (
@@ -438,12 +440,16 @@ export function ProjectProductPage() {
         ) : null}
 
         {!searchActive && !selected && selectedId && records.length > 0 ? (
-          <div className="product-inline-error" role="alert">
-            <p>This part of the map is no longer in the Product.</p>
-            <Button size="sm" onClick={() => updateParams({ id: null }, true)}>
-              Show the map
-            </Button>
-          </div>
+          <Notice
+            tone="warning"
+            role="alert"
+            title="This part of the map is no longer in the Product."
+            actions={
+              <Button size="sm" onClick={() => updateParams({ id: null }, true)}>
+                Show the map
+              </Button>
+            }
+          />
         ) : null}
 
         {!searchActive && !selectedId && records.length > 0 ? (
@@ -475,19 +481,19 @@ export function ProjectProductPage() {
         accentColor={accent}
       >
         <div className="names-create-form">
-          <label className="form-field">
-            <span>What should readers understand?</span>
-            <textarea
-              value={extendText}
-              onChange={(event) => setExtendText(event.target.value)}
-              rows={3}
-              data-autofocus
-            />
-          </label>
-          <label className="form-field">
-            <span>Prompt for your agent</span>
-            <textarea value={extendPrompt} readOnly rows={4} />
-          </label>
+          <Field
+            label="What should readers understand?"
+            as="textarea"
+            value={extendText}
+            onChange={(event) => setExtendText(event.target.value)}
+            rows={3}
+            data-autofocus
+          />
+          <Field
+            label="Prompt for your agent"
+            as="textarea"
+            value={extendPrompt} readOnly rows={4}
+          />
           {copied ? (
             <p className="status-message" role="status">
               Copied

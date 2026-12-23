@@ -155,7 +155,7 @@ describe('ProjectProductPage (#arc-975)', () => {
   it('shows the empty map with an Extend map prompt and no body requests', async () => {
     fetchProductIndex.mockResolvedValue({ revision: 0, items: [] });
     renderPage('/organizations/org-1/projects/proj-1/product/names');
-    expect(await screen.findByRole('heading', { name: 'No Product map yet' })).toBeTruthy();
+    expect(await screen.findByText('No Product map yet')).toBeTruthy();
     fireEvent.click(screen.getAllByRole('button', { name: 'Extend map' })[1]);
     const dialog = await screen.findByRole('dialog');
     fireEvent.change(within(dialog).getByLabelText('What should readers understand?'), {

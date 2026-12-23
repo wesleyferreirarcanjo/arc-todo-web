@@ -1,7 +1,6 @@
 import { useEffect, useState, type CSSProperties } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ErrorAlert } from '../components/ErrorAlert';
-import { Icon } from 'arc-frontend/react';
+import { EmptyState, Notice } from 'arc-frontend/react';
 import { ApiError } from '../lib/api/client';
 import { fetchOrganizations } from '../lib/api/organizations';
 import { fetchProductMaps } from '../lib/api/product';
@@ -88,17 +87,14 @@ export function ProductHubPage() {
       </header>
 
       {loading && <p className="status-message">Loading Product maps...</p>}
-      {error && <ErrorAlert code={WEB_ERROR.LOAD}>{error}</ErrorAlert>}
+      {error && <Notice tone="danger" title={error} data-error-code={WEB_ERROR.LOAD} />}
 
       {!loading && !error && items.length === 0 && (
-        <div className="diagrams-empty">
-          <span className="hub-empty-glyph" aria-hidden="true">
-            <Icon name="product" />
-          </span>
-          <p className="status-message">
-            No Product maps yet. Ask an agent to map a product with the arc-todo-product skill.
-          </p>
-        </div>
+        <EmptyState
+          icon="product"
+          title="No Product maps yet."
+          body="Ask an agent to map a product with the arc-todo-product skill."
+        />
       )}
 
       {!loading && !error && items.length > 0 && (
