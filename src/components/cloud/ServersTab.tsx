@@ -82,7 +82,7 @@ export function ServersTab({
   const [refreshingId, setRefreshingId] = useState<string | null>(null);
   const [removeTarget, setRemoveTarget] = useState<CloudServer | null>(null);
   const [removing, setRemoving] = useState(false);
-  const [review, setReview] = useState<(CloudRetirement & { server: CloudServer }) | null>(null);
+  const [panelReview, setPanelReview] = useState<(CloudRetirement & { server: CloudServer }) | null>(null);
   const [panelBusy, setPanelBusy] = useState(false);
   const [proxyConfirm, setProxyConfirm] = useState<{
     server: CloudServer;
@@ -224,7 +224,7 @@ export function ServersTab({
     setPanelBusy(true);
     try {
       const result = await getRetirement(server.id);
-      setReview({ server, ...result });
+      setPanelReview({ server, ...result });
       onError(null);
     } catch (err) {
       onError(errorMessage(err));
@@ -631,13 +631,13 @@ export function ServersTab({
         onCancel={() => setRemoveTarget(null)}
       />
 
-      {review ? (
+      {panelReview ? (
         <section className="cloud-containers" aria-label="Panel dependencies" aria-live="polite">
-          <h2>Panel dependencies on {review.server.name}</h2>
+          <h2>Panel dependencies on {panelReview.server.name}</h2>
           <ul>
-            {[...review.pending, ...review.blockers].map((item) => <li key={item}>{item}</li>)}
+            {[...panelReview.pending, ...panelReview.blockers].map((item) => <li key={item}>{item}</li>)}
           </ul>
-          <Button onClick={() => setReview(null)}>Close review</Button>
+          <Button onClick={() => setPanelReview(null)}>Close review</Button>
         </section>
       ) : null}
 
