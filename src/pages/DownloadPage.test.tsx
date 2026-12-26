@@ -19,6 +19,23 @@ describe('DownloadPage', () => {
     vi.unstubAllGlobals();
   });
 
+  it('offers only the versioned Windows setup beside intact browser downloads', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => ({
+      ok: true,
+      json: async () => ({ version: '0.1.0' }),
+      text: async () => JSON.stringify({
+        product: 'Arc Windows', arch: 'x64', version: '0.1.10', releasedAt: '2026-12-20T10:00:00Z',
+        size: 45678, sha256: 'a'.repeat(64), file: 'arc-windows-0.1.10-setup.exe',
+      }),
+    })));
+    render(<MemoryRouter><DownloadPage /></MemoryRouter>);
+    expect(await screen.findByRole('link', { name: 'Download for Windows' }))
+      .toHaveAttribute('href', '/arc-windows/arc-windows-0.1.10-setup.exe');
+    expect(screen.getByText('Version 0.1.10')).toBeInTheDocument();
+    expect(fetch).toHaveBeenCalledWith('/arc-windows/version.json',
+      expect.objectContaining({ credentials: 'omit', redirect: 'error', cache: 'no-store' }));
+  });
+
   it('shows Download heading, version, and both browser zips', async () => {
     render(
       <MemoryRouter>
@@ -65,7 +82,9 @@ describe('DownloadPage', () => {
       </MemoryRouter>,
     );
 
-    const alert = await screen.findByRole('alert');
+    expect(await screen.findByText(/Windows installer is unavailable/)).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Download for Windows' })).toBeNull();
+    const alert = screen.getAllByRole('alert')[0];
     expect(alert).toHaveAttribute('data-error-code', 'ERR-ARC-WEB-05');
     expect(alert).toHaveTextContent("Couldn't load the extension version");
     expect(screen.queryByText(/Version /)).not.toBeInTheDocument();
