@@ -22,7 +22,7 @@ const api = vi.hoisted(() => ({
   revokeDevice: vi.fn(),
 }));
 
-const machinesApi = vi.hoisted(() => ({ setMachineRemote: vi.fn() }));
+const machinesApi = vi.hoisted(() => ({ setMachineRemote: vi.fn(), renameMachine: vi.fn() }));
 
 vi.mock('../lib/api/machines', async () => {
   const actual = await vi.importActual<typeof import('../lib/api/machines')>(
@@ -120,6 +120,23 @@ describe('DevicesPage', () => {
       screen.getByRole('heading', { level: 1, name: 'Devices' }),
     ).toBeInTheDocument();
     expect(document.querySelector('.arc-empty svg')).not.toBeNull();
+  });
+
+  it('renames the same PC and shows the server-confirmed name', async () => {
+    const user = userEvent.setup();
+    api.listDevices.mockResolvedValue([pc]);
+    api.listDeviceSessions.mockResolvedValue([]);
+    api.listDeviceAudit.mockResolvedValue([]);
+    machinesApi.renameMachine.mockResolvedValue({ ...pc, name: 'Escritório' });
+    renderPage();
+    await user.click(await screen.findByRole('button', { name: 'Rename Office PC' }));
+    const field = screen.getByRole('textbox', { name: 'PC name' });
+    await user.clear(field);
+    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
+    await user.type(field, ' Escritório ');
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    expect(machinesApi.renameMachine).toHaveBeenCalledWith(pc.id, 'Escritório');
+    expect(await screen.findByText('Escritório')).toBeInTheDocument();
   });
 
   it('shows device cards with sessions and revoke on phones', async () => {

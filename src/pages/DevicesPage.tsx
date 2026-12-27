@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Button, Checkbox, ConfirmDialog, EmptyState, Notice } from 'arc-frontend/react';
+import { Button, Checkbox, ConfirmDialog, EmptyState, Field, Notice } from 'arc-frontend/react';
 import { AnalyticsTable } from '../components/AnalyticsTable';
 import { useAuth } from '../context/AuthContext';
 import { SHELL_MOBILE_QUERY, useMediaQuery } from '../hooks/useMediaQuery';
@@ -14,7 +14,7 @@ import {
   type DeviceRow,
   type DeviceSessionRow,
 } from '../lib/api/devices';
-import { setMachineRemote } from '../lib/api/machines';
+import { renameMachine, setMachineRemote } from '../lib/api/machines';
 import { userMessage, WEB_ERROR } from '../lib/errors/messages';
 import { focusAfterDelete } from '../lib/ui/focusAfterDelete';
 
@@ -157,6 +157,8 @@ export function DevicesPage() {
   const [audit, setAudit] = useState<DeviceAuditRow[]>([]);
   const [revoking, setRevoking] = useState<DeviceRow | null>(null);
   const [remoteBusyId, setRemoteBusyId] = useState<string | null>(null);
+  const [editing, setEditing] = useState<{ id: string; name: string } | null>(null);
+  const [savingName, setSavingName] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -235,6 +237,24 @@ export function DevicesPage() {
     }
   }
 
+  async function saveName() {
+    const name = editing?.name.trim();
+    if (!name || !editing || savingName) return;
+    setSavingName(true);
+    setError(null);
+    try {
+      const saved = await renameMachine(editing.id, name);
+      setDevices((rows) => rows.map((row) =>
+        row.id === editing.id ? { ...row, name: saved.name } : row,
+      ));
+      setEditing(null);
+    } catch (err) {
+      setError(userMessage(err, WEB_ERROR.SAVE, { thing: 'the PC name' }));
+    } finally {
+      setSavingName(false);
+    }
+  }
+
   async function confirmRevoke() {
     if (!revoking) return;
     setBusy(true);
@@ -277,6 +297,37 @@ export function DevicesPage() {
       </Button>
     ) : null;
 
+  const nameCell = (device: DeviceRow) => {
+    if (device.kind !== 'windows' || device.revokedAt || device.ownerUserId !== user?.id) {
+      return device.name;
+    }
+    if (editing?.id !== device.id) {
+      return (
+        <Button variant="link" aria-label={`Rename ${device.name}`} disabled={savingName}
+          onClick={(event) => {
+            stopRowClick(event);
+            setEditing({ id: device.id, name: device.name });
+          }}>
+          {device.name}
+        </Button>
+      );
+    }
+    return (
+      <form onClick={stopRowClick} onSubmit={(event) => {
+        event.preventDefault();
+        void saveName();
+      }}>
+        <Field label="PC name" autoFocus autoComplete="off" maxLength={120}
+          value={editing.name} disabled={savingName}
+          onChange={(event) => setEditing({ id: device.id, name: event.target.value })} />
+        <div className="arc-actions">
+          <Button type="submit" busy={savingName} disabled={!editing.name.trim() || editing.name.trim() === device.name}>Save</Button>
+          <Button type="button" disabled={savingName} onClick={() => setEditing(null)}>Cancel</Button>
+        </div>
+      </form>
+    );
+  };
+
   const sessionRows = sessionViews(sessions, audit);
 
   return (
@@ -308,8 +359,9 @@ export function DevicesPage() {
                   className={`hub-card-dot is-${deviceStatusLabel(device)}`}
                   aria-hidden="true"
                 />
-                {device.name}
+                {editing?.id === device.id ? device.name : nameCell(device)}
               </h2>
+              {editing?.id === device.id ? nameCell(device) : null}
               <p className="entity-meta">
                 {kindLabel(device.kind)} ·{' '}
                 <span className="devices-status">{deviceStatusLabel(device)}</span> · Consent:{' '}
@@ -349,7 +401,7 @@ export function DevicesPage() {
             {
               id: 'name',
               header: 'Name',
-              cell: (device) => device.name,
+              cell: nameCell,
               cellClassName: 'is-primary',
             },
             {

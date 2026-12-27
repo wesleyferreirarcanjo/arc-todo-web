@@ -164,6 +164,14 @@ describe('ConnectMachinePage', () => {
         status: 'connected',
         machineId: 'machine-1',
         name: 'WESLEY',
+        online: false,
+        remoteEnabled: false,
+        relinked: false,
+      })
+      .mockResolvedValueOnce({
+        status: 'connected',
+        machineId: 'machine-1',
+        name: 'WESLEY',
         online: true,
         remoteEnabled: false,
         relinked: false,
@@ -197,7 +205,7 @@ describe('ConnectMachinePage', () => {
     expect(waiting.closest('[aria-busy]')).toHaveAttribute('aria-busy', 'true');
 
     await act(async () => {
-      await vi.advanceTimersByTimeAsync(2_000);
+      await vi.advanceTimersByTimeAsync(1_000);
     });
     expect(getMachineConnectStatus).toHaveBeenCalledTimes(1);
     expect(getMachineConnectStatus).toHaveBeenCalledWith('sess-42');
@@ -206,7 +214,11 @@ describe('ConnectMachinePage', () => {
     ).toBeInTheDocument();
 
     await act(async () => {
-      await vi.advanceTimersByTimeAsync(2_000);
+      await vi.advanceTimersByTimeAsync(1_000);
+    });
+    expect(screen.getByText(/is linked. Waiting for Arc Windows/)).toBeInTheDocument();
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1_000);
     });
     expect(screen.getByText('WESLEY is connected')).toBeInTheDocument();
     expect(screen.getByText('Remote control is off')).toBeInTheDocument();

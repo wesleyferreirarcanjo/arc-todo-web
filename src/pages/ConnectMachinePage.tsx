@@ -9,7 +9,7 @@ import {
 import { userMessage, WEB_ERROR } from '../lib/errors/messages';
 
 const CALLBACK = 'arc-windows://connect/callback';
-const POLL_INTERVAL_MS = 2_000;
+const POLL_INTERVAL_MS = 1_000;
 const POLL_TIMEOUT_MS = 60_000;
 
 type ConnectPhase = 'idle' | 'authorizing' | 'waiting' | 'connected' | 'timeout';
@@ -75,7 +75,7 @@ export function ConnectMachinePage() {
     }
   }, [error, phase, ready]);
 
-  // Poll the session status every 2 s up to 60 s after handing off to the PC.
+  // Token exchange links the PC before its relay socket is online.
   useEffect(() => {
     if (phase !== 'waiting' || !sessionId) return;
 
@@ -96,10 +96,11 @@ export function ConnectMachinePage() {
         .then((res) => {
           if (cancelled) return;
           if (res.status === 'connected') {
+            setConnected(res);
+            if (!res.online) return;
             cancelled = true;
             window.clearInterval(intervalId);
             window.clearTimeout(timeoutId);
-            setConnected(res);
             setPhase('connected');
           }
         })
@@ -179,7 +180,9 @@ export function ConnectMachinePage() {
             >
               <span className="connect-machine-spinner" aria-hidden="true" />
               <p className="status-message">
-                Waiting for {displayName} to finish connecting…
+                {connected
+                  ? `${connected.name} is linked. Waiting for Arc Windows to come online…`
+                  : `Waiting for ${displayName} to finish connecting…`}
               </p>
             </div>
           ) : phase === 'connected' && connected ? (
@@ -210,7 +213,9 @@ export function ConnectMachinePage() {
               {phase === 'timeout' ? (
                 <Notice
                   tone="danger"
-                  title={`${displayName} did not finish connecting. Open the Arc Windows tray and choose Connect this machine… again.`}
+                  title={connected
+                    ? `${connected.name} is linked. Open Arc Windows to check the connection and pause setting.`
+                    : `${displayName} did not finish connecting. Open the Arc Windows tray and choose Connect this machine… again.`}
                 />
               ) : null}
               {error && <Notice tone="danger" title={error} data-error-code={errorCode} />}
