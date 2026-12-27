@@ -1,9 +1,9 @@
 {
   "product": "Arc Windows",
-  "version": "0.1.19",
-  "releasedAt": "2026-12-27T03:40:08Z",
+  "version": "0.1.20",
+  "releasedAt": "2026-12-27T03:53:30Z",
   "arch": "x64",
-  "file": "arc-windows-0.1.19-setup.exe",
-  "size": 3560424,
-  "sha256": "6508370293ccdf0ff8c2cfd6c580361ad9b056df6a158bead937ec9335fc4788"
+  "file": "arc-windows-0.1.20-setup.exe",
+  "size": 3562800,
+  "sha256": "081613a872f71192807ab4799ebbfd8d53b3837a96d674a7ecb6440dc3be9600"
 }
