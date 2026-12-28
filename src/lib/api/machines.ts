@@ -35,7 +35,40 @@ export interface ControlToolCallRow {
   createdAt: string;
 }
 
+export interface UsageTotals {
+  turns: number;
+  inputTokens: number | null;
+  outputTokens: number | null;
+  reportedUsd: number | null;
+  estimatedUsd: number | null;
+  incomplete: boolean;
+}
+
 export interface TokenUsageRow {
+  sessionId: string | null;
+  sessionKind: 'voice' | 'remote' | null;
+  executionOrigin: 'acp' | 'terminal' | null;
+  counterBasis: 'turn' | 'cumulative' | 'mixed' | null;
+  runId: string | null;
+  workerId: string | null;
+  parentWorkerId: string | null;
+  actionId: string | null;
+  role: string | null;
+  provider: string | null;
+  model: string | null;
+  outcome: string | null;
+  occurredAt: string | null;
+  cachedInputTokens: number | null;
+  cacheWriteTokens: number | null;
+  reasoningOutputTokens: number | null;
+  costProvenance: 'reported' | 'estimated' | null;
+  estimatedCostUsd: number | null;
+  pricingVersion: string | null;
+  pricingReason: string | null;
+  complete: boolean | null;
+  /** Whole-session and run/worker/model/origin totals repeat on matching rows. */
+  sessionTotals: UsageTotals;
+  groupTotals: UsageTotals;
   id: string;
   turnId: string;
   controlSessionId: string | null;
