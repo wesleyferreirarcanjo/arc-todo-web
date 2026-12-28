@@ -64,7 +64,9 @@ Redeploy the frontend whenever the API or chatbot public URL changes, or when `V
 
 ## Notes
 
-- Coolify **v4.2+** deploy is **POST** `/api/v1/deploy?uuid=ifo33mi1s8efs8myb5g441vh&force=true`. GET fails. Cursor `user-coolify` `deploy` needs `@masonator/coolify-mcp` **2.19.4+** (reload the MCP session after upgrade).
+- For Arc Windows releases use the configured Coolify connector with `force=false`. Allow Docker to reuse the UI build. Deploy the immutable installer first, verify its public bytes, then deploy the feed. Use a forced rebuild only for a diagnosed cache issue.
+
+- Use a Coolify connector that supports POST for deployments. Check the queue before triggering a build and confirm its commit and health before reporting success.
 
 - Browser extension packages are static files in `public/extension/` (`chromium.zip`, `firefox.zip`, `version.json`). `arc-todo-extension` has **no Coolify app** — releases deploy **this** web application. After bumping the extension `package.json` version (when the build changes), run `npm run build` then `npm run copy:web` from that repo, commit `public/extension/*` here, push both repos, and Coolify-deploy `arc-todo-web`. `/download` and project QA info both serve those files; `/login` does not.
 
