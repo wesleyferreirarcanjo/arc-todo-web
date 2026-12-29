@@ -1,0 +1,27 @@
+.design-audit { overflow-wrap: anywhere; }
+.design-audit .audit-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--wf-gutter, 1rem); }
+.design-audit .wf-width-table { margin-top: 1rem; font-variant-numeric: tabular-nums; }
+.design-audit .wf-layout-review { margin: 0; align-content: start; }
+.design-audit ol { list-style: none; margin: 0; padding: 0; }
+.design-audit [aria-pressed=true] { background: var(--bg-control); color: var(--link-strong); }
+.design-audit .audit-image { position: relative; width: fit-content; max-width: 100%; }
+.design-audit .audit-image img { display: block; max-width: 100%; height: auto; }
+.design-audit .audit-marker { position: absolute; outline: 2px solid var(--text-muted); pointer-events: none; }
+.design-audit .audit-marker[data-selected=true] { outline-color: var(--accent); }
+.design-audit .audit-number {
+  position: absolute;
+  pointer-events: none;
+  background: var(--bg-page);
+  color: var(--text-primary);
+  font-size: var(--type-label);
+  inline-size: 1.2rem;
+  line-height: 1.2rem;
+  text-align: center;
+}
+@container (min-width: 64em) {
+  .design-audit .audit-layout { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .design-audit .audit-marker { transition: outline-color var(--motion-fast) ease-out; }
+  .design-audit .audit-image { animation: wf-width-fade var(--motion-fast) ease-out; }
+}

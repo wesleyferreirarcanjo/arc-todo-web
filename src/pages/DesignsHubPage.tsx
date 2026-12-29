@@ -235,6 +235,7 @@ export function DesignsHubPage() {
                   </p>
                   <div className="diagram-card-actions">
                     <span className="hub-card-open" aria-hidden="true">Open design</span>
+                    <Button variant="quiet" onClick={() => navigate(path + '/audit')}>View audit</Button>
                     {openComments > 0 && <span className="diagram-card-meta">
                       {openComments} open {openComments === 1 ? 'comment' : 'comments'}
                     </span>}

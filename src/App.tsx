@@ -31,6 +31,7 @@ import { OrganizationProjectsPage } from './pages/OrganizationProjectsPage';
 import { OrganizationsPage } from './pages/OrganizationsPage';
 import { ProjectDiagramEditorPage } from './pages/ProjectDiagramEditorPage';
 import { ProjectDiagramsPage } from './pages/ProjectDiagramsPage';
+import { ProjectDesignAuditPage } from './pages/ProjectDesignAuditPage';
 import { DesignsHubPage } from './pages/DesignsHubPage';
 import { ProductHubPage } from './pages/ProductHubPage';
 // Lazy so paper.js (path booleans) ships only with the editor route.
@@ -132,6 +133,7 @@ export default function App() {
                 <Route path="/board" element={<AllTasksBoardPage />} />
                 <Route path="/diagrams" element={<DiagramsHubPage />} />
                 <Route path="/wireframes" element={<WireframesHubPage />} />
+                <Route path="/organizations/:orgId/projects/:projectId/design/audit" element={<ProjectDesignAuditPage />} />
                 <Route path="/designs" element={<DesignsHubPage />} />
                 <Route path="/product" element={<ProductHubPage />} />
                 <Route path="/documentation" element={<ProductHubPage documentation />} />
