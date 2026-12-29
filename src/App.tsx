@@ -56,6 +56,7 @@ import { NameSessionPage } from './pages/NameSessionPage';
 import { SeoHubPage } from './pages/SeoHubPage';
 import { ProjectSeoPage } from './pages/ProjectSeoPage';
 import { ProjectProductPage } from './pages/ProjectProductPage';
+import { ProjectDocumentationPage } from './pages/ProjectDocumentationPage';
 import { SeoSitePage } from './pages/SeoSitePage';
 import { SeoSettingsPage } from './pages/SeoSettingsPage';
 import { ProjectQaInfoPage } from './pages/ProjectQaInfoPage';
@@ -133,6 +134,11 @@ export default function App() {
                 <Route path="/wireframes" element={<WireframesHubPage />} />
                 <Route path="/designs" element={<DesignsHubPage />} />
                 <Route path="/product" element={<ProductHubPage />} />
+                <Route path="/documentation" element={<ProductHubPage documentation />} />
+                <Route
+                  path="/organizations/:orgId/projects/:projectId/documentation/:mapId?"
+                  element={<ProjectDocumentationPage />}
+                />
                 <Route path="/workflows" element={<WorkflowsHubPage />} />
                 <Route
                   path="/organizations/:orgId/projects/:projectId/workflows"

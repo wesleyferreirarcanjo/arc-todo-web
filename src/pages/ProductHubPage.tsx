@@ -19,7 +19,7 @@ interface HubProduct {
 }
 
 /** One card per Product map; with :projectId in the route, only that project's maps. */
-export function ProductHubPage() {
+export function ProductHubPage({ documentation = false }: { documentation?: boolean }) {
   const { projectId: onlyProjectId } = useParams();
   const [items, setItems] = useState<HubProduct[]>([]);
   const [loading, setLoading] = useState(true);
@@ -78,7 +78,7 @@ export function ProductHubPage() {
   return (
     <div className="page-shell diagrams-hub-page hub-page">
       <header className="page-header">
-        <h1>Product</h1>
+        <h1>{documentation ? 'Documentation' : 'Product'}</h1>
         {!loading && !error && items.length > 0 && (
           <p className="page-subtitle">
             {hubCountLabel(items.length, 'map', distinctProjectCount(items))}
@@ -109,15 +109,15 @@ export function ProductHubPage() {
               >
                 <div className="diagram-card-body">
                   <h2 className="diagram-card-title">
-                    <Link to={`/organizations/${org.id}/projects/${project.id}/product/${map.id}`}>
+                    <Link to={`/organizations/${org.id}/projects/${project.id}/${documentation ? 'documentation' : 'product'}/${map.id}`}>
                       {map.name}
                     </Link>
                   </h2>
                   <p className="diagram-card-meta">
-                    {org.name} · {project.name} · Revision {map.revision}
+                    {org.name} · {project.name}{!documentation && ` · Revision ${map.revision}`}
                   </p>
                   <span className="hub-card-open" aria-hidden="true">
-                    Open map
+                    {documentation ? 'Open manual' : 'Open map'}
                   </span>
                 </div>
               </li>

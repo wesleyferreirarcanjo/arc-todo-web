@@ -1,0 +1,34 @@
+.manual-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2.5fr) minmax(0, 1.25fr);
+  align-items: start;
+  gap: 1.5rem;
+}
+
+.manual-stack {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
+  gap: 0.75rem;
+  overflow-wrap: anywhere;
+  width: 100%;
+}
+
+.manual-stack > * { max-width: 100%; }
+.manual-stack :is(p, h2, h3, figure) { margin: 0; }
+.manual-layout h2 { font-size: var(--type-section); }
+.manual-stack [aria-current='page'] { color: var(--text-primary); font-weight: 600; }
+.manual-stack [data-variant='link'] { white-space: normal; text-align: left; }
+.manual-stack img { max-width: 100%; display: block; }
+.manual-step { position: relative; width: fit-content; max-width: 100%; }
+.manual-step i {
+  position: absolute;
+  width: 1.5rem;
+  height: 1.5rem;
+  border: 3px solid var(--accent);
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+}
+@media (max-width: 1023px) {
+  .manual-layout { grid-template-columns: minmax(0, 1fr); }
+}
