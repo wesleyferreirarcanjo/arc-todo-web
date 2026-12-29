@@ -144,6 +144,7 @@ describe('MobileBoardFab Navigate labels', () => {
       'Names',
       'SEO',
       'Product',
+      'Documentation',
       'Workflows',
     ]);
 
