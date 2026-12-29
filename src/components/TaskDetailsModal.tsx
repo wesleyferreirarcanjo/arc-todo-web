@@ -23,6 +23,7 @@ import {
 } from '../lib/tasks/clipboardImage';
 import { copyTaskSmartToClipboard, copyTaskToClipboard } from '../lib/taskCopy';
 import { MarkdownContent } from './MarkdownContent';
+import { DesignReviewEvidence } from './DesignReviewEvidence';
 import { TaskQaSection } from './TaskQaSection';
 import { entityAccentStyle } from './WorkspaceChrome';
 import { focusAfterDelete } from '../lib/ui/focusAfterDelete';
@@ -585,6 +586,10 @@ export function TaskDetailsModal({
             Subtasks: {task.subtaskProgress.done}/{task.subtaskProgress.total}{' '}
             done
           </p>
+        )}
+
+        {open && task.metadata?.reviewOnly === true && (
+          <DesignReviewEvidence key={task.id} projectId={projectId} organizationId={organizationId} taskId={task.id} />
         )}
 
         <section className="task-details-section">

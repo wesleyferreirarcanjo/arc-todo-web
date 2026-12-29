@@ -1592,6 +1592,50 @@
   gap: 0.5rem;
 }
 
+.task-details-section.task-design-review {
+  min-width: 0;
+  display: grid;
+  gap: 0.75rem;
+  grid-template-columns: minmax(0, 1fr);
+  overflow-wrap: anywhere;
+  color: var(--text-primary);
+  font-size: var(--type-body);
+}
+
+.task-design-review-images {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: 0.5rem;
+}
+
+.task-design-review-images > button {
+  min-width: 0;
+  display: grid;
+  gap: 0.5rem;
+}
+
+.task-design-review-images img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: contain;
+}
+
+.task-design-review-locations {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  max-height: 10rem;
+  overflow: auto;
+  padding: 0.25rem;
+}
+
+.task-design-review-locations button {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
 .task-details-section h4 {
   margin-bottom: 0.5rem;
   font-size: var(--type-label);

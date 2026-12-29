@@ -50,11 +50,14 @@ function formatSmartCopyFlags(task: Task, context: TaskSmartCopyContext): string
   return lines;
 }
 
+const reviewStop = 'REVIEW ONLY — STOP. Show current evidence and alternatives, then wait for a human decision. Never execute or edit from this task.';
+
 function formatSmartCopyRetrieveHint(task: Task): string[] {
   const lines = [
     'Retrieve the live plan with Arc Todo MCP. Do not treat this paste as the execution plan.',
     `get_task(task_id="${task.displayId}", include="plan")`,
   ];
+  if (task.metadata?.reviewOnly === true) lines.unshift(reviewStop);
   if (task.isBug) {
     lines.push(
       'If is_bug: also fetch include="qa" plus comments/evidence as needed before fixing.',
@@ -144,6 +147,17 @@ export function formatTasksBatchSmartCopyText(
 ): string {
   if (items.length === 0) {
     throw new Error('Batch Smart Copy requires at least one task');
+  }
+
+  const reviews = items.filter(item => item.task.metadata?.reviewOnly === true);
+  if (reviews.length) {
+    const work = items.filter(item => item.task.metadata?.reviewOnly !== true);
+    return [
+      work.length ? formatTasksBatchSmartCopyText(work) : '# Arc Todo Batch Smart Copy',
+      '## Review only',
+      reviewStop,
+      ...reviews.map(({task}) => `get_task(task_id="${task.displayId}", include="plan")`),
+    ].join('\n') + '\n';
   }
 
   const needsImprove = (item: TaskBatchSmartCopyItem) =>

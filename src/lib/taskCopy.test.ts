@@ -68,6 +68,15 @@ describe('formatTaskCopyText', () => {
 });
 
 describe('formatTaskSmartCopyText', () => {
+  it('keeps investigations out of single and batch execution', () => {
+    const task = { ...parentTask, metadata: { reviewOnly: true } };
+    const context = { organizationId: 'org', projectId: task.projectId };
+    expect(formatTaskSmartCopyText(task, context)).toContain('REVIEW ONLY');
+    const batch = formatTasksBatchSmartCopyText([{task, context}]);
+    expect(batch).toContain('REVIEW ONLY');
+    expect(batch).not.toContain('arc-todo-batch-execute');
+  });
+
   it('is a pointer packet with flags and MCP retrieve, not description bodies', () => {
     const text = formatTaskSmartCopyText(parentTask, {
       organizationId: '57df4a79-d87d-40e1-9fb0-2da29d8ebecf',
