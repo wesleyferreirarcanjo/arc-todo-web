@@ -1,6 +1,7 @@
 import { userMessage, catalogMessage, WEB_ERROR } from '../lib/errors/messages';
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
-import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
+import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { tutorials } from '../lib/videos/exporter';
 import {
   Button,
   ConfirmDialog,
@@ -44,10 +45,10 @@ const FORBIDDEN_CODE = 'ERR-ARC-ACL-02';
 const FORBIDDEN_COPY =
   'You do not have access to this project. Ask an administrator to add you.';
 
-function sortVideos(
-  videos: ProjectVideoSummary[],
+function sortVideos<T extends {title:string;updatedAt:string}>(
+  videos: T[],
   sort: VideoSort,
-): ProjectVideoSummary[] {
+): T[] {
   const sorted = [...videos];
   sorted.sort((a, b) => {
     switch (sort) {
@@ -75,7 +76,56 @@ function codeOf(err: unknown, fallback: string): string {
   return fallback;
 }
 
+interface TutorialSummary {
+  tutorialId: string;
+  title: string;
+  locale: string;
+  product: string;
+  revision: number;
+  waiting: number;
+  fresh: boolean;
+  updatedAt: string;
+}
+
+function TutorialList({project,query,sort}: {project:string;query:string;sort:VideoSort}) {
+  const [items,setItems] = useState<TutorialSummary[]>();
+  const [error,setError] = useState(false);
+  useEffect(() => {
+    const controller = new AbortController();
+    async function load() {
+      let cursor: string | null = '0';
+      const rows: TutorialSummary[] = [];
+      while (cursor) {
+        const page: {items:TutorialSummary[];next:string|null} = await tutorials(project,'list',{cursor},controller.signal);
+        rows.push(...page.items);
+        cursor = page.next;
+      }
+      setItems(rows);
+    }
+    void load().catch(() => { if (!controller.signal.aborted) setError(true); });
+    return () => controller.abort();
+  },[project]);
+  if (error) return <Notice tone="danger" title="Could not load tutorials. Refresh to retry." />;
+  if (!items) return <p role="status">Loading tutorials…</p>;
+  const filtered = sortVideos(items.filter(t => t.title.toLowerCase().includes(query.trim().toLowerCase())),sort);
+  if (!filtered.length) return <p role="status">{items.length ? 'No matching tutorials.' : 'No tutorials yet.'}</p>;
+  return <ul className="diagrams-grid tutorial-list">
+    {filtered.map(t => <li key={t.tutorialId} className="diagram-card entity-card">
+      <div className="diagram-card-body">
+        <h2 className="diagram-card-title">
+          {t.fresh ? <Link to={`tutorial-${t.tutorialId}?revision=${t.revision}`}>{t.title}</Link> : t.title}
+        </h2>
+        <p className="diagram-card-meta">{t.product} · {t.locale} · {
+          !t.fresh ? 'Refresh sources' : t.waiting ? 'Waiting for narration' : 'Narration ready'
+        }</p>
+      </div>
+    </li>)}
+  </ul>;
+}
+
 export function ProjectVideosPage() {
+  const [params,setParams] = useSearchParams();
+  const showTutorials = params.get('type') === 'tutorials';
   const { orgId, projectId } = useParams();
   const navigate = useNavigate();
   const { currentProject, currentOrganization } = useWorkspace();
@@ -297,7 +347,7 @@ export function ProjectVideosPage() {
           options={SORT_OPTIONS}
         />
       </div>
-      <Button
+      {!showTutorials && <Button
         variant="primary"
         onClick={() => {
           setCreateOpen(true);
@@ -307,7 +357,7 @@ export function ProjectVideosPage() {
         }}
       >
         New video
-      </Button>
+      </Button>}
     </>
   );
 
@@ -324,6 +374,10 @@ export function ProjectVideosPage() {
         <WorkspaceEyebrow />
         <h1>{currentProject?.name ?? 'Project'} videos</h1>
         <div className="page-links">
+          <Button aria-pressed={showTutorials}
+            onClick={() => setParams(showTutorials ? {} : {type:'tutorials'})}>
+            Tutorials
+          </Button>
           <Link
             to={projectTasksHref(orgId, projectId)}
             className="text-link"
@@ -336,7 +390,7 @@ export function ProjectVideosPage() {
       {loading && <p className="status-message">Loading videos…</p>}
       {error && <Notice tone="danger" title={error} data-error-code={errorCode} />}
 
-      {!loading && !error && videos.length === 0 && (
+      {!showTutorials && !loading && !error && videos.length === 0 && (
         <div className="diagrams-empty">
           <span className="hub-empty-glyph" aria-hidden="true">
             <Icon name="videos" />
@@ -358,7 +412,7 @@ export function ProjectVideosPage() {
         </div>
       )}
 
-      {!loading && !error && videos.length > 0 && (
+      {!loading && !error && (videos.length > 0 || showTutorials) && (
         <PageFiltersToolbar
           open={filtersOpen}
           onOpenChange={setFiltersOpen}
@@ -384,7 +438,8 @@ export function ProjectVideosPage() {
         </PageFiltersToolbar>
       )}
 
-      {!loading && !error && videos.length > 0 && searchActive && (
+      {showTutorials && !loading && !error && <TutorialList key={projectId} project={projectId} query={searchQuery} sort={sort} />}
+      {!showTutorials && !loading && !error && videos.length > 0 && searchActive && (
         <p className="status-message board-search-status" role="status">
           {visibleVideos.length === 0
             ? 'No videos match your filters.'
@@ -396,7 +451,7 @@ export function ProjectVideosPage() {
         </p>
       )}
 
-      {!loading && !error && videos.length > 0 && visibleVideos.length === 0 && (
+      {!showTutorials && !loading && !error && videos.length > 0 && visibleVideos.length === 0 && (
         <div className="diagrams-empty">
           <Button
             onClick={() => setSearchQuery('')}
@@ -406,7 +461,7 @@ export function ProjectVideosPage() {
         </div>
       )}
 
-      {!loading && !error && visibleVideos.length > 0 && (
+      {!showTutorials && !loading && !error && visibleVideos.length > 0 && (
         <ul className="diagrams-grid">
           {visibleVideos.map((video) => {
             const editorPath = `/organizations/${orgId}/projects/${projectId}/videos/${video.id}`;

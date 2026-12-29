@@ -8,6 +8,7 @@ import {
   type ReactNode,
 } from 'react';
 import { useParams } from 'react-router-dom';
+import { mountTutorialRenderer } from '../lib/videos/exporter';
 import { fetchOrganizations } from '../lib/api/organizations';
 import { fetchProjects } from '../lib/api/projects';
 import { userMessage, WEB_ERROR } from '../lib/errors/messages';
@@ -157,6 +158,7 @@ function WorkspaceSync({
   setCurrentProjectId: (id: string | null) => void;
 }) {
   const { orgId, projectId } = useParams();
+  useEffect(() => projectId ? mountTutorialRenderer(projectId) : undefined, [projectId]);
 
   useEffect(() => {
     setCurrentOrgId(orgId ?? null);

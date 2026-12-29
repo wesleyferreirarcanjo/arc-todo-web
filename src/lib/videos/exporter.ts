@@ -1,3 +1,5 @@
+import { apiDownload, apiRequest, apiUpload } from '../api/client';
+import { playLesson, type Lesson } from './tutorial-audio';
 import type { CursorTrack, VideoEditState } from '../../types/video';
 import {
   buildCameraTrack,
@@ -51,6 +53,77 @@ export interface ExportVideoOptions {
   mimeType: string;
   onProgress: (fraction: number) => void;
   signal: AbortSignal;
+}
+
+export function tutorials<T>(project: string, operation: string, body: object, signal?: AbortSignal) {
+  return apiRequest<T>(`/projects/${project}/generation/tutorials/${operation}`,{method:'POST',body,signal});
+}
+
+export function readMedia(project: string, jobId: string, signal: AbortSignal) {
+  return async (ref: string) => {
+    const {transferPath} = await apiRequest<{transferPath:string}>(`/projects/${project}/generation/asset`,{
+      method:'POST', body:{jobId,ref,operation:'fetch'}, signal,
+    });
+    return (await apiDownload(transferPath,signal)).blob;
+  };
+}
+
+type Claim = Lesson & {jobId:string;lease:string;format:string};
+
+export function mountTutorialRenderer(project: string) {
+  if (!window.MediaRecorder || !window.AudioContext || !HTMLCanvasElement.prototype.captureStream) return;
+  const supported = pickExportMimeTypes(m => MediaRecorder.isTypeSupported(m));
+  if (!supported.length) return;
+  let timer: number;
+  let current: AbortController | undefined;
+  let mounted = true;
+  async function poll() {
+    if (!mounted || document.hidden || current) return;
+    const controller = new AbortController();
+    current = controller;
+    const {signal} = controller;
+    let lease: {jobId:string;lease:string} | undefined;
+    let heartbeat: number | undefined;
+    try {
+      const claim = await tutorials<Claim>(project,'poll',{formats:supported.map(s => s.ext)},signal);
+      if (!claim.jobId) return;
+      lease = {jobId:claim.jobId,lease:claim.lease};
+      heartbeat = window.setInterval(() => {
+        void tutorials(project,'renew',lease!,signal).catch(error => controller.abort(error));
+      },10000);
+      const format = supported.find(s => s.ext === claim.format);
+      if (!format) throw Error('Unsupported format');
+      const result = await playLesson(claim,document.createElement('canvas'),readMedia(project,claim.jobId,signal),signal,format.mimeType);
+      signal.throwIfAborted();
+      if (!result) throw Error('Recording unavailable');
+      const data = new FormData();
+      data.append('jobId',claim.jobId);
+      data.append('lease',claim.lease);
+      data.append('manifest',JSON.stringify(result.manifest));
+      data.append('file',result.blob,'tutorial.'+format.ext);
+      await apiUpload(`/projects/${project}/generation/tutorials/finish`,data);
+    } catch (error) {
+      if (lease) await tutorials(project,'failed',lease).catch(() => console.warn('Tutorial lease expired'));
+      if (!signal.aborted) console.warn('Tutorial renderer unavailable',error);
+    } finally {
+      window.clearInterval(heartbeat);
+      current = undefined;
+      if (mounted) timer = window.setTimeout(poll,15000);
+    }
+  }
+  function visibility() {
+    window.clearTimeout(timer);
+    if (document.hidden) current?.abort();
+    else void poll();
+  }
+  document.addEventListener('visibilitychange',visibility);
+  timer = window.setTimeout(poll,0);
+  return () => {
+    mounted = false;
+    window.clearTimeout(timer);
+    document.removeEventListener('visibilitychange',visibility);
+    current?.abort();
+  };
 }
 
 function abortError(): DOMException {

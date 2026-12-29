@@ -1,5 +1,15 @@
 /* videos.css — imported from src/index.css; keep cascade order. */
 
+@media (prefers-reduced-motion: no-preference) {
+  .tutorial-list, .tutorial-inspector {
+    animation: tutorial-enter var(--duration-fast, 150ms) ease-out;
+  }
+}
+
+@keyframes tutorial-enter {
+  from { opacity: 0; }
+}
+
 /* Project videos (screen recordings) */
 .video-editor-body {
   flex: 1;
