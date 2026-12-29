@@ -41,11 +41,11 @@ export function painter(canvas: HTMLCanvasElement, scene: Scene, visual: HTMLVid
   const points = scene.nodes ?? (scene.focus ? [scene.focus] : []);
   const offset = (scene.focus?.atMs ?? scene.startMs) - scene.startMs;
   const step = duration / points.length;
-  if (!reduced) state.zooms = points.map((focus,i) => ({
-    id:String(i), clipId:state.clips[0].id, scale:1.4, focus, followCursor:false, origin:'manual',
-    sourceStartMs:scene.focus ? Math.max(0,offset-600) : i*step,
-    sourceEndMs:scene.focus ? Math.min(duration,offset+1500) : (i+1)*step,
-  }));
+  if (!reduced && scene.focus) state.zooms = [{
+    id:'0', clipId:state.clips[0].id, scale:1.4, focus:scene.focus, followCursor:false, origin:'manual',
+    sourceStartMs:Math.max(0,offset-600),
+    sourceEndMs:Math.min(duration,offset+1500),
+  }];
   state.cursor.scale = 2;
   const track = buildCameraTrack(state,null);
   ctx.fillStyle = 'white';
@@ -64,9 +64,29 @@ export function painter(canvas: HTMLCanvasElement, scene: Scene, visual: HTMLVid
   return (elapsed: number, caption: boolean) => {
     const idx = Math.min(points.length-1, Math.floor(elapsed / step));
     const point = points[idx];
-    const visible = point && (!scene.focus || (elapsed >= offset-400 && elapsed <= offset+1200));
+    const visible = scene.focus && elapsed >= offset-400 && elapsed <= offset+1200;
     drawFrame(ctx,{video:visual,sourceW,sourceH,state,camera:sampleTrack(track,elapsed),
       cursorXY:visible ? new Float32Array([point.x,point.y]) : null,background:null},layout);
+    if (scene.nodes) {
+      // Diagram coordinates may land on text. Point from outside the label.
+      const { content } = layout;
+      const x = Math.max(20, Math.min(canvas.width-20, content.x + point.x*content.w));
+      const y = content.y + point.y*content.h;
+      const side = y < 110 ? 1 : -1;
+      ctx.save();
+      if (!reduced) ctx.globalAlpha = Math.min(1, .65 + (elapsed - idx*step)/400);
+      ctx.beginPath();
+      ctx.moveTo(x, y + side*28);
+      ctx.lineTo(x-16, y + side*50);
+      ctx.lineTo(x+16, y + side*50);
+      ctx.closePath();
+      ctx.strokeStyle = 'black';
+      ctx.lineWidth = 5;
+      ctx.stroke();
+      ctx.fillStyle = 'white';
+      ctx.fill();
+      ctx.restore();
+    }
     ctx.fillStyle = 'white';
     ctx.font = '600 22px system-ui';
     ctx.textAlign = 'left';
