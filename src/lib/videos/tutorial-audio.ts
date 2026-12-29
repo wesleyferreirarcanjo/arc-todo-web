@@ -98,6 +98,11 @@ export async function playLesson(lesson: Lesson, canvas: HTMLCanvasElement, read
     signal.throwIfAborted();
     draw[0](0,true);
     if (mimeType) {
+      // Recorders skip time without audio input, so an inaudible constant signal keeps pauses in the file.
+      const floor = audio.createConstantSource();
+      floor.offset.value = 0.00001;
+      floor.connect(destination);
+      floor.start();
       stream = canvas.captureStream(30);
       stream.addTrack(destination.stream.getAudioTracks()[0]);
       recorder = new MediaRecorder(stream,{mimeType,videoBitsPerSecond:1500000});
