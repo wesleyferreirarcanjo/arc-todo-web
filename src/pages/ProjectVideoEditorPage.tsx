@@ -2,6 +2,7 @@ import { catalogMessage, userMessage, WEB_ERROR } from '../lib/errors/messages';
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { Link, Navigate, useParams } from 'react-router-dom';
 import { Button, ConfirmDialog, Input, Notice, Tabs } from 'arc-frontend/react';
+import { TutorialEditor } from '../components/videos/TutorialEditor';
 import { RecordPanel } from '../components/videos/RecordPanel';
 import { VideoPreview } from '../components/videos/VideoPreview';
 import { VideoTimeline } from '../components/videos/VideoTimeline';
@@ -96,7 +97,15 @@ interface ProjectVideoEditorPageProps {
   renderRecordArea?: (state: VideoEditorState) => ReactNode;
 }
 
-export function ProjectVideoEditorPage({
+export function ProjectVideoEditorPage(props: ProjectVideoEditorPageProps) {
+  const { projectId,videoId } = useParams();
+  if (projectId && videoId?.startsWith('tutorial-')) {
+    return <TutorialEditor key={videoId} project={projectId} tutorialId={videoId.slice(9)} />;
+  }
+  return <RecordingEditor {...props} />;
+}
+
+function RecordingEditor({
   renderPreview,
   renderTimeline,
   renderSideTabs,
