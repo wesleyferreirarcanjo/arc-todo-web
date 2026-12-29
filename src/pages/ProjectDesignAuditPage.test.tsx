@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, expect, it, vi } from 'vitest';
 import { ProjectDesignAuditPage } from './ProjectDesignAuditPage';
@@ -21,6 +21,7 @@ it('keeps state gaps and evidence distinct across widths', async () => {
     <Route path="/:projectId" element={<ProjectDesignAuditPage />} />
   </Routes></MemoryRouter>);
   expect(await screen.findByText('44px')).toBeInTheDocument();
+  await waitFor(() => expect(screen.getAllByText(/^Image unavailable/)).toHaveLength(2));
   expect(apiDownload).toHaveBeenCalledWith('/projects/p/generation/design-audit/evidence/a/f/crop', expect.anything());
   fireEvent.click(screen.getByRole('button', { name: /1366 px, blocked/ }));
   expect(screen.getByText(/denied/)).toBeInTheDocument();
