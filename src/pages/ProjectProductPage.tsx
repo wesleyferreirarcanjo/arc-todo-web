@@ -2,6 +2,8 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, typ
 import { Link, Navigate, useLocation, useNavigationType, useParams, useSearchParams } from 'react-router-dom';
 import { Button, Dialog, EmptyState, Field, Notice } from 'arc-frontend/react';
 import { WorkspaceEyebrow } from '../components/WorkspaceChrome';
+import { ProductTour } from '../components/product/ProductTour';
+import { getStoredUser } from '../lib/auth/tokenStorage';
 import { FeatureDetail } from '../components/product/FeatureDetail';
 import { ProductList, ProductMap, pathOf } from '../components/product/ProductMap';
 import { ReferenceDialog, type GlossaryEntry } from '../components/product/ProductReference';
@@ -54,6 +56,7 @@ export function ProjectProductPage() {
   const selectedCase = searchParams.get('case');
 
   const [records, setRecords] = useState<ProductIndexItem[]>([]);
+  const [revision, setRevision] = useState(0);
   const [mapName, setMapName] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -86,6 +89,7 @@ export function ProjectProductPage() {
     fetchProductIndex(orgId, projectId, mapId, controller.signal)
       .then((data) => {
         if (scope !== scopeRef.current) return;
+        setRevision(data.revision);
         setRecords(data.items);
         setMapName(data.name);
         // Keep cached bodies only while their record is unchanged.
@@ -273,6 +277,7 @@ export function ProjectProductPage() {
     );
   }
 
+  const reader = getStoredUser()?.id;
   const projectLabel = currentProject?.acronym || currentProject?.name || 'this project';
   const extendPrompt = `Use the arc-todo-product skill to extend the Product map "${mapId}" of project ${projectLabel}${
     selected ? ` under "${selected.title}" (${selected.id})` : ''
@@ -363,6 +368,13 @@ export function ProjectProductPage() {
           Extend map
         </Button>
       </div>
+
+      {reader && !loading && !error && revision > 0 && !selectedId && !searchActive &&
+        currentProject?.id === projectId && currentProject.organizationId === orgId &&
+        currentProject.acronym?.trim() && currentProject.acronym.trim().toLowerCase() !== 'arj' && (
+          <ProductTour key={JSON.stringify([reader, projectId, mapId, revision])}
+            user={reader} org={orgId} project={projectId} map={mapId} revision={revision} records={records} />
+        )}
 
       {loading && records.length === 0 ? (
         <p className="status-message" aria-busy="true">
