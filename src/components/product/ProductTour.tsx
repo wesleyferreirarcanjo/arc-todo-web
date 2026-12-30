@@ -7,6 +7,7 @@ import { fetchMe } from '../../lib/api/users';
 import { apiRequest } from '../../lib/api/client';
 import { getStoredUser } from '../../lib/auth/tokenStorage';
 import type { ProductBody, ProductIndexItem } from '../../types/product';
+import { ProductIdeas } from './ProductIdeas';
 import { childrenOf } from './ProductMap';
 
 type Props = {
@@ -59,6 +60,7 @@ export function ProductTour(props: Props) {
   const token = params.get('tour');
   const base = '/organizations/' + org + '/projects/' + project;
   const [view, setView] = useState<'changes' | 'understand'>();
+  const [inbox, setInbox] = useState(false);
   const [enabled, setEnabled] = useState(false);
   const [edition, setEdition] = useState<Edition>();
   const [groups, setGroups] = useState<Map<ProductIndexItem, Change[]>>();
@@ -182,8 +184,10 @@ export function ProductTour(props: Props) {
     <div className="product-toolbar">
       <Button size="sm" aria-pressed={view === 'changes'} onClick={() => void open('changes')}>What’s new</Button>
       <Button size="sm" aria-pressed={view === 'understand'} onClick={() => void open('understand')}>Understand my product</Button>
+      <Button size="sm" aria-expanded={inbox} onClick={() => setInbox(!inbox)}>My ideas</Button>
       {view && <Button variant="link" onClick={() => { ++request.current; setView(undefined); launch(); }}>Close tour</Button>}
     </div>
+    {inbox && <ProductIdeas org={org} project={project} map={map} user={user} />}
     {view && <div key={view} className="product-view" aria-live="polite">
       {busy && <p role="status">Checking tour sources…</p>}
       {error ? <p role="alert">{error}</p> : null}
