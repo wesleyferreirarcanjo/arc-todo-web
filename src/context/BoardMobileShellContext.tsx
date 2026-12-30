@@ -139,7 +139,7 @@ export function useRegisterBoardMobileStatusTabs(
   tabsRef.current = tabs;
 
   const activeStatus = tabs?.activeStatus;
-  const columnsKey = tabs?.columns.map((c) => c.status).join(',') ?? '';
+  const columnsKey = tabs?.columns.map((c) => c.status + ':' + c.label).join(',') ?? '';
   const countsKey = tabs
     ? tabs.columns.map((c) => `${c.status}:${tabs.counts[c.status] ?? 0}`).join(',')
     : '';

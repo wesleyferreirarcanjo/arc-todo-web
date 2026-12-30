@@ -20,6 +20,22 @@ function Board() {
 }
 
 describe('useRegisterBoardMobileStatusTabs', () => {
+  it('refreshes the mobile labels when only the assisted view changes', () => {
+    function View({ label }: { label: string }) {
+      useRegisterBoardMobileStatusTabs({
+        columns: [{ status: 'qa_test', label }], activeStatus: 'qa_test',
+        counts: { qa_test: 1 }, onChange: () => undefined,
+      });
+      return <span>{useBoardMobileShell().statusTabs?.columns[0].label}</span>;
+    }
+    const view = (label: string) => <BoardMobileShellProvider><View label={label} /></BoardMobileShellProvider>;
+    const { rerender } = render(view('QA Test'));
+    rerender(view('Human Review'));
+    expect(screen.getByText('Human Review')).toBeVisible();
+    rerender(view('QA Test'));
+    expect(screen.getByText('QA Test')).toBeVisible();
+  });
+
   it('registers once without a render loop when the tabs object is new each render', () => {
     const consoleError = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     render(

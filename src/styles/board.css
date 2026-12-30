@@ -25,6 +25,11 @@
   overflow-x: visible;
 }
 
+.tasks-page.has-assisted-view .board-chrome-actions {
+  max-width: 100%;
+  flex-wrap: wrap;
+}
+
 .tasks-page .board-chrome-filters-cluster,
 .tasks-page .board-chrome-toolbar .board-quick-filters {
   flex: 0 1 auto;

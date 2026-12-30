@@ -11,7 +11,7 @@ import { UpgradePreview } from './UpgradePreview';
 
 type Mode = 'classic' | 'assisted' | 'automated';
 type Policy = { mode: Mode; epoch: number; stopped: boolean; affectedRunCount: number; pending?: number; available: boolean; canPreviewUpgrade?: boolean; rehearsal?: boolean };
-type Board = { assistedOrg?: string; policy?: Policy; stale?: boolean; refresh?: () => void };
+type Board = { manualView?: boolean; assistedOrg?: string; policy?: Policy; stale?: boolean; refresh?: () => void };
 type Progress = { state: string; planRevision: string; runId?: string };
 type Plan = {
   verificationPlan: {
@@ -32,14 +32,21 @@ export const VerificationBoards = createContext<Record<string, Board>>({});
 
 type BoardProject = Pick<Project, 'id' | 'organizationId' | 'acronym' | 'assistedEnabled'>;
 
+export function protectedProject(id: string, acronym?: string) {
+  return ['d08c1b0e-abe2-44c2-bf4c-0f5076a49a57', 'd91e47c8-3f18-4c0c-a2ef-4037c111e804'].includes(id.toLowerCase()) ||
+    ['fot', 'arj'].includes(acronym?.trim().toLowerCase() ?? '');
+}
+
 function assistedProject(project: BoardProject) {
   return project.assistedEnabled === true && !!project.id && !!project.organizationId &&
-    !['d08c1b0e-abe2-44c2-bf4c-0f5076a49a57', 'd91e47c8-3f18-4c0c-a2ef-4037c111e804'].includes(project.id.toLowerCase()) &&
-    !['fot', 'arj'].includes(project.acronym?.trim().toLowerCase() ?? '');
+    !protectedProject(project.id, project.acronym);
 }
 
 export function assistedTask(board: Board | undefined, task: Task, orgId?: string) {
-  if (!orgId || board?.assistedOrg !== orgId || !task.id || !task.assigneeId?.trim() ||
+  if (!orgId || board?.assistedOrg !== orgId || !task.id) return false;
+  // A user-selected view only reads the visible cards. Automatic summaries keep the migration exclusions.
+  if (board.manualView) return true;
+  if (!task.assigneeId?.trim() ||
       task.parentTaskId || task.isBug || task.metadata?.reviewOnly || task.metadata?.archivedAt ||
       ('archivedAt' in task && task.archivedAt) || ('isArchived' in task && task.isArchived) ||
       !['todo', 'dev_test', 'qa_test'].includes(task.status)) return false;
@@ -259,6 +266,16 @@ function summary(plan: Plan, progress?: Progress | null): Card {
   return { label, plan, runId: progress?.runId };
 }
 
+function manualChecks(task: Task) {
+  const items = parseQaChecklistItems(task.testDescription);
+  const state = normalizeQaChecklistState(task.qaChecklistState);
+  const checked = new Set(state.checkedItemIds);
+  const flagged = new Set(state.buggedItemIds);
+  const failures = items.filter(item => flagged.has(item.id));
+  const pending = items.filter(item => !checked.has(item.id) || flagged.has(item.id));
+  return { items, pending, failures };
+}
+
 export function useCardVerification(task: Task, orgId?: string, open = true): Card | undefined {
   const board = useContext(VerificationBoards)[task.projectId];
   const [result, setResult] = useState<{ key: string; card: Card }>();
@@ -289,7 +306,14 @@ export function useCardVerification(task: Task, orgId?: string, open = true): Ca
   }, [board, visible, id, projectId, orgId, status, key]);
   if (!verificationEnabled()) {
     if (!open || !assistedTask(board, task, orgId)) return;
-    const label = task.status === 'qa_test' ? 'Human Review' : 'Verification plan';
+    let label = task.status === 'qa_test' ? 'Human Review' : 'Verification plan';
+    if (board.manualView) {
+      const { items, pending, failures } = manualChecks(task);
+      const action = failures.length ? failures.length + ' flagged' : !pending.length ? 'Review evidence' :
+        task.status === 'dev_test' || task.status === 'qa_test' ? 'Open checklist' : 'View details';
+      label = task.parentTaskId ? 'Check parent task' : !items.length ? 'Add manual checks' :
+        'Manual QA · ' + (items.length - pending.length) + '/' + items.length + ' · ' + action;
+    }
     // Retain the Classic checklist actions and progress while showing the manual plan.
     return { label, legacy: true, enrolled: true, manualTask: task };
   }
@@ -309,14 +333,10 @@ export function VerificationDetails({ card, projectId, organizationId }: {
   const url = '/organizations/' + organizationId + '/projects/' + projectId + '/workflows';
   if (card.manualTask) {
     const task = card.manualTask;
-    const items = parseQaChecklistItems(task.testDescription);
-    const state = normalizeQaChecklistState(task.qaChecklistState);
-    const checked = new Set(state.checkedItemIds);
-    const flagged = new Set(state.buggedItemIds);
-    const failures = items.filter(item => flagged.has(item.id));
-    const pending = items.filter(item => !checked.has(item.id) || flagged.has(item.id));
+    if (task.parentTaskId) return null;
+    const { items, pending, failures } = manualChecks(task);
     return <section className="task-details-section">
-      <h4>{card.label}</h4>
+      <h4>{task.status === 'qa_test' ? 'Human Review' : 'Verification plan'}</h4>
       {items.length ? <>
         <strong>Manual checks · {items.length - pending.length}/{items.length} checked</strong>
         {failures.length > 0
@@ -353,7 +373,7 @@ export function VerificationDetails({ card, projectId, organizationId }: {
   </section>;
 }
 
-export function usePlanDraft(project?: Project) {
+export function usePlanDraft(project?: Project, initialChecks = '') {
   const boards = useVerificationBoards(project ? [project] : []);
   const [draft, setDraft] = useState({ expected: '', forbidden: '', manual: '' });
   useEffect(() => setDraft({ expected: '', forbidden: '', manual: '' }), [project?.id]);
@@ -362,7 +382,7 @@ export function usePlanDraft(project?: Project) {
   const board = project && boards[project.id];
   const assisted = !!board?.assistedOrg;
   const enabled = assisted || (board?.policy?.available && enrolled(board.policy));
-  const text = manual && manual.projectId === project?.id ? manual.text : '';
+  const text = manual && manual.projectId === project?.id ? manual.text : initialChecks;
   const clear = () => {
     setManual(undefined);
     setDraft({ expected: '', forbidden: '', manual: '' });

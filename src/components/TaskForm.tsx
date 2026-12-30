@@ -29,6 +29,7 @@ import { AssigneeSelect } from './AssigneeSelect';
 
 interface TaskFormProps {
   onSubmit: (input: CreateTaskInput) => Promise<void>;
+  initial?: Pick<CreateTaskInput, 'title' | 'businessDescription' | 'testDescription' | 'status'>;
   parentTaskId?: string;
   defaultCategory?: TaskCategory;
   heading?: string;
@@ -51,6 +52,7 @@ const criticities: { value: TaskCriticity; label: string }[] = [
 
 export function TaskForm({
   onSubmit,
+  initial,
   parentTaskId,
   defaultCategory = DEFAULT_TASK_CATEGORY,
   heading = 'New task',
@@ -62,14 +64,14 @@ export function TaskForm({
   defaultAssigneeId = null,
 }: TaskFormProps) {
   const { isAdmin } = useAuth();
-  const plan = usePlanDraft(parentTaskId ? undefined : project);
-  const [title, setTitle] = useState('');
+  const plan = usePlanDraft(parentTaskId ? undefined : project, initial?.testDescription);
+  const [title, setTitle] = useState(initial?.title ?? '');
   const [descriptions, setDescriptions] = useState<TaskDescriptionFormState>({
-    businessDescription: '',
+    businessDescription: initial?.businessDescription ?? '',
     planCodeDescription: '',
     testDescription: '',
   });
-  const [status, setStatus] = useState<TaskStatus>('todo');
+  const [status, setStatus] = useState<TaskStatus>(initial?.status ?? 'todo');
   const [criticity, setCriticity] = useState<TaskCriticity>('medium');
   const [dueDate, setDueDate] = useState('');
   const [assigneeId, setAssigneeId] = useState(defaultAssigneeId ?? UNASSIGNED_VALUE);

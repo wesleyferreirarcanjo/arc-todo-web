@@ -5,7 +5,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { BoardMobileShellProvider } from '../context/BoardMobileShellContext';
 import type { BoardCycle } from '../types/boardCycle';
 
-const mediaState = vi.hoisted(() => ({ mobile: false, assisted: false }));
+const mediaState = vi.hoisted(() => ({ mobile: false, assisted: false as boolean | undefined }));
+const createProjectTask = vi.hoisted(() => vi.fn());
+const fetchProject = vi.hoisted(() => vi.fn());
+vi.mock('../lib/api/projects', () => ({ fetchProject, fetchAssignableUsers: async () => [] }));
 const fetchAllTasks = vi.hoisted(() => vi.fn(async () => []));
 const fetchQaQueue = vi.hoisted(() =>
   vi.fn(async () => ({ projectId: null, organizationId: null, items: [] })),
@@ -63,7 +66,7 @@ vi.mock('../context/WorkspaceContext', () => ({
 vi.mock('../lib/api/todos', () => ({
   fetchAllTasks,
   resolveTaskByIdentifier: vi.fn(),
-  createProjectTask: vi.fn(),
+  createProjectTask,
   deleteProjectTask: vi.fn(),
   updateProjectTask: vi.fn(),
 }));
@@ -129,6 +132,8 @@ describe('AllTasksBoardPage chrome', () => {
     localStorage.clear();
     mediaState.mobile = false;
     mediaState.assisted = false;
+    createProjectTask.mockReset();
+    fetchProject.mockReset();
     fetchAllTasks.mockResolvedValue([]);
     fetchQaQueue.mockResolvedValue({
       projectId: null,
@@ -150,11 +155,32 @@ describe('AllTasksBoardPage chrome', () => {
   it('uses the focused workspace project for column names even when the cycle is empty', async () => {
     mediaState.assisted = true;
     renderBoard('/board?organizationId=org-1&projectId=proj-1');
+    await userEvent.click(await screen.findByRole('button', { name: 'Assisted view' }));
     await userEvent.click(await screen.findByRole('button', { name: 'Filters' }));
     await userEvent.click(await screen.findByRole('button', { name: 'Columns' }));
     expect(await screen.findByText('Verification')).toBeVisible();
     expect(screen.getByText('Human Review')).toBeVisible();
     expect(screen.queryByText('Dev Test')).toBeNull();
+  });
+
+  it('uses a scoped fallback on mobile and waits for Save task before creating the example', async () => {
+    mediaState.assisted = undefined;
+    mediaState.mobile = true;
+    fetchProject.mockResolvedValue({ id: 'proj-1', organizationId: 'org-1', name: 'Sample', assistedEnabled: true });
+    renderBoard('/board?organizationId=org-1&projectId=proj-1');
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: 'Assisted view' }));
+    expect(fetchProject).toHaveBeenCalledExactlyOnceWith('org-1', 'proj-1');
+    await user.click(await screen.findByRole('button', { name: 'Create example' }));
+    expect(screen.getByDisplayValue('Example: review a saved draft')).toBeVisible();
+    expect(screen.getByDisplayValue(/Save a draft and reopen/)).toBeVisible();
+    expect(createProjectTask).not.toHaveBeenCalled();
+    await user.click(screen.getByRole('button', { name: 'Save task' }));
+    expect(createProjectTask).toHaveBeenCalledExactlyOnceWith('org-1', 'proj-1', expect.objectContaining({
+      status: 'qa_test', testDescription: expect.stringContaining('The draft should stay private.'),
+    }));
+    await user.click(await screen.findByRole('button', { name: 'Classic view' }));
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Create example' })).toBeNull());
   });
 
   it('keeps chips and a closed Filters button on one desktop toolbar, without cycle chrome', async () => {
@@ -225,6 +251,8 @@ describe('AllTasksBoardPage chrome', () => {
       expect(screen.getByRole('button', { name: 'Weekly cycle' })).toBeInTheDocument();
     });
 
+    expect(screen.queryByRole('button', { name: 'Assisted view' })).toBeNull();
+    expect(fetchProject).not.toHaveBeenCalled();
     const toolbar = document.querySelector('.board-chrome-toolbar');
     const actions = document.querySelector('.board-chrome-actions');
     const tabs = document.querySelector('.board-chrome-toolbar .board-quick-filters');

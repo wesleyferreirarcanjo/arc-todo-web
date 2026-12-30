@@ -1,3 +1,4 @@
+import { AssistedView, useFocusedProject } from '../components/AssistedView';
 import { verificationEnabled } from '../lib/verification';
 import { VerificationBoards, VerificationControls, useVerificationBoards } from '../components/BoardVerification';
 import { userMessage, WEB_ERROR } from '../lib/errors/messages';
@@ -88,7 +89,7 @@ function toggleBoardChrome(
 export function AllTasksBoardPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const { user, isAdmin } = useAuth();
-  const { organizations, projects, projectsError, refreshProjects } = useWorkspace();
+  const { organizations, projects, projectsError, loadingProjects, refreshProjects } = useWorkspace();
   const isMobileShell = useMediaQuery(SHELL_MOBILE_QUERY);
   const [tasks, setTasks] = useState<TaskWithContext[]>([]);
   const [cycleTasks, setCycleTasks] = useState<Task[]>([]);
@@ -145,11 +146,15 @@ export function AllTasksBoardPage() {
   );
 
   const hasFilters = Boolean(organizationId || projectId);
-  const focusedProject = projects.find((project) => project.id === projectId);
-
+  const focusedProject = useFocusedProject(organizationId, projectId, projects, loading || loadingProjects, projectsError);
   const boards = useVerificationBoards(projectFocus
-    ? focusedProject && (verificationEnabled() || !projectsError) && focusedProject.organizationId === organizationId ? [focusedProject] : []
+    ? focusedProject ? [focusedProject] : []
     : tasks.map(task => task.project).filter(Boolean));
+  const [assistedId, setAssistedId] = useState<string>();
+  useEffect(() => setAssistedId(undefined), [organizationId, projectId]);
+  const available = focusedProject && boards[focusedProject.id]?.assistedOrg ? focusedProject : undefined;
+  const assisted = available && assistedId === available.id ? available : undefined;
+  const visibleBoards = available ? assisted ? { [assisted.id]: { assistedOrg: assisted.organizationId, manualView: true } } : {} : boards;
 
   const loadTasks = useCallback(async (options?: { silent?: boolean }) => {
     const silent = options?.silent ?? false;
@@ -734,8 +739,8 @@ export function AllTasksBoardPage() {
   ]);
 
   return (
-    <VerificationBoards.Provider value={boards}>
-    <div className="tasks-page">
+    <VerificationBoards.Provider value={visibleBoards}>
+    <div className={available ? 'tasks-page has-assisted-view' : 'tasks-page'}>
       <header className="page-header page-header-with-actions">
         <div className="page-header-copy">
           <h1>All tasks</h1>
@@ -767,6 +772,10 @@ export function AllTasksBoardPage() {
         mobileOverlayOpen={filtersOpen}
         onMobileOverlayOpenChange={setFiltersOpen}
       >
+        {available && <Button variant={assisted ? undefined : 'primary'}
+          onClick={() => setAssistedId(assisted ? undefined : available.id)}>
+          {assisted ? 'Classic view' : 'Assisted view'}
+        </Button>}
         <QaQueueCountChip count={queueCount} />
         {showCycleButton ? (
           <Button
@@ -789,6 +798,7 @@ export function AllTasksBoardPage() {
           </Button>
         ) : null}
       </PageFiltersToolbar>
+      <AssistedView project={assisted} tasks={sortedCycleTasks} onCreated={refreshBoard} />
       {chromePanel === 'cycle' && projectFocus && activeCycle && autoClosesOn ? (
         <div
           id="board-chrome-panel"
