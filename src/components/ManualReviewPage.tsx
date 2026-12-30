@@ -10,6 +10,8 @@ type Review = {
   title: string; displayId: string; ready: boolean; origin: string; reason?: string;
 };
 
+const update = 'Install or update Arc Todo to version 0.17.12 or later, then reload this page and try again.';
+
 export function ManualReviewPage({ taskId }: { taskId: string }) {
   const { fast } = useMotionTransition();
   const [row, setRow] = useState<Review>();
@@ -70,13 +72,14 @@ export function ManualReviewPage({ taskId }: { taskId: string }) {
             data-project-id={row.projectId} data-review-user={row.userId}
             data-revision={row.revision} data-version={row.version}
             onClick={event => setMessage(event.currentTarget.dataset.reviewAccepted
-              ? 'Continue in the extension.' : 'Open the Arc Todo extension to continue.')}>
+              ? 'Continue in the extension. If the panel stays closed, open Arc Todo from your browser toolbar.' : update)}>
             Review now
           </Button>
         </motion.div>}
         <div role="status">
           <motion.p key={message} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={fast}
             className="subtitle">{message}</motion.p>
+          {message === update && <a href="/download">Download the extension</a>}
         </div>
       </article>
     </div>
