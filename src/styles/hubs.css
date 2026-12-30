@@ -38,6 +38,49 @@
   padding: 1rem 1.125rem;
 }
 
+.manual-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.manual-review-link {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  min-height: 1.5rem;
+  text-decoration: none;
+}
+
+.manual-review-link:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+@media (pointer: coarse) {
+  .manual-review-link::after {
+    content: '';
+    position: absolute;
+    inset: -0.625rem 0;
+  }
+}
+
+@media (max-width: 1023px) {
+  .manual-hub-hint { display: none; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .diagram-card:has(.manual-card-header) {
+    animation: manual-card-enter var(--duration-micro) var(--ease-out);
+  }
+}
+
+@keyframes manual-card-enter {
+  from { opacity: 0; }
+}
+
 .names-session-row {
   flex-direction: row;
   align-items: flex-start;
