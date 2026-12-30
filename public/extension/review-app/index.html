@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; frame-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Post Infinito · Revisão isolada</title>
+<style>body{margin:0}iframe{display:block;width:100%;height:100dvh;border:0}</style>
+<iframe title="Post Infinito · Conversas fictícias" sandbox="allow-scripts" referrerpolicy="no-referrer" src="./view.html"></iframe>
+<script>
+const frame = document.querySelector('iframe')
+const nonce = crypto.randomUUID()
+let step = ''
+let session = ''
+function sync() {
+  frame.contentWindow.postMessage({ nonce, step }, '*')
+}
+frame.addEventListener('load', sync)
+addEventListener('message', event => {
+  const data = event.data
+  if (event.source === window && event.origin === location.origin && data?.type === 'postinfinito-inbox-v1'
+    && typeof data.session === 'string' && /^[a-f0-9-]{36}$/.test(data.session)
+    && ['', 'priority', 'discovery'].includes(data.step)) {
+    if (session && data.session !== session) return
+    session = data.session
+    step = data.step
+    sync()
+  }
+  if (event.source !== frame.contentWindow || event.origin !== 'null' || data?.nonce !== nonce
+    || !step || data.step !== step || document.hidden) return
+  if (['runtime','promise','resource','console','list','destination','other'].includes(data.kind))
+    window.postMessage({ type: 'postinfinito-inbox-v1:state', session, step, kind: data.kind }, location.origin)
+})
+</script>
+</html>
