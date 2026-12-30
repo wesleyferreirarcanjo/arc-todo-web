@@ -122,6 +122,8 @@ export interface ListTasksQuery {
 }
 
 export interface CreateTaskInput {
+  verificationPlanVersion?: 1;
+  verificationOutcomes?: { key: string; expected: string; forbidden: string; manual: string }[];
   title: string;
   description?: string;
   businessDescription?: string;

@@ -1,3 +1,4 @@
+import { VerificationBoards, VerificationControls, useVerificationBoards } from '../components/BoardVerification';
 import { userMessage, WEB_ERROR } from '../lib/errors/messages';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
@@ -85,7 +86,7 @@ function toggleBoardChrome(
 
 export function AllTasksBoardPage() {
   const [searchParams, setSearchParams] = useSearchParams();
-  const { user } = useAuth();
+  const { user, isAdmin } = useAuth();
   const { organizations, projects, refreshProjects } = useWorkspace();
   const isMobileShell = useMediaQuery(SHELL_MOBILE_QUERY);
   const [tasks, setTasks] = useState<TaskWithContext[]>([]);
@@ -144,6 +145,10 @@ export function AllTasksBoardPage() {
 
   const hasFilters = Boolean(organizationId || projectId);
   const focusedProject = projects.find((project) => project.id === projectId);
+
+  const boards = useVerificationBoards(projectFocus
+    ? focusedProject && focusedProject.organizationId === organizationId ? [focusedProject] : []
+    : tasks.map(task => task.project).filter(Boolean));
 
   const loadTasks = useCallback(async (options?: { silent?: boolean }) => {
     const silent = options?.silent ?? false;
@@ -728,6 +733,7 @@ export function AllTasksBoardPage() {
   ]);
 
   return (
+    <VerificationBoards.Provider value={boards}>
     <div className="tasks-page">
       <header className="page-header page-header-with-actions">
         <div className="page-header-copy">
@@ -831,6 +837,10 @@ export function AllTasksBoardPage() {
 
       {loading && <p className="status-message">Loading tasks...</p>}
       {error && <Notice tone="danger" title={error} />}
+
+      {projectFocus && focusedProject && !loading && !error && (
+        <VerificationControls key={focusedProject.id} project={focusedProject} tasks={cycleTasks} admin={isAdmin} />
+      )}
 
       {!loading && !error && topLevelCount === 0 && !listFiltersActive && (
         <div className="diagrams-empty">
@@ -962,5 +972,6 @@ export function AllTasksBoardPage() {
         }}
       />
     </div>
+    </VerificationBoards.Provider>
   );
 }

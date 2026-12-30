@@ -177,6 +177,7 @@ export function QuickTaskCreate({ onCreated }: QuickTaskCreateProps) {
             heading="New task"
             organizationId={organizationId}
             projectId={projectId}
+            project={selectedProject}
             defaultAssigneeId={selectedProject?.defaultAssigneeId}
           />
         )}

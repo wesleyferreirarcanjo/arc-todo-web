@@ -196,8 +196,8 @@
 
 .mobile-bottom-app-bar-surface .board-status-tab-label {
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  white-space: normal;
+  overflow-wrap: anywhere;
   font-weight: 600;
 }
 

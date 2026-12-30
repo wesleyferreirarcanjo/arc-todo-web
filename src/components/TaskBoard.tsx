@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { enrolled, VerificationBoards } from './BoardVerification';
+import { useContext, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { DndContext, DragOverlay } from '@dnd-kit/core';
 import { LayoutGroup } from 'framer-motion';
 import type { CreateTaskInput, Task, TaskStatus, UpdateTaskInput } from '../types/todo';
@@ -79,9 +80,10 @@ function TaskBoardInner({
   const { expandedColumns, expandColumn } = useExpandedBoardColumns();
   const scrollRef = useRef<HTMLDivElement>(null);
   const isMobileBoard = useMediaQuery(BOARD_MOBILE_QUERY);
+  const verification = enrolled(useContext(VerificationBoards)[projectId ?? '']?.policy);
   const columns = useMemo(
-    () => getVisibleStatusColumns(hiddenColumns),
-    [hiddenColumns],
+    () => getVisibleStatusColumns(hiddenColumns, verification),
+    [hiddenColumns, verification],
   );
   const { activeStatus, setActiveStatus } = useMobileBoardStatusTab(columns);
   const fullBoardWidth = useMemo(
