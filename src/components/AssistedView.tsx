@@ -9,6 +9,7 @@ import type { Project } from '../types/project';
 import type { Task } from '../types/todo';
 import { protectedProject } from './BoardVerification';
 import { TaskForm } from './TaskForm';
+import { noHumanReview } from '../lib/tasks/assisted';
 
 export function useFocusedProject(
   orgId: string | undefined, projectId: string | undefined,
@@ -38,7 +39,7 @@ export function useFocusedProject(
 const example = {
   title: 'Example: review a saved draft',
   businessDescription: 'Keep an unpublished draft available after reopening the editor.',
-  testDescription: '- Save a draft and reopen it. Confirm the text is unchanged.\n- Check the public page. The draft should stay private.',
+  testDescription: '- Save a draft and reopen it → The text is unchanged.\n- Check the public page → The draft should stay private.',
   status: 'qa_test' as const,
 };
 
@@ -49,7 +50,7 @@ export function AssistedView({ project, tasks, onCreated }: {
   const { fast } = useMotionTransition();
   const parents = project ? tasks.filter(task => task.projectId === project.id && !task.parentTaskId) : [];
   const verification = parents.filter(task => task.status === 'dev_test').length;
-  const review = parents.filter(task => task.status === 'qa_test').length;
+  const review = parents.filter(task => task.status === 'qa_test' && task.testDescription?.trim() !== noHumanReview).length;
   useEffect(() => setOpen(false), [project?.id]);
   return <>
     <AnimatePresence>

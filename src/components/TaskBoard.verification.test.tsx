@@ -275,10 +275,32 @@ it('sends only optional manual QA text and clears it across project switches', (
   expect(screen.getByTestId('draft')).toHaveTextContent('{}');
   fireEvent.change(screen.getByRole('textbox'), { target: { value: ' - Confirm total ' } });
   expect(screen.getByTestId('draft')).toHaveTextContent('{"testDescription":"- Confirm total"}');
+  const skip = screen.getByRole('checkbox', { name: 'No human review required' });
+  fireEvent.click(skip);
+  expect(screen.getByTestId('draft')).toHaveTextContent('{"testDescription":"[arc:human-review=none:v1]"}');
+  expect(screen.getByRole('textbox')).toBeDisabled();
+  fireEvent.click(skip);
+  expect(screen.getByRole('textbox')).toHaveValue(' - Confirm total ');
   view.rerender(<Draft id="classic" />);
   expect(screen.queryByRole('textbox')).toBeNull();
   expect(screen.getByTestId('draft')).toHaveTextContent('{}');
   view.rerender(<Draft id="p" />);
   expect(screen.getByRole('textbox')).toHaveValue('');
+  expect(request).not.toHaveBeenCalled();
+});
+
+it('distinguishes an explicit waiver from missing or fully checked human steps', () => {
+  vi.stubEnv('VITE_VERIFICATION_REHEARSAL', undefined);
+  request.mockReset();
+  const descriptions = [' [arc:human-review=none:v1] ', 'No human review required.', '', '- Checked'];
+  render(<VerificationBoards.Provider value={{ p: { assistedOrg: 'o', manualView: true } }}>
+    {descriptions.map((testDescription, i) => <Detail key={i} task={{ ...mixed[i], testDescription,
+      qaChecklistState: { checkedItemIds: ['item-0'] } as Task['qaChecklistState'] }} />)}
+  </VerificationBoards.Provider>);
+  expect(screen.getAllByText('No human review required')).toHaveLength(1);
+  expect(screen.getAllByText(/Add checks as bullets/)).toHaveLength(2);
+  expect(screen.getByText('Manual checks · 1/1 checked')).toBeVisible();
+  expect(screen.getAllByText('Automated coverage unverified')).toHaveLength(4);
+  expect(screen.queryByText(/arc:human-review/)).toBeNull();
   expect(request).not.toHaveBeenCalled();
 });

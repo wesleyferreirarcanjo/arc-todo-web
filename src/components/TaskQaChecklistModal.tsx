@@ -1,5 +1,8 @@
 import { userMessage, WEB_ERROR } from '../lib/errors/messages';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { VerificationBoards } from './BoardVerification';
+import { approvedPage, humanStep, stepPage } from '../lib/tasks/assisted';
+import type { ProjectQaInfo } from '../types/qaInfo';
 import { apiRequest } from '../lib/api/client';
 import { Link } from 'react-router-dom';
 import { Button, Checkbox, ConfirmDialog, Dialog, Field, Icon, Input, Pressable } from 'arc-frontend/react';
@@ -138,6 +141,10 @@ export function TaskQaChecklistModal({
     noteIndex: number;
   } | null>(null);
   const [qaInfoOpen, setQaInfoOpen] = useState(false);
+  const board = useContext(VerificationBoards)[projectId];
+  const assisted = board?.manualView && board.assistedOrg === organizationId && task.projectId === projectId;
+  const [profile, setProfile] = useState<Pick<ProjectQaInfo, 'projectId' | 'environments'>>();
+  const environments = profile?.projectId === projectId ? profile.environments.map(item => item.url) : undefined;
   const reportingItemIdRef = useRef<string | null>(null);
   reportingItemIdRef.current = reportingItemId;
   const lastIdleItemIdRef = useRef<string | null>(null);
@@ -730,7 +737,7 @@ export function TaskQaChecklistModal({
           {task.displayId ? (
             <span className="task-display-id">{task.displayId}</span>
           ) : null}
-          <span>Checklist de QA</span>
+          <span>{assisted ? 'Human review checklist' : 'Checklist de QA'}</span>
         </p>
       }
     >
@@ -758,6 +765,7 @@ export function TaskQaChecklistModal({
           <ProjectQaInfoForm
             organizationId={organizationId}
             projectId={projectId}
+            onEnvironments={assisted ? setProfile : undefined}
             compact
             showLede={false}
           />
@@ -770,6 +778,7 @@ export function TaskQaChecklistModal({
             className="task-qa-checklist-help-content"
             variant="full"
             content={helpMarkdown}
+            textOnly={assisted}
           />
         </section>
       )}
@@ -786,12 +795,14 @@ export function TaskQaChecklistModal({
         <div className="task-qa-checklist-panel">
           <div className="task-qa-checklist-heading" aria-hidden="true">
             <span>OK</span>
-            <span>Verificação</span>
+            <span>{assisted ? 'Manual checks' : 'Verificação'}</span>
             <span>Ações</span>
           </div>
           <ul className="task-qa-checklist-items">
-            {checklistItems.map((item) => {
+            {checklistItems.map((item, index) => {
               const isBugged = buggedIds.has(item.id);
+              const step = assisted ? humanStep(formatChecklistLabel(item.label)) : null;
+              const page = assisted && approvedPage(stepPage(item.label, task.testDescription ?? ''), environments);
               const isReporting = reportingItemId === item.id;
               const notes = getChecklistItemNotes(draftState, item.id);
               const itemImprovements =
@@ -824,9 +835,18 @@ export function TaskQaChecklistModal({
                     onChange={() => handleToggleChecklistItem(item.id)}
                   />
                   <div className="task-qa-checklist-main">
-                    <p className="task-qa-checklist-label">
+                    {step ? <div className="task-qa-checklist-step">
+                      <strong>{index + 1}. {step.action}</strong>
+                      {step.expected && <span>Expected · {step.expected}</span>}
+                      <span className="task-details-muted">
+                        {isBugged ? 'Flagged' : checkedIds.has(item.id) ? 'Checked' : 'Pending'}
+                      </span>
+                      {page && <a href={page.href} target="_blank" rel="noopener noreferrer">
+                        Open page · {page.host}
+                      </a>}
+                    </div> : <p className="task-qa-checklist-label">
                       {formatChecklistLabel(item.label)}
-                    </p>
+                    </p>}
                     {notes.length > 0 && (
                       <ul className="task-qa-checklist-bug-notes">
                         {notes.map((note, noteIndex) => {

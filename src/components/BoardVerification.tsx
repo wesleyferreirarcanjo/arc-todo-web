@@ -1,6 +1,7 @@
 import { verificationEnabled } from '../lib/verification';
 import { createContext, useContext, useEffect, useState } from 'react';
-import { Button, ConfirmDialog, Dialog, Field, Notice, Select } from 'arc-frontend/react';
+import { Button, Checkbox, ConfirmDialog, Dialog, Field, Notice, Select } from 'arc-frontend/react';
+import { humanStep, noHumanReview } from '../lib/tasks/assisted';
 import { AnimatePresence, motion } from 'framer-motion';
 import { apiRequest } from '../lib/api/client';
 import { useMotionTransition } from '../lib/motion/useMotionTransition';
@@ -307,7 +308,9 @@ export function useCardVerification(task: Task, orgId?: string, open = true): Ca
   if (!verificationEnabled()) {
     if (!open || !assistedTask(board, task, orgId)) return;
     let label = task.status === 'qa_test' ? 'Human Review' : 'Verification plan';
-    if (board.manualView) {
+    if (!task.parentTaskId && task.testDescription?.trim() === noHumanReview) {
+      label = 'No human review required';
+    } else if (board.manualView) {
       const { items, pending, failures } = manualChecks(task);
       const action = failures.length ? failures.length + ' flagged' : !pending.length ? 'Review evidence' :
         task.status === 'dev_test' || task.status === 'qa_test' ? 'Open checklist' : 'View details';
@@ -334,15 +337,21 @@ export function VerificationDetails({ card, projectId, organizationId }: {
   if (card.manualTask) {
     const task = card.manualTask;
     if (task.parentTaskId) return null;
+    if (task.testDescription?.trim() === noHumanReview) return <section className="task-details-section">
+      <h4>No human review required</h4>
+      <p className="task-details-muted">Automated coverage unverified</p>
+    </section>;
     const { items, pending, failures } = manualChecks(task);
+    const next = failures[0] ?? pending[0];
+    const step = next && humanStep(formatChecklistLabel(next.label));
     return <section className="task-details-section">
       <h4>{task.status === 'qa_test' ? 'Human Review' : 'Verification plan'}</h4>
       {items.length ? <>
         <strong>Manual checks · {items.length - pending.length}/{items.length} checked</strong>
-        {failures.length > 0
-          ? <p>Flagged · {failures.length} · {formatChecklistLabel(failures[0].label)}</p>
-          : pending.length > 0 && <p>Next check · {formatChecklistLabel(pending[0].label)}</p>}
-        <p>Open Ver checklist to review each result and attach evidence.</p>
+        {step && <p>{failures.length ? 'Flagged · ' + failures.length : 'Next check'} · {step.action}</p>}
+        {step?.expected && <p>Expected · {step.expected}</p>}
+        <p>{pending.length ? 'Open Ver checklist to review each result and attach evidence.' :
+          'All manual checks marked. Review the evidence before closing.'}</p>
       </> : <p>Add checks as bullets under “O que verificar” in the test description.</p>}
       <p className="task-details-muted">Automated coverage unverified</p>
       <a href={url}>Review workflows</a>
@@ -377,12 +386,14 @@ export function usePlanDraft(project?: Project, initialChecks = '') {
   const boards = useVerificationBoards(project ? [project] : []);
   const [draft, setDraft] = useState({ expected: '', forbidden: '', manual: '' });
   useEffect(() => setDraft({ expected: '', forbidden: '', manual: '' }), [project?.id]);
-  const [manual, setManual] = useState<{ projectId: string; text: string }>();
+  const [manual, setManual] = useState<{ projectId: string; text: string; skip?: boolean }>();
   useEffect(() => setManual(undefined), [project?.id]);
   const board = project && boards[project.id];
   const assisted = !!board?.assistedOrg;
   const enabled = assisted || (board?.policy?.available && enrolled(board.policy));
   const text = manual && manual.projectId === project?.id ? manual.text : initialChecks;
+  const skip = manual?.projectId === project?.id && !!manual?.skip;
+  const description = skip ? noHumanReview : text.trim();
   const clear = () => {
     setManual(undefined);
     setDraft({ expected: '', forbidden: '', manual: '' });
@@ -391,15 +402,19 @@ export function usePlanDraft(project?: Project, initialChecks = '') {
   const started = missing < 3;
   return {
     enabled, clear,
-    input: assisted ? (text.trim() ? { testDescription: text.trim() } : {}) : enabled && started && !missing ? {
+    input: assisted ? (description ? { testDescription: description } : {}) : enabled && started && !missing ? {
       verificationPlanVersion: 1 as const, verificationOutcomes: [{ key: 'acceptance', ...draft }],
     } : {},
     incomplete: started && (!enabled || !!missing),
-    fields: assisted ? <Field as="textarea" label="Test description" rows={3}
-      hint="Optional. Start each manual check with a dash and include the expected result."
-      placeholder="- Save the order and confirm the total includes tax"
-      value={text} onChange={event => setManual({ projectId: project!.id, text: event.target.value })} />
-      : enabled ? <section className="task-details-section">
+    fields: assisted ? <>
+      <Checkbox label="No human review required" checked={skip}
+        onChange={() => setManual({ projectId: project!.id, text, skip: !skip })} />
+      <Field as="textarea" label="Test description" rows={3} disabled={skip}
+        hint={skip ? 'The manual checklist will be omitted. Status stays as selected.' :
+          'One check per line. Start with a dash and use action → expected result. Include the exact page URL.'}
+        placeholder={skip ? undefined : '- Open https://qa.example.test/inbox → Unread messages appear first'}
+        value={skip ? '' : text} onChange={event => setManual({ projectId: project!.id, text: event.target.value })} />
+    </> : enabled ? <section className="task-details-section">
       <strong>Suggested coverage</strong>
       <p role="status">{started ? missing ? missing + ' unresolved fields' : 'Check coverage after saving' :
         'Add an outcome or leave all fields empty for manual QA.'}</p>

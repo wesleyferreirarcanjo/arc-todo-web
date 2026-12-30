@@ -70,6 +70,7 @@ type ProjectQaInfoFormProps = {
   projectId: string;
   compact?: boolean;
   showLede?: boolean;
+  onEnvironments?: (profile?: Pick<ProjectQaInfo, 'projectId' | 'environments'>) => void;
 };
 
 export function ProjectQaInfoForm({
@@ -77,6 +78,7 @@ export function ProjectQaInfoForm({
   projectId,
   compact = false,
   showLede = true,
+  onEnvironments,
 }: ProjectQaInfoFormProps) {
   const formId = useId();
   const [environments, setEnvironments] = useState<QaEnvironmentDraft[]>([]);
@@ -117,10 +119,12 @@ export function ProjectQaInfoForm({
     setLoading(true);
     setError(null);
     setSaved(false);
+    onEnvironments?.();
     void fetchProjectQaInfo(organizationId, projectId)
       .then((profile) => {
         if (cancelled) return;
         const draft = profileToDrafts(profile);
+        onEnvironments?.({ projectId: profile.projectId, environments: profile.environments });
         setEnvironments(draft.environments);
         setUsers(draft.users);
         setNotes(draft.notes);
@@ -136,7 +140,7 @@ export function ProjectQaInfoForm({
     return () => {
       cancelled = true;
     };
-  }, [organizationId, projectId]);
+  }, [organizationId, projectId, onEnvironments]);
 
   async function handleSave() {
     const validationError = validateQaDraft({ environments, users });
@@ -171,6 +175,7 @@ export function ProjectQaInfoForm({
         notes: notes.trim() ? notes.trim() : null,
       });
       const draft = profileToDrafts(savedProfile);
+      onEnvironments?.({ projectId: savedProfile.projectId, environments: savedProfile.environments });
       setEnvironments(draft.environments);
       setUsers(draft.users);
       setNotes(draft.notes);

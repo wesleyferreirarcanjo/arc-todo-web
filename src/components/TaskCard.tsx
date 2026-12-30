@@ -1375,6 +1375,7 @@ export function TaskCard({
           />
 
           <TaskDescriptionFields
+            reviewMode={verification?.manualTask ? 'assisted' : 'classic'}
             values={descriptions}
             onChange={handleDescriptionChange}
           />

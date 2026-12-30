@@ -1,4 +1,5 @@
 import { Field } from 'arc-frontend/react';
+import { noHumanReview } from '../lib/tasks/assisted';
 import type { TaskDescriptionFormState } from '../lib/tasks/taskDescriptions';
 
 interface TaskDescriptionFieldsProps {
@@ -10,6 +11,7 @@ interface TaskDescriptionFieldsProps {
   compact?: boolean;
   /** When false, hide plan/code + test (AI-filled). Default true for edit flows. */
   showAiFields?: boolean;
+  reviewMode?: 'assisted' | 'classic';
 }
 
 export function TaskDescriptionFields({
@@ -17,10 +19,12 @@ export function TaskDescriptionFields({
   onChange,
   compact = false,
   showAiFields = true,
+  reviewMode = 'classic',
 }: TaskDescriptionFieldsProps) {
   const businessRows = compact ? 3 : 4;
   const planRows = compact ? 4 : 6;
   const testRows = compact ? 3 : 4;
+  const waived = reviewMode === 'assisted' && values.testDescription.trim() === noHumanReview;
 
   return (
     <>
@@ -49,8 +53,9 @@ export function TaskDescriptionFields({
           <Field
             as="textarea"
             label="Test description"
-            hint="How to verify the work during Dev Test, QA Test, and final checks."
-            value={values.testDescription}
+            hint={waived ? 'No human review required. Enter checks here to request review.' :
+              'How to verify the work during Dev Test, QA Test, and final checks.'}
+            value={waived ? '' : values.testDescription}
             onChange={(event) => onChange('testDescription', event.target.value)}
             placeholder="Automated checks and manual QA expectations"
             rows={testRows}
