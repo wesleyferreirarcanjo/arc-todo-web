@@ -10,7 +10,7 @@ type Review = {
   title: string; displayId: string; ready: boolean; origin: string; reason?: string;
 };
 
-const update = 'Install or update Arc Todo to version 0.17.12 or later, then reload this page and try again.';
+const update = 'Install or update Arc Todo to version 0.17.15 or later, then reload this page and try again.';
 
 export function ManualReviewPage({ taskId }: { taskId: string }) {
   const { fast } = useMotionTransition();
@@ -49,7 +49,7 @@ export function ManualReviewPage({ taskId }: { taskId: string }) {
       if (getToken() !== token) return changed();
       if (!data.ready) return setMessage(data.reason || 'No pending review.');
       if (data.taskId !== taskId || data.origin !== location.origin || !data.version ||
-          !data.projectId || !data.userId || data.revision !== 'fictional-inbox-v1') throw Error('Invalid review');
+          !data.projectId || !data.userId || data.revision !== 'postinfinito-inbox-v1') throw Error('Invalid review');
       setRow(data);
       setMessage('');
     }).catch(() => {
@@ -72,11 +72,11 @@ export function ManualReviewPage({ taskId }: { taskId: string }) {
             data-project-id={row.projectId} data-review-user={row.userId}
             data-revision={row.revision} data-version={row.version}
             onClick={event => setMessage(!event.isTrusted
-              ? 'Click Review now yourself or focus the button and press Enter.'
+              ? 'Click Play yourself or focus the button and press Enter.'
               : event.currentTarget.dataset.reviewAccepted
                 ? 'Continue in the extension. If the panel stays closed, open Arc Todo from your browser toolbar.'
                 : update)}>
-            Review now
+            Play
           </Button>
         </motion.div>}
         <div role="status">

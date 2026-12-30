@@ -63,6 +63,7 @@ export interface SubtaskProgress {
 }
 
 export interface Task {
+  inboxWorkflow?: boolean;
   id: string;
   title: string;
   description: string | null;

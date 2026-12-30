@@ -26,6 +26,7 @@ import {
 } from './TaskCategoryFormFields';
 import { TaskDescriptionFields } from './TaskDescriptionFields';
 import { AssigneeSelect } from './AssigneeSelect';
+import { ReviewWorkflowFields, type ReviewWorkflow } from './ReviewWorkflowFields';
 
 interface TaskFormProps {
   onSubmit: (input: CreateTaskInput) => Promise<void>;
@@ -78,6 +79,8 @@ export function TaskForm({
   const [category, setCategory] = useState<TaskCategory>(defaultCategory);
   const [coding, setCoding] = useState<CodingMetadataFormState>(emptyCodingMetadataForm());
   const [loading, setLoading] = useState(false);
+  const [workflow, setWorkflow] = useState<ReviewWorkflow | null>(null);
+  useEffect(() => setWorkflow(null), [projectId]);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -121,12 +124,13 @@ export function TaskForm({
         dueDate: dueDate || undefined,
         parentTaskId,
         category,
-        metadata,
+        metadata: workflow ? { ...metadata, reviewWorkflow: workflow } : metadata,
         ...(isAdmin
           ? assigneeCreatePayload(assigneeId, defaultAssigneeId)
           : {}),
       });
       plan.clear();
+      setWorkflow(null);
       setTitle('');
       setDescriptions({
         businessDescription: '',
@@ -169,6 +173,8 @@ export function TaskForm({
       />
 
       {plan.fields}
+      {!parentTaskId && <ReviewWorkflowFields value={workflow} onChange={setWorkflow}
+        inbox={project?.id === projectId && project?.inboxWorkflow === true} />}
       <div className="form-row">
         <CategorySelect category={category} onCategoryChange={setCategory} />
 

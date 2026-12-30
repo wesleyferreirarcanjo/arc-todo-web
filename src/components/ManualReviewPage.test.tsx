@@ -7,11 +7,11 @@ it.each([320, 1280])('only requests the authorized review at %i px', async width
   const taskId = '11111111-1111-4111-8111-111111111111';
   localStorage.setItem('arc_todo_token', 'demo');
   const fetch = vi.fn(async () => Response.json({ ready: true, taskId, userId: 'user',
-    projectId: 'project', revision: 'fictional-inbox-v1', origin: location.origin,
+    projectId: 'project', revision: 'postinfinito-inbox-v1', origin: location.origin,
     version: 'version', displayId: '#LAB-1', title: 'Inbox' }));
   vi.stubGlobal('fetch', fetch);
   render(<div style={{ width }}><ManualReviewPage taskId={taskId} /></div>);
-  const launch = await screen.findByRole('button', { name: 'Review now' });
+  const launch = await screen.findByRole('button', { name: 'Play' });
   expect(launch.dataset.arcReview).toBe('manual');
   expect(launch.dataset.taskId).toBe(taskId);
   fireEvent.click(launch);

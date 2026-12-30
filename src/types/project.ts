@@ -6,6 +6,7 @@ export interface Project {
   color: string;
   acronym?: string;
   assistedEnabled?: boolean;
+  inboxWorkflow?: boolean;
   defaultAssigneeId?: string | null;
   createdAt: string;
   updatedAt: string;

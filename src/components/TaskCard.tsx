@@ -60,6 +60,7 @@ import { IosHapticHit } from './IosHapticHit';
 import { TaskDetailsModal } from './TaskDetailsModal';
 import { DEFAULT_TASK_CATEGORY, TaskCategoryFormFields } from './TaskCategoryFormFields';
 import { TaskDescriptionFields } from './TaskDescriptionFields';
+import { ReviewWorkflowFields, type ReviewWorkflow } from './ReviewWorkflowFields';
 import { TaskForm } from './TaskForm';
 import { AssigneeSelect } from './AssigneeSelect';
 import { UNASSIGNED_VALUE } from '../lib/users/assigneeDisplay';
@@ -318,6 +319,7 @@ export function TaskCard({
   const [criticity, setCriticity] = useState<TaskCriticity>(task.criticity);
   const [dueDate, setDueDate] = useState(formatDueDateForInput(task.dueDate));
   const [category, setCategory] = useState<TaskCategory>(task.category ?? DEFAULT_TASK_CATEGORY);
+  const [workflow, setWorkflow] = useState<ReviewWorkflow | null>(null);
   const [coding, setCoding] = useState<CodingMetadataFormState>(() =>
     codingMetadataFormFromTask(task.metadata),
   );
@@ -390,6 +392,7 @@ export function TaskCard({
     setCriticity(task.criticity);
     setDueDate(formatDueDateForInput(task.dueDate));
     setCategory(task.category ?? DEFAULT_TASK_CATEGORY);
+    setWorkflow((task.metadata?.reviewWorkflow as ReviewWorkflow | undefined) ?? null);
     setCoding(codingMetadataFormFromTask(task.metadata));
     setParentTaskId(task.parentTaskId ?? '');
     setAssigneeId(task.assigneeId ?? UNASSIGNED_VALUE);
@@ -533,7 +536,7 @@ export function TaskCard({
         parentTaskId: parentTaskId || null,
         ...(isAdmin ? { assigneeId: assigneeId || null } : {}),
         category,
-        metadata,
+        metadata: workflow || task.metadata?.reviewWorkflow ? { ...metadata, reviewWorkflow: workflow } : metadata,
       });
       setEditModalOpen(false);
     } finally {
@@ -1385,6 +1388,8 @@ export function TaskCard({
             onChange={handleDescriptionChange}
           />
 
+          {!parentTaskId && <ReviewWorkflowFields value={workflow} onChange={setWorkflow}
+            inbox={task.inboxWorkflow === true || (task.metadata?.reviewWorkflow as ReviewWorkflow)?.workflowId === 'fictional-inbox'} />}
           <TaskCategoryFormFields
             category={category}
             onCategoryChange={setCategory}
