@@ -1,3 +1,4 @@
+import { useCardVerification, VerificationDetails } from './BoardVerification';
 import { userMessage, WEB_ERROR } from '../lib/errors/messages';
 import { useEffect, useState } from 'react';
 import { Button, ConfirmDialog, Dialog, Field, Notice, Textarea } from 'arc-frontend/react';
@@ -188,6 +189,7 @@ export function TaskDetailsModal({
   onTaskSynced,
 }: TaskDetailsModalProps) {
   const { user } = useAuth();
+  const verification = useCardVerification(task, organizationId, open);
   const [comments, setComments] = useState<TaskComment[]>([]);
   const [history, setHistory] = useState<TaskHistoryEntry[]>([]);
   const [loading, setLoading] = useState(false);
@@ -515,8 +517,8 @@ export function TaskDetailsModal({
 
         <div className="task-details-header">
           <div className="task-details-badges">
-            <span className="task-details-status badge badge-success">
-              {formatTaskStatusLabel(task.status)}
+            <span className={'task-details-status badge ' + (verification?.label ? 'badge-neutral' : 'badge-success')}>
+              {formatTaskStatusLabel(task.status, verification?.enrolled)}
             </span>
             <span className="task-details-priority badge badge-neutral">
               {task.criticity} priority
@@ -627,6 +629,7 @@ export function TaskDetailsModal({
           </div>
         )}
 
+        {verification && <VerificationDetails card={verification} organizationId={organizationId} projectId={projectId} />}
         <TaskQaSection
           task={task}
           organizationId={organizationId}

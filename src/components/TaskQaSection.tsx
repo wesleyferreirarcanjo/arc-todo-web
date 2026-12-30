@@ -35,6 +35,23 @@ import { SessionLogInlineView } from './SessionLogInlineView';
 import { TaskBugHistoryModal } from './TaskBugHistoryModal';
 import { TaskQaChecklistModal } from './TaskQaChecklistModal';
 
+const mappingLabels = {
+  existing: 'Existing coverage', missing: 'Missing workflow', resource: 'Resource required',
+  human: 'Human judgment', ambiguous: 'Unclear match',
+};
+
+export type UpgradeCase = {
+  id: string; label: string; kind: keyof typeof mappingLabels; expected?: string; reasons: string[];
+};
+
+export function UpgradeCaseMapping({ cases }: { cases: UpgradeCase[] }) {
+  return <ol>{cases.map(item => <li key={item.id}>
+    {item.label}
+    <div><strong>{mappingLabels[item.kind]}</strong>{item.expected && ' · ' + item.expected}</div>
+    {item.reasons.map((reason, index) => <div key={index} className="task-details-muted">{reason}</div>)}
+  </li>)}</ol>;
+}
+
 interface TaskQaSectionProps {
   task: Task;
   organizationId: string;

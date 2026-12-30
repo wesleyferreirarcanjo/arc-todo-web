@@ -1,0 +1,161 @@
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, expect, it, vi } from 'vitest';
+import { getVisibleStatusColumns, isSmartCopyStatus, TASK_STATUS_ORDER } from '../lib/tasks/taskStatus';
+import { BoardStatusTabs } from './BoardStatusTabs';
+
+import { getAdjacentStatus } from '../lib/tasks/adjacentStatus';
+import { getColumnDroppableId, parseColumnStatus } from '../lib/board/useTaskBoardDnd';
+import { filterTasksByQuickFilter } from '../lib/tasks/taskQuickFilter';
+import type { Task } from '../types/todo';
+import { apiRequest } from '../lib/api/client';
+import {
+  useVerificationBoards, VerificationBoards, VerificationControls,
+  useCardVerification, VerificationDetails, usePlanDraft,
+} from './BoardVerification';
+
+afterEach(cleanup);
+
+it('changes the board and mobile labels without changing keys or legacy actions', async () => {
+  const classic = getVisibleStatusColumns([]);
+  const columns = getVisibleStatusColumns([], true);
+  expect(columns.map(c => c.status)).toEqual(TASK_STATUS_ORDER);
+  expect(columns.map(c => c.label)).toEqual(['To Do', 'In Progress', 'Verification', 'Human Review', 'Done']);
+  expect(getVisibleStatusColumns([])).toEqual(classic);
+  expect(getVisibleStatusColumns(['qa_test'], true)).toEqual(columns.filter(c => c.status !== 'qa_test'));
+  expect(TASK_STATUS_ORDER.filter(isSmartCopyStatus)).toEqual(['todo', 'in_progress']);
+  const change = vi.fn();
+  render(<BoardStatusTabs columns={columns} activeStatus="dev_test" counts={{ dev_test: 2 }} onChange={change} />);
+  screen.getByRole('tab', { name: 'Verification, 2 tasks' }).focus();
+  await userEvent.keyboard('{ArrowRight}');
+  expect(change).toHaveBeenCalledWith('qa_test');
+});
+
+vi.mock('../lib/api/client', () => ({ apiRequest: vi.fn() }));
+const project = { id: 'p', organizationId: 'o', name: 'Sample project', acronym: 'syn',
+  color: '', description: null, createdAt: '', updatedAt: '' };
+const mixed = ['legacy', 'running', 'blocked', 'waiting-build', 'confirmed-failure', 'human-review', 'missing']
+  .map(id => ({ id, projectId: 'p', status: 'dev_test', metadata: {}, createdById: id } as Task));
+const initial = { mode: 'assisted', epoch: 4, stopped: false, available: true, affectedRunCount: 2 };
+const request = vi.mocked(apiRequest);
+
+function mockBoard() {
+  const policy = { ...initial };
+  request.mockReset().mockImplementation(async (path, options) => {
+    if (options?.method === 'PUT') {
+      const { mode, stopped } = options.body as typeof policy;
+      Object.assign(policy, { mode, stopped, epoch: policy.epoch + 1 });
+    }
+    if (path.endsWith('/verification')) return { ...policy };
+    const id = path.split('?')[0].split('/').pop();
+    if (path.includes('/verification/')) return { ...policy, legacyFallback: id === 'legacy',
+      progress: { state: id, planRevision: 'plan', runId: 'review' } };
+    return {
+      verificationPlan: { taskId: id, projectId: 'p', revision: 'plan', humanPrompts: [{ prompt: 'Check totals' }],
+        outcomes: id === 'missing' ? [] : [{ id, expected: 'Total includes tax', checks: [] }] },
+      verificationCoverage: { saved: true, revision: 'plan', complete: false, gaps: [{ reason: 'missing-check' }] },
+    };
+  });
+}
+
+function Detail({ task }: { task: Task }) {
+  const card = useCardVerification(task, 'o');
+  return card ? <VerificationDetails card={card} projectId="p" organizationId="o" /> : null;
+}
+
+function Board({ admin = true }) {
+  const boards = useVerificationBoards([project]);
+  return <VerificationBoards.Provider value={boards}>
+    <VerificationControls project={project} tasks={mixed} admin={admin} />
+    {mixed.map(t => <Detail key={t.id} task={t} />)}
+  </VerificationBoards.Provider>;
+}
+
+it('distinguishes manual QA, shadow results and gaps, without moving or reordering work', async () => {
+  mockBoard();
+  const queue = mixed.map(t => t.id);
+  render(<Board admin={false} />);
+  await screen.findByText('Verification running');
+  for (const label of ['Dev Test · Manual QA', 'Blocked · Review checks', 'Waiting for build',
+    'Confirmed failure · Review evidence', 'Human Review · Check request', 'Missing coverage · Review plan'])
+    expect(screen.getByText(label)).toBeVisible();
+  expect(screen.queryByRole('button', { name: 'Stop' })).toBeNull();
+  await userEvent.click(screen.getAllByRole('button', { name: /Review coverage/ })[0]);
+  await waitFor(() => expect(screen.getByText('Gap · missing check')).toBeVisible());
+  expect(screen.getByText('Review · Check totals')).toBeVisible();
+  expect(screen.getByRole('link', { name: 'Review run' })).toHaveAttribute('href',
+    '/organizations/o/projects/p/workflows?view=live&run=review');
+  expect(request.mock.calls.every(([url, opts]) => !opts?.method && !url.includes('queue'))).toBe(true);
+  expect(getAdjacentStatus(mixed[0].status, 'next').status).toBe('qa_test');
+  expect(parseColumnStatus(getColumnDroppableId('dev_test'))).toBe(mixed[1].status);
+  expect(filterTasksByQuickFilter(mixed, 'mine', 'running')).toEqual([mixed[1]]);
+  expect(mixed.map(t => t.id)).toEqual(queue);
+});
+
+it('confirms only this project and epoch, then restores manual QA on pause', async () => {
+  mockBoard();
+  render(<Board />);
+  await userEvent.click(await screen.findByRole('button', { name: 'Stop' }));
+  expect(screen.getByText('Stop verification in Sample project?')).toBeVisible();
+  expect(screen.getByText(/2 active verification runs/)).toBeVisible();
+  await userEvent.click(screen.getByRole('button', { name: 'Stop verification' }));
+  await screen.findByText('Verification paused');
+  expect(screen.queryByText('Verification running')).toBeNull();
+  expect(request.mock.calls.filter(([, opts]) => opts?.method)).toEqual([
+    ['/projects/p/qa-runs/verification', { method: 'PUT', signal: expect.any(AbortSignal), body: {
+      requestId: expect.any(String), expectedEpoch: 4, stopped: true, mode: 'assisted',
+    } }],
+  ]);
+  expect(mixed.every(t => t.status === 'dev_test')).toBe(true);
+});
+
+it('fails closed offline and leaves task creation opt-in', async () => {
+  mockBoard();
+  function Draft() {
+    const { fields, input, incomplete } = usePlanDraft(project);
+    return <>{fields}<output data-testid="draft">{incomplete ? 'incomplete' : JSON.stringify(input)}</output></>;
+  }
+  render(<Draft />);
+  await screen.findByText('Suggested coverage');
+  expect(screen.getByTestId('draft')).toHaveTextContent('{}');
+  for (const el of screen.getAllByRole('textbox')) fireEvent.change(el, { target: { value: 'test' } });
+  expect(screen.getByTestId('draft')).toHaveTextContent('"verificationPlanVersion":1');
+  const online = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+  try {
+    fireEvent(window, new Event('offline'));
+    await waitFor(() => expect(screen.getByTestId('draft')).toHaveTextContent('incomplete'));
+    await userEvent.click(screen.getByRole('button', { name: 'Clear plan' }));
+    expect(screen.getByTestId('draft')).toHaveTextContent('{}');
+  } finally {
+    online.mockRestore();
+  }
+});
+
+it('reviews only explicit selections, discards stale choices and leaves Classic unchanged', async () => {
+  const preview = { revision: 'r1', eligible: [{ id: 'a', title: 'Old card',
+    cases: [{ id: 'item-0', label: 'Check total', kind: 'human', reasons: ['Confirm wording'] }] }],
+    excluded: [{ id: 'b', reason: 'not-relevant' }] };
+  request.mockReset().mockResolvedValueOnce(preview).mockRejectedValueOnce({ status: 409 })
+    .mockResolvedValueOnce({ ...preview, revision: 'r2' }).mockResolvedValueOnce({ reviewId: 'saved' });
+  render(<VerificationBoards.Provider value={{ p: { policy: { ...initial, mode: 'classic', canPreviewUpgrade: true } } }}>
+    <VerificationControls project={project} tasks={[]} admin={false} />
+  </VerificationBoards.Provider>);
+  await userEvent.click(screen.getByRole('button', { name: 'Preview upgrades' }));
+  const checkbox = await screen.findByRole('checkbox', { name: 'Old card' });
+  expect(checkbox).not.toBeChecked();
+  expect(screen.getByText('Confirm wording')).toBeVisible();
+  const save = () => screen.getByRole('button', { name: 'Save selection' });
+  expect(save()).toBeDisabled();
+  const download = screen.getByRole('link', { name: 'Export counts' }).getAttribute('href')!;
+  expect(JSON.parse(decodeURIComponent(download.split(',')[1]))).toEqual({ eligible: 1, excluded: 1, selected: 0 });
+  await userEvent.click(checkbox);
+  await userEvent.click(save());
+  await userEvent.click(await screen.findByRole('button', { name: 'Refresh preview' }));
+  expect(await screen.findByRole('checkbox')).not.toBeChecked();
+  await userEvent.click(screen.getByRole('checkbox'));
+  await userEvent.click(save());
+  expect(await screen.findByText('Selection saved')).toBeVisible();
+  expect(request).toHaveBeenLastCalledWith('/projects/p/qa-runs/verification/preview',
+    expect.objectContaining({ method: 'POST', body: { revision: 'r2', selected: ['a'] } }));
+  expect(request).toHaveBeenCalledTimes(4);
+});

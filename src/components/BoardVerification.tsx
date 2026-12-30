@@ -1,0 +1,246 @@
+import { createContext, useContext, useEffect, useState } from 'react';
+import { Button, ConfirmDialog, Field, Notice, Select } from 'arc-frontend/react';
+import { AnimatePresence, motion } from 'framer-motion';
+import { apiRequest } from '../lib/api/client';
+import { useMotionTransition } from '../lib/motion/useMotionTransition';
+import type { Project } from '../types/project';
+import type { Task } from '../types/todo';
+import { UpgradePreview } from './UpgradePreview';
+
+type Mode = 'classic' | 'assisted' | 'automated';
+type Policy = { mode: Mode; epoch: number; stopped: boolean; affectedRunCount: number; available: boolean; canPreviewUpgrade?: boolean };
+type Board = { policy?: Policy; stale?: boolean; refresh?: () => void };
+type Progress = { state: string; planRevision: string; runId?: string };
+type Plan = {
+  verificationPlan: {
+    taskId: string; projectId: string; revision: string;
+    outcomes: { id: string; expected: string; forbidden: string; manual: string; checks: { kind: string; state: string }[] }[];
+    humanPrompts: { prompt: string }[];
+  };
+  verificationCoverage: { saved: boolean; complete: boolean; revision: string; gaps: { reason: string }[] };
+};
+type Card = { label: string; legacy?: boolean; plan?: Plan; runId?: string; enrolled?: boolean };
+const modes = [
+  { value: 'classic', label: 'Classic' },
+  { value: 'assisted', label: 'Assisted' },
+  { value: 'automated', label: 'Automated' },
+];
+const path = (id: string) => '/projects/' + encodeURIComponent(id) + '/qa-runs/verification';
+export const VerificationBoards = createContext<Record<string, Board>>({});
+
+export function useVerificationBoards(projects: Pick<Project, 'id' | 'acronym'>[]) {
+  const ids = [...new Set(projects.filter(p => p.acronym?.trim() && p.acronym.trim().toLowerCase() !== 'arj')
+    .map(p => p.id))].sort().join(',');
+  const [boards, setBoards] = useState<Record<string, Board>>({});
+  const [revision, setRevision] = useState(0);
+  useEffect(() => {
+    if (!ids) { setBoards({}); return; }
+    let active = true;
+    let request = 0;
+    const refresh = () => {
+      ++request;
+      setBoards({});
+      setRevision(n => n + 1);
+    };
+    function read() {
+      const current = ++request;
+      for (const id of ids.split(',')) {
+        const update = (board: Board) => {
+          if (active && current === request) setBoards(old => ({ ...old, [id]: { ...board, refresh } }));
+        };
+        if (!navigator.onLine) { update({ stale: true }); continue; }
+        apiRequest<Policy>(path(id), { cache: 'no-store', signal: AbortSignal.timeout(10000) }).then(policy => {
+          if (typeof policy.available !== 'boolean' || !modes.some(m => m.value === policy.mode) || !Number.isSafeInteger(policy.epoch) ||
+              !Number.isSafeInteger(policy.affectedRunCount) || typeof policy.stopped !== 'boolean')
+            throw new Error('Invalid verification policy');
+          update({ policy });
+        }).catch(() => update({ stale: true }));
+      }
+    }
+    read();
+    const timer = window.setInterval(read, 30000);
+    window.addEventListener('offline', read);
+    window.addEventListener('online', read);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+      window.removeEventListener('offline', read);
+      window.removeEventListener('online', read);
+    };
+  }, [ids, revision]);
+  return Object.fromEntries(ids.split(',').filter(id => boards[id]).map(id => [id, boards[id]]));
+}
+
+export function enrolled(policy?: Policy) {
+  return !!policy && policy.mode !== 'classic' && !policy.stopped;
+}
+
+export function VerificationControls({ project, tasks, admin }: {
+  project: Project; tasks: Task[]; admin: boolean;
+}) {
+  const { policy, stale, refresh } = useContext(VerificationBoards)[project.id] ?? {};
+  const [change, setChange] = useState<{ mode: Mode; stopped: boolean; epoch: number }>();
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const { fast } = useMotionTransition();
+  const candidate = tasks.find(t => t.projectId === project.id && !t.parentTaskId && !t.isBug &&
+    !t.metadata?.reviewOnly && (t.status === 'todo' || t.status === 'dev_test'));
+  if (stale) return <div className="modal-identity" role="status">
+    Verification unavailable. <Button size="sm" onClick={refresh}>Retry</Button>
+  </div>;
+  if (!policy || (policy.mode === 'classic' && !policy.stopped && (!admin || !policy.available) && !policy.canPreviewUpgrade)) return null;
+  const { mode, stopped, epoch, affectedRunCount } = policy;
+  const canStart = policy.available && !!candidate;
+  async function submit() {
+    if (!change || busy || change.epoch !== epoch || !navigator.onLine) return;
+    setBusy(true);
+    setFailed(false);
+    try {
+      await apiRequest(path(project.id), { method: 'PUT', signal: AbortSignal.timeout(15000), body: {
+        requestId: crypto.randomUUID(), expectedEpoch: epoch, mode: change.mode, stopped: change.stopped,
+        ...(!change.stopped && change.mode !== 'classic' && { taskId: candidate?.id }),
+      } });
+    } catch {
+      setFailed(true);
+    } finally {
+      setBusy(false);
+      setChange(undefined);
+      refresh?.();
+    }
+  }
+  return <motion.div className="modal-identity" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={fast}>
+    <strong>{project.name}</strong>
+    {policy.canPreviewUpgrade === true && <UpgradePreview key={epoch} project={project} path={path(project.id) + '/preview'} />}
+    {admin ? <>
+      <Select aria-label="Verification mode" value={mode} options={modes.filter(m => canStart || m.value === 'classic' || m.value === mode)}
+        disabled={busy || (!canStart && mode === 'classic')}
+        onSelect={value => value !== mode && setChange({ mode: value as Mode, stopped: false, epoch })} />
+      {mode !== 'classic' && <Button disabled={busy || (stopped && !canStart)}
+        onClick={() => setChange({ mode, stopped: !stopped, epoch })}>{stopped ? 'Resume' : 'Stop'}</Button>}
+      <ConfirmDialog open={!!change && change.epoch === epoch}
+        title={change?.stopped ? 'Stop verification in ' + project.name + '?' :
+          'Switch ' + project.name + ' to ' + modes.find(m => m.value === change?.mode)?.label + '?'}
+        description={affectedRunCount
+          ? affectedRunCount + ' active verification ' + (affectedRunCount === 1 ? 'run' : 'runs') +
+            ' will pause. Manual QA stays available.'
+          : 'No active verification runs. Manual QA stays available.'}
+        confirmLabel={change?.stopped ? 'Stop verification' : 'Apply mode'}
+        busy={busy} onCancel={() => !busy && setChange(undefined)} onConfirm={() => void submit()} />
+    </> : <span>{modes.find(m => m.value === mode)?.label}</span>}
+    <span role="status">{stopped ? 'Verification paused' : !policy.available ? 'Verification unavailable' : ''}</span>
+    {failed && <Notice tone="danger" title="Could not change verification. Check the mode and retry." />}
+  </motion.div>;
+}
+
+function summary(plan: Plan, progress?: Progress | null): Card {
+  const { verificationPlan: p, verificationCoverage: coverage } = plan;
+  if (!p?.outcomes?.length || !coverage?.saved || !p.revision || p.revision !== coverage.revision)
+    return { label: 'Missing coverage · Review plan', plan };
+  if (progress && progress.planRevision !== p.revision) return { label: 'Plan changed · Review coverage', plan };
+  const labels: Record<string, string> = {
+    'waiting-build': 'Waiting for build', running: 'Verification running',
+    blocked: 'Blocked · Review checks', 'confirmed-failure': 'Confirmed failure · Review evidence',
+    'human-review': 'Human Review · Check request',
+  };
+  const label = (progress && labels[progress.state]) ||
+    (p.humanPrompts.length ? 'Human Review · Check request' :
+      coverage.gaps.length || !coverage.complete ? 'Missing coverage · Review gaps' : 'Coverage complete · Review evidence');
+  return { label, plan, runId: progress?.runId };
+}
+
+export function useCardVerification(task: Task, orgId?: string, open = true): Card | undefined {
+  const board = useContext(VerificationBoards)[task.projectId];
+  const [result, setResult] = useState<{ key: string; card: Card }>();
+  const { id, projectId, status, updatedAt } = task;
+  const key = [orgId, projectId, id, updatedAt, status, board?.policy?.epoch].join('/');
+  const visible = open && !!orgId && !!board?.policy?.available && enrolled(board?.policy) && !task.parentTaskId && !task.isBug &&
+    !task.metadata?.reviewOnly && ['todo', 'dev_test', 'qa_test'].includes(status);
+  useEffect(() => {
+    if (!visible) return;
+    let active = true;
+    async function load(): Promise<Card> {
+      const options = { cache: 'no-store' as const, signal: AbortSignal.timeout(12000) };
+      const cap = await apiRequest<Policy & { legacyFallback: boolean; progress?: Progress }>(
+        path(projectId) + '/' + encodeURIComponent(id), options);
+      if (!active || cap.epoch !== board?.policy?.epoch || cap.stopped) return { label: 'Verification out of date' };
+      if (cap.legacyFallback !== false || cap.mode !== board.policy.mode)
+        return { legacy: true, label: status === 'dev_test' ? 'Dev Test · Manual QA' : status === 'qa_test' ? 'QA Test · Manual QA' : '' };
+      const plan = await apiRequest<Plan>('/organizations/' + orgId + '/projects/' + projectId +
+        '/tasks/' + id + '?verificationPlanVersion=1', options);
+      if (plan.verificationPlan?.taskId !== id || plan.verificationPlan.projectId !== projectId)
+        return { label: 'Missing plan · Review coverage' };
+      return { ...summary(plan, cap.progress), enrolled: true };
+    }
+    load().catch(() => ({ label: 'Verification unavailable' })).then(card => {
+      if (active) setResult({ key, card });
+    });
+    return () => { active = false; };
+  }, [board, visible, id, projectId, orgId, status, key]);
+  if ((board?.stale || (enrolled(board?.policy) && !board?.policy?.available)) && open && (status === 'dev_test' || status === 'qa_test'))
+    return { label: 'Verification unavailable' };
+  if (!visible) return;
+  return result?.key === key ? result.card : { label: 'Checking coverage…' };
+}
+
+export function VerificationDetails({ card, projectId, organizationId }: {
+  card: Card; projectId: string; organizationId: string;
+}) {
+  const [expanded, setExpanded] = useState(false);
+  const { fast } = useMotionTransition();
+  const plan = card.plan?.verificationPlan;
+  const gaps = card.plan?.verificationCoverage?.gaps ?? [];
+  const url = '/organizations/' + organizationId + '/projects/' + projectId + '/workflows';
+  if (!card.label) return null;
+  return <section className="task-details-section">
+    <h4>{card.label}</h4>
+    {plan && <>
+      <Button size="sm" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
+        {expanded ? 'Hide coverage' : 'Review coverage'} · {gaps.length} {gaps.length === 1 ? 'gap' : 'gaps'}
+      </Button>
+      <AnimatePresence>{expanded && <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}
+        exit={{ opacity: 0 }} transition={fast}>
+        {plan.outcomes.map(o => <div key={o.id}>
+          <strong>{o.expected}</strong>
+          <p>Must prevent · {o.forbidden}</p>
+          <p>Manual check · {o.manual}</p>
+          {o.checks.map((c, i) => <p key={i}>{c.kind} · {c.state}</p>)}
+        </div>)}
+        {gaps.map((g, i) => <p key={i}>Gap · {g.reason.replace(/-/g, ' ')}</p>)}
+        {plan.humanPrompts.map((p, i) => <p key={i}>Review · {p.prompt}</p>)}
+        <a href={card.runId ? url + '?view=live&run=' + encodeURIComponent(card.runId) : url}>
+          {card.runId ? 'Review run' : 'Review workflows'}
+        </a>
+      </motion.div>}</AnimatePresence>
+    </>}
+  </section>;
+}
+
+export function usePlanDraft(project?: Project) {
+  const boards = useVerificationBoards(project ? [project] : []);
+  const [draft, setDraft] = useState({ expected: '', forbidden: '', manual: '' });
+  useEffect(() => setDraft({ expected: '', forbidden: '', manual: '' }), [project?.id]);
+  const board = project && boards[project.id];
+  const enabled = board?.policy?.available && enrolled(board.policy);
+  const clear = () => setDraft({ expected: '', forbidden: '', manual: '' });
+  const missing = Object.values(draft).filter(value => !value.trim()).length;
+  const started = missing < 3;
+  return {
+    enabled, clear,
+    input: enabled && started && !missing ? {
+      verificationPlanVersion: 1 as const, verificationOutcomes: [{ key: 'acceptance', ...draft }],
+    } : {},
+    incomplete: started && (!enabled || !!missing),
+    fields: enabled ? <section className="task-details-section">
+      <strong>Suggested coverage</strong>
+      <p role="status">{started ? missing ? missing + ' unresolved fields' : 'Check coverage after saving' :
+        'Add an outcome or leave all fields empty for manual QA.'}</p>
+      {(['expected', 'forbidden', 'manual'] as const).map((key, index) =>
+        <Field key={key} label={['Expected outcome', 'What must never happen', 'Human review'][index]}
+          value={draft[key]} required={started} maxLength={2048}
+          onChange={event => setDraft({ ...draft, [key]: event.target.value })} />)}
+      <a href={'/organizations/' + project!.organizationId + '/projects/' + project!.id + '/workflows'}
+        target="_blank" rel="noreferrer">Review workflows</a>
+    </section> : started ? <><Notice tone="danger" title="Verification unavailable. Clear the plan to use manual QA." />
+      <Button type="button" onClick={clear}>Clear plan</Button></> : null,
+  };
+}
