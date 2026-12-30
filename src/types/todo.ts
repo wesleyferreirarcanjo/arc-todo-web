@@ -102,6 +102,7 @@ export interface TaskWithContext extends Task {
     organizationId: string;
     color: string;
     acronym: string;
+    assistedEnabled?: boolean;
   };
   organization: {
     id: string;

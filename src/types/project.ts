@@ -5,6 +5,7 @@ export interface Project {
   description: string | null;
   color: string;
   acronym?: string;
+  assistedEnabled?: boolean;
   defaultAssigneeId?: string | null;
   createdAt: string;
   updatedAt: string;

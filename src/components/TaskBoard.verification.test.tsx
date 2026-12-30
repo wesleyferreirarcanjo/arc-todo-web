@@ -218,3 +218,67 @@ it('keeps Classic offline from verification even with cached board state', () =>
   expect(request).not.toHaveBeenCalled();
   expect(container).toBeEmptyDOMElement();
 });
+
+it('shows local manual coverage only on eligible cards in a mixed production board', () => {
+  vi.stubEnv('VITE_VERIFICATION_REHEARSAL', undefined);
+  request.mockReset();
+  const enabled = { ...project, assistedEnabled: true };
+  const others = [
+    { ...enabled, id: 'd08c1b0e-abe2-44c2-bf4c-0f5076a49a57' },
+    { ...enabled, id: 'd91e47c8-3f18-4c0c-a2ef-4037c111e804' },
+    { ...project, id: 'unknown' },
+    { ...enabled, id: 'classic', assistedEnabled: false },
+    { ...enabled, id: 'a', acronym: 'ARJ' },
+    { ...enabled, id: 'f', acronym: 'fot' },
+  ];
+  const task = { ...mixed[0], assigneeId: 'owner', createdAt: '2026-12-28T12:00:00Z',
+    updatedAt: '2026-12-30T02:59:59Z', testDescription: '- Save order\n- Confirm total',
+    qaChecklistState: { checkedItemIds: ['item-0'], buggedItemIds: [] } } as Task;
+  const excluded = [
+    ...others.map(p => ({ projectId: p.id })), { parentTaskId: 'parent' }, { isBug: true },
+    { metadata: { reviewOnly: true } }, { status: 'in_progress' }, { status: 'done' },
+    { assigneeId: null }, { archivedAt: '2026-12-29T12:00:00Z' }, { updatedAt: 'invalid' },
+    { updatedAt: '2026-12-30T03:00:00Z' }, { updatedAt: '2026-12-31T02:59:59Z' },
+    { createdAt: '2026-12-30T13:00:00Z', updatedAt: '2026-12-31T03:00:00Z' },
+  ];
+  function Mixed() {
+    const boards = useVerificationBoards([enabled, ...others]);
+    return <VerificationBoards.Provider value={boards}>
+      {excluded.map((patch, i) => <Detail key={i} task={{ ...task, ...patch } as Task} />)}
+      <Detail task={task} />
+      <Detail task={{ ...task, id: 'review', status: 'qa_test', updatedAt: '2026-12-31T03:00:00Z',
+        qaChecklistState: { ...task.qaChecklistState!, buggedItemIds: ['item-0'] } }} />
+      <Detail task={{ ...task, id: 'empty', testDescription: null }} />
+    </VerificationBoards.Provider>;
+  }
+  render(<Mixed />);
+  expect(screen.getAllByText('Automated coverage unverified')).toHaveLength(3);
+  expect(screen.getByText('Manual checks · 1/2 checked')).toBeVisible();
+  expect(screen.getByText('Next check · Confirm total')).toBeVisible();
+  expect(screen.getByText('Human Review')).toBeVisible();
+  expect(screen.getByText('Flagged · 1 · Save order')).toBeVisible();
+  expect(screen.getByText('Manual checks · 0/2 checked')).toBeVisible();
+  expect(screen.getByText(/Add checks as bullets/)).toBeVisible();
+  expect(screen.getAllByRole('link', { name: 'Review workflows' })[0])
+    .toHaveAttribute('href', '/organizations/o/projects/p/workflows');
+  expect(request).not.toHaveBeenCalled();
+});
+
+it('sends only optional manual QA text and clears it across project switches', () => {
+  vi.stubEnv('VITE_VERIFICATION_REHEARSAL', undefined);
+  request.mockReset();
+  function Draft({ id }: { id: string }) {
+    const { fields, input } = usePlanDraft({ ...project, id, assistedEnabled: id !== 'classic' });
+    return <>{fields}<output data-testid="draft">{JSON.stringify(input)}</output></>;
+  }
+  const view = render(<Draft id="p" />);
+  expect(screen.getByTestId('draft')).toHaveTextContent('{}');
+  fireEvent.change(screen.getByRole('textbox'), { target: { value: ' - Confirm total ' } });
+  expect(screen.getByTestId('draft')).toHaveTextContent('{"testDescription":"- Confirm total"}');
+  view.rerender(<Draft id="classic" />);
+  expect(screen.queryByRole('textbox')).toBeNull();
+  expect(screen.getByTestId('draft')).toHaveTextContent('{}');
+  view.rerender(<Draft id="p" />);
+  expect(screen.getByRole('textbox')).toHaveValue('');
+  expect(request).not.toHaveBeenCalled();
+});

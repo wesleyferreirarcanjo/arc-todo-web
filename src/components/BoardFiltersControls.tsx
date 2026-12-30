@@ -1,3 +1,5 @@
+import { useContext } from 'react';
+import { VerificationBoards } from './BoardVerification';
 import { Button, Field, Select } from 'arc-frontend/react';
 import type { BoardQuickFilter } from '../lib/tasks/taskQuickFilter';
 import {
@@ -76,6 +78,7 @@ export function BoardFiltersControls({
   onImported,
   showQuickFilters = true,
 }: BoardFiltersControlsProps) {
+  const board = useContext(VerificationBoards)[projectId ?? ''];
   return (
     <>
       <Field
@@ -162,6 +165,7 @@ export function BoardFiltersControls({
 
       <div className="board-filter-actions">
         <BoardColumnVisibilityMenu
+          assisted={!!organizationId && board?.assistedOrg === organizationId}
           hiddenColumns={hiddenColumns}
           onChange={onHiddenColumnsChange}
         />

@@ -6,11 +6,12 @@ import { apiRequest } from '../lib/api/client';
 import { useMotionTransition } from '../lib/motion/useMotionTransition';
 import type { Project } from '../types/project';
 import type { Task } from '../types/todo';
+import { formatChecklistLabel, normalizeQaChecklistState, parseQaChecklistItems } from '../lib/tasks/taskQaChecklist';
 import { UpgradePreview } from './UpgradePreview';
 
 type Mode = 'classic' | 'assisted' | 'automated';
 type Policy = { mode: Mode; epoch: number; stopped: boolean; affectedRunCount: number; pending?: number; available: boolean; canPreviewUpgrade?: boolean; rehearsal?: boolean };
-type Board = { policy?: Policy; stale?: boolean; refresh?: () => void };
+type Board = { assistedOrg?: string; policy?: Policy; stale?: boolean; refresh?: () => void };
 type Progress = { state: string; planRevision: string; runId?: string };
 type Plan = {
   verificationPlan: {
@@ -20,7 +21,7 @@ type Plan = {
   };
   verificationCoverage: { saved: boolean; complete: boolean; revision: string; gaps: { reason: string }[] };
 };
-type Card = { label: string; legacy?: boolean; plan?: Plan; runId?: string; enrolled?: boolean };
+type Card = { label: string; manualTask?: Task; legacy?: boolean; plan?: Plan; runId?: string; enrolled?: boolean };
 const modes = [
   { value: 'classic', label: 'Classic' },
   { value: 'assisted', label: 'Assisted' },
@@ -29,7 +30,27 @@ const modes = [
 const path = (id: string) => '/projects/' + encodeURIComponent(id) + '/qa-runs/verification';
 export const VerificationBoards = createContext<Record<string, Board>>({});
 
-export function useVerificationBoards(projects: Pick<Project, 'id' | 'acronym'>[]) {
+type BoardProject = Pick<Project, 'id' | 'organizationId' | 'acronym' | 'assistedEnabled'>;
+
+function assistedProject(project: BoardProject) {
+  return project.assistedEnabled === true && !!project.id && !!project.organizationId &&
+    !['d08c1b0e-abe2-44c2-bf4c-0f5076a49a57', 'd91e47c8-3f18-4c0c-a2ef-4037c111e804'].includes(project.id.toLowerCase()) &&
+    !['fot', 'arj'].includes(project.acronym?.trim().toLowerCase() ?? '');
+}
+
+export function assistedTask(board: Board | undefined, task: Task, orgId?: string) {
+  if (!orgId || board?.assistedOrg !== orgId || !task.id || !task.assigneeId?.trim() ||
+      task.parentTaskId || task.isBug || task.metadata?.reviewOnly || task.metadata?.archivedAt ||
+      ('archivedAt' in task && task.archivedAt) || ('isArchived' in task && task.isArchived) ||
+      !['todo', 'dev_test', 'qa_test'].includes(task.status)) return false;
+  // Keep December 30, 2026 in São Paulo (UTC−03) on Classic, including late evening edits.
+  const dates = [task.createdAt, task.updatedAt];
+  return dates.every(date => typeof date === 'string' && /^\d{4}-\d{2}-\d{2}T.+(Z|[+-]\d{2}:\d{2})$/.test(date) &&
+    (Date.parse(date) < Date.UTC(2026, 11, 30, 3) || Date.parse(date) >= Date.UTC(2026, 11, 31, 3))) &&
+    Date.parse(task.updatedAt) >= Date.parse(task.createdAt);
+}
+
+export function useVerificationBoards(projects: BoardProject[]): Record<string, Board> {
   const ids = !verificationEnabled() ? '' : [...new Set(projects.filter(p => p.acronym?.trim() && p.acronym.trim().toLowerCase() !== 'arj')
     .map(p => p.id))].sort().join(',');
   const [boards, setBoards] = useState<Record<string, Board>>({});
@@ -69,6 +90,14 @@ export function useVerificationBoards(projects: Pick<Project, 'id' | 'acronym'>[
       window.removeEventListener('online', read);
     };
   }, [ids, revision]);
+  if (!verificationEnabled()) {
+    const live: Record<string, Board> = {};
+    for (const project of projects) {
+      live[project.id] = assistedProject(project) && (!live[project.id] || live[project.id].assistedOrg === project.organizationId)
+        ? { assistedOrg: project.organizationId } : {};
+    }
+    return live;
+  }
   return Object.fromEntries(ids.split(',').filter(id => boards[id]).map(id => [id, boards[id]]));
 }
 
@@ -258,7 +287,12 @@ export function useCardVerification(task: Task, orgId?: string, open = true): Ca
     });
     return () => { active = false; };
   }, [board, visible, id, projectId, orgId, status, key]);
-  if (!verificationEnabled()) return;
+  if (!verificationEnabled()) {
+    if (!open || !assistedTask(board, task, orgId)) return;
+    const label = task.status === 'qa_test' ? 'Human Review' : 'Verification plan';
+    // Retain the Classic checklist actions and progress while showing the manual plan.
+    return { label, legacy: true, enrolled: true, manualTask: task };
+  }
   if ((board?.stale || (enrolled(board?.policy) && !board?.policy?.available)) && open && (status === 'dev_test' || status === 'qa_test'))
     return { label: 'Verification unavailable' };
   if (!visible) return;
@@ -273,6 +307,27 @@ export function VerificationDetails({ card, projectId, organizationId }: {
   const plan = card.plan?.verificationPlan;
   const gaps = card.plan?.verificationCoverage?.gaps ?? [];
   const url = '/organizations/' + organizationId + '/projects/' + projectId + '/workflows';
+  if (card.manualTask) {
+    const task = card.manualTask;
+    const items = parseQaChecklistItems(task.testDescription);
+    const state = normalizeQaChecklistState(task.qaChecklistState);
+    const checked = new Set(state.checkedItemIds);
+    const flagged = new Set(state.buggedItemIds);
+    const failures = items.filter(item => flagged.has(item.id));
+    const pending = items.filter(item => !checked.has(item.id) || flagged.has(item.id));
+    return <section className="task-details-section">
+      <h4>{card.label}</h4>
+      {items.length ? <>
+        <strong>Manual checks · {items.length - pending.length}/{items.length} checked</strong>
+        {failures.length > 0
+          ? <p>Flagged · {failures.length} · {formatChecklistLabel(failures[0].label)}</p>
+          : pending.length > 0 && <p>Next check · {formatChecklistLabel(pending[0].label)}</p>}
+        <p>Open Ver checklist to review each result and attach evidence.</p>
+      </> : <p>Add checks as bullets under “O que verificar” in the test description.</p>}
+      <p className="task-details-muted">Automated coverage unverified</p>
+      <a href={url}>Review workflows</a>
+    </section>;
+  }
   if (!card.label) return null;
   return <section className="task-details-section">
     <h4>{card.label}</h4>
@@ -302,18 +357,29 @@ export function usePlanDraft(project?: Project) {
   const boards = useVerificationBoards(project ? [project] : []);
   const [draft, setDraft] = useState({ expected: '', forbidden: '', manual: '' });
   useEffect(() => setDraft({ expected: '', forbidden: '', manual: '' }), [project?.id]);
+  const [manual, setManual] = useState<{ projectId: string; text: string }>();
+  useEffect(() => setManual(undefined), [project?.id]);
   const board = project && boards[project.id];
-  const enabled = board?.policy?.available && enrolled(board.policy);
-  const clear = () => setDraft({ expected: '', forbidden: '', manual: '' });
+  const assisted = !!board?.assistedOrg;
+  const enabled = assisted || (board?.policy?.available && enrolled(board.policy));
+  const text = manual && manual.projectId === project?.id ? manual.text : '';
+  const clear = () => {
+    setManual(undefined);
+    setDraft({ expected: '', forbidden: '', manual: '' });
+  };
   const missing = Object.values(draft).filter(value => !value.trim()).length;
   const started = missing < 3;
   return {
     enabled, clear,
-    input: enabled && started && !missing ? {
+    input: assisted ? (text.trim() ? { testDescription: text.trim() } : {}) : enabled && started && !missing ? {
       verificationPlanVersion: 1 as const, verificationOutcomes: [{ key: 'acceptance', ...draft }],
     } : {},
     incomplete: started && (!enabled || !!missing),
-    fields: enabled ? <section className="task-details-section">
+    fields: assisted ? <Field as="textarea" label="Test description" rows={3}
+      hint="Optional. Start each manual check with a dash and include the expected result."
+      placeholder="- Save the order and confirm the total includes tax"
+      value={text} onChange={event => setManual({ projectId: project!.id, text: event.target.value })} />
+      : enabled ? <section className="task-details-section">
       <strong>Suggested coverage</strong>
       <p role="status">{started ? missing ? missing + ' unresolved fields' : 'Check coverage after saving' :
         'Add an outcome or leave all fields empty for manual QA.'}</p>

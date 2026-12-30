@@ -16,9 +16,10 @@ export function BoardStatusTabs({
   counts,
   onChange,
 }: BoardStatusTabsProps) {
-  const rehearsal = verificationEnabled();
+  const verification = verificationEnabled() || columns.some(column =>
+    column.label === 'Verification' || column.label === 'Human Review');
   return (
-    <div className="board-status-tabs" data-rehearsal={rehearsal || undefined} role="tablist" aria-label="Task status">
+    <div className="board-status-tabs" data-verification={verification || undefined} role="tablist" aria-label="Task status">
       {columns.map((column, index) => {
         const selected = column.status === activeStatus;
         const count = counts[column.status] ?? 0;
@@ -27,8 +28,8 @@ export function BoardStatusTabs({
             key={column.status}
             role="tab"
             aria-selected={selected}
-            tabIndex={rehearsal ? (selected ? 0 : -1) : undefined}
-            onKeyDown={!rehearsal ? undefined : event => {
+            tabIndex={verification ? (selected ? 0 : -1) : undefined}
+            onKeyDown={!verification ? undefined : event => {
               const next = event.key === 'Home' ? 0 : event.key === 'End' ? columns.length - 1 :
                 event.key === 'ArrowRight' ? (index + 1) % columns.length :
                 event.key === 'ArrowLeft' ? (index + columns.length - 1) % columns.length : -1;

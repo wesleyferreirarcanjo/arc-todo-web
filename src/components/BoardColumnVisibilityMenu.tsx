@@ -8,11 +8,13 @@ import {
 } from '../lib/tasks/taskStatus';
 
 interface BoardColumnVisibilityMenuProps {
+  assisted?: boolean;
   hiddenColumns: TaskStatus[];
   onChange: (hidden: TaskStatus[]) => void;
 }
 
 export function BoardColumnVisibilityMenu({
+  assisted,
   hiddenColumns,
   onChange,
 }: BoardColumnVisibilityMenuProps) {
@@ -60,7 +62,8 @@ export function BoardColumnVisibilityMenu({
         >
           <p className="arc-menu-group">Visible columns</p>
           <ul className="board-column-visibility-list">
-            {visibleOptions.map(({ value, label }) => {
+            {visibleOptions.map(({ value }) => {
+              const label = formatTaskStatusLabel(value, assisted);
               const hideAllowed = canHideColumn(value, hiddenColumns);
               return (
                 <li key={value}>
@@ -96,7 +99,7 @@ export function BoardColumnVisibilityMenu({
                       aria-checked={false}
                       onClick={() => toggleColumn(value)}
                     >
-                      <span className="arc-menu-text">{formatTaskStatusLabel(value)}</span>
+                      <span className="arc-menu-text">{formatTaskStatusLabel(value, assisted)}</span>
                       <span className="arc-menu-hint">Show</span>
                     </Pressable>
                   </li>

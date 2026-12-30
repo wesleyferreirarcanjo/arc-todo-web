@@ -88,7 +88,7 @@ function toggleBoardChrome(
 export function AllTasksBoardPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const { user, isAdmin } = useAuth();
-  const { organizations, projects, refreshProjects } = useWorkspace();
+  const { organizations, projects, projectsError, refreshProjects } = useWorkspace();
   const isMobileShell = useMediaQuery(SHELL_MOBILE_QUERY);
   const [tasks, setTasks] = useState<TaskWithContext[]>([]);
   const [cycleTasks, setCycleTasks] = useState<Task[]>([]);
@@ -147,8 +147,8 @@ export function AllTasksBoardPage() {
   const hasFilters = Boolean(organizationId || projectId);
   const focusedProject = projects.find((project) => project.id === projectId);
 
-  const boards = useVerificationBoards(!verificationEnabled() ? [] : projectFocus
-    ? focusedProject && focusedProject.organizationId === organizationId ? [focusedProject] : []
+  const boards = useVerificationBoards(projectFocus
+    ? focusedProject && (verificationEnabled() || !projectsError) && focusedProject.organizationId === organizationId ? [focusedProject] : []
     : tasks.map(task => task.project).filter(Boolean));
 
   const loadTasks = useCallback(async (options?: { silent?: boolean }) => {

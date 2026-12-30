@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { BoardMobileShellProvider } from '../context/BoardMobileShellContext';
 import type { BoardCycle } from '../types/boardCycle';
 
-const mediaState = vi.hoisted(() => ({ mobile: false }));
+const mediaState = vi.hoisted(() => ({ mobile: false, assisted: false }));
 const fetchAllTasks = vi.hoisted(() => vi.fn(async () => []));
 const fetchQaQueue = vi.hoisted(() =>
   vi.fn(async () => ({ projectId: null, organizationId: null, items: [] })),
@@ -47,6 +47,7 @@ vi.mock('../context/WorkspaceContext', () => ({
         id: 'proj-1',
         organizationId: 'org-1',
         name: 'arc-todo',
+        assistedEnabled: mediaState.assisted,
         description: null,
         color: '#4862ce',
         createdAt: '2026-08-01T00:00:00.000Z',
@@ -127,6 +128,7 @@ describe('AllTasksBoardPage chrome', () => {
   beforeEach(() => {
     localStorage.clear();
     mediaState.mobile = false;
+    mediaState.assisted = false;
     fetchAllTasks.mockResolvedValue([]);
     fetchQaQueue.mockResolvedValue({
       projectId: null,
@@ -143,6 +145,16 @@ describe('AllTasksBoardPage chrome', () => {
 
   afterEach(() => {
     cleanup();
+  });
+
+  it('uses the focused workspace project for column names even when the cycle is empty', async () => {
+    mediaState.assisted = true;
+    renderBoard('/board?organizationId=org-1&projectId=proj-1');
+    await userEvent.click(await screen.findByRole('button', { name: 'Filters' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Columns' }));
+    expect(await screen.findByText('Verification')).toBeVisible();
+    expect(screen.getByText('Human Review')).toBeVisible();
+    expect(screen.queryByText('Dev Test')).toBeNull();
   });
 
   it('keeps chips and a closed Filters button on one desktop toolbar, without cycle chrome', async () => {

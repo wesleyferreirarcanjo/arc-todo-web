@@ -80,7 +80,8 @@ function TaskBoardInner({
   const { expandedColumns, expandColumn } = useExpandedBoardColumns();
   const scrollRef = useRef<HTMLDivElement>(null);
   const isMobileBoard = useMediaQuery(BOARD_MOBILE_QUERY);
-  const verification = enrolled(useContext(VerificationBoards)[projectId ?? '']?.policy);
+  const board = useContext(VerificationBoards)[projectId ?? ''];
+  const verification = enrolled(board?.policy) || (!!organizationId && board?.assistedOrg === organizationId);
   const columns = useMemo(
     () => getVisibleStatusColumns(hiddenColumns, verification),
     [hiddenColumns, verification],

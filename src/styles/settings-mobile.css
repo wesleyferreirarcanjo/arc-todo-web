@@ -201,7 +201,7 @@
   font-weight: 600;
 }
 
-.mobile-bottom-app-bar-surface [data-rehearsal] .board-status-tab-label {
+.mobile-bottom-app-bar-surface [data-verification] .board-status-tab-label {
   overflow: visible;
   white-space: normal;
   overflow-wrap: anywhere;

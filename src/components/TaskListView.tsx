@@ -1,12 +1,11 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import type { CSSProperties, KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { Select } from 'arc-frontend/react';
 import type { Task, TaskStatus, TaskWithContext } from '../types/todo';
 import { getProjectColor } from '../lib/color/entityColor';
-import { TASK_STATUS_LABELS, TASK_STATUS_OPTIONS } from '../lib/tasks/taskStatus';
+import { formatTaskStatusLabel, TASK_STATUS_OPTIONS } from '../lib/tasks/taskStatus';
 import { TaskDetailsModal } from './TaskDetailsModal';
-
-const STATUS_LABELS = TASK_STATUS_LABELS;
+import { assistedTask, VerificationBoards } from './BoardVerification';
 
 function formatDueDate(dueDate: string | null): string {
   if (!dueDate) return '—';
@@ -48,6 +47,7 @@ export function TaskListView({
   onUpdateStatus,
   onEditTask,
 }: TaskListViewProps) {
+  const boards = useContext(VerificationBoards);
   const [detailsTask, setDetailsTask] = useState<Task | TaskWithContext | null>(null);
 
   // Page owns ordering (AllTasksBoardPage sortTasks); render in given order.
@@ -166,6 +166,7 @@ export function TaskListView({
             const parentIndent = task.parentTaskId ? ' is-subtask' : '';
             const isMoving = movingTaskIds?.has(task.id);
             const context = getContext(task);
+            const assisted = assistedTask(boards[task.projectId], task, context?.organizationId);
 
             return (
               <li
@@ -219,14 +220,14 @@ export function TaskListView({
                       aria-label={`Status of ${task.displayId || task.title}`}
                       value={task.status}
                       onSelect={(value) => void handleStatusChange(task, value as TaskStatus)}
-                      options={TASK_STATUS_OPTIONS.map(({ value, label }) => ({
+                      options={TASK_STATUS_OPTIONS.map(({ value }) => ({
                         value,
-                        label,
+                        label: formatTaskStatusLabel(value, assisted),
                       }))}
                     />
                   ) : (
                     <span className="task-list-status-badge">
-                      {STATUS_LABELS[task.status]}
+                      {formatTaskStatusLabel(task.status, assisted)}
                     </span>
                   )}
                 </span>
