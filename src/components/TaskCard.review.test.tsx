@@ -33,6 +33,9 @@ it.each([320, 1280])('keeps launch and personal priority independent at %i px', 
   expect(start.dataset.arcReview).toBe('1');
   expect(start.dataset.taskId).toBe('inbox');
   expect(start.dataset.projectId).toBe('lab');
+  expect(start.dataset.reviewUser).toBe('demo');
+  expect(start.dataset.revision).toBe('rev');
+  expect(start.dataset.version).toBe('v1');
   expect(start.dataset.decisionId).toBe('one');
   fireEvent.pointerDown(start);
   fireEvent.doubleClick(start);
@@ -43,6 +46,7 @@ it.each([320, 1280])('keeps launch and personal priority independent at %i px', 
   fireEvent.click(pin);
   fireEvent.click(pin);
   expect(await screen.findByText('Queued')).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: /Review now/ }).dataset.version).toBe('v2');
   expect(writes).toEqual([{ taskId: 'inbox', projectId: 'lab', revision: 'rev', expectedVersion: 'v1', action: 'pin' }]);
   fireEvent.click(screen.getByText('Queued'));
   await waitFor(() => expect(writes[1]).toMatchObject({ action: 'unpin', expectedVersion: 'v2' }));
