@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useState } from 'react';
-import { Button, ConfirmDialog, Field, Notice, Select } from 'arc-frontend/react';
+import { Button, ConfirmDialog, Dialog, Field, Notice, Select } from 'arc-frontend/react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { apiRequest } from '../lib/api/client';
 import { useMotionTransition } from '../lib/motion/useMotionTransition';
@@ -8,7 +8,7 @@ import type { Task } from '../types/todo';
 import { UpgradePreview } from './UpgradePreview';
 
 type Mode = 'classic' | 'assisted' | 'automated';
-type Policy = { mode: Mode; epoch: number; stopped: boolean; affectedRunCount: number; available: boolean; canPreviewUpgrade?: boolean };
+type Policy = { mode: Mode; epoch: number; stopped: boolean; affectedRunCount: number; pending?: number; available: boolean; canPreviewUpgrade?: boolean };
 type Board = { policy?: Policy; stale?: boolean; refresh?: () => void };
 type Progress = { state: string; planRevision: string; runId?: string };
 type Plan = {
@@ -112,6 +112,12 @@ export function VerificationControls({ project, tasks, admin }: {
     <strong>{project.name}</strong>
     {policy.canPreviewUpgrade === true && <UpgradePreview key={epoch} project={project} path={path(project.id) + '/preview'} />}
     {admin ? <>
+      {stopped && mode !== 'classic' && <Button size="sm" disabled={busy}
+        onClick={() => setChange({ mode: 'classic', stopped: false, epoch })}>Return to Classic</Button>}
+      {(stopped || (mode === 'classic' && epoch > 0)) && <>
+        <span>{policy.pending ?? 0} pending {policy.pending === 1 ? 'run' : 'runs'}</span>
+        {policy.available && <Recovery key={project.id + epoch} project={project} epoch={epoch} />}
+      </>}
       <Select aria-label="Verification mode" value={mode} options={modes.filter(m => canStart || m.value === 'classic' || m.value === mode)}
         disabled={busy || (!canStart && mode === 'classic')}
         onSelect={value => value !== mode && setChange({ mode: value as Mode, stopped: false, epoch })} />
@@ -130,6 +136,79 @@ export function VerificationControls({ project, tasks, admin }: {
     <span role="status">{stopped ? 'Verification paused' : !policy.available ? 'Verification unavailable' : ''}</span>
     {failed && <Notice tone="danger" title="Could not change verification. Check the mode and retry." />}
   </motion.div>;
+}
+
+type Reversal = { id: string; number: number; status: string; queues: number };
+type Report = { safe: Reversal[]; conflicts: { number: number; reason: string }[] };
+const reasons: Record<string, string> = {
+  'task-version': 'Task edited', 'queue-version': 'Queue changed', archived: 'Archived',
+  expired: 'Evidence or recovery window expired', uncertain: 'Check external effects',
+  'missing-task': 'Missing task', scope: 'Check ownership',
+};
+
+function Recovery({ project, epoch }: { project: Project; epoch: number }) {
+  const [state, setState] = useState<'closed' | 'loading' | 'ready' | 'saving' | 'done' | 'failed'>('closed');
+  const [report, setReport] = useState<Report>();
+  const [selected, setSelected] = useState<Reversal>();
+  const { fast } = useMotionTransition();
+  const saving = state === 'saving';
+  async function request(row?: Reversal) {
+    setState(row ? 'saving' : 'loading');
+    try {
+      const result = await apiRequest<Report & { outcome?: string }>(path(project.id) + '/recovery', {
+        method: 'POST', signal: AbortSignal.timeout(15000),
+        body: { expectedEpoch: epoch, ...(row && { decisionId: row.id, confirm: true }) },
+      });
+      if (row) setState(['already-reversed', 'reversed'].includes(result.outcome ?? '') ? 'done' : 'failed');
+      else {
+        setReport(result);
+        setState('ready');
+      }
+    } catch {
+      setState('failed');
+    } finally {
+      setSelected(undefined);
+    }
+  }
+  const close = () => {
+    if (saving) return;
+    setState('closed');
+    setSelected(undefined);
+  };
+  return <>
+    <Button size="sm" disabled={state === 'loading'} onClick={() => void request()}>
+      {state === 'loading' ? 'Checking…' : 'Preview reversal'}
+    </Button>
+    <Dialog open={state !== 'closed' && state !== 'loading'} onClose={close}
+      title="Preview reversal" eyebrow={project.name} accentColor={project.color}
+      footer={<>
+        <Button disabled={saving} onClick={close}>{state === 'done' ? 'Done' : 'Cancel'}</Button>
+        {selected && <Button variant="primary" disabled={saving} onClick={() => void request(selected)}>
+          {saving ? 'Restoring…' : 'Confirm reversal'}
+        </Button>}
+      </>}>
+      <motion.div key={state} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={fast}>
+        {state === 'done' && <p role="status">Task restored. Refresh the board to see the change.</p>}
+        {state === 'failed' && <Notice tone="danger" title="Check the board and preview again." />}
+        {(state === 'ready' || saving) && report && <>
+          <section className="task-details-section">
+            <strong>Safe to restore · {report.safe.length}</strong>
+            {report.safe.map(row => <p key={row.id}>
+              <Button disabled={saving} pressed={selected?.id === row.id} onClick={() => setSelected(row)}>
+                Restore #{project.acronym}-{row.number}
+              </Button> {row.status === 'qa_test' ? 'QA Test' : 'Dev Test'} · {row.queues} queue {row.queues === 1 ? 'entry' : 'entries'}
+            </p>)}
+          </section>
+          <section className="task-details-section">
+            <strong>Conflicts · {report.conflicts.length}</strong>
+            {report.conflicts.map((item, index) => <p key={index}>
+              #{project.acronym}-{item.number} · {reasons[item.reason] ?? 'Review required'}
+            </p>)}
+          </section>
+        </>}
+      </motion.div>
+    </Dialog>
+  </>;
 }
 
 function summary(plan: Plan, progress?: Progress | null): Card {

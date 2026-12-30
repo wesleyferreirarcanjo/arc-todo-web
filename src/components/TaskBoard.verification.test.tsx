@@ -109,6 +109,26 @@ it('confirms only this project and epoch, then restores manual QA on pause', asy
   expect(mixed.every(t => t.status === 'dev_test')).toBe(true);
 });
 
+it('separates recovery conflicts and confirms only the selected decision', async () => {
+  request.mockReset().mockResolvedValueOnce({
+    safe: [{ id: 'decision', number: 1, status: 'dev_test', queues: 1 }],
+    conflicts: [{ number: 2, reason: 'uncertain' }],
+  }).mockResolvedValueOnce({ outcome: 'reversed' });
+  render(<VerificationBoards.Provider value={{ p: { policy: { ...initial, stopped: true, pending: 1 } } }}>
+    <VerificationControls project={project} tasks={mixed} admin />
+  </VerificationBoards.Provider>);
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Return to Classic' })).toBeVisible());
+  await userEvent.click(screen.getByRole('button', { name: 'Preview reversal' }));
+  await waitFor(() => expect(screen.getByText(/Check external effects/)).toBeVisible());
+  expect(screen.queryByRole('button', { name: 'Restore #syn-2' })).toBeNull();
+  await userEvent.click(screen.getByRole('button', { name: 'Restore #syn-1' }));
+  expect(request).toHaveBeenCalledTimes(1);
+  await userEvent.click(screen.getByRole('button', { name: 'Confirm reversal' }));
+  expect(request).toHaveBeenLastCalledWith('/projects/p/qa-runs/verification/recovery',
+    expect.objectContaining({ body: { expectedEpoch: 4, decisionId: 'decision', confirm: true } }));
+  await waitFor(() => expect(screen.getByText(/Task restored/)).toBeVisible());
+});
+
 it('fails closed offline and leaves task creation opt-in', async () => {
   mockBoard();
   function Draft() {
@@ -143,7 +163,7 @@ it('reviews only explicit selections, discards stale choices and leaves Classic 
   await userEvent.click(screen.getByRole('button', { name: 'Preview upgrades' }));
   const checkbox = await screen.findByRole('checkbox', { name: 'Old card' });
   expect(checkbox).not.toBeChecked();
-  expect(screen.getByText('Confirm wording')).toBeVisible();
+  await waitFor(() => expect(screen.getByText('Confirm wording')).toBeVisible());
   const save = () => screen.getByRole('button', { name: 'Save selection' });
   expect(save()).toBeDisabled();
   const download = screen.getByRole('link', { name: 'Export counts' }).getAttribute('href')!;
