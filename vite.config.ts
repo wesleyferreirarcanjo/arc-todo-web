@@ -104,6 +104,7 @@ export default defineConfig({
         navigateFallback: '/index.html',
         navigateFallbackDenylist: [/^\/extension\//, /^\/arc-windows\//],
         globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}'],
+        globIgnores: ['extension/review-app/*.html'],
         importScripts: ['push-handler.js'],
         // Main Excalidraw/mermaid chunk exceeds Workbox's 2 MiB default.
         maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
