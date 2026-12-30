@@ -15,12 +15,12 @@ it.each([320, 1280])('only requests the authorized review at %i px', async width
   expect(launch.dataset.arcReview).toBe('manual');
   expect(launch.dataset.taskId).toBe(taskId);
   fireEvent.click(launch);
-  expect(screen.getByText(/0.17.12 or later/)).toBeTruthy();
-  expect(screen.getByRole('link').getAttribute('href')).toBe('/download');
+  expect(screen.getByText(/press Enter/)).toBeTruthy();
+  expect(screen.queryByRole('link')).toBeNull();
   launch.dataset.reviewAccepted = '1';
   fireEvent.click(launch);
-  expect(screen.queryByRole('link')).toBeNull();
-  expect(screen.getByText(/browser toolbar/)).toBeTruthy();
+  expect(screen.getByText(/press Enter/)).toBeTruthy();
+  expect(screen.queryByText(/browser toolbar/)).toBeNull();
   expect(fetch).toHaveBeenCalledTimes(1);
   expect(fetch).toHaveBeenCalledWith(expect.stringContaining('/qa-runs/manual-review/' + taskId),
     expect.objectContaining({ headers: { Authorization: 'Bearer demo' } }));

@@ -71,8 +71,11 @@ export function ManualReviewPage({ taskId }: { taskId: string }) {
           <Button variant="primary" data-arc-review="manual" data-task-id={row.taskId}
             data-project-id={row.projectId} data-review-user={row.userId}
             data-revision={row.revision} data-version={row.version}
-            onClick={event => setMessage(event.currentTarget.dataset.reviewAccepted
-              ? 'Continue in the extension. If the panel stays closed, open Arc Todo from your browser toolbar.' : update)}>
+            onClick={event => setMessage(!event.isTrusted
+              ? 'Click Review now yourself or focus the button and press Enter.'
+              : event.currentTarget.dataset.reviewAccepted
+                ? 'Continue in the extension. If the panel stays closed, open Arc Todo from your browser toolbar.'
+                : update)}>
             Review now
           </Button>
         </motion.div>}
