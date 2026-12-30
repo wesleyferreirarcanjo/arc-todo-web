@@ -201,10 +201,15 @@
   font-weight: 600;
 }
 
+.mobile-bottom-app-bar-surface [data-verification] .board-status-tab {
+  flex-basis: min-content;
+  min-width: var(--touch-target);
+}
+
 .mobile-bottom-app-bar-surface [data-verification] .board-status-tab-label {
   overflow: visible;
   white-space: normal;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 /* FAB floats above the bar over board content — wrapper has no chrome background. */

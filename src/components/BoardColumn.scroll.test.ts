@@ -42,6 +42,13 @@ describe('board columns never paint a scrollbar', () => {
     expect(tasksPage).not.toContain('min-height: 0');
   });
 
+  it('reserves room for whole words in verification tabs at phone widths', () => {
+    const tab = '.mobile-bottom-app-bar-surface [data-verification] .board-status-tab';
+    expect(ruleBlock(tab)).toContain('flex-basis: min-content');
+    expect(ruleBlock(tab)).toContain('min-width: var(--touch-target)');
+    expect(ruleBlock(tab + '-label')).toContain('overflow-wrap: break-word');
+  });
+
   it('lets the tabbed board use page scroll instead of a nested Y port', () => {
     const mobile = ruleBlock('.task-board-scroll.is-mobile-tabbed');
     expect(mobile).toContain('overflow-y: clip');
