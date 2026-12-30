@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, useParams, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom';
 import { Badge, Button, Dialog, EmptyState, Field, GroupLabel, Notice, Pressable, Segmented, Select, Tabs, Toast } from 'arc-frontend/react';
 import { entityAccentStyle, WorkspaceEyebrow } from '../components/WorkspaceChrome';
+import { MarkdownContent } from '../components/MarkdownContent';
 import { ManualCompareDialog } from '../components/documentation/ManualCompareDialog';
 import { useWorkspace } from '../context/WorkspaceContext';
 import { useDocumentChrome } from '../hooks/useDocumentChrome';
@@ -10,7 +11,7 @@ import { contents, exportPdf, readChapter, updateChapter, type Chapter, type Pro
 import { fetchProductMaps } from '../lib/api/product';
 import { getProjectColor } from '../lib/color/entityColor';
 import { ApiError } from '../lib/api/client';
-import { describeGap, exportReadiness, formatSourceItem, groupChaptersByAudience, splitParagraphs } from '../lib/documentation/manualView';
+import { chapterSections, describeGap, exportReadiness, formatSourceItem, groupChaptersByAudience } from '../lib/documentation/manualView';
 import '../styles/documentation.css';
 
 const labels: Record<string, string> = {
@@ -39,7 +40,8 @@ function Manual({ org, project, map }: { org: string; project: string; map?: str
   const [name, setName] = useState('');
   const [language, setLanguage] = useState('');
   const [audience, setAudience] = useState('all');
-  const [selected, setSelected] = useState('');
+  const selected = params.get('chapter');
+  const [expanded, setExpanded] = useState<string>();
   const [detail, setDetail] = useState<Detail>();
   const [draft, setDraft] = useState<Prose>();
   const [busy, setBusy] = useState(false);
@@ -51,7 +53,7 @@ function Manual({ org, project, map }: { org: string; project: string; map?: str
   const productPath = projectPath + '/product/' + encodeURIComponent(product ?? '');
 
   const chapters = edition?.chapters ?? [];
-  const locale = language || (reviewOnly && chapters.find(needsReview)?.locale) || chapters[0]?.locale || '';
+  const locale = language || chapters.find(c => c.id === selected)?.locale || (reviewOnly && chapters.find(needsReview)?.locale) || chapters[0]?.locale || '';
   const localized = chapters.filter(c => c.locale === locale);
   const groups = groupChaptersByAudience(localized);
   const ordered = groups.flatMap(group => group.chapters);
@@ -62,6 +64,7 @@ function Manual({ org, project, map }: { org: string; project: string; map?: str
   const chapter = detail?.id === id ? detail : undefined;
   const number = ordered.findIndex(c => c.id === id) + 1;
   const position = visible.findIndex(c => c.id === id);
+  const openGroup = expanded ?? visible[position]?.audience;
   const locked = busy || !!draft;
   const pdf = exportReadiness(chapters, locale, audience);
   const canApprove = chapter && chapter.status !== 'approved' && !chapter.gaps.length;
@@ -105,20 +108,26 @@ function Manual({ org, project, map }: { org: string; project: string; map?: str
     setReload(value => value + 1);
   }
 
-  function filter(review: boolean) {
+  function showChapters(scope: string, lang: string, review = reviewOnly, chapterId?: string) {
     const next = new URLSearchParams(params);
     if (review) next.set('filter', 'needs-review');
     else next.delete('filter');
-    setLanguage(locale);
-    setSelected('');
+    if (chapterId) next.set('chapter', chapterId);
+    else next.delete('chapter');
+    setLanguage(lang);
+    setAudience(scope);
+    setExpanded(undefined);
     setError('');
     setParams(next, { replace: true });
   }
 
+  function filter(review: boolean) {
+    showChapters(audience, locale, review);
+  }
+
   function selectChapter(next: string) {
-    setSelected(next);
+    showChapters(audience, locale, reviewOnly, next);
     setPanel(null);
-    setError('');
     setMessage('');
     reader.current?.focus({ preventScroll: true });
     reader.current?.scrollIntoView?.({ block: 'start' });
@@ -152,20 +161,21 @@ function Manual({ org, project, map }: { org: string; project: string; map?: str
   }
 
   const languagePicker = <Select label="Language" hideLabel={!mobile} value={locale} options={languages} disabled={locked}
-    onSelect={value => { setLanguage(value); setAudience('all'); setSelected(''); setError(''); }} />;
+    onSelect={value => showChapters('all', value)} />;
   const nav = <nav aria-label="Chapters" className="manual-rail">
     {mobile && <>
       {languagePicker}
       <Select label="Audience" value={audience} options={tabs.map(t => ({ value: t.id, label: t.label }))}
-        onSelect={value => { setAudience(value); setSelected(''); setError(''); }} />
+        onSelect={value => showChapters(value, locale)} />
     </>}
     <Segmented label="Chapter filter" value={reviewOnly ? 'review' : 'all'} disabled={locked}
       options={[{ value: 'all', label: 'All (' + scoped.length + ')' },
         { value: 'review', label: 'Needs review (' + pending.length + ')' }]}
       onSelect={value => filter(value === 'review')} />
     {groupChaptersByAudience(visible).map(group => <div key={group.audience} className="manual-group">
-      <GroupLabel text={labels[group.audience]} meta={String(group.chapters.length)} />
-      {group.chapters.map(c => <Pressable key={c.id} disabled={locked} className="manual-chapter-row"
+      <GroupLabel text={labels[group.audience]} meta={String(group.chapters.length)} open={openGroup === group.audience}
+        onToggle={open => setExpanded(open ? group.audience : '')} />
+      {openGroup === group.audience && group.chapters.map(c => <Pressable key={c.id} disabled={locked} className="manual-chapter-row"
         aria-current={id === c.id ? 'page' : undefined} data-status={c.status} onClick={() => selectChapter(c.id)}>
         <span>{String(ordered.indexOf(c) + 1).padStart(2, '0')}</span>
         <span>{c.title}</span>
@@ -182,7 +192,7 @@ function Manual({ org, project, map }: { org: string; project: string; map?: str
   const body = chapter?.body;
   const close = () => setPanel(null);
   const reviewCount = ordered.filter(needsReview).length;
-  const reviewLink = reviewCount > 0 && <Pressable disabled={locked} onClick={() => { setAudience('all'); filter(true); }}>
+  const reviewLink = reviewCount > 0 && <Pressable disabled={locked} onClick={() => showChapters('all', locale, true)}>
     <Badge tone="warning">{reviewCount} {reviewCount === 1 ? 'needs' : 'need'} review →</Badge>
   </Pressable>;
   const scopeHint = <p className="manual-scope" id="manual-export-hint">
@@ -219,7 +229,7 @@ function Manual({ org, project, map }: { org: string; project: string; map?: str
       {!!ordered.length && <div className="manual-audience-bar">
         {mobile ? (reviewOnly ? <Button variant="link" disabled={locked} onClick={() => filter(false)}>← All chapters ({scoped.length})</Button> : reviewLink)
           : <Tabs label="Audience" tabs={tabs} selected={audience} idBase="manual-audience" activation="manual"
-            onSelect={value => { setAudience(value); setSelected(''); setError(''); }} />}
+            onSelect={value => showChapters(value, locale)} />}
         {scopeHint}
       </div>}
     </header>
@@ -274,7 +284,7 @@ function Manual({ org, project, map }: { org: string; project: string; map?: str
               <Button type="button" disabled={busy} onClick={() => setDraft(undefined)}>Cancel</Button>
             </div>
           </form> : <>
-            <div className="manual-prose" lang={locale}>{splitParagraphs(body.text).map((paragraph, i) => <p key={i}>{paragraph}</p>)}</div>
+            <ManualProse chapter={chapter} />
             <div className="manual-callout">
               <h3>Example</h3>
               <p lang={locale}>{body.example}</p>
@@ -310,6 +320,34 @@ function Manual({ org, project, map }: { org: string; project: string; map?: str
       <Link className="text-link" to="/documentation">← All manuals</Link>
       {product && <Link className="text-link" to={productPath}>Open Product map</Link>}
     </div>}
+  </div>;
+}
+
+function ManualProse({ chapter }: { chapter: Detail }) {
+  const location = useLocation();
+  const search = new URLSearchParams(location.search);
+  search.set('chapter', chapter.id);
+  const [intro, ...sections] = chapterSections(chapter.body.text);
+
+  // A shared link can arrive before the async chapter content exists.
+  useEffect(() => {
+    if (!location.hash.startsWith('#manual-section-')) return;
+    const heading = document.getElementById(location.hash.slice(1));
+    heading?.focus({ preventScroll: true });
+    heading?.scrollIntoView?.({ block: 'start' });
+  }, [location]);
+
+  return <div className="manual-prose" lang={chapter.locale}>
+    {intro.text && <MarkdownContent variant="manual" content={intro.text} />}
+    {sections.length > 1 && <nav className="manual-index" aria-label="In this chapter">
+      <h3 className="manual-eyebrow" lang="en">In this chapter</h3>
+      {sections.map(section => <Link className="text-link" key={section.id}
+        to={{ search: search.toString(), hash: '#' + section.id }}>{section.title}</Link>)}
+    </nav>}
+    {!!sections.length && <div>{sections.map(section => <section key={section.id}>
+      <h3 id={section.id} tabIndex={-1}>{section.title}</h3>
+      <MarkdownContent variant="manual" content={section.text} />
+    </section>)}</div>}
   </div>;
 }
 

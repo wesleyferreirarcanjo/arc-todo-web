@@ -40,6 +40,15 @@ describe('MarkdownContent', () => {
     expect(container.textContent).toMatch(/Hello/);
   });
 
+  it('keeps Markdown images in tasks and shows only their alternative text in manuals', () => {
+    const content = '![Capture](/capture.png)';
+    const { rerender } = render(<MarkdownContent variant="full" content={content} />);
+    expect(screen.getByRole('img', { name: 'Capture' })).toHaveAttribute('src', '/capture.png');
+    rerender(<MarkdownContent variant="manual" content={content} />);
+    expect(screen.queryByRole('img', { name: 'Capture' })).toBeNull();
+    expect(screen.getByText('Capture')).toBeVisible();
+  });
+
   it('applies preview clamp class', () => {
     const { container } = render(
       <MarkdownContent variant="preview" content="**preview** text" />,

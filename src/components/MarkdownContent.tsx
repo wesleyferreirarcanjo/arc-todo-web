@@ -3,7 +3,7 @@ import remarkGfm from 'remark-gfm';
 
 interface MarkdownContentProps {
   content: string;
-  variant: 'preview' | 'full';
+  variant: 'preview' | 'full' | 'manual';
   className?: string;
 }
 
@@ -14,7 +14,7 @@ export function MarkdownContent({
 }: MarkdownContentProps) {
   const classes = [
     'markdown-content',
-    variant === 'preview' ? 'is-preview' : 'is-full',
+    'is-' + variant,
     className,
   ]
     .filter(Boolean)
@@ -25,11 +25,12 @@ export function MarkdownContent({
       <ReactMarkdown
         remarkPlugins={[remarkGfm]}
         components={{
-          a: ({ href, children }) => (
-            <a href={href} target="_blank" rel="noopener noreferrer">
-              {children}
-            </a>
-          ),
+          // Only the manual's verified figures and walkthroughs should load images.
+          ...(variant === 'manual' && { img: ({ alt }: { alt?: string }) => <>{alt}</> }),
+          a: ({ href, children }) => {
+            if (variant === 'manual' && !/^https?:\/\//i.test(href ?? '')) return <>{children}</>;
+            return <a href={href} target="_blank" rel="noopener noreferrer">{children}</a>;
+          },
         }}
       >
         {content}

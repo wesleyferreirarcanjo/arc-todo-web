@@ -4,6 +4,33 @@ export function splitParagraphs(text: string) {
   return text.replace(/\r\n?/g, '\n').trim().split(/\n(?:[ \t]*\n)+/).filter(Boolean);
 }
 
+export function chapterSections(text: string) {
+  const lines = text.replace(/\r\n?/g, '\n').split('\n');
+  const sections = [{ id: '', title: '', start: 0 }];
+  // ponytail: older manuals use short labels after a blank line. Require a
+  // repeated pattern before inferring headings. Prefer Markdown for ambiguous text.
+  const plain = (line: string, i: number) => i < lines.length - 1 && (!i || !lines[i - 1].trim()) &&
+    /^\p{Lu}[\p{L}\p{M}\d ,&'’()-]{0,63}$/u.test(line.trim());
+  const infer = lines.filter(plain).length > 1;
+  let fence = '';
+  for (const [i, line] of lines.entries()) {
+    const marker = /^ {0,3}(```+|~{3,})/.exec(line)?.[1];
+    if (fence) {
+      if (marker?.startsWith(fence) && line.trim() === marker) fence = '';
+      continue;
+    }
+    if (marker) {
+      fence = marker;
+      continue;
+    }
+    const title = /^#{1,6}\s+(.+)/.exec(line)?.[1] ?? (infer && plain(line, i) ? line : '');
+    if (title) sections.push({ id: 'manual-section-' + sections.length, title: title.trim(), start: i + 1 });
+  }
+  return sections.map(({ id, title, start }, i) => ({
+    id, title, text: lines.slice(start, sections[i + 1] ? sections[i + 1].start - 1 : lines.length).join('\n').trim(),
+  }));
+}
+
 type DiffBlock = { kind: 'unchanged' | 'removed' | 'added'; label: string; text: string };
 
 export function diffChapter(original: Prose, current: Prose) {

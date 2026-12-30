@@ -54,7 +54,7 @@ it('shows missing assets and prevents approval and export', async () => {
   expect(screen.getByText(/Approve at least one chapter/)).toBeVisible();
 });
 
-function openManual(query = '') {
+function openManual(query = '', text = 'Same paragraph\n\nNew text') {
   const items = Array.from({ length: 22 }, (_, i) => ({
     id: String(i), title: 'Chapter ' + (i + 1), locale: 'en', audience: i < 8 ? 'user' : i < 10 ? 'owner' : 'developer',
     status: i === 5 ? 'needs-review' : 'approved', gaps: i === 5 ? ['Recorded steps'] : [],
@@ -63,7 +63,7 @@ function openManual(query = '') {
   api.readChapter.mockImplementation(async (_project, _product, _revision, id) => {
     const item = items[Number(id)];
     return { ...item, body: {
-      title: item.title, text: 'Same paragraph\n\nNew text', example: 'An example', figures: [],
+      title: item.title, text, example: 'An example', figures: [],
       steps: id === '5' ? [{ action: 'Start a task', result: 'Task created', x: 0, y: 34, image: '/step.png' }] : [],
       sources: ['product:project-roles'], verifiedAt: '2026-01-01',
     }, original: { title: item.title, text: 'Same paragraph\n\nOld text', example: 'An example' } };
@@ -72,6 +72,47 @@ function openManual(query = '') {
     <Route path="/:orgId/:projectId/:mapId" element={<ProjectDocumentationPage />} />
   </Routes></MemoryRouter>);
 }
+
+it('folds audience groups and reveals the current chapter across navigation and filtering', async () => {
+  openManual();
+  await screen.findByRole('heading', { name: 'Chapter 1' });
+  const nav = within(screen.getByRole('navigation', { name: 'Chapters' }));
+  const users = nav.getByRole('button', { name: 'End users' });
+  const owners = nav.getByRole('button', { name: 'Business owners' });
+  expect(users).toHaveAttribute('aria-expanded', 'true');
+  expect(owners).toHaveAttribute('aria-expanded', 'false');
+  fireEvent.click(users);
+  expect(nav.queryByRole('button', { name: /Chapter 1 / })).toBeNull();
+  fireEvent.click(owners);
+  fireEvent.click(nav.getByText('Chapter 9'));
+  await screen.findByRole('heading', { name: 'Chapter 9' });
+  fireEvent.click(screen.getByText(/Previous/));
+  await screen.findByRole('heading', { name: 'Chapter 8' });
+  expect(nav.getByRole('button', { current: 'page' })).toHaveTextContent('Chapter 8');
+  fireEvent.click(users);
+  fireEvent.click(nav.getByText('Needs review (1)'));
+  expect(nav.getByRole('button', { current: 'page' })).toHaveTextContent('Chapter 6');
+});
+
+it('links plain and Markdown sections without changing the draft or embedding remote images', async () => {
+  const text = 'Find your symptom.\r\n\r\nSigning in\r\nTry [help](https://example.org/help).\n\nAccess\n\nAsk an admin.\n\n## Evidence\nhttps://example.org/files\n\n[unsafe](javascript:alert) ![photo](https://example.org/image)';
+  openManual('?chapter=6#manual-section-2', text);
+  await screen.findByRole('heading', { name: 'Chapter 7' });
+  const index = within(screen.getByRole('navigation', { name: 'In this chapter' }));
+  for (const name of ['Signing in', 'Access', 'Evidence']) {
+    const heading = screen.getByRole('heading', { name, level: 3 });
+    expect(index.getByRole('link', { name })).toHaveAttribute('href', '/o/p/arc?chapter=6#' + heading.id);
+  }
+  expect(screen.getByRole('heading', { name: 'Access' })).toHaveFocus();
+  fireEvent.click(index.getByRole('link', { name: 'Evidence' }));
+  expect(screen.getByRole('heading', { name: 'Evidence' })).toHaveFocus();
+  expect(screen.getByRole('link', { name: 'help' })).toHaveAttribute('href', 'https://example.org/help');
+  expect(screen.getByRole('link', { name: 'https://example.org/files' })).toBeVisible();
+  expect(screen.queryByRole('link', { name: 'unsafe' })).toBeNull();
+  expect(screen.queryByRole('img', { name: 'photo' })).toBeNull();
+  fireEvent.click(screen.getByText('Edit'));
+  expect(screen.getByLabelText('Chapter')).toHaveValue(text.replace(/\r\n/g, '\n'));
+});
 
 it('groups chapters and exports the approved subset even while filtering for review', async () => {
   openManual();
