@@ -71,6 +71,22 @@
   .manual-hub-hint { display: none; }
 }
 
+/* Leave Filters on its own row when the heading and both phone icons can't fit. */
+@media (min-width: 22.5em) and (max-width: 1023px) {
+  .hub-page:has(.manual-mobile-filter) > .page-header {
+    grid-area: 1 / 1;
+    margin-inline-end: 0;
+  }
+
+  .hub-page > .board-chrome-toolbar:has(.manual-mobile-filter) {
+    grid-area: 1 / 2;
+    width: auto;
+    margin: -0.5rem var(--shell-menu-clearance) 0 0;
+    padding: 0;
+    overflow: visible;
+  }
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .diagram-card:has(.manual-card-header) {
     animation: manual-card-enter var(--duration-micro) var(--ease-out);

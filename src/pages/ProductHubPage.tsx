@@ -1,7 +1,8 @@
 import { useEffect, useState, type CSSProperties } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { Badge, Button, EmptyState, Field, Notice, Select } from 'arc-frontend/react';
+import { Badge, Button, EmptyState, Field, IconButton, Notice, Select } from 'arc-frontend/react';
 import { PageFiltersToolbar } from '../components/PageFiltersToolbar';
+import { SHELL_MOBILE_QUERY, useMediaQuery } from '../hooks/useMediaQuery';
 import { ApiError } from '../lib/api/client';
 import { contents, type Chapter } from '../lib/api/documentation';
 import { fetchOrganizations } from '../lib/api/organizations';
@@ -51,6 +52,7 @@ async function manualSummary(projectId: string, mapId: string) {
 /** One card per Product map; with :projectId in the route, only that project's maps. */
 export function ProductHubPage({ documentation = false }: { documentation?: boolean }) {
   const { projectId: onlyProjectId } = useParams();
+  const mobile = useMediaQuery(SHELL_MOBILE_QUERY);
   const [items, setItems] = useState<HubProduct[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -115,6 +117,7 @@ export function ProductHubPage({ documentation = false }: { documentation?: bool
   }, [onlyProjectId, documentation]);
 
   const query = search.trim().toLowerCase();
+  const activeFilterCount = [query, orgFilter, projectFilter].filter(Boolean).length;
   const manuals = documentation ? items : [];
   const orgs = new Map(manuals.map(({ org }) => [org.id, org.name]));
   const scoped = orgFilter ? manuals.filter(({ org }) => org.id === orgFilter) : manuals;
@@ -152,8 +155,7 @@ export function ProductHubPage({ documentation = false }: { documentation?: bool
           onOpenChange={setFiltersOpen}
           mobileOverlayOpen={mobileFiltersOpen}
           onMobileOverlayOpenChange={setMobileFiltersOpen}
-          showToggleOnMobile
-          activeFilterCount={[query, orgFilter, projectFilter].filter(Boolean).length}
+          activeFilterCount={activeFilterCount}
           panel={<>
             <Field
               className="board-filter-field board-filter-search"
@@ -184,7 +186,19 @@ export function ProductHubPage({ documentation = false }: { documentation?: bool
               ]}
             />
           </>}
-        />
+        >
+          {mobile && (
+            <IconButton
+              className="manual-mobile-filter"
+              icon="filter"
+              label="Filters"
+              aria-haspopup="dialog"
+              aria-expanded={mobileFiltersOpen}
+              pressed={activeFilterCount > 0}
+              onClick={() => setMobileFiltersOpen(true)}
+            />
+          )}
+        </PageFiltersToolbar>
       )}
 
       {!loading && !error && items.length > 0 && !visibleItems.length && (

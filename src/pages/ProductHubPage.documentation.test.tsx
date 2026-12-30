@@ -7,6 +7,11 @@ import { ProductHubPage } from './ProductHubPage';
 
 const fetchProductMaps = vi.hoisted(() => vi.fn());
 const contents = vi.hoisted(() => vi.fn());
+const media = vi.hoisted(() => ({ mobile: false }));
+vi.mock('../hooks/useMediaQuery', () => ({
+  SHELL_MOBILE_QUERY: '(max-width: 1023px)',
+  useMediaQuery: () => media.mobile,
+}));
 vi.mock('../lib/api/organizations', () => ({
   fetchOrganizations: async () => [{ id: 'arc', name: 'Arc' }, { id: 'other', name: 'Other' }],
 }));
@@ -24,6 +29,7 @@ function renderHub() {
 
 afterEach(() => {
   cleanup();
+  media.mobile = false;
   vi.resetAllMocks();
 });
 
@@ -76,6 +82,24 @@ describe('Documentation hub', () => {
     await user.type(search, 'none');
     await user.click(screen.getByRole('button', { name: 'Clear filters' }));
     expect(screen.getAllByRole('link')).toHaveLength(3);
+  });
+
+  it('opens the phone Filters sheet and marks the icon when filters are active', async () => {
+    media.mobile = true;
+    const user = userEvent.setup();
+    fetchProductMaps.mockImplementation(async (_org, id) => [{ id, name: id }]);
+    contents.mockResolvedValue({ chapters: [], revision: 0 });
+    renderHub();
+    const toggle = await screen.findByRole('button', { name: 'Filters' });
+    expect(toggle).toHaveAttribute('aria-pressed', 'false');
+    await user.click(toggle);
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByRole('dialog', { name: 'Filters' })).toBeInTheDocument();
+    await user.type(screen.getByRole('searchbox'), 'web');
+    await user.click(screen.getByRole('button', { name: 'Close' }));
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    expect(toggle).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('link')).toHaveTextContent('web');
   });
 
   it('distinguishes unavailable progress from undrafted manuals', async () => {
