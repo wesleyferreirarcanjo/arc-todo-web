@@ -1,3 +1,4 @@
+import { verificationEnabled } from '../lib/verification';
 import { createContext, useContext, useEffect, useState } from 'react';
 import { Button, ConfirmDialog, Dialog, Field, Notice, Select } from 'arc-frontend/react';
 import { AnimatePresence, motion } from 'framer-motion';
@@ -29,7 +30,7 @@ const path = (id: string) => '/projects/' + encodeURIComponent(id) + '/qa-runs/v
 export const VerificationBoards = createContext<Record<string, Board>>({});
 
 export function useVerificationBoards(projects: Pick<Project, 'id' | 'acronym'>[]) {
-  const ids = [...new Set(projects.filter(p => p.acronym?.trim() && p.acronym.trim().toLowerCase() !== 'arj')
+  const ids = !verificationEnabled() ? '' : [...new Set(projects.filter(p => p.acronym?.trim() && p.acronym.trim().toLowerCase() !== 'arj')
     .map(p => p.id))].sort().join(',');
   const [boards, setBoards] = useState<Record<string, Board>>({});
   const [revision, setRevision] = useState(0);
@@ -72,7 +73,7 @@ export function useVerificationBoards(projects: Pick<Project, 'id' | 'acronym'>[
 }
 
 export function enrolled(policy?: Policy) {
-  return !!policy && policy.mode !== 'classic' && !policy.stopped;
+  return verificationEnabled() && !!policy && policy.mode !== 'classic' && !policy.stopped;
 }
 
 export function VerificationControls({ project, tasks, admin }: {
@@ -85,6 +86,7 @@ export function VerificationControls({ project, tasks, admin }: {
   const { fast } = useMotionTransition();
   const candidate = tasks.find(t => t.projectId === project.id && !t.parentTaskId && !t.isBug &&
     !t.metadata?.reviewOnly && (t.status === 'todo' || t.status === 'dev_test'));
+  if (!verificationEnabled()) return null;
   if (stale) return <div className="modal-identity" role="status">
     Verification unavailable. <Button size="sm" onClick={refresh}>Retry</Button>
   </div>;
@@ -256,6 +258,7 @@ export function useCardVerification(task: Task, orgId?: string, open = true): Ca
     });
     return () => { active = false; };
   }, [board, visible, id, projectId, orgId, status, key]);
+  if (!verificationEnabled()) return;
   if ((board?.stale || (enrolled(board?.policy) && !board?.policy?.available)) && open && (status === 'dev_test' || status === 'qa_test'))
     return { label: 'Verification unavailable' };
   if (!visible) return;

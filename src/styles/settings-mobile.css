@@ -196,9 +196,15 @@
 
 .mobile-bottom-app-bar-surface .board-status-tab-label {
   min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-weight: 600;
+}
+
+.mobile-bottom-app-bar-surface [data-rehearsal] .board-status-tab-label {
+  overflow: visible;
   white-space: normal;
   overflow-wrap: anywhere;
-  font-weight: 600;
 }
 
 /* FAB floats above the bar over board content — wrapper has no chrome background. */

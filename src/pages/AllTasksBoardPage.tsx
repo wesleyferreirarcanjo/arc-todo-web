@@ -1,3 +1,4 @@
+import { verificationEnabled } from '../lib/verification';
 import { VerificationBoards, VerificationControls, useVerificationBoards } from '../components/BoardVerification';
 import { userMessage, WEB_ERROR } from '../lib/errors/messages';
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -146,7 +147,7 @@ export function AllTasksBoardPage() {
   const hasFilters = Boolean(organizationId || projectId);
   const focusedProject = projects.find((project) => project.id === projectId);
 
-  const boards = useVerificationBoards(projectFocus
+  const boards = useVerificationBoards(!verificationEnabled() ? [] : projectFocus
     ? focusedProject && focusedProject.organizationId === organizationId ? [focusedProject] : []
     : tasks.map(task => task.project).filter(Boolean));
 
@@ -838,7 +839,7 @@ export function AllTasksBoardPage() {
       {loading && <p className="status-message">Loading tasks...</p>}
       {error && <Notice tone="danger" title={error} />}
 
-      {projectFocus && focusedProject && !loading && !error && (
+      {verificationEnabled() && projectFocus && focusedProject && !loading && !error && (
         <VerificationControls key={focusedProject.id} project={focusedProject} tasks={cycleTasks} admin={isAdmin} />
       )}
 

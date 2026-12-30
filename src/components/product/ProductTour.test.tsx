@@ -1,6 +1,6 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import { afterEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { ProductTour } from './ProductTour';
 
 const policy = vi.hoisted(() => vi.fn());
@@ -31,6 +31,8 @@ function mount() {
     records={['cart', 'a', 'b', 'c'].map(id => ({ id, kind: id === 'cart' ? 'feature' : 'okf',
       hash: id, parentId: null, title: id, summary: '', links: [{ to: 'cart', type: 'related', reason: 'change' }] }))} /></MemoryRouter>);
 }
+beforeEach(() => { vi.stubEnv('VITE_VERIFICATION_REHEARSAL', '1'); });
+afterEach(() => { vi.unstubAllEnvs(); });
 afterEach(() => { cleanup(); localStorage.clear(); vi.clearAllMocks(); });
 
 it('keeps skipped verified releases grouped by capability after reopening', async () => {
@@ -63,4 +65,11 @@ it('serves only approved material and blocks the next step after permission chan
   await act(async () => { expect(await read()).toBe(''); });
   expect(screen.getByRole('alert')).toBeTruthy();
   expect(manual).toHaveBeenCalledTimes(2);
+});
+
+it('does not request tours or expose ideas in Classic', () => {
+  vi.stubEnv('VITE_VERIFICATION_REHEARSAL', undefined);
+  mount();
+  expect(policy).not.toHaveBeenCalled();
+  expect(screen.queryByLabelText('Product tours')).toBeNull();
 });

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, typ
 import { Link, Navigate, useLocation, useNavigationType, useParams, useSearchParams } from 'react-router-dom';
 import { Button, Dialog, EmptyState, Field, Notice } from 'arc-frontend/react';
 import { WorkspaceEyebrow } from '../components/WorkspaceChrome';
+import { verificationEnabled } from '../lib/verification';
 import { ProductTour } from '../components/product/ProductTour';
 import { getStoredUser } from '../lib/auth/tokenStorage';
 import { FeatureDetail } from '../components/product/FeatureDetail';
@@ -277,7 +278,7 @@ export function ProjectProductPage() {
     );
   }
 
-  const reader = getStoredUser()?.id;
+  const reader = verificationEnabled() && getStoredUser()?.id;
   const projectLabel = currentProject?.acronym || currentProject?.name || 'this project';
   const extendPrompt = `Use the arc-todo-product skill to extend the Product map "${mapId}" of project ${projectLabel}${
     selected ? ` under "${selected.title}" (${selected.id})` : ''

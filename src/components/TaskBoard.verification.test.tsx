@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { getVisibleStatusColumns, isSmartCopyStatus, TASK_STATUS_ORDER } from '../lib/tasks/taskStatus';
 import { BoardStatusTabs } from './BoardStatusTabs';
 
@@ -14,6 +14,8 @@ import {
   useCardVerification, VerificationDetails, usePlanDraft,
 } from './BoardVerification';
 
+beforeEach(() => { vi.stubEnv('VITE_VERIFICATION_REHEARSAL', '1'); });
+afterEach(() => { vi.unstubAllEnvs(); });
 afterEach(cleanup);
 
 it('changes the board and mobile labels without changing keys or legacy actions', async () => {
@@ -201,4 +203,18 @@ it('previews, confirms and removes one rehearsal plan without changing mode', as
   expect(request).toHaveBeenLastCalledWith(url, expect.objectContaining({ body: { ...body, confirm: true, undo: 'link' } }));
   await waitFor(() => expect(screen.getByText(/Plan removed/)).toBeVisible());
   expect(request).toHaveBeenCalledTimes(5);
+});
+
+it('keeps Classic offline from verification even with cached board state', () => {
+  vi.stubEnv('VITE_VERIFICATION_REHEARSAL', undefined);
+  mockBoard();
+  const { container } = render(<>
+    <Board />
+    <VerificationBoards.Provider value={{ p: { stale: true, policy: { ...initial, mode: 'assisted' } } }}>
+      <VerificationControls project={project} tasks={mixed} admin />
+      <Detail task={mixed[0]} />
+    </VerificationBoards.Provider>
+  </>);
+  expect(request).not.toHaveBeenCalled();
+  expect(container).toBeEmptyDOMElement();
 });

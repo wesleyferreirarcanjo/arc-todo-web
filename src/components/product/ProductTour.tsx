@@ -1,3 +1,4 @@
+import { verificationEnabled } from '../../lib/verification';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Button } from 'arc-frontend/react';
@@ -55,6 +56,10 @@ async function releases(props: Props) {
 }
 
 export function ProductTour(props: Props) {
+  return verificationEnabled() ? <EnabledTour {...props} /> : null;
+}
+
+function EnabledTour(props: Props) {
   const { org, project, map, user, revision, records } = props;
   const [params, setParams] = useSearchParams();
   const token = params.get('tour');
