@@ -20,12 +20,23 @@ const reasons: Record<string, string> = {
   'no-checklist': 'No checklist cases',
 };
 
-export function UpgradePreview({ project, path }: { project: Project; path: string }) {
+type Receipt = {
+  cards: { id: string; enrollmentId?: string; state: 'preview' | 'attached' | 'removed' }[];
+  conflicts: string[];
+  excluded: Preview['excluded'];
+};
+
+export function UpgradePreview({ project, path, rehearsalEpoch }: { project: Project; path: string; rehearsalEpoch?: number }) {
+  const rehearsal = rehearsalEpoch !== undefined;
+  const [review, setReview] = useState<string>();
+  const [receipt, setReceipt] = useState<Receipt>();
+  const [uncertain, setUncertain] = useState(false);
   const [state, setState] = useState<'closed' | 'loading' | 'ready' | 'saving' | 'saved' | 'failed' | 'stale'>('closed');
   const [preview, setPreview] = useState<Preview>();
   const [selected, setSelected] = useState<string[]>([]);
   const [group, setGroup] = useState('eligible');
   const request = useRef(0);
+  const status = useRef<HTMLDivElement>(null);
   const { fast } = useMotionTransition();
   const saving = state === 'saving';
   const busy = saving || state === 'loading';
@@ -33,11 +44,14 @@ export function UpgradePreview({ project, path }: { project: Project; path: stri
   async function load() {
     const current = ++request.current;
     setPreview(undefined);
+    setReview(undefined);
+    setReceipt(undefined);
+    setUncertain(false);
     setSelected([]);
     setGroup('eligible');
     setState('loading');
     try {
-      const result = await apiRequest<Preview>(path, { method: 'POST', body: {}, signal: AbortSignal.timeout(15000) });
+      const result = await apiRequest<Preview>(path + '/preview', { method: 'POST', body: {}, signal: AbortSignal.timeout(15000) });
       if (request.current !== current) return;
       setPreview(result);
       setState('ready');
@@ -46,12 +60,34 @@ export function UpgradePreview({ project, path }: { project: Project; path: stri
     }
   }
 
+  async function enrollment(previewId: string, confirm = false, undo?: string) {
+    setState('saving');
+    try {
+      const result = await apiRequest<Receipt>(path + '/enrollment', {
+        method: 'POST', signal: AbortSignal.timeout(15000),
+        body: { previewId, expectedEpoch: rehearsalEpoch, ...(confirm && { confirm, ...(undo && { undo }) }) },
+      });
+      setReceipt(result);
+      setUncertain(false);
+    } catch {
+      setUncertain(true);
+    } finally {
+      setState('saved');
+      status.current?.focus();
+    }
+  }
+
   async function save() {
     if (!preview || !selected.length || state !== 'ready') return;
     setState('saving');
     try {
-      await apiRequest(path, { method: 'POST', body: { revision: preview.revision, selected },
+      const result = await apiRequest<{ reviewId: string }>(path + '/preview', { method: 'POST', body: { revision: preview.revision, selected },
         signal: AbortSignal.timeout(15000) });
+      if (rehearsal) {
+        setReview(result.reviewId);
+        await enrollment(result.reviewId);
+        return;
+      }
       setState('saved');
     } catch (error) {
       setPreview(undefined);
@@ -66,23 +102,49 @@ export function UpgradePreview({ project, path }: { project: Project; path: stri
     setState('closed');
   };
   const counts = preview && { eligible: preview.eligible.length, excluded: preview.excluded.length, selected: selected.length };
+  const reviewing = rehearsal && review;
+  const pending = receipt?.cards.every(c => c.state === 'preview');
+  const title = (id: string) => preview?.eligible.find(c => c.id === id)?.title ?? id;
   return <>
     <Button size="sm" onClick={load}>Preview upgrades</Button>
-    <Dialog open={state !== 'closed'} onClose={close} title="Preview upgrades" eyebrow={project.name}
-      accentColor={project.color} description="Select work you still need. Saving keeps each checklist unchanged."
+    <Dialog open={state !== 'closed'} onClose={close} title="Preview upgrades" eyebrow={project.name + (rehearsal ? ' · Classic' : '')}
+      accentColor={project.color} description={rehearsal ? 'Rehearsal only. Plans leave checklists and mode unchanged.' :
+        'Select work you still need. Saving keeps each checklist unchanged.'}
       footer={<>
-        <Button disabled={saving} onClick={close}>{state === 'saved' ? 'Done' : 'Cancel'}</Button>
-        {preview && state !== 'saved' && <Button variant="primary" disabled={!selected.length || busy} onClick={save}>
-          {saving ? 'Saving…' : 'Save selection'}
+        <Button disabled={saving} onClick={close}>{state === 'saved' && !pending ? 'Done' : 'Cancel'}</Button>
+        {reviewing && !uncertain && pending && !receipt?.conflicts.length &&
+          <Button variant="primary" disabled={saving} onClick={() => enrollment(review, true)}>Confirm selection</Button>}
+        {preview && !reviewing && state !== 'saved' && <Button variant="primary" disabled={!selected.length || busy} onClick={save}>
+          {saving ? 'Saving…' : rehearsal ? 'Preview changes' : 'Save selection'}
         </Button>}
       </>}>
-      <div role="status">{state === 'loading' ? 'Loading preview…' : state === 'saved' ? 'Selection saved' :
+      <div role="status" tabIndex={-1} ref={status}>{state === 'loading' ? 'Loading preview…' : reviewing ? saving ? 'Checking selection…' :
+        receipt && !pending ? receipt.cards.filter(c => c.state === 'attached').length + ' attached' : 'Review selection' : state === 'saved' ? 'Selection saved' :
         counts && counts.selected + ' selected'}</div>
       {(state === 'failed' || state === 'stale') && <>
         <Notice tone="danger" title={state === 'stale' ? 'Work changed. Review again.' : 'Preview unavailable. Try again.'} />
         <Button onClick={load}>Refresh preview</Button>
       </>}
-      {preview && counts && <div aria-busy={busy}>
+      {reviewing && <motion.div key={state} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={fast}
+        className="task-details-section" aria-busy={busy} style={{ overflowWrap: 'anywhere' }}>
+        {uncertain ? <>
+          <Notice tone="danger" title="Selection unverified. Check again before continuing." />
+          <Button disabled={saving} onClick={() => enrollment(review)}>Check selection</Button>
+        </> : receipt && <>
+          <strong>Selected · {receipt.cards.length}</strong>
+          {receipt.cards.map(card => <p key={card.id}>
+            {title(card.id)} {card.state === 'removed' ? '· Plan removed' : card.state === 'attached' &&
+              <Button size="sm" aria-label={'Undo ' + title(card.id)} disabled={saving || !card.enrollmentId}
+                onClick={() => enrollment(review, true, card.enrollmentId)}>Undo</Button>}
+          </p>)}
+          <strong>Skipped · {receipt.excluded.filter(row => !selected.includes(row.id)).length + (counts?.eligible ?? 0) - selected.length}</strong>
+          {receipt.excluded.filter(row => !selected.includes(row.id)).map(row => <p key={row.id}>{reasons[row.reason] ?? 'Needs review'}</p>)}
+          <strong>Conflicts · {receipt.conflicts.length}</strong>
+          {receipt.conflicts.map(id => <p key={id}>{title(id)}</p>)}
+          {!!receipt.conflicts.length && <Button disabled={saving} onClick={load}>Refresh preview</Button>}
+        </>}
+      </motion.div>}
+      {!reviewing && preview && counts && <div aria-busy={busy}>
         <div className="task-qa-actions">
           <Segmented label="Review group" value={group} onSelect={setGroup} options={[
             { value: 'eligible', label: 'Eligible · ' + counts.eligible },

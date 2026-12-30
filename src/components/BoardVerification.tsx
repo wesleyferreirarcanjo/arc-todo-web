@@ -8,7 +8,7 @@ import type { Task } from '../types/todo';
 import { UpgradePreview } from './UpgradePreview';
 
 type Mode = 'classic' | 'assisted' | 'automated';
-type Policy = { mode: Mode; epoch: number; stopped: boolean; affectedRunCount: number; pending?: number; available: boolean; canPreviewUpgrade?: boolean };
+type Policy = { mode: Mode; epoch: number; stopped: boolean; affectedRunCount: number; pending?: number; available: boolean; canPreviewUpgrade?: boolean; rehearsal?: boolean };
 type Board = { policy?: Policy; stale?: boolean; refresh?: () => void };
 type Progress = { state: string; planRevision: string; runId?: string };
 type Plan = {
@@ -90,7 +90,7 @@ export function VerificationControls({ project, tasks, admin }: {
   </div>;
   if (!policy || (policy.mode === 'classic' && !policy.stopped && (!admin || !policy.available) && !policy.canPreviewUpgrade)) return null;
   const { mode, stopped, epoch, affectedRunCount } = policy;
-  const canStart = policy.available && !!candidate;
+  const canStart = policy.available && !!candidate && !policy.rehearsal;
   async function submit() {
     if (!change || busy || change.epoch !== epoch || !navigator.onLine) return;
     setBusy(true);
@@ -110,7 +110,8 @@ export function VerificationControls({ project, tasks, admin }: {
   }
   return <motion.div className="modal-identity" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={fast}>
     <strong>{project.name}</strong>
-    {policy.canPreviewUpgrade === true && <UpgradePreview key={epoch} project={project} path={path(project.id) + '/preview'} />}
+    {policy.canPreviewUpgrade === true && <UpgradePreview key={project.id + epoch} project={project}
+      path={path(project.id)} rehearsalEpoch={policy.rehearsal && mode === 'classic' && !stopped ? epoch : undefined} />}
     {admin ? <>
       {stopped && mode !== 'classic' && <Button size="sm" disabled={busy}
         onClick={() => setChange({ mode: 'classic', stopped: false, epoch })}>Return to Classic</Button>}

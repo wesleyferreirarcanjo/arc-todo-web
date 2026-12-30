@@ -179,3 +179,26 @@ it('reviews only explicit selections, discards stale choices and leaves Classic 
     expect.objectContaining({ method: 'POST', body: { revision: 'r2', selected: ['a'] } }));
   expect(request).toHaveBeenCalledTimes(4);
 });
+
+it('previews, confirms and removes one rehearsal plan without changing mode', async () => {
+  const preview = { revision: 'r', eligible: [{ id: 'a', title: 'Receipt total', cases: [] }], excluded: [] };
+  const result = (state: string) => ({ cards: [{ id: 'a', enrollmentId: 'link', state }], excluded: [], conflicts: [] });
+  request.mockReset().mockResolvedValueOnce(preview).mockResolvedValueOnce({ reviewId: 'saved' })
+    .mockResolvedValueOnce(result('preview')).mockResolvedValueOnce(result('attached')).mockResolvedValueOnce(result('removed'));
+  render(<VerificationBoards.Provider value={{ p: { policy: { ...initial, mode: 'classic', canPreviewUpgrade: true, rehearsal: true } } }}>
+    <VerificationControls project={project} tasks={[]} admin={false} />
+  </VerificationBoards.Provider>);
+  const click = async (name: string) => userEvent.click(await screen.findByRole('button', { name }));
+  await click('Preview upgrades');
+  await userEvent.click(await screen.findByRole('checkbox'));
+  await click('Preview changes');
+  const url = '/projects/p/qa-runs/verification/enrollment';
+  const body = { previewId: 'saved', expectedEpoch: 4 };
+  expect(request).toHaveBeenLastCalledWith(url, expect.objectContaining({ body }));
+  await click('Confirm selection');
+  expect(request).toHaveBeenLastCalledWith(url, expect.objectContaining({ body: { ...body, confirm: true } }));
+  await click('Undo Receipt total');
+  expect(request).toHaveBeenLastCalledWith(url, expect.objectContaining({ body: { ...body, confirm: true, undo: 'link' } }));
+  await waitFor(() => expect(screen.getByText(/Plan removed/)).toBeVisible());
+  expect(request).toHaveBeenCalledTimes(5);
+});
