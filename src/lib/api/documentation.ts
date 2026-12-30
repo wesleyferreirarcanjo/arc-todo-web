@@ -3,6 +3,7 @@ import { apiDownload, apiRequest, triggerBrowserDownload } from './client';
 export interface Chapter {
   id: string;
   title: string;
+  topic?: string;
   audience: string;
   locale: string;
   status: string;
