@@ -1,3 +1,5 @@
+import { usePlanDraft } from './BoardVerification';
+import type { Project } from '../types/project';
 import { userMessage, WEB_ERROR } from '../lib/errors/messages';
 import { FormEvent, useEffect, useState } from 'react';
 import { Button, Field, Notice, Select } from 'arc-frontend/react';
@@ -12,7 +14,7 @@ import {
   type TaskDescriptionFormState,
 } from '../lib/tasks/taskDescriptions';
 import { useAuth } from '../context/AuthContext';
-import { TASK_STATUS_OPTIONS } from '../lib/tasks/taskStatus';
+import { formatTaskStatusLabel, TASK_STATUS_OPTIONS } from '../lib/tasks/taskStatus';
 import {
   assigneeCreatePayload,
   UNASSIGNED_VALUE,
@@ -34,6 +36,7 @@ interface TaskFormProps {
   hideHeading?: boolean;
   organizationId?: string;
   projectId?: string;
+  project?: Project;
   defaultAssigneeId?: string | null;
 }
 
@@ -55,9 +58,11 @@ export function TaskForm({
   hideHeading = false,
   organizationId,
   projectId,
+  project,
   defaultAssigneeId = null,
 }: TaskFormProps) {
   const { isAdmin } = useAuth();
+  const plan = usePlanDraft(parentTaskId ? undefined : project);
   const [title, setTitle] = useState('');
   const [descriptions, setDescriptions] = useState<TaskDescriptionFormState>({
     businessDescription: '',
@@ -99,10 +104,15 @@ export function TaskForm({
     setError(null);
 
     try {
+      if (plan.incomplete) {
+        setError('Complete or clear the verification outcome.');
+        return;
+      }
       const metadata = buildTaskMetadataInput(category, coding);
       await onSubmit({
         title: title.trim(),
         ...buildTaskDescriptionInput(descriptions),
+        ...plan.input,
         status,
         criticity,
         dueDate: dueDate || undefined,
@@ -113,6 +123,7 @@ export function TaskForm({
           ? assigneeCreatePayload(assigneeId, defaultAssigneeId)
           : {}),
       });
+      plan.clear();
       setTitle('');
       setDescriptions({
         businessDescription: '',
@@ -154,6 +165,7 @@ export function TaskForm({
         showAiFields={false}
       />
 
+      {plan.fields}
       <div className="form-row">
         <CategorySelect category={category} onCategoryChange={setCategory} />
 
@@ -161,7 +173,7 @@ export function TaskForm({
           label="Status"
           value={status}
           onSelect={(nextStatus) => setStatus(nextStatus as TaskStatus)}
-          options={statuses}
+          options={statuses.map(({ value }) => ({ value, label: formatTaskStatusLabel(value, plan.enabled) }))}
         />
 
         <Select

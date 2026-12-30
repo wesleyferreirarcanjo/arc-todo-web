@@ -1,3 +1,4 @@
+import { usePlanDraft } from './BoardVerification';
 import { userMessage, WEB_ERROR } from '../lib/errors/messages';
 import { FormEvent, useCallback, useEffect, useState } from 'react';
 import { Button, Dialog, Field, Notice, Select } from 'arc-frontend/react';
@@ -108,7 +109,12 @@ export function MobileQuickCreateSheet({
     setLoading(true);
     setError(null);
     try {
+      if (plan.incomplete) {
+        setError('Complete or clear the verification outcome.');
+        return;
+      }
       await createProjectTask(organizationId, projectId, {
+        ...plan.input,
         title: title.trim(),
         dueDate: dueDate || undefined,
       });
@@ -127,6 +133,7 @@ export function MobileQuickCreateSheet({
   const selectedProject =
     projects.find((project) => project.id === projectId)
     ?? workspaceProjects.find((project) => project.id === projectId);
+  const plan = usePlanDraft(open ? selectedProject : undefined);
 
   return (
     <Dialog
@@ -197,6 +204,7 @@ export function MobileQuickCreateSheet({
           onChange={(event) => setDueDate(event.target.value)}
         />
 
+        {plan.fields}
         <div className="mobile-quick-create-actions">
           <Button
             type="submit"

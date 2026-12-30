@@ -21,7 +21,9 @@ export const TASK_STATUS_OPTIONS = TASK_STATUS_ORDER.map((value) => ({
   label: TASK_STATUS_LABELS[value],
 }));
 
-export function formatTaskStatusLabel(status: TaskStatus): string {
+export function formatTaskStatusLabel(status: TaskStatus, verification = false): string {
+  if (verification && status === 'dev_test') return 'Verification';
+  if (verification && status === 'qa_test') return 'Human Review';
   return TASK_STATUS_LABELS[status] ?? status.replace(/_/g, ' ');
 }
 
@@ -39,10 +41,10 @@ export interface StatusColumn {
   label: string;
 }
 
-export function getVisibleStatusColumns(hidden: TaskStatus[]): StatusColumn[] {
+export function getVisibleStatusColumns(hidden: TaskStatus[], verification = false): StatusColumn[] {
   const hiddenSet = new Set(hidden);
   return TASK_STATUS_OPTIONS.filter(({ value }) => !hiddenSet.has(value)).map(
-    ({ value, label }) => ({ status: value, label }),
+    ({ value }) => ({ status: value, label: formatTaskStatusLabel(value, verification) }),
   );
 }
 

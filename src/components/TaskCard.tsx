@@ -34,10 +34,12 @@ import {
   getTaskBugBadgeLabel,
   normalizeQaChecklistState,
 } from '../lib/tasks/taskQaChecklist';
+import { useCardVerification } from './BoardVerification';
 import { getAdjacentStatus } from '../lib/tasks/adjacentStatus';
 import {
   isSmartCopyStatus,
   TASK_STATUS_OPTIONS,
+  formatTaskStatusLabel,
 } from '../lib/tasks/taskStatus';
 import { vibrateSafe } from '../lib/ui/haptics';
 import { scatterBounceFromId, type ScatterStage } from '../lib/ui/scatterLights';
@@ -255,8 +257,6 @@ interface TaskCardProps {
   parentScatterStage?: ScatterStage | null;
 }
 
-const statusOptions = TASK_STATUS_OPTIONS;
-
 const criticityOptions: { value: TaskCriticity; label: string }[] = [
   { value: 'low', label: 'Low' },
   { value: 'medium', label: 'Medium' },
@@ -289,6 +289,7 @@ export function TaskCard({
   parentScatterStage = null,
 }: TaskCardProps) {
   const { isAdmin } = useAuth();
+  const verification = useCardVerification(task, organizationId);
   const { requestTaskInsert, requestTaskRemove, isTaskReferenced } = useChat();
   const {
     isInBasket: isInSmartCopyBasket,
@@ -808,7 +809,8 @@ export function TaskCard({
       ? checklistProgress
       : null;
   const showQaStage =
-    Boolean(qaProgress) && (!isSubtask || isDetachedSubtask);
+    Boolean(qaProgress) && (!isSubtask || isDetachedSubtask) &&
+    (!verification || verification.legacy);
   const qaProgressRatio =
     qaProgress && qaProgress.total > 0
       ? Math.min(Math.max(qaProgress.done / qaProgress.total, 0), 1)
@@ -1089,6 +1091,9 @@ export function TaskCard({
               </span>
             )}
           </div>
+
+          {verification?.label && <motion.p className="task-subtask-summary" key={verification.label}
+            initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={base}>{verification.label}</motion.p>}
 
           {!isSubtask && compact && resolvedSubtasks.length > 0 && (
             <p className="task-subtask-summary">
@@ -1386,7 +1391,9 @@ export function TaskCard({
               label="Status"
               value={status}
               onSelect={(nextStatus) => setStatus(nextStatus as TaskStatus)}
-              options={statusOptions}
+              options={TASK_STATUS_OPTIONS.map(({ value }) => ({
+                value, label: formatTaskStatusLabel(value, verification?.enrolled),
+              }))}
             />
 
             <Select
