@@ -1,6 +1,7 @@
+import { ReviewBoard } from '../components/ReviewActions';
 import { AssistedView, useFocusedProject } from '../components/AssistedView';
 import { verificationEnabled } from '../lib/verification';
-import { VerificationBoards, VerificationControls, useVerificationBoards } from '../components/BoardVerification';
+import { enrolled, protectedProject, VerificationBoards, VerificationControls, useVerificationBoards } from '../components/BoardVerification';
 import { userMessage, WEB_ERROR } from '../lib/errors/messages';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
@@ -150,6 +151,8 @@ export function AllTasksBoardPage() {
   const boards = useVerificationBoards(projectFocus
     ? focusedProject ? [focusedProject] : []
     : tasks.map(task => task.project).filter(Boolean));
+  const reviewAvailable = Object.entries(boards).some(([id, board]) =>
+    !protectedProject(id) && board.policy?.available && enrolled(board.policy));
   const [assistedId, setAssistedId] = useState<string>();
   useEffect(() => setAssistedId(undefined), [organizationId, projectId]);
   const available = focusedProject && boards[focusedProject.id]?.assistedOrg ? focusedProject : undefined;
@@ -740,6 +743,7 @@ export function AllTasksBoardPage() {
 
   return (
     <VerificationBoards.Provider value={visibleBoards}>
+    <ReviewBoard userId={reviewAvailable ? user?.id : undefined}>
     <div className={available ? 'tasks-page has-assisted-view' : 'tasks-page'}>
       <header className="page-header page-header-with-actions">
         <div className="page-header-copy">
@@ -983,6 +987,7 @@ export function AllTasksBoardPage() {
         }}
       />
     </div>
+    </ReviewBoard>
     </VerificationBoards.Provider>
   );
 }

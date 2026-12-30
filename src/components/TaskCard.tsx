@@ -34,6 +34,7 @@ import {
   getTaskBugBadgeLabel,
   normalizeQaChecklistState,
 } from '../lib/tasks/taskQaChecklist';
+import { ReviewActions } from './ReviewActions';
 import { useCardVerification } from './BoardVerification';
 import { getAdjacentStatus } from '../lib/tasks/adjacentStatus';
 import {
@@ -1123,6 +1124,10 @@ export function TaskCard({
               ) : null
             }
           />
+        )}
+
+        {!isSubtask && verification?.plan && verification.enrolled && (
+          <ReviewActions task={task} revision={verification.plan.verificationPlan.revision} />
         )}
 
         {(!isSubtask || isDetachedSubtask) && chatContextTask ? (
