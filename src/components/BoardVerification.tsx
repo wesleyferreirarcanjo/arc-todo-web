@@ -1,12 +1,12 @@
 import { verificationEnabled } from '../lib/verification';
-import { createContext, useContext, useEffect, useState } from 'react';
+import { createContext, useContext, useEffect, useId, useState } from 'react';
 import { Button, Checkbox, ConfirmDialog, Dialog, Field, Notice, Select } from 'arc-frontend/react';
 import { humanStep, noHumanReview } from '../lib/tasks/assisted';
 import { AnimatePresence, motion } from 'framer-motion';
 import { apiRequest } from '../lib/api/client';
 import { useMotionTransition } from '../lib/motion/useMotionTransition';
 import type { Project } from '../types/project';
-import type { Task } from '../types/todo';
+import type { Task, VerificationOutcome } from '../types/todo';
 import { formatChecklistLabel, normalizeQaChecklistState, parseQaChecklistItems } from '../lib/tasks/taskQaChecklist';
 import { UpgradePreview } from './UpgradePreview';
 
@@ -17,7 +17,7 @@ type Progress = { state: string; planRevision: string; runId?: string };
 type Plan = {
   verificationPlan: {
     taskId: string; projectId: string; revision: string;
-    outcomes: { id: string; expected: string; forbidden: string; manual: string; checks: { kind: string; state: string }[] }[];
+    outcomes: (VerificationOutcome & { id: string; checks: { kind: string; state: string }[] })[];
     humanPrompts: { prompt: string }[];
   };
   verificationCoverage: { saved: boolean; complete: boolean; revision: string; gaps: { reason: string }[] };
@@ -370,6 +370,8 @@ export function VerificationDetails({ card, projectId, organizationId }: {
           <strong>{o.expected}</strong>
           <p>Must prevent · {o.forbidden}</p>
           <p>Manual check · {o.manual}</p>
+          {o.reviewIntent && <p>{o.reviewIntent.mode === 'none' ? 'No human review requested' :
+            'Proposed question · ' + o.reviewIntent.prompt}</p>}
           {o.checks.map((c, i) => <p key={i}>{c.kind} · {c.state}</p>)}
         </div>)}
         {gaps.map((g, i) => <p key={i}>Gap · {g.reason.replace(/-/g, ' ')}</p>)}
@@ -382,12 +384,69 @@ export function VerificationDetails({ card, projectId, organizationId }: {
   </section>;
 }
 
-export function usePlanDraft(project?: Project, initialChecks = '') {
-  const boards = useVerificationBoards(project ? [project] : []);
-  const [draft, setDraft] = useState({ expected: '', forbidden: '', manual: '' });
-  useEffect(() => setDraft({ expected: '', forbidden: '', manual: '' }), [project?.id]);
+const reviewModes = [
+  { value: 'observe', label: 'Observe' },
+  { value: 'interact', label: 'Find without hints' },
+  { value: 'explore', label: 'Explore' },
+];
+const blank = (key: string): VerificationOutcome => ({ key, expected: '', forbidden: '', manual: '' });
+
+function questionError({ reviewIntent: intent }: VerificationOutcome) {
+  if (!intent || intent.mode === 'none') return '';
+  const question = intent.prompt.trim();
+  if (!/\p{L}/u.test(question) || !/^[^.!?→#<>\[\]\x00-\x1f]+\?$/u.test(question) ||
+      /https?:|(?:expected|esperado|selector|seletor)\s*:/i.test(question))
+    return 'Ask one short question without steps, links or answers.';
+  if (intent.mode === 'explore' && (!Number.isSafeInteger(intent.maxSteps) || !intent.maxSteps || intent.maxSteps < 1))
+    return 'Choose a positive step limit.';
+  return '';
+}
+
+function ReviewOptions({ outcome, change }: {
+  outcome: VerificationOutcome; change: (next: VerificationOutcome) => void;
+}) {
+  const { fast } = useMotionTransition();
+  const intent = outcome.reviewIntent;
+  const ask = intent && intent.mode !== 'none' ? intent : undefined;
+  const set = (reviewIntent: VerificationOutcome['reviewIntent']) => change({ ...outcome, reviewIntent });
+  return <>
+    <div className="modal-identity">
+      <Checkbox label="No human review required" checked={intent?.mode === 'none'}
+        onChange={() => set(intent?.mode === 'none' ? undefined : { mode: 'none' })} />
+      {intent?.mode !== 'none' && <Checkbox label="Ask a question" checked={!!ask}
+        onChange={() => set(ask ? undefined : { mode: 'observe', prompt: '' })} />}
+    </div>
+    <AnimatePresence>{ask && <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }} transition={fast} className="task-details-section">
+      <Field as="textarea" rows={2} label="Review question" maxLength={500} required value={ask.prompt}
+        error={ask.prompt && questionError(outcome) || undefined}
+        onChange={event => set({ ...ask, prompt: event.target.value })} />
+      <Select label="Review mode" value={ask.mode} options={reviewModes}
+        onSelect={mode => set({ mode: mode as typeof ask.mode, prompt: ask.prompt,
+          ...(mode === 'explore' && { maxSteps: 1 }) })} />
+      {ask.mode === 'explore' && <Field label="Step limit" type="number" required min={1}
+        value={ask.maxSteps || ''} onChange={event => set({ ...ask, maxSteps: Number(event.target.value) })} />}
+      <strong>Handoff preview</strong>
+      <p>{ask.mode === 'interact' ? 'Pause before the first action. Hide hints.' :
+        ask.mode === 'explore' ? 'Pause for exploration · ' + ask.maxSteps + ' steps' : 'Pause for observation.'}</p>
+      {!questionError(outcome) && <p>{ask.prompt}</p>}
+    </motion.div>}</AnimatePresence>
+    <p role="status">Automated coverage unverified{ask && ' · Checkpoint pending'}</p>
+  </>;
+}
+
+export function usePlanDraft(project?: Project, initialChecks = '', initial?: VerificationOutcome[]) {
+  const boards = useVerificationBoards(project && !protectedProject(project.id, project.acronym) ? [project] : []);
+  const [drafts, setDrafts] = useState(() => initial?.length ? initial : [blank('acceptance')]);
+  const [expanded, setExpanded] = useState(false);
+  const panel = useId();
+  const { fast } = useMotionTransition();
   const [manual, setManual] = useState<{ projectId: string; text: string; skip?: boolean }>();
-  useEffect(() => setManual(undefined), [project?.id]);
+  useEffect(() => {
+    setDrafts(initial?.length ? initial : [blank('acceptance')]);
+    setExpanded(false);
+    setManual(undefined);
+  }, [project?.id, initial]);
   const board = project && boards[project.id];
   const assisted = !!board?.assistedOrg;
   const enabled = assisted || (board?.policy?.available && enrolled(board.policy));
@@ -396,16 +455,23 @@ export function usePlanDraft(project?: Project, initialChecks = '') {
   const description = skip ? noHumanReview : text.trim();
   const clear = () => {
     setManual(undefined);
-    setDraft({ expected: '', forbidden: '', manual: '' });
+    setDrafts([blank('acceptance')]);
+    setExpanded(false);
   };
-  const missing = Object.values(draft).filter(value => !value.trim()).length;
-  const started = missing < 3;
+  const started = !assisted && (drafts.length > 1 || drafts.some(d => d.expected || d.forbidden || d.manual || d.reviewIntent));
+  const missing = drafts.some(d => !d.expected.trim() || !d.forbidden.trim() || !d.manual.trim());
+  const invalid = drafts.map(questionError).find(Boolean);
+  const error = invalid || 'Complete or clear the verification outcome.';
+  const incomplete = started && (!enabled || missing || !!invalid);
+  const technical = drafts.every(d => d.reviewIntent?.mode === 'none');
   return {
-    enabled, clear,
-    input: assisted ? (description ? { testDescription: description } : {}) : enabled && started && !missing ? {
-      verificationPlanVersion: 1 as const, verificationOutcomes: [{ key: 'acceptance', ...draft }],
+    enabled, clear, error, incomplete, reveal: () => setExpanded(true),
+    input: assisted ? (description ? { testDescription: description } : {}) : enabled && started && !incomplete ? {
+      verificationPlanVersion: 1 as const,
+      verificationOutcomes: drafts.map(d => d.reviewIntent && d.reviewIntent.mode !== 'none'
+        ? { ...d, reviewIntent: { ...d.reviewIntent, prompt: d.reviewIntent.prompt.trim() } } : d),
+      testDescription: initialChecks || (technical ? noHumanReview : undefined),
     } : {},
-    incomplete: started && (!enabled || !!missing),
     fields: assisted ? <>
       <Checkbox label="No human review required" checked={skip}
         onChange={() => setManual({ projectId: project!.id, text, skip: !skip })} />
@@ -415,15 +481,29 @@ export function usePlanDraft(project?: Project, initialChecks = '') {
         placeholder={skip ? undefined : '- Open https://qa.example.test/inbox → Unread messages appear first'}
         value={skip ? '' : text} onChange={event => setManual({ projectId: project!.id, text: event.target.value })} />
     </> : enabled ? <section className="task-details-section">
-      <strong>Suggested coverage</strong>
-      <p role="status">{started ? missing ? missing + ' unresolved fields' : 'Check coverage after saving' :
-        'Add an outcome or leave all fields empty for manual QA.'}</p>
-      {(['expected', 'forbidden', 'manual'] as const).map((key, index) =>
-        <Field key={key} label={['Expected outcome', 'What must never happen', 'Human review'][index]}
-          value={draft[key]} required={started} maxLength={2048}
-          onChange={event => setDraft({ ...draft, [key]: event.target.value })} />)}
-      <a href={'/organizations/' + project!.organizationId + '/projects/' + project!.id + '/workflows'}
-        target="_blank" rel="noreferrer">Review workflows</a>
+      <Button size="sm" type="button" aria-controls={panel} aria-expanded={expanded}
+        onClick={() => setExpanded(!expanded)}>Review options</Button>
+      <AnimatePresence>{expanded && <motion.div id={panel} className="task-details-more" initial={{ opacity: 0 }} animate={{ opacity: 1 }}
+        exit={{ opacity: 0 }} transition={fast}>
+        {drafts.map((draft, index) => {
+          const change = (next: VerificationOutcome) => setDrafts(items => items.map(d => d === draft ? next : d));
+          return <section key={draft.key} className="task-details-section" aria-label={'Outcome ' + (index + 1)}>
+            <strong>Outcome {index + 1}</strong>
+            {(['expected', 'forbidden', 'manual'] as const).map((key, field) =>
+              <Field key={key} label={['Expected outcome', 'What must never happen', 'Manual fallback'][field]}
+                value={draft[key]} required={started} maxLength={2048}
+                onChange={event => change({ ...draft, [key]: event.target.value })} />)}
+            <ReviewOptions outcome={draft} change={change} />
+          </section>;
+        })}
+        <div className="task-details-section modal-identity">
+          {drafts.length < 100 && <Button type="button" size="sm" onClick={() =>
+            setDrafts([...drafts, blank(crypto.randomUUID())])}>Add outcome</Button>}
+          {started && <Button type="button" size="sm" onClick={clear}>Clear plan</Button>}
+          <a href={'/organizations/' + project!.organizationId + '/projects/' + project!.id + '/workflows'}
+            target="_blank" rel="noreferrer">Review workflows</a>
+        </div>
+      </motion.div>}</AnimatePresence>
     </section> : started ? <><Notice tone="danger" title="Verification unavailable. Clear the plan to use manual QA." />
       <Button type="button" onClick={clear}>Clear plan</Button></> : null,
   };

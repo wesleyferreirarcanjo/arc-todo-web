@@ -29,7 +29,7 @@ import { AssigneeSelect } from './AssigneeSelect';
 
 interface TaskFormProps {
   onSubmit: (input: CreateTaskInput) => Promise<void>;
-  initial?: Pick<CreateTaskInput, 'title' | 'businessDescription' | 'testDescription' | 'status'>;
+  initial?: Pick<CreateTaskInput, 'title' | 'businessDescription' | 'testDescription' | 'status' | 'verificationOutcomes'>;
   parentTaskId?: string;
   defaultCategory?: TaskCategory;
   heading?: string;
@@ -64,7 +64,7 @@ export function TaskForm({
   defaultAssigneeId = null,
 }: TaskFormProps) {
   const { isAdmin } = useAuth();
-  const plan = usePlanDraft(parentTaskId ? undefined : project, initial?.testDescription);
+  const plan = usePlanDraft(parentTaskId ? undefined : project, initial?.testDescription, initial?.verificationOutcomes);
   const [title, setTitle] = useState(initial?.title ?? '');
   const [descriptions, setDescriptions] = useState<TaskDescriptionFormState>({
     businessDescription: initial?.businessDescription ?? '',
@@ -107,7 +107,8 @@ export function TaskForm({
 
     try {
       if (plan.incomplete) {
-        setError('Complete or clear the verification outcome.');
+        setError(plan.error);
+        plan.reveal();
         return;
       }
       const metadata = buildTaskMetadataInput(category, coding);

@@ -122,9 +122,17 @@ export interface ListTasksQuery {
   createdByMe?: boolean;
 }
 
+export interface VerificationOutcome {
+  key: string;
+  expected: string;
+  forbidden: string;
+  manual: string;
+  reviewIntent?: { mode: 'none' } | { mode: 'observe' | 'interact' | 'explore'; prompt: string; maxSteps?: number };
+}
+
 export interface CreateTaskInput {
   verificationPlanVersion?: 1;
-  verificationOutcomes?: { key: string; expected: string; forbidden: string; manual: string }[];
+  verificationOutcomes?: VerificationOutcome[];
   title: string;
   description?: string;
   businessDescription?: string;

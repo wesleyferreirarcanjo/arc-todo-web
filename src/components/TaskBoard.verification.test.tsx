@@ -138,7 +138,7 @@ it('fails closed offline and leaves task creation opt-in', async () => {
     return <>{fields}<output data-testid="draft">{incomplete ? 'incomplete' : JSON.stringify(input)}</output></>;
   }
   render(<Draft />);
-  await screen.findByText('Suggested coverage');
+  await userEvent.click(await screen.findByRole('button', { name: 'Review options' }));
   expect(screen.getByTestId('draft')).toHaveTextContent('{}');
   for (const el of screen.getAllByRole('textbox')) fireEvent.change(el, { target: { value: 'test' } });
   expect(screen.getByTestId('draft')).toHaveTextContent('"verificationPlanVersion":1');
