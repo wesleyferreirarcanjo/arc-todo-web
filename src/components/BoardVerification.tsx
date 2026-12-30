@@ -5,9 +5,10 @@ import { apiRequest } from '../lib/api/client';
 import { useMotionTransition } from '../lib/motion/useMotionTransition';
 import type { Project } from '../types/project';
 import type { Task } from '../types/todo';
+import { UpgradePreview } from './UpgradePreview';
 
 type Mode = 'classic' | 'assisted' | 'automated';
-type Policy = { mode: Mode; epoch: number; stopped: boolean; affectedRunCount: number; available: boolean };
+type Policy = { mode: Mode; epoch: number; stopped: boolean; affectedRunCount: number; available: boolean; canPreviewUpgrade?: boolean };
 type Board = { policy?: Policy; stale?: boolean; refresh?: () => void };
 type Progress = { state: string; planRevision: string; runId?: string };
 type Plan = {
@@ -87,7 +88,7 @@ export function VerificationControls({ project, tasks, admin }: {
   if (stale) return <div className="modal-identity" role="status">
     Verification unavailable. <Button size="sm" onClick={refresh}>Retry</Button>
   </div>;
-  if (!policy || (policy.mode === 'classic' && !policy.stopped && (!admin || !policy.available))) return null;
+  if (!policy || (policy.mode === 'classic' && !policy.stopped && (!admin || !policy.available) && !policy.canPreviewUpgrade)) return null;
   const { mode, stopped, epoch, affectedRunCount } = policy;
   const canStart = policy.available && !!candidate;
   async function submit() {
@@ -109,6 +110,7 @@ export function VerificationControls({ project, tasks, admin }: {
   }
   return <motion.div className="modal-identity" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={fast}>
     <strong>{project.name}</strong>
+    {policy.canPreviewUpgrade === true && <UpgradePreview key={epoch} project={project} path={path(project.id) + '/preview'} />}
     {admin ? <>
       <Select aria-label="Verification mode" value={mode} options={modes.filter(m => canStart || m.value === 'classic' || m.value === mode)}
         disabled={busy || (!canStart && mode === 'classic')}

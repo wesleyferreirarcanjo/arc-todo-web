@@ -130,3 +130,32 @@ it('fails closed offline and leaves task creation opt-in', async () => {
     online.mockRestore();
   }
 });
+
+it('reviews only explicit selections, discards stale choices and leaves Classic unchanged', async () => {
+  const preview = { revision: 'r1', eligible: [{ id: 'a', title: 'Old card',
+    cases: [{ id: 'item-0', label: 'Check total', kind: 'human', reasons: ['Confirm wording'] }] }],
+    excluded: [{ id: 'b', reason: 'not-relevant' }] };
+  request.mockReset().mockResolvedValueOnce(preview).mockRejectedValueOnce({ status: 409 })
+    .mockResolvedValueOnce({ ...preview, revision: 'r2' }).mockResolvedValueOnce({ reviewId: 'saved' });
+  render(<VerificationBoards.Provider value={{ p: { policy: { ...initial, mode: 'classic', canPreviewUpgrade: true } } }}>
+    <VerificationControls project={project} tasks={[]} admin={false} />
+  </VerificationBoards.Provider>);
+  await userEvent.click(screen.getByRole('button', { name: 'Preview upgrades' }));
+  const checkbox = await screen.findByRole('checkbox', { name: 'Old card' });
+  expect(checkbox).not.toBeChecked();
+  expect(screen.getByText('Confirm wording')).toBeVisible();
+  const save = () => screen.getByRole('button', { name: 'Save selection' });
+  expect(save()).toBeDisabled();
+  const download = screen.getByRole('link', { name: 'Export counts' }).getAttribute('href')!;
+  expect(JSON.parse(decodeURIComponent(download.split(',')[1]))).toEqual({ eligible: 1, excluded: 1, selected: 0 });
+  await userEvent.click(checkbox);
+  await userEvent.click(save());
+  await userEvent.click(await screen.findByRole('button', { name: 'Refresh preview' }));
+  expect(await screen.findByRole('checkbox')).not.toBeChecked();
+  await userEvent.click(screen.getByRole('checkbox'));
+  await userEvent.click(save());
+  expect(await screen.findByText('Selection saved')).toBeVisible();
+  expect(request).toHaveBeenLastCalledWith('/projects/p/qa-runs/verification/preview',
+    expect.objectContaining({ method: 'POST', body: { revision: 'r2', selected: ['a'] } }));
+  expect(request).toHaveBeenCalledTimes(4);
+});
