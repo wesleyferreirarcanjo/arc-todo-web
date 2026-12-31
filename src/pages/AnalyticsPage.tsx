@@ -24,7 +24,13 @@ import {
 } from '../lib/api/analytics';
 import { fetchOrganizations } from '../lib/api/organizations';
 import { fetchProjects } from '../lib/api/projects';
-import { dwellChartRows, statusChartRows, trendChartRows } from '../lib/analytics/chartData';
+import {
+  dwellChartRows,
+  stageChartRows,
+  stageDwellRows,
+  statusChartRows,
+  trendChartRows,
+} from '../lib/analytics/chartData';
 import { formatAnalyticsDuration } from '../lib/analytics/formatDuration';
 import { formatAnalyticsRelativeTime } from '../lib/analytics/formatRelative';
 import {
@@ -132,6 +138,27 @@ function PanelHead({
     </header>
   );
 }
+
+function ValueList({ label, rows }: { label: string; rows: { name: string; value: string | number }[] }) {
+  return (
+    <ul className="analytics-list" aria-label={label}>
+      {rows.map((row) => (
+        <li key={row.name} className="list-row">
+          <span className="list-row-text">
+            <span className="list-row-title">{row.name}</span>
+          </span>
+          <span className="list-row-meta analytics-list-value">{row.value}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+const dwellValues = (rows: { name: string; ms: number }[]) =>
+  rows.map((row) => ({
+    name: row.name,
+    value: row.ms > 0 ? formatAnalyticsDuration(row.ms) || '—' : '—',
+  }));
 
 function AnalyticsSkeleton() {
   return (
@@ -307,6 +334,11 @@ export function AnalyticsPage() {
   const statusRows = summary ? statusChartRows(summary.byStatus) : [];
   const dwellRows = summary ? dwellChartRows(summary.dwellByStatus) : [];
   const trendRows = summary ? trendChartRows(summary.trend.buckets) : [];
+  const goals = summary?.goals;
+  // Without goals projects in the view, the page is the old board's.
+  const showOld = !goals || goals.oldBoard;
+  const mixed = Boolean(goals?.oldBoard);
+  const movesName = goals ? 'Moves' : 'Column moves';
   const pendingDates = 'pending' in queryState;
   const periodLabel =
     summary?.period.label ??
@@ -399,7 +431,7 @@ export function AnalyticsPage() {
                   <>
                     <p>
                       Tasks that reached Done in {windowName}, including work archived when a
-                      sprint closed. This count can be larger than the Done column right now.
+                      sprint closed. This count can be larger than the Done {showOld ? 'column' : 'count'} right now.
                     </p>
                     <p>
                       {formatGrowthCopy(completedGrowth, summary.period.previousLabel)}
@@ -408,12 +440,12 @@ export function AnalyticsPage() {
                 }
               />
               <AnalyticsKpiCard
-                title="Column moves"
+                title={movesName}
                 value={String(summary.growth.moves.current)}
                 metric={summary.growth.moves}
                 info={
                   <>
-                    <p>Times a task changed status.</p>
+                    <p>{goals ? 'Times a task, goal or job changed state.' : 'Times a task changed status.'}</p>
                     <p>{formatGrowthCopy(summary.growth.moves, summary.period.previousLabel)}</p>
                   </>
                 }
@@ -435,7 +467,7 @@ export function AnalyticsPage() {
           <section className="analytics-hero" aria-label="Trend">
             <PanelHead
               title="Trend"
-              info={`New tasks, tasks completed, column moves, and bugs flagged across ${windowName}.`}
+              info={`New tasks, tasks completed, ${movesName.toLowerCase()}, and bugs flagged across ${windowName}.`}
               caption={
                 <p className="analytics-scope">
                   Counts per {summary.trend.granularity} in this window.
@@ -500,7 +532,7 @@ export function AnalyticsPage() {
                     <Line isAnimationActive={!reducedMotion}
                       type="monotone"
                       dataKey="moves"
-                      name="Column moves"
+                      name={movesName}
                       stroke={colors.series3}
                       strokeWidth={2}
                       dot={false}
@@ -519,56 +551,77 @@ export function AnalyticsPage() {
             </article>
           </section>
 
-          <section className="analytics-flow" aria-label="Flow">
-            <article className="analytics-flow-list">
-              <PanelHead
-                title="Where work stayed longest"
-                info={
-                  summary.longestStay
-                    ? `Tasks spent the most time in ${summary.longestStay.label} before moving on — ${formatAnalyticsDuration(summary.longestStay.averageMs)} on average. ${formatSampleCopy(summary.longestStay.sampleSize, 'finished stay')} Sprint close counts time in Done.`
-                    : 'No finished stays in this window yet. A stay counts when the task leaves that column, or when Done work is archived at sprint close.'
-                }
-                caption={<AnalyticsClockChip clock="window" />}
-              />
-              <ul className="analytics-list" aria-label="Average time in each column">
-                {dwellRows.map((row) => (
-                  <li key={row.name} className="list-row">
-                    <span className="list-row-text">
-                      <span className="list-row-title">{row.name}</span>
-                    </span>
-                    <span className="list-row-meta analytics-list-value">
-                      {row.ms > 0 ? formatAnalyticsDuration(row.ms) || '—' : '—'}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </article>
+          <section className={mixed ? 'analytics-flow is-mixed' : 'analytics-flow'} aria-label="Flow">
+            {showOld && (
+              <>
+                <article className="analytics-flow-list">
+                  <PanelHead
+                    title={mixed ? 'Longest stays on the old board' : 'Where work stayed longest'}
+                    info={
+                      summary.longestStay
+                        ? `Tasks spent the most time in ${summary.longestStay.label} before moving on — ${formatAnalyticsDuration(summary.longestStay.averageMs)} on average. ${formatSampleCopy(summary.longestStay.sampleSize, 'finished stay')} Sprint close counts time in Done.`
+                        : 'No finished stays in this window yet. A stay counts when the task leaves that column, or when Done work is archived at sprint close.'
+                    }
+                    caption={<AnalyticsClockChip clock="window" />}
+                  />
+                  <ValueList label="Average time in each column" rows={dwellValues(dwellRows)} />
+                </article>
 
-            <article className="analytics-flow-list">
-              <PanelHead
-                title="Tasks by column"
-                info="How many tasks sit in each status right now. Sprint-archived Done work is not in this list — it still counts in Tasks completed for the window."
-                caption={
-                  <>
-                    <AnalyticsClockChip clock="now" />
-                    <p className="analytics-kpi-meta">
-                      {summary.activeCount} active · {summary.archivedCount} archived ·{' '}
-                      {summary.openBugs} open bugs
-                    </p>
-                  </>
-                }
-              />
-              <ul className="analytics-list" aria-label="Tasks in each column now">
-                {statusRows.map((row) => (
-                  <li key={row.name} className="list-row">
-                    <span className="list-row-text">
-                      <span className="list-row-title">{row.name}</span>
-                    </span>
-                    <span className="list-row-meta analytics-list-value">{row.count}</span>
-                  </li>
-                ))}
-              </ul>
-            </article>
+                <article className="analytics-flow-list">
+                  <PanelHead
+                    title={mixed ? 'Tasks on the old board' : 'Tasks by column'}
+                    info="How many tasks sit in each status right now. Sprint-archived Done work is not in this list — it still counts in Tasks completed for the window."
+                    caption={
+                      <>
+                        <AnalyticsClockChip clock="now" />
+                        {!mixed && (
+                          <p className="analytics-kpi-meta">
+                            {summary.activeCount} active · {summary.archivedCount} archived ·{' '}
+                            {summary.openBugs} open bugs
+                          </p>
+                        )}
+                      </>
+                    }
+                  />
+                  <ValueList
+                    label="Tasks in each column now"
+                    rows={statusRows.map((row) => ({ name: row.name, value: row.count }))}
+                  />
+                </article>
+              </>
+            )}
+            {goals && (
+              <>
+                <article className="analytics-flow-list">
+                  <PanelHead
+                    title="Where goals stayed longest"
+                    info={`${
+                      goals.longestStay
+                        ? `Work on goals spent the most time in ${goals.longestStay.label} — ${formatAnalyticsDuration(goals.longestStay.averageMs)} on average. ${formatSampleCopy(goals.longestStay.sampleSize, 'finished stay')}`
+                        : 'No finished stays in this window yet.'
+                    } Backlog, Discuss and Ready are timed together: moves between them are not recorded.`}
+                    caption={<AnalyticsClockChip clock="window" />}
+                  />
+                  <ValueList label="Average time in each stage" rows={dwellValues(stageDwellRows(goals.dwell))} />
+                </article>
+
+                <article className="analytics-flow-list">
+                  <PanelHead
+                    title="Goals by stage"
+                    info="Goals on the wall right now, without their jobs. A goal that needs you also counts in its stage."
+                    caption={<AnalyticsClockChip clock="now" />}
+                  />
+                  <div className="analytics-needs stat-tile">
+                    <span className="stat-tile-label">Needs you</span>
+                    <span className="stat-tile-value">{goals.needsYou}</span>
+                  </div>
+                  <ValueList
+                    label="Goals in each stage now"
+                    rows={stageChartRows(goals.byStage).map((row) => ({ name: row.name, value: row.count }))}
+                  />
+                </article>
+              </>
+            )}
           </section>
 
           <section className="analytics-timing" aria-label="How long work took">
@@ -609,36 +662,57 @@ export function AnalyticsPage() {
                   </>
                 }
               />
-              <AnalyticsKpiCard
-                title="Time in Dev Test"
-                value={durationOrEmpty(summary.averageMsInDevTest, '—')}
-                empty={devTestEmpty}
-                info={
-                  <>
-                    <p>Average stay in Dev Test before moving on.</p>
-                    <p>
-                      {devTestEmpty
-                        ? 'No finished Dev Test stays in this window yet.'
-                        : formatSampleCopy(summary.sampleSizeDevTestDwells, 'finished stay')}
-                    </p>
-                  </>
-                }
-              />
-              <AnalyticsKpiCard
-                title="Time in QA Test"
-                value={durationOrEmpty(summary.averageMsInQaTest, '—')}
-                empty={qaTestEmpty}
-                info={
-                  <>
-                    <p>Average stay in QA Test before moving on.</p>
-                    <p>
-                      {qaTestEmpty
-                        ? 'No finished QA Test stays in this window yet.'
-                        : formatSampleCopy(summary.sampleSizeQaTestDwells, 'finished stay')}
-                    </p>
-                  </>
-                }
-              />
+              {showOld && (
+                <>
+                  <AnalyticsKpiCard
+                    title="Time in Dev Test"
+                    value={durationOrEmpty(summary.averageMsInDevTest, '—')}
+                    empty={devTestEmpty}
+                    info={
+                      <>
+                        <p>Average stay in Dev Test before moving on.</p>
+                        <p>
+                          {devTestEmpty
+                            ? 'No finished Dev Test stays in this window yet.'
+                            : formatSampleCopy(summary.sampleSizeDevTestDwells, 'finished stay')}
+                        </p>
+                      </>
+                    }
+                  />
+                  <AnalyticsKpiCard
+                    title="Time in QA Test"
+                    value={durationOrEmpty(summary.averageMsInQaTest, '—')}
+                    empty={qaTestEmpty}
+                    info={
+                      <>
+                        <p>Average stay in QA Test before moving on.</p>
+                        <p>
+                          {qaTestEmpty
+                            ? 'No finished QA Test stays in this window yet.'
+                            : formatSampleCopy(summary.sampleSizeQaTestDwells, 'finished stay')}
+                        </p>
+                      </>
+                    }
+                  />
+                </>
+              )}
+              {goals && (
+                <AnalyticsKpiCard
+                  title="Time in Running"
+                  value={durationOrEmpty(goals.dwell.running.averageMs, '—')}
+                  empty={goals.dwell.running.averageMs === null}
+                  info={
+                    <>
+                      <p>Average stay in Running, for goals.</p>
+                      <p>
+                        {goals.dwell.running.averageMs === null
+                          ? 'No finished Running stays in this window yet.'
+                          : formatSampleCopy(goals.dwell.running.sampleSize, 'finished stay')}
+                      </p>
+                    </>
+                  }
+                />
+              )}
               <article className="analytics-kpi stat-tile">
                 <header className="analytics-kpi-head">
                   <h2 className="stat-tile-label">QA checklist</h2>
@@ -701,17 +775,17 @@ export function AnalyticsPage() {
                         In this window
                       </th>
                       <th scope="col">Right now</th>
-                      <th scope="colgroup" colSpan={2}>
+                      <th scope="colgroup" colSpan={showOld ? 2 : 1}>
                         In this window
                       </th>
                     </tr>
                     <tr>
                       <th scope="col">New tasks</th>
                       <th scope="col">Completed</th>
-                      <th scope="col">Column moves</th>
+                      <th scope="col">{movesName}</th>
                       <th scope="col">Open bugs</th>
                       <th scope="col">Avg to Done</th>
-                      <th scope="col">Avg in test</th>
+                      {showOld && <th scope="col">Avg in test</th>}
                     </tr>
                   </thead>
                   <tbody>
@@ -720,14 +794,16 @@ export function AnalyticsPage() {
                         <th scope="row">{row.username}</th>
                         <td data-label="New tasks">{row.tasksCreated}</td>
                         <td data-label="Completed">{row.tasksCompleted ?? row.sampleSizeToDone}</td>
-                        <td data-label="Column moves">{row.moves}</td>
+                        <td data-label={movesName}>{row.moves}</td>
                         <td data-label="Open bugs">{row.openBugs}</td>
                         <td data-label="Avg to Done">
                           {durationOrEmpty(row.averageMsToDone, '—')}
                         </td>
-                        <td data-label="Avg in test">
-                          {durationOrEmpty(row.averageMsInTest, '—')}
-                        </td>
+                        {showOld && (
+                          <td data-label="Avg in test">
+                            {durationOrEmpty(row.averageMsInTest, '—')}
+                          </td>
+                        )}
                       </tr>
                     ))}
                   </tbody>

@@ -75,11 +75,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 
-/** False outside the provider, for a part that only adds something for admins. */
-export function useIsAdmin() {
-  return useContext(AuthContext)?.isAdmin ?? false;
-}
-
 export function useAuth() {
   const context = useContext(AuthContext);
   if (!context) {
