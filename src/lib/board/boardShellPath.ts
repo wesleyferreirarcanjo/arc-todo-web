@@ -7,6 +7,7 @@ export function isBoardShellPath(pathname: string): boolean {
 export function isTightPagePath(pathname: string): boolean {
   const TIGHT_EXACT = new Set([
     '/organizations',
+    '/goals',
     '/diagrams',
     '/wireframes',
     '/videos',

@@ -2,8 +2,11 @@ import type { Transition, Variants } from 'framer-motion';
 
 export const DURATION_FAST = 0.15;
 export const DURATION_BASE = 0.22;
+/** A card that goes from one place to another. */
+export const DURATION_TRAVEL = 0.45;
 
 export const easeOut = [0.22, 1, 0.36, 1] as const;
+export const easeTravel = [0.4, 0, 0.1, 1] as const;
 
 export function getTransition(
   reducedMotion: boolean | null,

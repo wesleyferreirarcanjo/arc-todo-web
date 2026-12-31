@@ -171,6 +171,7 @@ describe('MobileBoardFab Navigate labels', () => {
     await user.click(screen.getByRole('menuitem', { name: 'Navigate' }));
     expect(screen.getAllByRole('menuitem').map((item) => item.textContent?.trim())).toEqual([
       'Back',
+      'Goals',
       'Organizations',
       'Make',
       'Devices',

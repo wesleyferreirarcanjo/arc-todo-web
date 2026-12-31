@@ -91,3 +91,304 @@
   overflow-y: auto;
   padding: 0.5rem;
 }
+
+/* Page frame (#arc-1317). */
+.goals-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+/* Wall of projects (#arc-1317). */
+
+/* Board (#arc-1318). */
+/* `overflow: hidden` around the page would stop the column names from staying at the top. */
+.content-area:has(.goals-board),
+.app-main:has(.goals-board) {
+  overflow-x: clip;
+  overflow-y: visible;
+}
+
+.goals-board {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  min-width: 0;
+}
+
+.goals-board-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1.5rem;
+}
+
+.goals-board-bar > * {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.goals-path {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.goals-path button,
+.goals-path [aria-hidden] {
+  color: var(--text-muted);
+  font-family: var(--font-body);
+  font-size: var(--type-body);
+  font-weight: 400;
+}
+
+/* The same five columns for the plain board, the names and every row. A card stops at a
+   comfortable reading width on a very wide screen. */
+.goals-columns {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 24rem));
+  gap: 0.875rem;
+}
+
+.goals-columns > .board-column {
+  min-width: 0;
+  min-height: 12rem;
+  cursor: default;
+}
+
+.goals-columns .board-column-header,
+.goals-heads {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  background: var(--bg-work);
+}
+
+.goals-columns .board-column-header {
+  min-height: 2rem;
+}
+
+.goals-heads .board-column-header {
+  position: static;
+}
+
+.goals-head-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.65rem;
+  min-width: 0;
+}
+
+.goal-row {
+  border-top: 1px solid var(--divider);
+  padding-top: 0.5rem;
+}
+
+.goal-row-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
+  min-height: 2rem;
+}
+
+.goal-row-head h3 {
+  font-size: var(--type-body);
+  font-weight: 600;
+}
+
+.goal-row-soft {
+  color: var(--text-muted);
+  font-size: var(--type-meta);
+}
+
+.goal-row-cells {
+  padding-top: 0.25rem;
+}
+
+.goal-cell {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.5rem;
+  min-width: 0;
+  border-radius: var(--radius-md);
+}
+
+.goal-cell > button {
+  align-self: flex-start;
+}
+
+.goal-card {
+  flex: none;
+  min-width: 0;
+  gap: 0.5rem;
+  cursor: pointer;
+}
+
+.goal-card .task-card-content {
+  gap: 0.3rem;
+  min-width: 0;
+}
+
+/* The title stands beside the chip or the box in the top right. */
+.goal-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 0.25rem 0.5rem;
+  overflow-wrap: anywhere;
+}
+
+.goal-card-head > :is(.goal-agents, .goal-card-pick) {
+  flex: none;
+  order: 1;
+  margin-left: auto;
+}
+
+.goal-card-head h3 {
+  flex: 1 1 4rem;
+  min-width: 0;
+  font-size: var(--type-card);
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+/* The title opens the goal, and its hit area is the whole card. */
+.goal-card-open {
+  display: inline;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: inherit;
+}
+
+.goal-card-open::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+.goal-card-open:focus-visible {
+  outline: none;
+}
+
+.goal-card-open:focus-visible::after {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+  border-radius: var(--radius-md);
+}
+
+.goal-card :is(.goal-agents, .goal-card-pick, .goal-card-menu) {
+  position: relative;
+  z-index: 2;
+}
+
+.goal-card-pick {
+  display: flex;
+  align-items: center;
+  height: 1.4rem;
+}
+
+.goal-card.is-draggable {
+  cursor: grab;
+}
+
+.goal-card-where {
+  overflow: hidden;
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--type-meta);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.goal-card-bug {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 0.25rem;
+  --arc-icon-size: 0.8rem;
+}
+
+.goal-card-status {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  height: 1.6rem;
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--type-meta);
+}
+
+.goal-card-status > span {
+  overflow: hidden;
+  min-width: 0;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The mark that the person is needed is never cut: in a narrow column its words wrap. */
+.goal-card-status:has(.goal-need-text) {
+  height: auto;
+  min-height: 1.6rem;
+}
+
+.goal-card-status > span:has(.goal-need-text),
+.goal-need-text {
+  white-space: normal;
+}
+
+.goal-card-status .goal-agent-step {
+  min-width: 0;
+}
+
+.goal-card .task-context-badges {
+  flex-wrap: wrap;
+}
+
+.goal-card .task-context-badges-meta {
+  margin-left: auto;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .goal-card-menu {
+    opacity: 0;
+    transition: opacity var(--duration-micro) var(--ease-out);
+  }
+
+  .goal-card:is(:hover, :focus-within) .goal-card-menu {
+    opacity: 1;
+  }
+}
+
+/* Below five readable columns the stages stack; each cell of a row then says its stage.
+   The phone's own layout is #arc-1321. */
+@media (max-width: 1023px) {
+  .goals-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .goals-columns > .board-column {
+    min-height: 0;
+  }
+
+  .goals-heads,
+  .goal-cell:not(:has(.goal-card, button)) {
+    display: none;
+  }
+
+  .goal-cell::before {
+    content: attr(data-stage);
+    color: var(--text-muted);
+    font-size: var(--type-meta);
+  }
+}
+
+/* Goal window (#arc-1319). */

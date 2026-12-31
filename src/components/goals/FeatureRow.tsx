@@ -4,14 +4,14 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { Badge, Button, IconButton } from 'arc-frontend/react';
 import type { GoalStage } from '../../lib/api/goals';
 import { COLUMN_DROPPABLE_PREFIX } from '../../lib/board/columnCollisionDetection';
-import { BOARD_STAGES, type BoardRow } from '../../lib/goals/board';
+import { BOARD_STAGES, type BoardRow } from '../../lib/goals/model';
 import { useMotionTransition } from '../../lib/motion/useMotionTransition';
 
-function Cell({ id, label, droppable, children }: { id: string; label: string; droppable: boolean; children: ReactNode }) {
+function Cell({ id, stage, label, droppable, children }: { id: string; stage: string; label: string; droppable: boolean; children: ReactNode }) {
   const { setNodeRef, isOver } = useDroppable({ id, disabled: !droppable });
   const { base } = useMotionTransition();
   return (
-    <section ref={setNodeRef} className="goal-cell" aria-label={label}>
+    <section ref={setNodeRef} className="goal-cell" data-stage={stage} aria-label={label}>
       <motion.div
         className="board-column-drop-highlight"
         aria-hidden="true"
@@ -81,6 +81,7 @@ export function FeatureRow({ row, open, onToggle, droppable, renderCell, onStart
               {BOARD_STAGES.map((stage) => (
                 <Cell
                   key={stage.id}
+                  stage={stage.label}
                   id={`${COLUMN_DROPPABLE_PREFIX}${stage.id}:${row.feature?.id ?? 'loose'}`}
                   label={`${stage.label}, ${name}`}
                   droppable={droppable(stage.id)}

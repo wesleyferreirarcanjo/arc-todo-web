@@ -3,7 +3,7 @@ import { useDraggable } from '@dnd-kit/core';
 import { motion } from 'framer-motion';
 import { Badge, Checkbox, Icon, Menu, Pressable } from 'arc-frontend/react';
 import type { GoalCard as Goal, GoalStage } from '../../lib/api/goals';
-import { BOARD_STAGES } from '../../lib/goals/board';
+import { BOARD_STAGES } from '../../lib/goals/model';
 import { useMotionTransition } from '../../lib/motion/useMotionTransition';
 import { EntityScatterLights } from '../EntityScatterLights';
 import { SubtaskProgressRing } from '../TaskCard';
@@ -101,7 +101,13 @@ export function GoalCard({ goal, where, color, picked, onPick, onOpen, onMove, d
         ) : text ? (
           <p className="goal-card-status">
             <motion.span key={text} initial={reducedMotion ? false : { opacity: 0 }} animate={{ opacity: 1 }} transition={fast}>
-              {goal.need ? <Badge tone="attention">{text}</Badge> : text}
+              {goal.need ? (
+                <Badge tone="attention">
+                  <span className="goal-need-text">{text}</span>
+                </Badge>
+              ) : (
+                text
+              )}
             </motion.span>
           </p>
         ) : null}
