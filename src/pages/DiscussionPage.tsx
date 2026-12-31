@@ -26,6 +26,7 @@ import { useDesignFonts } from '../lib/design/fonts';
 import { designFamily } from '../lib/design/nodeDefaults';
 import { userMessage, WEB_ERROR } from '../lib/errors/messages';
 import type { DesignFont } from '../types/design';
+import { GoalChip } from '../components/goals/GoalChip';
 
 const SAVE_DELAY = 600;
 // ponytail: another device's answer arrives by polling; a live stream would replace this.
@@ -363,7 +364,10 @@ function DiscussionView({ id, org, project }: { id: string; org: string | null; 
       <header className="discussion-head arc-frame">
         <div className="discussion-wrap">
           <Link to="/board" className="discussion-brand"><Icon name="brand" />Arc Todo</Link>
-          <p className="discussion-kicker">Discussion</p>
+          <div className="goal-chip-row">
+            <p className="discussion-kicker">Discussion</p>
+            <GoalChip orgId={place.orgId} projectId={place.projectId} kind="discussion" refId={id} />
+          </div>
           <h1>{discussion.title}</h1>
           {lead && <Text block={lead} />}
         </div>

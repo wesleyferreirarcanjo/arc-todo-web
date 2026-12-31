@@ -11,6 +11,7 @@ import { readMap, type WorkflowMap } from '../lib/workflows/map';
 import { listLibrary } from '../lib/workflows/library';
 import type { RunProgress } from '../components/workflows/LiveRun';
 import '../components/workflows/workflows.css';
+import { GoalChip } from '../components/goals/GoalChip';
 
 const LiveRun = lazy(() => import('../components/workflows/LiveRun').then(m => ({ default: m.LiveRun })));
 const Offline = lazy(() => import('../components/workflows/Offline'));
@@ -223,6 +224,7 @@ function Workspace({ projectId, orgId }: { projectId: string; orgId: string }) {
       <div>
         <h1>Workflows</h1>
         {meta && <p className="page-subtitle">{meta}</p>}
+        {selected && <GoalChip orgId={orgId} projectId={projectId} kind="workflow" refId={selected.workflowId} />}
         {projectsError && <Notice tone="danger" title={projectsError} />}
         {summaries.error && <Notice tone="danger" title={summaries.error} actions={retryButton} />}
       </div>
