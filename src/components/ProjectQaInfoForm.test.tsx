@@ -273,12 +273,57 @@ describe('ProjectQaInfoForm', () => {
 
   it('asks for the password again instead of losing it on a rename', async () => {
     const user = userEvent.setup();
-    await renderSaved();
+    const password = await renderSaved();
+    await user.click(screen.getByRole('button', { name: 'Show password' }));
+    await waitFor(() => expect(password).toHaveValue('s3cret'));
 
     await user.type(screen.getByLabelText('Label'), ' two');
+    expect(password).toHaveValue('');
     await user.click(screen.getByRole('button', { name: 'Save' }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Type the password again');
     expect(updateProjectQaInfo).not.toHaveBeenCalled();
+  });
+
+  it('keeps a login with no matching address until its user is removed', async () => {
+    const user = userEvent.setup();
+    const orphaned = {
+      ...savedProfile,
+      users: [],
+      logins: [{ ...savedProfile.logins[0], environment: 'Old box' }],
+    };
+    fetchProjectQaInfo.mockResolvedValue(orphaned);
+    updateProjectQaInfo.mockResolvedValue(orphaned);
+    render(
+      <MemoryRouter>
+        <ProjectQaInfoForm organizationId="org-1" projectId="proj-1" />
+      </MemoryRouter>,
+    );
+    expect(await screen.findByText(/No address is named Old box/)).toBeInTheDocument();
+    expect(screen.queryByLabelText('Password')).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    expect(await screen.findByText('Saved.')).toBeInTheDocument();
+    expect(deleteTestLogin).not.toHaveBeenCalled();
+
+    await user.click(screen.getAllByRole('button', { name: 'Remove' })[1]);
+    const dialog = await screen.findByRole('dialog', { name: 'Remove user' });
+    await user.click(within(dialog).getByRole('button', { name: 'Remove' }));
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(deleteTestLogin).toHaveBeenCalledWith('org-1', 'proj-1', 'login-1'));
+  });
+
+  it('says the rest was saved when the password could not be', async () => {
+    const user = userEvent.setup();
+    saveTestLogin.mockRejectedValue(new Error('Saved passwords are not set up on this server.'));
+    const password = await renderSaved();
+
+    await user.type(password, 'new-pass');
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'The rest was saved. Saved passwords are not set up on this server.',
+    );
+    expect(password).toHaveValue('new-pass');
   });
 });

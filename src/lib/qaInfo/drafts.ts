@@ -61,15 +61,16 @@ export function profileToDrafts(
   };
 }
 
+/** Undefined for a saved login whose address no longer exists. */
 export function rowEnvironment(
   row: QaUserDraft,
   environments: QaEnvironmentDraft[],
 ): QaEnvironmentDraft | undefined {
-  return (
-    environments.find((item) => item.key === row.envKey) ??
-    environments.find((item) => item.kind === 'test') ??
-    environments[0]
-  );
+  const chosen = environments.find((item) => item.key === row.envKey);
+  if (chosen) return chosen;
+  const { login } = row;
+  if (login) return environments.find((item) => item.name.trim() === login.environment);
+  return environments.find((item) => item.kind === 'test') ?? environments[0];
 }
 
 /** True when the saved password still belongs to this label and address. */
@@ -92,7 +93,8 @@ export type LoginPlan = {
 
 /**
  * What to send after the profile. A login lives under (address name, label), so
- * one that no row keeps on a test address is deleted. Returns an error message
+ * one that no row keeps is deleted. A row whose address is gone keeps its login:
+ * the API does too, until the person removes the row. Returns an error message
  * when saving would lose a password.
  */
 export function planLogins(
@@ -105,6 +107,10 @@ export function planLogins(
   for (const row of users) {
     const environment = rowEnvironment(row, environments);
     const label = row.label.trim();
+    if (row.login && !environment) {
+      kept.add(loginKey(row.login.environment, row.login.label));
+      continue;
+    }
     if (environment?.kind !== 'test' || !label || (!row.login && !row.password)) {
       continue;
     }

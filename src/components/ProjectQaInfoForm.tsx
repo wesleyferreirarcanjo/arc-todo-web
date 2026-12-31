@@ -78,6 +78,7 @@ export function ProjectQaInfoForm({
   const [fakes, setFakes] = useState<QaFakeDraft[]>([]);
   const [logins, setLogins] = useState<QaLogin[]>([]);
   const reading = useRef(new Set<string>());
+  const errorRef = useRef<HTMLDivElement>(null);
   const [notes, setNotes] = useState('');
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -172,6 +173,11 @@ export function ProjectQaInfoForm({
     };
   }, [organizationId, projectId, onEnvironments]);
 
+  // The form is long: Save and "Show" sit far below the message.
+  useEffect(() => {
+    errorRef.current?.scrollIntoView?.({ block: 'nearest' });
+  }, [error]);
+
   async function handleSave() {
     const plan = planLogins(users, environments, logins);
     const validationError =
@@ -217,13 +223,18 @@ export function ProjectQaInfoForm({
           .filter((item) => item.service),
         notes: notes.trim() ? notes.trim() : null,
       });
-      for (const login of plan.saves) {
-        await saveTestLogin(organizationId, projectId, login);
-      }
-      // The API already drops logins of addresses saved as live.
-      const left = savedProfile.logins?.map((login) => login.id);
-      for (const loginId of plan.deletes.filter((id) => !left || left.includes(id))) {
-        await deleteTestLogin(organizationId, projectId, loginId);
+      try {
+        for (const login of plan.saves) {
+          await saveTestLogin(organizationId, projectId, login);
+        }
+        // The API already drops logins of addresses saved as live.
+        const left = savedProfile.logins?.map((login) => login.id);
+        for (const loginId of plan.deletes.filter((id) => !left || left.includes(id))) {
+          await deleteTestLogin(organizationId, projectId, loginId);
+        }
+      } catch (err: unknown) {
+        setError(`The rest was saved. ${userMessage(err, WEB_ERROR.SAVE, { thing: 'the password' })}`);
+        return;
       }
       applyProfile(await fetchProjectQaInfo(organizationId, projectId));
       setSaved(true);
@@ -252,7 +263,11 @@ export function ProjectQaInfoForm({
       )}
 
       {loading && <p className="status-message">Loading QA info...</p>}
-      {error && <Notice tone="danger" title={error} />}
+      {error && (
+        <div ref={errorRef}>
+          <Notice tone="danger" title={error} />
+        </div>
+      )}
       {saved && !error && (
         <p className="status-message" role="status">
           Saved.
@@ -315,7 +330,13 @@ export function ProjectQaInfoForm({
         {users.map((item, index) => {
           const environment = rowEnvironment(item, environments);
           const saved = loginMatches(item, environment);
-          const password = item.password || item.shown || '';
+          // The address a saved login points at, when no address has that name now.
+          const gone =
+            item.login && !environments.some((option) => option.name.trim() === item.login?.environment)
+              ? item.login.environment
+              : null;
+          // A renamed row no longer owns the password it showed.
+          const password = item.password || (saved ? item.shown : '') || '';
           return (
             <div className="qa-info-row" key={item.key}>
               <Field
@@ -329,13 +350,14 @@ export function ProjectQaInfoForm({
                 value={item.email}
                 onChange={(event) => patchUser(item.key, { email: event.target.value })}
               />
-              {environments.length > 1 && (
+              {(environments.length > 1 || (gone && environments.length > 0)) && (
                 <Field
                   as="select"
                   label="Signs in on"
                   value={environment?.key ?? ''}
                   onChange={(event) => patchUser(item.key, { envKey: event.target.value })}
                 >
+                  {gone && <option value="">{gone} (no address)</option>}
                   {environments.map((option, position) => (
                     <option key={option.key} value={option.key}>
                       {option.name.trim() || `Address ${position + 1}`}
@@ -360,7 +382,11 @@ export function ProjectQaInfoForm({
                   }
                 />
               ) : (
-                <p className="qa-info-no-password">Only test addresses keep a password</p>
+                <p className="qa-info-no-password">
+                  {item.login && !environment
+                    ? `No address is named ${item.login.environment}. Remove this user to delete its password.`
+                    : 'Only test addresses keep a password'}
+                </p>
               )}
               <Field
                 label="How to sign in"
