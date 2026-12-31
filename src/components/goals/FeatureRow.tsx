@@ -32,9 +32,11 @@ interface FeatureRowProps {
   droppable: (stage: GoalStage) => boolean;
   renderCell: (stage: GoalStage) => ReactNode;
   onStart?: (ids: string[]) => void;
+  /** The phone shows the cells of one stage only. */
+  only?: GoalStage;
 }
 
-export function FeatureRow({ row, open, onToggle, droppable, renderCell, onStart }: FeatureRowProps) {
+export function FeatureRow({ row, open, onToggle, droppable, renderCell, onStart, only }: FeatureRowProps) {
   const { base } = useMotionTransition();
   const name = row.feature?.name ?? 'Not placed yet';
   const goals = Object.values(row.cells).flat();
@@ -78,7 +80,7 @@ export function FeatureRow({ row, open, onToggle, droppable, renderCell, onStart
             transition={base}
           >
             <div className="goals-columns goal-row-cells">
-              {BOARD_STAGES.map((stage) => (
+              {BOARD_STAGES.filter((stage) => !only || stage.id === only).map((stage) => (
                 <Cell
                   key={stage.id}
                   stage={stage.label}

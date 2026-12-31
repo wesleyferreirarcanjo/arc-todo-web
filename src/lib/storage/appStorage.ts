@@ -173,3 +173,23 @@ export function getFoldedRows(scope: string): string[] {
 export function setFoldedRows(scope: string, ids: string[]): void {
   localStorage.setItem(`${GOALS_FOLDED_KEY}:${scope}`, JSON.stringify(ids));
 }
+
+const GOALS_GUIDE_KEY = 'arc-todo-goals-guide';
+const GOALS_STAGE_KEY = 'arc_todo_goals_stage';
+
+export function getGoalsGuideSeen(): boolean {
+  return localStorage.getItem(GOALS_GUIDE_KEY) === 'seen';
+}
+
+export function setGoalsGuideSeen(): void {
+  localStorage.setItem(GOALS_GUIDE_KEY, 'seen');
+}
+
+/** The stage tab of the phone's goals board. */
+export function getGoalsStage(): string | null {
+  return localStorage.getItem(GOALS_STAGE_KEY);
+}
+
+export function setGoalsStage(stage: string): void {
+  localStorage.setItem(GOALS_STAGE_KEY, stage);
+}
