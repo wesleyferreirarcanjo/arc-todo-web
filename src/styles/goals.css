@@ -91,3 +91,217 @@
   overflow-y: auto;
   padding: 0.5rem;
 }
+
+/* ===== Goal window and New (#arc-1319) ===== */
+
+@media (min-width: 641px) {
+  .arc-dialog.task-details-modal.goal-window {
+    width: min(100% - 64px, 68rem);
+    height: min(90dvh, 54rem);
+  }
+
+  /* A backlog item has little to say. */
+  .arc-dialog.task-details-modal.goal-window.is-item {
+    width: min(100% - 64px, 52rem);
+    height: fit-content;
+    min-height: 26rem;
+  }
+}
+
+.goal-window-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 18rem);
+  gap: 0 1.5rem;
+}
+
+.goal-window-main,
+.goal-window-side {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  min-width: 0;
+}
+
+.goal-window-side {
+  padding-left: 1.5rem;
+  border-left: 1px solid var(--divider);
+}
+
+.goal-now {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding-bottom: 1.25rem;
+  border-bottom: 1px solid var(--divider);
+}
+
+.goal-now > .goal-tell,
+.goal-now > .goal-steps {
+  align-self: stretch;
+}
+
+.goal-now-eyebrow {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--type-meta);
+  font-weight: 600;
+}
+
+.goal-now-title {
+  margin: -0.4rem 0 0;
+  font-size: var(--type-body);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.goal-now .goal-tell input {
+  border: 1px solid var(--border-strong);
+}
+
+.goal-now .agent-run-status:empty {
+  display: none;
+}
+
+.goal-soft {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--type-label);
+}
+
+.goal-part {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  overflow-wrap: anywhere;
+}
+
+.goal-part h3 {
+  margin: 0;
+  font-size: var(--type-label);
+  font-weight: 600;
+}
+
+.goal-part p {
+  margin: 0;
+  max-width: 60ch;
+}
+
+.goal-part-head {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.goal-rows,
+.goal-plain {
+  display: grid;
+  gap: 0.6rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--type-label);
+}
+
+.goal-rows li {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  --arc-icon-size: 0.95rem;
+}
+
+.goal-rows svg {
+  flex: none;
+  margin-top: 0.15rem;
+  color: var(--text-muted);
+}
+
+.goal-rows li[data-done] svg {
+  color: var(--success-text);
+}
+
+.goal-rows li > span {
+  display: grid;
+  min-width: 0;
+}
+
+.goal-rows small {
+  color: var(--text-muted);
+  font-size: var(--type-meta);
+}
+
+.goal-line-edit {
+  display: flex;
+  flex: 1;
+  align-items: flex-end;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.goal-line-edit > :first-child {
+  flex: 1;
+  min-width: 0;
+}
+
+.goal-window-link {
+  font-size: var(--type-label);
+}
+
+.goal-window-note {
+  flex: 1;
+  margin: 0;
+  color: var(--danger-text);
+  font-size: var(--type-label);
+}
+
+.goal-window-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+
+.goal-window-hint:empty {
+  display: none;
+}
+
+.goal-window .arc-dialog-footer:has(> .goal-window-actions:empty):has(> .goal-window-note:empty) {
+  display: none;
+}
+
+.goal-window-loading,
+.goal-new {
+  display: grid;
+  justify-items: stretch;
+  gap: 0.75rem;
+}
+
+@media (max-width: 640px) {
+  .goal-window-body {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.5rem;
+  }
+
+  .goal-window-side {
+    padding-left: 0;
+    border-left: 0;
+  }
+
+  .goal-window .arc-btn[class],
+  .goal-window .arc-icon-btn {
+    min-height: 2.75rem;
+  }
+
+  .goal-window .arc-icon-btn {
+    min-width: 2.75rem;
+  }
+
+  .goal-window-actions {
+    justify-content: center;
+  }
+
+  .goal-window-note:empty {
+    display: none;
+  }
+}
