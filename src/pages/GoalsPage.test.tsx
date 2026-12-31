@@ -10,7 +10,7 @@ const live = vi.hoisted(() => ({
   value: { goals: new Map(), runs: [], needs: 0, connected: true, projects: new Map() } as GoalsLive,
 }));
 vi.mock('../hooks/useGoalsLive', () => ({ useGoalsLive: () => live.value }));
-vi.mock('../lib/api/goals', () => ({ fetchGoalsSummary: vi.fn(), fetchGoals: vi.fn(async () => ({ items: [], next: null })) }));
+vi.mock('../lib/api/goals', () => ({ fetchGoalsSummary: vi.fn(), fetchGoals: vi.fn(async () => ({ items: [], next: null })), fetchGoalSystems: vi.fn(async () => []) }));
 vi.mock('../context/WorkspaceContext', () => ({
   useWorkspace: () => ({ organizations: [{ id: 'o', name: 'personal' }] }),
 }));

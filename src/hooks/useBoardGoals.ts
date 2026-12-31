@@ -116,7 +116,7 @@ export function useBoardGoals() {
     }
   };
 
-  return { goals, failed: stored.failed, live, move };
+  return { goals, failed: stored.failed, move };
 }
 
 /** The systems and features of the given projects, each read once. */

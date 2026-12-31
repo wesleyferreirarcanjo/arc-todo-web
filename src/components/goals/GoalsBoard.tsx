@@ -1,10 +1,10 @@
 import { useRef, useState, type ReactNode } from 'react';
 import { DndContext, DragOverlay, PointerSensor, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core';
-import { Button, ConfirmDialog, Notice, Skeleton } from 'arc-frontend/react';
+import { Button, ConfirmDialog, Notice } from 'arc-frontend/react';
 import { loadBoardGoals, useBoardGoals, useGoalSystems } from '../../hooks/useBoardGoals';
 import { BOARD_MOBILE_QUERY, useMediaQuery } from '../../hooks/useMediaQuery';
 import type { GoalCard as Goal, GoalStage } from '../../lib/api/goals';
-import { columnCollisionDetection, COLUMN_DROPPABLE_PREFIX } from '../../lib/board/columnCollisionDetection';
+import { columnCollisionDetection } from '../../lib/board/columnCollisionDetection';
 import { getProjectColor } from '../../lib/color/entityColor';
 import { userMessage, WEB_ERROR } from '../../lib/errors/messages';
 import { BOARD_STAGES, firstCards, needFirst, onBoard, rowsOf } from '../../lib/goals/model';
@@ -23,7 +23,7 @@ const MOST_BACKLOG = 5;
 const MOST_ROW_BACKLOG = 2;
 
 export function GoalsBoard({ route, go, projects, project, openGoal, picked: pickedIds, onStart }: GoalsSlotProps) {
-  const { goals, failed, live, move } = useBoardGoals();
+  const { goals, failed, move } = useBoardGoals();
   const { reducedMotion } = useMotionTransition();
   const isPhone = useMediaQuery(BOARD_MOBILE_QUERY);
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 8 } }));
@@ -68,7 +68,7 @@ export function GoalsBoard({ route, go, projects, project, openGoal, picked: pic
       await move(goal, orgId, stage);
     } catch (error) {
       console.error('Could not move the goal', error);
-      setMoveError(userMessage(error, WEB_ERROR.ACTION_FAILED));
+      setMoveError(userMessage(error, WEB_ERROR.MOVE, { thing: goal.displayId }));
     }
   }
 
@@ -95,7 +95,9 @@ export function GoalsBoard({ route, go, projects, project, openGoal, picked: pic
 
   function whereOf(goal: Goal): string | null {
     if (systemRow) return null;
-    const rows = systems.get(goal.projectId) ?? [];
+    const rows = systems.get(goal.projectId);
+    // Keeps the line, so the card neither jumps nor says "Not placed yet" before the systems are in.
+    if (!rows) return '\u00a0';
     const nameOf = (id: string | null) => rows.find((row) => row.id === id)?.name;
     if (!project) return [projectOf(goal)?.name, nameOf(goal.systemId)].filter(Boolean).join(' · ');
     return [nameOf(goal.systemId), nameOf(goal.featureId) ?? 'Not placed yet'].filter(Boolean).join(' · ');
