@@ -1231,3 +1231,120 @@
     min-height: 2.75rem;
   }
 }
+
+/* Start tray (#arc-1330). The look is the Smart Copy basket tray's; it holds lines here. */
+.goals-tray {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.75rem;
+  width: min(29rem, calc(100vw - 2rem));
+  max-width: none;
+  max-height: 60dvh;
+  overflow-y: auto;
+}
+
+.goals-tray-title {
+  font-size: var(--type-label);
+}
+
+.goals-tray-line {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.goals-tray-line + .goals-tray-line {
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--divider);
+}
+
+.goals-tray-project {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: var(--type-label);
+  font-weight: 600;
+}
+
+.goals-tray-dot {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+}
+
+.goals-tray-info {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--type-meta);
+  overflow-wrap: anywhere;
+}
+
+.goals-tray-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.goals-tray-agents {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--text-muted);
+  font-size: var(--type-meta);
+}
+
+.goals-tray-copy,
+.goals-tray-end {
+  margin-left: auto;
+}
+
+.goals-tray-end {
+  align-self: flex-end;
+}
+
+.goals-start-hand {
+  display: grid;
+  align-self: stretch;
+  gap: 0.35rem;
+  font-size: var(--type-meta);
+}
+
+.goals-start-hand p,
+.goals-start-error {
+  margin: 0;
+  color: var(--danger-text);
+  font-size: var(--type-meta);
+}
+
+.goals-start-hand textarea {
+  width: 100%;
+  resize: vertical;
+}
+
+/* Phone: one line above the bottom bar; the rest is in the sheet. */
+.goals-tray.is-line {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+}
+
+/* Below the desktop width the tray spans the room beside the round button. */
+@media (max-width: 1023px) {
+  .goals-tray {
+    width: auto;
+  }
+}
+
+.goals-tray-sheet .goals-tray-line + .goals-tray-line {
+  margin-top: 0.75rem;
+}
+
+.goals-tray-sheet .goals-tray-line:last-child {
+  margin-bottom: 0.25rem;
+}

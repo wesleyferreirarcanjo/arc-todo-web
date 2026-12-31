@@ -19,7 +19,7 @@ function tileText(row: GoalProjectSummary): string {
 }
 
 /** The wall of projects (#arc-1317). */
-export function ProjectWall({ projects, go, openGoal, onStart }: GoalsSlotProps) {
+export function ProjectWall({ projects, go, openGoal, picked, onStart }: GoalsSlotProps) {
   const { goals, runs } = useGoalsLive();
   const { organizations } = useWorkspace();
   const { reducedMotion, travel } = useMotionTransition();
@@ -50,7 +50,7 @@ export function ProjectWall({ projects, go, openGoal, onStart }: GoalsSlotProps)
               runs={runs}
               onOpen={() => open(row)}
               openGoal={openGoal}
-              onStart={onStart}
+              onStart={(ids) => onStart([...new Set([...picked, ...ids])])}
             />
           </motion.li>
         ))}

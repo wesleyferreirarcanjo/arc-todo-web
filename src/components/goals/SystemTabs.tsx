@@ -26,6 +26,14 @@ export function SystemTabs({ systems, goals, selected, onSelect }: SystemTabsPro
   );
 }
 
+export function StartAllReady({ onStart }: { onStart: () => void }) {
+  return (
+    <Button size="sm" icon="play" onClick={onStart}>
+      Start all ready
+    </Button>
+  );
+}
+
 export function BugsOnly({ pressed, onToggle }: { pressed: boolean; onToggle: () => void }) {
   return (
     <Button variant="quiet" icon="bug" pressed={pressed} onClick={onToggle}>
