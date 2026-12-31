@@ -4,9 +4,12 @@ import { Field, IconButton } from 'arc-frontend/react';
 type PasswordInputProps = Omit<ComponentProps<'input'>, 'type' | 'size'> & {
   label: string;
   error?: string;
+  hint?: string;
+  /** Called when the person asks to see it, for a value that is loaded on demand. */
+  onShow?: () => void;
 };
 
-export function PasswordInput(props: PasswordInputProps) {
+export function PasswordInput({ onShow, ...props }: PasswordInputProps) {
   const [visible, setVisible] = useState(false);
 
   return (
@@ -19,7 +22,10 @@ export function PasswordInput(props: PasswordInputProps) {
           label={visible ? 'Hide password' : 'Show password'}
           variant="quiet"
           pressed={visible}
-          onClick={() => setVisible((v) => !v)}
+          onClick={() => {
+            if (!visible) onShow?.();
+            setVisible((v) => !v);
+          }}
         />
       }
     />

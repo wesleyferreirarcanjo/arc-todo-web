@@ -7,10 +7,16 @@ import { QA_INVALID_URL_MESSAGE } from '../lib/qaInfo/validate';
 
 const fetchProjectQaInfo = vi.fn();
 const updateProjectQaInfo = vi.fn();
+const saveTestLogin = vi.fn();
+const deleteTestLogin = vi.fn();
+const readTestLogin = vi.fn();
 
 vi.mock('../lib/api/qaInfo', () => ({
   fetchProjectQaInfo: (...args: unknown[]) => fetchProjectQaInfo(...args),
   updateProjectQaInfo: (...args: unknown[]) => updateProjectQaInfo(...args),
+  saveTestLogin: (...args: unknown[]) => saveTestLogin(...args),
+  deleteTestLogin: (...args: unknown[]) => deleteTestLogin(...args),
+  readTestLogin: (...args: unknown[]) => readTestLogin(...args),
 }));
 
 const emptyProfile = {
@@ -28,6 +34,10 @@ describe('ProjectQaInfoForm', () => {
   beforeEach(() => {
     fetchProjectQaInfo.mockReset();
     updateProjectQaInfo.mockReset();
+    saveTestLogin.mockReset();
+    deleteTestLogin.mockReset();
+    readTestLogin.mockReset();
+    readTestLogin.mockResolvedValue({ username: 'ana', password: 's3cret', url: 'https://example.com' });
     fetchProjectQaInfo.mockResolvedValue(emptyProfile);
     updateProjectQaInfo.mockResolvedValue(emptyProfile);
   });
@@ -44,10 +54,10 @@ describe('ProjectQaInfoForm', () => {
       </MemoryRouter>,
     );
 
-    await screen.findByRole('heading', { name: 'Environments' });
-    await user.click(screen.getByRole('button', { name: 'Add environment' }));
+    await screen.findByRole('heading', { name: 'Addresses' });
+    await user.click(screen.getByRole('button', { name: 'Add address' }));
     await user.type(screen.getByLabelText('Name'), 'URL ruim');
-    await user.type(screen.getByLabelText('URL'), 'nao-e-um-site');
+    await user.type(screen.getByLabelText('Address'), 'nao-e-um-site');
     await user.click(screen.getByRole('button', { name: 'Save' }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
@@ -83,16 +93,16 @@ describe('ProjectQaInfoForm', () => {
     );
 
     await screen.findByRole('heading', { name: 'Notes' });
-    await user.click(screen.getByRole('button', { name: 'Add environment' }));
+    await user.click(screen.getByRole('button', { name: 'Add address' }));
     const nameFields = screen.getAllByLabelText('Name');
     await user.type(nameFields[0], 'Ambiente de teste QA');
-    await user.type(screen.getByLabelText('URL'), 'https://example.com');
+    await user.type(screen.getByLabelText('Address'), 'https://example.com');
     const envNotes = screen.getAllByLabelText('Notes');
     await user.type(envNotes[0], 'só para este teste');
 
     await user.click(screen.getByRole('button', { name: 'Add user' }));
     await user.type(screen.getByLabelText('Label'), 'Membro de teste');
-    await user.type(screen.getByLabelText('Email'), 'membro.teste@example.com');
+    await user.type(screen.getByLabelText('User'), 'membro.teste@example.com');
     await user.type(screen.getByLabelText('How to sign in'), 'botão Google');
 
     const notesBoxes = screen.getAllByLabelText('Notes');
@@ -108,6 +118,7 @@ describe('ProjectQaInfoForm', () => {
           name: 'Ambiente de teste QA',
           url: 'https://example.com',
           notes: 'só para este teste',
+          kind: 'live',
         },
       ],
       users: [
@@ -118,6 +129,7 @@ describe('ProjectQaInfoForm', () => {
           notes: undefined,
         },
       ],
+      fakes: [],
       notes: 'Menu lateral: All tasks.',
     });
     expect(screen.queryByLabelText('Password')).not.toBeInTheDocument();
@@ -144,9 +156,9 @@ describe('ProjectQaInfoForm', () => {
     await user.click(screen.getByRole('button', { name: 'Remove' }));
 
     expect(screen.getByDisplayValue('Staging')).toBeInTheDocument();
-    const dialog = await screen.findByRole('dialog', { name: 'Remove environment' });
+    const dialog = await screen.findByRole('dialog', { name: 'Remove address' });
     expect(dialog).toHaveTextContent(
-      'Remove this environment? This cannot be undone.',
+      'Remove this address? This cannot be undone.',
     );
 
     await user.click(within(dialog).getByRole('button', { name: 'Remove' }));
@@ -155,7 +167,118 @@ describe('ProjectQaInfoForm', () => {
       expect(screen.queryByDisplayValue('Staging')).not.toBeInTheDocument();
     });
     expect(
-      screen.queryByRole('dialog', { name: 'Remove environment' }),
+      screen.queryByRole('dialog', { name: 'Remove address' }),
     ).not.toBeInTheDocument();
+  });
+
+  const savedProfile = {
+    ...emptyProfile,
+    id: 'qa-1',
+    environments: [{ name: 'Staging', url: 'https://example.com', kind: 'test' }],
+    users: [{ label: 'Admin', email: 'ana' }],
+    fakes: [{ service: 'Payments', url: 'https://fake.example.com', covers: 'checkout' }],
+    logins: [
+      { id: 'login-1', environment: 'Staging', label: 'Admin', username: 'ana', hasPassword: true },
+    ],
+  };
+
+  async function renderSaved() {
+    fetchProjectQaInfo.mockResolvedValue(savedProfile);
+    render(
+      <MemoryRouter>
+        <ProjectQaInfoForm organizationId="org-1" projectId="proj-1" />
+      </MemoryRouter>,
+    );
+    return (await screen.findByLabelText('Password')) as HTMLInputElement;
+  }
+
+  it('shows dots for a saved login and reads it only once on "Show"', async () => {
+    const user = userEvent.setup();
+    const password = await renderSaved();
+
+    expect(password).toHaveValue('');
+    expect(password).toHaveAttribute('placeholder', '••••••••');
+    expect(screen.getByText('Saved')).toBeInTheDocument();
+    expect(screen.getByDisplayValue('checkout')).toBeInTheDocument();
+    expect(readTestLogin).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole('button', { name: 'Show password' }));
+    await waitFor(() => expect(password).toHaveValue('s3cret'));
+    expect(password).toHaveAttribute('type', 'text');
+    await user.click(screen.getByRole('button', { name: 'Hide password' }));
+    await user.click(screen.getByRole('button', { name: 'Show password' }));
+
+    expect(readTestLogin).toHaveBeenCalledTimes(1);
+    expect(readTestLogin).toHaveBeenCalledWith('org-1', 'proj-1', 'login-1');
+  });
+
+  it('hides the password on a live address and leaves the removal to the API', async () => {
+    const user = userEvent.setup();
+    updateProjectQaInfo.mockResolvedValue({ ...savedProfile, logins: [] });
+    await renderSaved();
+
+    await user.click(screen.getByRole('radio', { name: 'Live' }));
+    expect(screen.queryByLabelText('Password')).not.toBeInTheDocument();
+    expect(screen.getByText('Only test addresses keep a password')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    expect(await screen.findByText('Saved.')).toBeInTheDocument();
+    expect(deleteTestLogin).not.toHaveBeenCalled();
+    expect(saveTestLogin).not.toHaveBeenCalled();
+  });
+
+  it('deletes the login of a removed user on save', async () => {
+    const user = userEvent.setup();
+    updateProjectQaInfo.mockResolvedValue(savedProfile);
+    await renderSaved();
+
+    const removeButtons = screen.getAllByRole('button', { name: 'Remove' });
+    await user.click(removeButtons[1]);
+    const dialog = await screen.findByRole('dialog', { name: 'Remove user' });
+    await user.click(within(dialog).getByRole('button', { name: 'Remove' }));
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+
+    await waitFor(() => expect(deleteTestLogin).toHaveBeenCalledWith('org-1', 'proj-1', 'login-1'));
+  });
+
+  it('sends no password when it was left empty', async () => {
+    const user = userEvent.setup();
+    await renderSaved();
+
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+
+    expect(await screen.findByText('Saved.')).toBeInTheDocument();
+    expect(saveTestLogin).not.toHaveBeenCalled();
+    expect(deleteTestLogin).not.toHaveBeenCalled();
+  });
+
+  it('saves a typed password after the profile and keeps it out of storage', async () => {
+    const user = userEvent.setup();
+    const password = await renderSaved();
+
+    await user.type(password, 'new-pass');
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+
+    await waitFor(() =>
+      expect(saveTestLogin).toHaveBeenCalledWith('org-1', 'proj-1', {
+        environment: 'Staging',
+        label: 'Admin',
+        username: 'ana',
+        password: 'new-pass',
+      }),
+    );
+    expect(JSON.stringify(updateProjectQaInfo.mock.calls)).not.toContain('new-pass');
+    expect(JSON.stringify({ ...localStorage })).not.toContain('new-pass');
+  });
+
+  it('asks for the password again instead of losing it on a rename', async () => {
+    const user = userEvent.setup();
+    await renderSaved();
+
+    await user.type(screen.getByLabelText('Label'), ' two');
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Type the password again');
+    expect(updateProjectQaInfo).not.toHaveBeenCalled();
   });
 });

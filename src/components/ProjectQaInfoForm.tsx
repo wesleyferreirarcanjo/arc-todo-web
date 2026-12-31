@@ -1,17 +1,32 @@
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Button, ConfirmDialog, Field, Notice, Toast } from 'arc-frontend/react';
+import { Button, ConfirmDialog, Field, Notice, Segmented, Toast } from 'arc-frontend/react';
 import { useDeferredDelete } from '../hooks/useDeferredDelete';
 import { userMessage, WEB_ERROR } from '../lib/errors/messages';
-import { fetchProjectQaInfo, updateProjectQaInfo } from '../lib/api/qaInfo';
+import {
+  deleteTestLogin,
+  fetchProjectQaInfo,
+  readTestLogin,
+  saveTestLogin,
+  updateProjectQaInfo,
+} from '../lib/api/qaInfo';
+import { PasswordInput } from './PasswordInput';
+import {
+  loginMatches,
+  planLogins,
+  profileToDrafts,
+  rowEnvironment,
+} from '../lib/qaInfo/drafts';
 import {
   emptyEnvironmentDraft,
+  emptyFakeDraft,
   emptyUserDraft,
   validateQaDraft,
   type QaEnvironmentDraft,
+  type QaFakeDraft,
   type QaUserDraft,
 } from '../lib/qaInfo/validate';
-import type { ProjectQaInfo } from '../types/qaInfo';
+import type { ProjectQaInfo, QaLogin } from '../types/qaInfo';
 import { focusAfterDelete } from '../lib/ui/focusAfterDelete';
 
 let draftKey = 0;
@@ -20,7 +35,12 @@ function nextKey(): string {
   return `qa-${draftKey}`;
 }
 
-type RemoveKind = 'environment' | 'user';
+const KIND_OPTIONS = [
+  { value: 'test', label: 'Test' },
+  { value: 'live', label: 'Live' },
+];
+
+type RemoveKind = 'environment' | 'user' | 'fake';
 type RemoveTarget = { kind: RemoveKind; key: string };
 
 function removeCopy(kind: RemoveKind): {
@@ -28,40 +48,12 @@ function removeCopy(kind: RemoveKind): {
   description: string;
   toast: string;
 } {
-  if (kind === 'environment') {
-    return {
-      title: 'Remove environment',
-      description: 'Remove this environment? This cannot be undone.',
-      toast: 'Environment removed',
-    };
-  }
+  const noun = { environment: 'address', user: 'user', fake: 'fake service' }[kind];
+  const toast = { environment: 'Address removed', user: 'User removed', fake: 'Service removed' }[kind];
   return {
-    title: 'Remove user',
-    description: 'Remove this user? This cannot be undone.',
-    toast: 'User removed',
-  };
-}
-
-function profileToDrafts(profile: ProjectQaInfo): {
-  environments: QaEnvironmentDraft[];
-  users: QaUserDraft[];
-  notes: string;
-} {
-  return {
-    environments: profile.environments.map((item) => ({
-      key: nextKey(),
-      name: item.name,
-      url: item.url,
-      notes: item.notes ?? '',
-    })),
-    users: profile.users.map((item) => ({
-      key: nextKey(),
-      label: item.label,
-      email: item.email ?? '',
-      howToSignIn: item.howToSignIn ?? '',
-      notes: item.notes ?? '',
-    })),
-    notes: profile.notes ?? '',
+    title: `Remove ${noun}`,
+    description: `Remove this ${noun}? This cannot be undone.`,
+    toast,
   };
 }
 
@@ -83,6 +75,9 @@ export function ProjectQaInfoForm({
   const formId = useId();
   const [environments, setEnvironments] = useState<QaEnvironmentDraft[]>([]);
   const [users, setUsers] = useState<QaUserDraft[]>([]);
+  const [fakes, setFakes] = useState<QaFakeDraft[]>([]);
+  const [logins, setLogins] = useState<QaLogin[]>([]);
+  const reading = useRef(new Set<string>());
   const [notes, setNotes] = useState('');
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -96,8 +91,47 @@ export function ProjectQaInfoForm({
     ? removeCopy(removeTarget.kind)
     : { title: 'Remove', description: '', toast: '' };
 
+  function patchUser(key: string, patch: Partial<QaUserDraft>) {
+    setUsers((prev) => prev.map((row) => (row.key === key ? { ...row, ...patch } : row)));
+  }
+
+  function patchEnvironment(key: string, patch: Partial<QaEnvironmentDraft>) {
+    setEnvironments((prev) => prev.map((row) => (row.key === key ? { ...row, ...patch } : row)));
+  }
+
+  function patchFake(key: string, patch: Partial<QaFakeDraft>) {
+    setFakes((prev) => prev.map((row) => (row.key === key ? { ...row, ...patch } : row)));
+  }
+
+  function applyProfile(profile: ProjectQaInfo) {
+    const draft = profileToDrafts(profile, nextKey);
+    onEnvironments?.({ projectId: profile.projectId, environments: profile.environments });
+    setEnvironments(draft.environments);
+    setUsers(draft.users);
+    setFakes(draft.fakes);
+    setLogins(profile.logins ?? []);
+    setNotes(draft.notes);
+  }
+
+  async function showPassword(row: QaUserDraft) {
+    const loginId = row.login?.id;
+    if (!loginId || row.password || row.shown !== null || reading.current.has(loginId)) return;
+    reading.current.add(loginId);
+    setError(null);
+    try {
+      const { password } = await readTestLogin(organizationId, projectId, loginId);
+      patchUser(row.key, { shown: password });
+    } catch (err: unknown) {
+      setError(userMessage(err, WEB_ERROR.LOAD, { thing: 'the password' }));
+    } finally {
+      reading.current.delete(loginId);
+    }
+  }
+
   function commitRemove(target: RemoveTarget) {
-    if (target.kind === 'environment') {
+    if (target.kind === 'fake') {
+      setFakes((prev) => prev.filter((row) => row.key !== target.key));
+    } else if (target.kind === 'environment') {
       setEnvironments((prev) => prev.filter((row) => row.key !== target.key));
     } else {
       setUsers((prev) => prev.filter((row) => row.key !== target.key));
@@ -123,11 +157,7 @@ export function ProjectQaInfoForm({
     void fetchProjectQaInfo(organizationId, projectId)
       .then((profile) => {
         if (cancelled) return;
-        const draft = profileToDrafts(profile);
-        onEnvironments?.({ projectId: profile.projectId, environments: profile.environments });
-        setEnvironments(draft.environments);
-        setUsers(draft.users);
-        setNotes(draft.notes);
+        applyProfile(profile);
       })
       .catch((err: unknown) => {
         if (!cancelled) {
@@ -143,8 +173,11 @@ export function ProjectQaInfoForm({
   }, [organizationId, projectId, onEnvironments]);
 
   async function handleSave() {
-    const validationError = validateQaDraft({ environments, users });
-    if (validationError) {
+    const plan = planLogins(users, environments, logins);
+    const validationError =
+      validateQaDraft({ environments, users, fakes }) ??
+      (typeof plan === 'string' ? plan : null);
+    if (validationError || typeof plan === 'string') {
       setError(validationError);
       setSaved(false);
       return;
@@ -154,12 +187,14 @@ export function ProjectQaInfoForm({
     setError(null);
     setSaved(false);
     try {
+      // Addresses first: the API checks a login against the saved kind.
       const savedProfile = await updateProjectQaInfo(organizationId, projectId, {
         environments: environments
           .map((item) => ({
             name: item.name.trim(),
             url: item.url.trim(),
             notes: item.notes.trim() || undefined,
+            kind: item.kind,
           }))
           .filter((item) => item.name || item.url || item.notes),
         users: users
@@ -172,13 +207,25 @@ export function ProjectQaInfoForm({
           .filter(
             (item) => item.label || item.email || item.howToSignIn || item.notes,
           ),
+        fakes: fakes
+          .map((item) => ({
+            service: item.service.trim(),
+            url: item.url.trim(),
+            covers: item.covers.trim(),
+            resetUrl: item.resetUrl.trim() || undefined,
+          }))
+          .filter((item) => item.service),
         notes: notes.trim() ? notes.trim() : null,
       });
-      const draft = profileToDrafts(savedProfile);
-      onEnvironments?.({ projectId: savedProfile.projectId, environments: savedProfile.environments });
-      setEnvironments(draft.environments);
-      setUsers(draft.users);
-      setNotes(draft.notes);
+      for (const login of plan.saves) {
+        await saveTestLogin(organizationId, projectId, login);
+      }
+      // The API already drops logins of addresses saved as live.
+      const left = savedProfile.logins?.map((login) => login.id);
+      for (const loginId of plan.deletes.filter((id) => !left || left.includes(id))) {
+        await deleteTestLogin(organizationId, projectId, loginId);
+      }
+      applyProfile(await fetchProjectQaInfo(organizationId, projectId));
       setSaved(true);
     } catch (err: unknown) {
       setError(userMessage(err, WEB_ERROR.SAVE, { thing: 'QA info' }));
@@ -213,61 +260,43 @@ export function ProjectQaInfoForm({
       )}
 
       <section className="qa-info-section" aria-labelledby={`${formId}-environments`}>
-        <SectionHeading id={`${formId}-environments`}>Environments</SectionHeading>
+        <SectionHeading id={`${formId}-environments`}>Addresses</SectionHeading>
         {environments.map((item, index) => (
           <div className="qa-info-row" key={item.key}>
             <Field
               label="Name"
               value={item.name}
-              onChange={(event) =>
-                setEnvironments((prev) =>
-                  prev.map((row) =>
-                    row.key === item.key
-                      ? { ...row, name: event.target.value }
-                      : row,
-                  ),
-                )
-              }
+              onChange={(event) => patchEnvironment(item.key, { name: event.target.value })}
             />
             <Field
-              label="URL"
+              label="Address"
               inputMode="url"
               autoComplete="url"
               value={item.url}
-              onChange={(event) =>
-                setEnvironments((prev) =>
-                  prev.map((row) =>
-                    row.key === item.key
-                      ? { ...row, url: event.target.value }
-                      : row,
-                  ),
-                )
+              onChange={(event) => patchEnvironment(item.key, { url: event.target.value })}
+            />
+            <Segmented
+              label="Address type"
+              options={KIND_OPTIONS}
+              value={item.kind}
+              onSelect={(value) =>
+                patchEnvironment(item.key, { kind: value === 'test' ? 'test' : 'live' })
               }
             />
             <Field
               label="Notes"
               value={item.notes}
-              onChange={(event) =>
-                setEnvironments((prev) =>
-                  prev.map((row) =>
-                    row.key === item.key
-                      ? { ...row, notes: event.target.value }
-                      : row,
-                  ),
-                )
-              }
+              onChange={(event) => patchEnvironment(item.key, { notes: event.target.value })}
             />
             <div className="qa-info-row-actions">
               <Button
                 variant="quiet-danger"
-                onClick={() =>
-                  requestRemove({ kind: 'environment', key: item.key })
-                }
+                onClick={() => requestRemove({ kind: 'environment', key: item.key })}
               >
                 Remove
               </Button>
             </div>
-            <span className="sr-only">Environment {index + 1}</span>
+            <span className="sr-only">Address {index + 1}</span>
           </div>
         ))}
         <div className="qa-info-section-actions">
@@ -276,84 +305,134 @@ export function ProjectQaInfoForm({
               setEnvironments((prev) => [...prev, emptyEnvironmentDraft(nextKey())])
             }
           >
-            Add environment
+            Add address
           </Button>
         </div>
       </section>
 
       <section className="qa-info-section" aria-labelledby={`${formId}-users`}>
         <SectionHeading id={`${formId}-users`}>Test users</SectionHeading>
-        {users.map((item, index) => (
-          <div className="qa-info-row" key={item.key}>
-            <Field
-              label="Label"
-              value={item.label}
-              onChange={(event) =>
-                setUsers((prev) =>
-                  prev.map((row) =>
-                    row.key === item.key
-                      ? { ...row, label: event.target.value }
-                      : row,
-                  ),
-                )
-              }
-            />
-            <Field
-              label="Email"
-              type="email"
-              value={item.email}
-              onChange={(event) =>
-                setUsers((prev) =>
-                  prev.map((row) =>
-                    row.key === item.key
-                      ? { ...row, email: event.target.value }
-                      : row,
-                  ),
-                )
-              }
-            />
-            <Field
-              label="How to sign in"
-              value={item.howToSignIn}
-              onChange={(event) =>
-                setUsers((prev) =>
-                  prev.map((row) =>
-                    row.key === item.key
-                      ? { ...row, howToSignIn: event.target.value }
-                      : row,
-                  ),
-                )
-              }
-            />
-            <Field
-              label="Notes"
-              value={item.notes}
-              onChange={(event) =>
-                setUsers((prev) =>
-                  prev.map((row) =>
-                    row.key === item.key
-                      ? { ...row, notes: event.target.value }
-                      : row,
-                  ),
-                )
-              }
-            />
-            <div className="qa-info-row-actions">
-              <Button
-                variant="quiet-danger"
-                onClick={() => requestRemove({ kind: 'user', key: item.key })}
-              >
-                Remove
-              </Button>
+        {users.map((item, index) => {
+          const environment = rowEnvironment(item, environments);
+          const saved = loginMatches(item, environment);
+          const password = item.password || item.shown || '';
+          return (
+            <div className="qa-info-row" key={item.key}>
+              <Field
+                label="Label"
+                value={item.label}
+                onChange={(event) => patchUser(item.key, { label: event.target.value })}
+              />
+              <Field
+                label="User"
+                autoComplete="off"
+                value={item.email}
+                onChange={(event) => patchUser(item.key, { email: event.target.value })}
+              />
+              {environments.length > 1 && (
+                <Field
+                  as="select"
+                  label="Signs in on"
+                  value={environment?.key ?? ''}
+                  onChange={(event) => patchUser(item.key, { envKey: event.target.value })}
+                >
+                  {environments.map((option, position) => (
+                    <option key={option.key} value={option.key}>
+                      {option.name.trim() || `Address ${position + 1}`}
+                    </option>
+                  ))}
+                </Field>
+              )}
+              {environment?.kind === 'test' ? (
+                <PasswordInput
+                  label="Password"
+                  autoComplete="new-password"
+                  placeholder={saved ? '••••••••' : undefined}
+                  hint={saved && !password ? 'Saved' : undefined}
+                  value={password}
+                  onShow={saved ? () => void showPassword(item) : undefined}
+                  onChange={(event) =>
+                    patchUser(item.key, {
+                      password: event.target.value,
+                      shown: null,
+                      envKey: environment.key,
+                    })
+                  }
+                />
+              ) : (
+                <p className="qa-info-no-password">Only test addresses keep a password</p>
+              )}
+              <Field
+                label="How to sign in"
+                value={item.howToSignIn}
+                onChange={(event) => patchUser(item.key, { howToSignIn: event.target.value })}
+              />
+              <Field
+                label="Notes"
+                value={item.notes}
+                onChange={(event) => patchUser(item.key, { notes: event.target.value })}
+              />
+              <div className="qa-info-row-actions">
+                <Button
+                  variant="quiet-danger"
+                  onClick={() => requestRemove({ kind: 'user', key: item.key })}
+                >
+                  Remove
+                </Button>
+              </div>
+              <span className="sr-only">Test user {index + 1}</span>
             </div>
-            <span className="sr-only">Test user {index + 1}</span>
-          </div>
-        ))}
+          );
+        })}
         <div className="qa-info-section-actions">
           <Button
             onClick={() => setUsers((prev) => [...prev, emptyUserDraft(nextKey())])}
           >
             Add user
+          </Button>
+        </div>
+      </section>
+
+      <section className="qa-info-section" aria-labelledby={`${formId}-fakes`}>
+        <SectionHeading id={`${formId}-fakes`}>Fake services</SectionHeading>
+        {fakes.map((item, index) => (
+          <div className="qa-info-row" key={item.key}>
+            <Field
+              label="Service"
+              value={item.service}
+              onChange={(event) => patchFake(item.key, { service: event.target.value })}
+            />
+            <Field
+              label="Service address"
+              inputMode="url"
+              value={item.url}
+              onChange={(event) => patchFake(item.key, { url: event.target.value })}
+            />
+            <Field
+              label="What it covers"
+              value={item.covers}
+              onChange={(event) => patchFake(item.key, { covers: event.target.value })}
+            />
+            <Field
+              label="Reset address"
+              inputMode="url"
+              value={item.resetUrl}
+              onChange={(event) => patchFake(item.key, { resetUrl: event.target.value })}
+            />
+            <div className="qa-info-row-actions">
+              <Button
+                variant="quiet-danger"
+                onClick={() => requestRemove({ kind: 'fake', key: item.key })}
+              >
+                Remove
+              </Button>
+            </div>
+            <span className="sr-only">Fake service {index + 1}</span>
+          </div>
+        ))}
+        <div className="qa-info-section-actions">
+          <Button onClick={() => setFakes((prev) => [...prev, emptyFakeDraft(nextKey())])}>
+            Add fake service
           </Button>
         </div>
       </section>
