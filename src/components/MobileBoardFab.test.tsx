@@ -146,6 +146,7 @@ describe('MobileBoardFab Navigate labels', () => {
       'Product',
       'Documentation',
       'Workflows',
+      'Skill library',
     ]);
 
     await user.click(screen.getByRole('menuitem', { name: 'Back' }));

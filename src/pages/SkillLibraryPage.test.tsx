@@ -1,0 +1,128 @@
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { createMemoryRouter, RouterProvider } from 'react-router-dom';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { ProtectedRoute } from '../components/ProtectedRoute';
+import { apiRequest } from '../lib/api/client';
+import { SkillLibraryPage } from './SkillLibraryPage';
+
+const auth = vi.hoisted(() => ({ user: { id: 'owner' }, isAuthenticated: true }));
+vi.mock('../context/AuthContext', () => ({ useAuth: () => auth }));
+vi.mock('../lib/api/client', async (original) => ({
+  ...await original<typeof import('../lib/api/client')>(), apiRequest: vi.fn(),
+}));
+const request = vi.mocked(apiRequest);
+const item = {
+  id: 'abc', scope: 'mine', projectId: null, publisherId: 'owner', publisherName: 'Owner',
+  provider: 'OpenAI', kind: 'skill', summary: 'Build screens.', name: 'example', repository: 'org/repo',
+  tags: ['Design'], agentModes: { codex: 'auto', claude: 'manual', antigravity: 'missing' },
+};
+const results = {
+  items: [item], total: 1, facets: { sources: { OpenAI: 1 }, tags: { Design: 1 }, kinds: { skill: 1 } },
+  lastSuccessfulAt: null, partial: false, unavailableSources: [], nextCursor: null,
+};
+
+function open(path = '/skill-library') {
+  const router = createMemoryRouter([
+    { element: <ProtectedRoute />, children: [{
+      path: '/skill-library/:entryId?', element: <SkillLibraryPage Detail={({ entryId }) => <p>Reading {entryId}</p>} />,
+    }] },
+    { path: '/login', element: <p>Sign in</p> },
+  ], { initialEntries: [path] });
+  render(<RouterProvider router={router} />);
+  return router;
+}
+
+afterEach(() => {
+  cleanup();
+  auth.isAuthenticated = true;
+  auth.user.id = 'owner';
+  request.mockReset();
+});
+
+describe('Skill library', () => {
+  it('requires sign-in even for a direct link', async () => {
+    auth.isAuthenticated = false;
+    open('/skill-library/abc?scope=project&projectId=private');
+    expect(await screen.findByText('Sign in')).toBeVisible();
+    expect(request).not.toHaveBeenCalled();
+  });
+
+  it('combines filters, clears no matches and restores the URL on Back', async () => {
+    const user = userEvent.setup();
+    request.mockResolvedValueOnce({ ...results, items: [], total: 0 }).mockResolvedValue(results);
+    const router = open('/skill-library?scope=mine&tab=skills&q=build&tags=Design,Writing&source=OpenAI&agent=claude');
+    expect(await screen.findByText('No matching skills')).toBeVisible();
+    expect(Object.fromEntries(new URL(request.mock.calls[0][0], 'http://test').searchParams)).toEqual({
+      scope: 'mine', kind: 'skill', q: 'build', tags: 'Design,Writing', source: 'OpenAI', agent: 'claude',
+    });
+    await user.click(screen.getByRole('button', { name: 'Clear filters' }));
+    expect(await screen.findByText('Varies')).toBeVisible();
+    expect(router.state.location.search).toBe('?scope=mine&tab=skills');
+    await user.click(screen.getByRole('link', { name: 'example' }));
+    expect(screen.getByText('Reading abc')).toBeVisible();
+    await act(() => router.navigate(-1));
+    expect(await screen.findByText('org/repo')).toBeVisible();
+    expect(router.state.location.search).toBe('?scope=mine&tab=skills');
+  });
+
+  it('rejects late responses across project and account changes, and never falls back to Mine', async () => {
+    let release!: (data: unknown) => void;
+    request.mockReturnValueOnce(new Promise(resolve => { release = resolve; })).mockResolvedValue({
+      ...results, items: [{ ...item, name: 'Shared', scope: 'project', projectId: 'p2', agentModes: undefined }],
+    });
+    const router = open();
+    const signal = request.mock.calls[0][1]?.signal;
+    await act(() => router.navigate('/skill-library?scope=project&projectId=p2'));
+    expect(await screen.findByText('Shared')).toBeVisible();
+    expect(signal?.aborted).toBe(true);
+    await act(async () => release(results));
+    expect(screen.queryByText('example')).toBeNull();
+    expect(screen.queryByRole('button', { name: /Share .* to project/ })).toBeNull();
+    auth.user.id = 'other';
+    request.mockRejectedValue(new Error('Access denied'));
+    await act(() => router.navigate('/skill-library?scope=project&projectId=p3'));
+    expect(screen.queryByText('Shared')).toBeNull();
+    expect(await screen.findByRole('button', { name: 'Try again' })).toBeVisible();
+    await act(() => router.navigate('/skill-library/abc?scope=project'));
+    expect(screen.queryByText('Reading abc')).toBeNull();
+  });
+
+  it('paginates and discards the old cursor on a new search', async () => {
+    request.mockResolvedValueOnce({ ...results, nextCursor: 'next' })
+      .mockResolvedValueOnce({ ...results, items: [{ ...item, id: 'two', name: 'Second' }] })
+      .mockResolvedValue(results);
+    open();
+    fireEvent.click(await screen.findByRole('button', { name: 'Load more' }));
+    expect(await screen.findByText('Second')).toBeVisible();
+    expect(request.mock.calls[1][0]).toContain('cursor=next');
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'repo' } });
+    await waitFor(() => expect(request.mock.calls.at(-1)?.[0]).toContain('q=repo'));
+    expect(request.mock.calls.at(-1)?.[0]).not.toContain('cursor');
+    expect(screen.queryByText('Second')).toBeNull();
+  });
+
+  it('previews only safe content, confirms the destination and reports denial', async () => {
+    const user = userEvent.setup();
+    request.mockImplementation(async (path) => {
+      if (path === '/organizations') return [{ id: 'org', name: 'Org' }];
+      if (path === '/organizations/org/projects') return [{ id: 'p', name: 'Project A' }];
+      if (path.endsWith('/share')) throw new Error('Denied');
+      if (path.includes('/abc?')) return { ...item, instructions: 'Draft the screen.', filePath: 'private', links: [] };
+      return results;
+    });
+    open();
+    await user.click(await screen.findByRole('button', { name: 'Share example to project' }));
+    const dialog = within(await screen.findByRole('dialog'));
+    expect(await dialog.findByText('Draft the screen.')).toBeVisible();
+    expect(dialog.queryByText(/private|Varies/)).toBeNull();
+    await user.click(dialog.getByRole('combobox'));
+    await user.click(await screen.findByRole('option', { name: /Project A/ }));
+    expect(request.mock.calls.some(([url]) => url.endsWith('/share'))).toBe(false);
+    await user.click(dialog.getByRole('button', { name: 'Share to project' }));
+    expect(await dialog.findByRole('alert')).toBeVisible();
+    expect(request).toHaveBeenLastCalledWith('/skill-library/entries/abc/share', {
+      method: 'POST', body: { projectId: 'p' },
+    });
+  });
+});

@@ -164,6 +164,7 @@ describe('Layout flat sidebar', () => {
       'Product',
       'Documentation',
       'Workflows',
+      'Skill library',
       'Devices',
       'Download',
       ...ADMIN_ONLY,
@@ -295,6 +296,7 @@ describe('Layout phone Navigate', () => {
     const dialog = screen.getByRole('dialog', { name: 'Navigate' });
     expect(dialog).toHaveAttribute('open');
     expect(within(dialog).getByRole('group', { name: 'Make' })).toBeInTheDocument();
+    expect(within(dialog).getByRole('link', { name: 'Skill library' })).toHaveAttribute('href', '/skill-library');
 
     await user.click(within(dialog).getByRole('link', { name: 'Videos' }));
     expect(screen.getByTestId('outlet-path')).toHaveTextContent('/videos');

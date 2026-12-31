@@ -121,6 +121,7 @@ export const primaryNav: PrimaryNavEntry[] = [
         icon: 'workflows',
         active: (pathname) => pathname === '/workflows' || projectHub('workflows', pathname),
       }),
+      link({ to: '/skill-library', label: 'Skill library', icon: 'book' }),
     ],
   },
   {

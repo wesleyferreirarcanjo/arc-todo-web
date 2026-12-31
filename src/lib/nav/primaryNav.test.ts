@@ -53,6 +53,14 @@ describe('primaryNav destination glyphs', () => {
 });
 
 describe('Organizations current page', () => {
+  it('keeps Skill library current on list and detail routes', () => {
+    const library = linkByTo('/skill-library')!;
+    expect(library.label).toBe('Skill library');
+    expect(isLinkActive(library, '/skill-library')).toBe(true);
+    expect(isLinkActive(library, '/skill-library/entry-id')).toBe(true);
+    expect(isLinkActive(library, '/skill-library-other')).toBe(false);
+  });
+
   it('keeps Workflows available globally and current on project workflows', () => {
     const workflows = linkByTo('/workflows')!;
     expect(workflows.label).toBe('Workflows');
