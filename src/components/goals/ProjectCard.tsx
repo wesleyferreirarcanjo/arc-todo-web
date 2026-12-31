@@ -30,6 +30,8 @@ interface Props {
   onOpen: () => void;
   openGoal: GoalsSlotProps['openGoal'];
   onStart: GoalsSlotProps['onStart'];
+  /** Its blocks can grow into the board's cards. */
+  armed: boolean;
 }
 
 /** The agents on running goals of this project that do not wait for the person. */
@@ -42,7 +44,7 @@ function agentsOf({ row, goals, runs }: Props): { run: AgentRun; goal: GoalCard 
 }
 
 /** The board of a project, very small. A block is a goal and grows into its card on the board. */
-function MiniBoard({ row, working }: { row: GoalProjectSummary; working: ReturnType<typeof agentsOf> }) {
+function MiniBoard({ row, working, armed }: { row: GoalProjectSummary; working: ReturnType<typeof agentsOf>; armed: boolean }) {
   const { reducedMotion, travel } = useMotionTransition();
   return (
     <div className="goal-mini" aria-hidden="true">
@@ -55,8 +57,9 @@ function MiniBoard({ row, working }: { row: GoalProjectSummary; working: ReturnT
                 const run = working.find((line) => line.goal.id === block.id)?.run;
                 return (
                   <motion.span
-                    key={block.id}
-                    layoutId={reducedMotion ? undefined : block.id}
+                    // A new key mounts the block again: framer-motion reads `layoutId` only then.
+                    key={armed ? `${block.id}:armed` : block.id}
+                    layoutId={reducedMotion || !armed ? undefined : block.id}
                     transition={{ layout: travel }}
                     className="goal-block"
                     data-goal={block.id}
@@ -170,6 +173,7 @@ export function ProjectCard(props: Props) {
     <article
       className={`task-card has-accent has-scatter-lights goal-wall-card ${working.length ? 'is-in-progress-stage' : 'is-todo-stage'}`}
       style={tint}
+      data-guide="project"
     >
       <EntityScatterLights seed={row.projectId} stage="in_progress" loose />
       <header className="goal-wall-head">
@@ -183,7 +187,7 @@ export function ProjectCard(props: Props) {
         {row.needs.length ? <Badge tone="attention">{row.needs.length} for you</Badge> : null}
       </header>
       <div className="goal-wall-body">
-        <MiniBoard row={row} working={working} />
+        <MiniBoard row={row} working={working} armed={props.armed} />
         <Now {...props} working={working} />
       </div>
     </article>

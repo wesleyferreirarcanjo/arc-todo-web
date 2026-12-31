@@ -1,5 +1,6 @@
 import { useRef, useState, type ReactNode } from 'react';
 import { DndContext, DragOverlay, PointerSensor, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core';
+import { motion } from 'framer-motion';
 import { Button, ConfirmDialog, Notice } from 'arc-frontend/react';
 import { loadBoardGoals, useBoardGoals, useGoalSystems } from '../../hooks/useBoardGoals';
 import { BOARD_MOBILE_QUERY, useMediaQuery } from '../../hooks/useMediaQuery';
@@ -22,9 +23,18 @@ const MOST = 12;
 const MOST_BACKLOG = 5;
 const MOST_ROW_BACKLOG = 2;
 
-export function GoalsBoard({ route, go, projects, project, openGoal, picked: pickedIds, onStart }: GoalsSlotProps) {
+export function GoalsBoard({
+  route,
+  go,
+  projects,
+  project,
+  openGoal,
+  picked: pickedIds,
+  onStart,
+  stage: only,
+}: GoalsSlotProps & { stage?: GoalStage }) {
   const { goals, failed, move } = useBoardGoals();
-  const { reducedMotion } = useMotionTransition();
+  const { base, reducedMotion } = useMotionTransition();
   const isPhone = useMediaQuery(BOARD_MOBILE_QUERY);
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 8 } }));
   const [bugsOnly, setBugsOnly] = useState(false);
@@ -206,9 +216,12 @@ export function GoalsBoard({ route, go, projects, project, openGoal, picked: pic
     );
   }
 
+  const bugsButton = <BugsOnly pressed={bugsOnly} onToggle={() => setBugsOnly((current) => !current)} />;
+
   function featureRows() {
     const features = projectSystems.filter((row) => row.parentId === systemRow!.id);
-    const rows = rowsOf(shown, features);
+    // On the phone a feature with nothing in this stage has no heading.
+    const rows = rowsOf(shown, features).filter((row) => !only || row.cells[only].length);
     return (
       <>
         <div className="goals-columns goals-heads">
@@ -234,6 +247,7 @@ export function GoalsBoard({ route, go, projects, project, openGoal, picked: pic
               open={!foldedIds.includes(id)}
               onToggle={() => toggleFold(id)}
               onStart={addPicked}
+              only={only}
               droppable={(stage) => own && takes(stage)}
               renderCell={(stage) => {
                 const list = row.cells[stage];
@@ -255,6 +269,40 @@ export function GoalsBoard({ route, go, projects, project, openGoal, picked: pic
     );
   }
 
+  /** The phone: one stage, one card below the other. */
+  function stageList(stage: GoalStage) {
+    const { label } = BOARD_STAGES.find((column) => column.id === stage)!;
+    const list = shown.filter((goal) => goal.stage === stage);
+    const visible = whole.includes(stage) ? needFirst(list) : firstCards(list, stage, MOST);
+    return (
+      <motion.section
+        key={stage}
+        className="goals-list"
+        aria-label={label}
+        initial={fadeIn.current && !reducedMotion ? { opacity: 0 } : false}
+        animate={{ opacity: 1 }}
+        transition={base}
+      >
+        <header className="goals-list-head">
+          <h2>{label}</h2>
+          {bugsButton}
+          {headAction(stage)}
+        </header>
+        {systemRow ? (
+          featureRows()
+        ) : (
+          <>
+            {visible.map(card)}
+            {list.length ? null : <p className="empty-column">No goals here</p>}
+            {visible.length === list.length ? null : (
+              <BoardColumnShowMore hiddenCount={list.length - visible.length} onShowMore={() => setWhole([...whole, stage])} />
+            )}
+          </>
+        )}
+      </motion.section>
+    );
+  }
+
   let body: ReactNode;
   if (!goals) {
     body = failed ? (
@@ -269,29 +317,33 @@ export function GoalsBoard({ route, go, projects, project, openGoal, picked: pic
       </p>
     );
   } else {
-    body = systemRow ? featureRows() : plainBoard();
+    body = only ? stageList(only) : systemRow ? featureRows() : plainBoard();
   }
 
   return (
     <div className="goals-board">
       <div className="goals-board-bar">
         {project ? (
-          <SystemTabs
-            systems={tabs}
-            goals={inProject}
-            selected={systemRow?.id ?? null}
-            onSelect={(system) => go({ system })}
-          />
+          <div className="goals-systems" data-guide="systems">
+            <SystemTabs
+              systems={tabs}
+              goals={inProject}
+              selected={systemRow?.id ?? null}
+              onSelect={(system) => go({ system })}
+            />
+          </div>
         ) : null}
         {systemRow ? (
-          <Button size="sm" icon="plan" onClick={() => go({ view: 'plan', system: systemRow.id })}>
-            Plan
-          </Button>
-          ) : null}
+          <span data-guide="plan">
+            <Button size="sm" icon="plan" onClick={() => go({ view: 'plan', system: systemRow.id })}>
+              Plan
+            </Button>
+          </span>
+        ) : null}
         {systemRow && readyGoals.length ? (
           <StartAllReady onStart={() => addPicked(readyGoals.map((goal) => goal.id))} />
         ) : null}
-        <BugsOnly pressed={bugsOnly} onToggle={() => setBugsOnly((current) => !current)} />
+        {only ? null : bugsButton}
         <Button variant="quiet" icon="clock" pressed={Boolean(older)} onClick={() => void toggleEarlier()}>
           Show earlier
         </Button>

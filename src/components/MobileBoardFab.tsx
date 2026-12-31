@@ -369,7 +369,7 @@ export function MobileBoardFab() {
   }
 
   const visibleStatusTabs = isBoardShell ? statusTabs : null;
-  const visibleModeTabs = isNamesSession ? modeTabs : null;
+  const visibleModeTabs = isNamesSession || location.pathname === '/goals' ? modeTabs : null;
   const hasBarTabs = Boolean(visibleStatusTabs || visibleModeTabs);
   const isListLevel =
     dialLevel === 'nav' ||
@@ -427,6 +427,7 @@ export function MobileBoardFab() {
                     key={item.id}
                     className={`board-status-tab${current ? ' is-active' : ''}`}
                     aria-current={current ? 'true' : undefined}
+                    data-guide={item.guide}
                     onClick={() => visibleModeTabs.onChange(item.id)}
                   >
                     {item.label}
