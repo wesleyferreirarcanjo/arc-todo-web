@@ -1,0 +1,140 @@
+import type { CSSProperties, SyntheticEvent } from 'react';
+import { useDraggable } from '@dnd-kit/core';
+import { motion } from 'framer-motion';
+import { Badge, Checkbox, Icon, Menu, Pressable } from 'arc-frontend/react';
+import type { GoalCard as Goal, GoalStage } from '../../lib/api/goals';
+import { BOARD_STAGES } from '../../lib/goals/board';
+import { useMotionTransition } from '../../lib/motion/useMotionTransition';
+import { EntityScatterLights } from '../EntityScatterLights';
+import { SubtaskProgressRing } from '../TaskCard';
+import { AgentChip, AgentStep } from './AgentChip';
+
+/** Clicks and drags on a control of the card must not reach the card. */
+const stop = (event: SyntheticEvent) => event.stopPropagation();
+
+const SIZES = { small: 'Small', medium: 'Medium', large: 'Large' } as const;
+
+/** Stages a card is moved between without a question. */
+export const HAND_STAGES: GoalStage[] = ['backlog', 'discuss', 'ready'];
+
+/** The line under the title: only what matters for the card's stage. */
+function statusText(goal: Goal): string | null {
+  if (goal.need) return goal.need.kind === 'decide' ? 'Needs your decision' : 'Needs your OK';
+  if (goal.stage === 'done') return goal.lines.total ? `${goal.lines.done} of ${goal.lines.total} proved` : 'Done';
+  if (goal.stopped) return 'Stopped';
+  if (goal.stage === 'ready') return goal.waitsFor.length ? `Waits for ${goal.waitsFor.join(', ')}` : 'Ready to start';
+  if (goal.stage === 'backlog' && goal.size) return SIZES[goal.size];
+  return null;
+}
+
+export interface GoalCardProps {
+  goal: Goal;
+  /** Project and system, or system and feature. Null in a system, where the row says it. */
+  where: string | null;
+  color: string;
+  picked?: boolean;
+  onPick?: (id: string) => void;
+  onOpen: (goal: Goal) => void;
+  onMove?: (goal: Goal, stage: GoalStage) => void;
+  draggable?: boolean;
+  /** False on the first paint of the board, which does not animate. */
+  fadeIn?: boolean;
+  /** The copy that follows the pointer. It has no `layoutId`, or the real card moves under it. */
+  overlay?: boolean;
+}
+
+export function GoalCard({ goal, where, color, picked, onPick, onOpen, onMove, draggable, fadeIn, overlay }: GoalCardProps) {
+  const { base, fast, travel, reducedMotion } = useMotionTransition();
+  const movable = !overlay && !!draggable && !!onMove && HAND_STAGES.includes(goal.stage);
+  const { setNodeRef, setActivatorNodeRef, listeners, isDragging } = useDraggable({
+    id: overlay ? `overlay:${goal.id}` : goal.id,
+    disabled: !movable,
+  });
+  const still = overlay || reducedMotion;
+  const text = statusText(goal);
+  const done = goal.stage === 'done';
+  const working = goal.stage === 'running' && !goal.need;
+  const pickable = !!onPick && goal.stage === 'ready' && !goal.need && !goal.stopped;
+
+  return (
+    <motion.article
+      ref={(node: HTMLElement | null) => {
+        setNodeRef(node);
+        setActivatorNodeRef(node);
+      }}
+      {...listeners}
+      data-goal={goal.id}
+      layoutId={still ? undefined : goal.id}
+      layout={still ? false : 'position'}
+      initial={fadeIn && !reducedMotion ? { opacity: 0 } : false}
+      animate={{ opacity: isDragging ? 0.4 : 1 }}
+      transition={{ ...base, layout: travel }}
+      className={`task-card goal-card has-accent has-scatter-lights ${working || goal.need ? 'is-in-progress-stage' : 'is-todo-stage'}${movable ? ' is-draggable' : ''}${picked ? ' is-smart-copy-basket' : ''}${overlay ? ' task-card-overlay' : ''}`}
+      style={{ '--entity-accent': color } as CSSProperties}
+    >
+      <EntityScatterLights seed={goal.id} stage={done ? 'done' : 'todo'} />
+      <div className="task-card-content">
+        <div className="goal-card-head">
+          {overlay ? null : <AgentChip goal={goal} />}
+          {pickable ? (
+            <span className="goal-card-pick" onPointerDown={stop}>
+              <Checkbox label={`Pick ${goal.title} to start`} hideLabel checked={!!picked} onChange={() => onPick(goal.id)} />
+            </span>
+          ) : null}
+          <h3>
+            <Pressable className="goal-card-open" onClick={() => onOpen(goal)}>
+              {goal.title}
+            </Pressable>
+          </h3>
+        </div>
+        {where ? <p className="goal-card-where">{where}</p> : null}
+        {goal.kind === 'bug' ? (
+          <span className={`task-bug-badge goal-card-bug${done ? ' is-resolved' : ''}`}>
+            <Icon name="bug" />
+            Bug by {goal.foundBy === 'ai' ? 'AI' : 'you'}
+          </span>
+        ) : null}
+        {working && !goal.stopped ? (
+          <div className="goal-card-status">
+            <AgentStep goal={goal} />
+          </div>
+        ) : text ? (
+          <p className="goal-card-status">
+            <motion.span key={text} initial={reducedMotion ? false : { opacity: 0 }} animate={{ opacity: 1 }} transition={fast}>
+              {goal.need ? <Badge tone="attention">{text}</Badge> : text}
+            </motion.span>
+          </p>
+        ) : null}
+      </div>
+      <div className="task-context-badges">
+        <div className="task-context-badges-main">
+          <span className="task-card-project-dot" aria-hidden="true" />
+          <span className="task-display-id">{goal.displayId}</span>
+        </div>
+        <div className="task-context-badges-meta">
+          {onMove && !overlay ? (
+            <span className="goal-card-menu" onPointerDown={stop}>
+              <Menu
+                label={`Move ${goal.displayId}`}
+                icon="more-vertical"
+                variant="quiet"
+                size="sm"
+                align="end"
+                items={BOARD_STAGES.filter((stage) => stage.id !== goal.stage).map((stage) => ({
+                  label: `Move to ${stage.label}`,
+                  onSelect: () => onMove(goal, stage.id),
+                }))}
+              />
+            </span>
+          ) : null}
+          {goal.jobs.total ? (
+            <span className="subtask-progress-badge" aria-label={`${goal.jobs.done} of ${goal.jobs.total} jobs done`}>
+              <SubtaskProgressRing done={goal.jobs.done} total={goal.jobs.total} />
+              {goal.jobs.done}/{goal.jobs.total}
+            </span>
+          ) : null}
+        </div>
+      </div>
+    </motion.article>
+  );
+}
