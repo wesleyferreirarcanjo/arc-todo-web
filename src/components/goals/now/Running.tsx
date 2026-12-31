@@ -1,0 +1,58 @@
+import { Button } from 'arc-frontend/react';
+import { useGoalsLive } from '../../../hooks/useGoalsLive';
+import { GoalSteps, TellForm, useRunMessages } from '../AgentPanel';
+import { NowPiece, type NowProps } from '../NowPiece';
+
+export function Running({ goal, orgId }: NowProps) {
+  const { runs } = useGoalsLive();
+  const { status, isStopping, tell, stop } = useRunMessages(orgId, goal.projectId);
+  const here = runs.filter((run) => run.task_id === goal.id);
+  // ponytail: the steps and the field belong to the first agent; the jobs list names the others.
+  const run = here[0];
+  const working = goal.jobs.filter((job) => job.state === 'working');
+  const job = working.find((j) => j.runId === run?.id) ?? working[0];
+  const found = job ? job.steps.indexOf(run?.step ?? '') : -1;
+  const mine = here.filter((r) => r.is_mine);
+  const stopping = mine.length > 0 && mine.every(isStopping);
+
+  const title = goal.stopped
+    ? 'Stopped by you'
+    : run
+      ? `${run.agent_name}: ${job?.title ?? run.step ?? 'working'}`
+      : (job?.title ?? 'Next for a free agent');
+
+  return (
+    <NowPiece
+      eyebrow={goal.stopped ? 'Stopped' : 'Running'}
+      title={title}
+      actions={
+        !goal.stopped && mine.length ? (
+          <Button
+            className="goal-agent-stop"
+            variant="quiet-danger"
+            icon="stop"
+            aria-disabled={stopping || undefined}
+            onClick={() => mine.forEach((r) => void stop(r))}
+          >
+            {stopping ? 'Stopping' : 'Stop'}
+          </Button>
+        ) : null
+      }
+    >
+      {goal.stopped ? <p className="goal-soft">A note was left, so any agent can go on.</p> : null}
+      {!goal.stopped && job?.steps.length ? (
+        <GoalSteps steps={job.steps} at={found >= 0 ? found : (job.stepAt ?? -1)} />
+      ) : null}
+      {!goal.stopped && run ? (
+        run.is_mine ? (
+          <TellForm onSend={(text) => tell(run, text)} />
+        ) : (
+          <p className="goal-soft">Running as {run.owner_name}</p>
+        )
+      ) : null}
+      <p className="agent-run-status" role="status">
+        {status}
+      </p>
+    </NowPiece>
+  );
+}

@@ -4,9 +4,9 @@ import { Button, EmptyState, Icon, IconButton, Notice, Toast } from 'arc-fronten
 import { useMediaQuery, SHELL_MOBILE_QUERY } from '../../hooks/useMediaQuery';
 import { fetchGoal, fetchGoals, type Goal, type GoalCard, type GoalProjectSummary, type Need, type Rule } from '../../lib/api/goals';
 import {
-  answerAll, answerNeed, createDiscussGoals, createFeature, fetchPlanSystems, fetchPlanText, fetchRules,
-  moveToReady, undoNeed, type PlanSystem,
+  answerAll, answerNeed, createFeature, fetchPlanText, fetchRules, undoNeed,
 } from '../../lib/api/plan';
+import { fetchSystems, patchGoal, saveGoals, type GoalSystem } from '../../lib/api/goalWindow';
 import { userMessage, WEB_ERROR } from '../../lib/errors/messages';
 import { useMotionTransition } from '../../lib/motion/useMotionTransition';
 import { AddFeaturesDialog } from './AddFeaturesDialog';
@@ -17,7 +17,7 @@ import type { GoalsSlotProps } from './slots';
 type Decide = Extract<Need, { kind: 'decide' }>;
 
 interface Data {
-  systems: PlanSystem[];
+  systems: GoalSystem[];
   goals: GoalCard[];
   /** The goals in Discuss, with their questions. */
   talk: Goal[];
@@ -26,7 +26,7 @@ interface Data {
 
 async function readPlan(orgId: string, projectId: string, systemId: string): Promise<Data> {
   const [systems, page, rules] = await Promise.all([
-    fetchPlanSystems(orgId, projectId),
+    fetchSystems(orgId, projectId),
     // ponytail: one page of 200 goals; follow `next` when a system has more.
     fetchGoals({ projectId, systemId, limit: '200' }),
     fetchRules(orgId, projectId),
@@ -197,7 +197,7 @@ export function PlanPage({ project, systemId, go }: Props) {
         .map((goal) => goal.id);
       for (const goal of talk.filter((g) => questionsOf(g).length)) {
         if (!sharedIds.length || shared.has(goal.featureId ?? '')) {
-          await moveToReady(orgId, projectId, goal.id);
+          await patchGoal(orgId, projectId, goal.id, { stage: 'ready' });
           continue;
         }
         // `after` replaces the list, so what the goal already waits for goes back with it.
@@ -212,7 +212,7 @@ export function PlanPage({ project, systemId, go }: Props) {
             return found.id;
           }),
         );
-        await moveToReady(orgId, projectId, goal.id, [...new Set([...before, ...sharedIds])]);
+        await patchGoal(orgId, projectId, goal.id, { stage: 'ready', after: [...new Set([...before, ...sharedIds])] });
       }
       go({ view: 'board' });
     } catch (failure) {
@@ -233,7 +233,7 @@ export function PlanPage({ project, systemId, go }: Props) {
       items.push({ title: name, systemId, featureId: feature.id, stage: 'discuss' as const });
     }
     try {
-      await createDiscussGoals(orgId, projectId, items);
+      await saveGoals(orgId, projectId, items);
     } finally {
       await load();
     }
@@ -326,9 +326,9 @@ export function PlanPage({ project, systemId, go }: Props) {
 
           <div className="plan-bar" role="region" aria-label="Plan actions">
             <strong role="status">{total - left} of {total} answered</strong>
-            {phone ? <IconButton icon="copy" label="Copy answers for the AI" variant="quiet" onClick={copy} /> : null}
+            {phone ? <IconButton icon="copy" label="Copy answers for the AI" variant="quiet" className="plan-copy" onClick={copy} /> : null}
             {phone && !left ? null : (
-              <Button icon="check" aria-disabled={!left} onClick={takeAll}>Take all recommendations</Button>
+              <Button className="plan-take" icon="check" aria-disabled={!left} onClick={takeAll}>Take all recommendations</Button>
             )}
             {phone ? null : <Button icon="copy" onClick={copy}>Copy answers for the AI</Button>}
             {/* Its own place at the end, so the other buttons do not move. */}

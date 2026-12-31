@@ -49,8 +49,8 @@
   .plan-arrow { display: none; }
   .plan-node { flex: 1; min-width: 8.5rem; }
   .plan-bar { bottom: calc(var(--mobile-bottom-bar-tabs-h) + 0.5rem + env(safe-area-inset-bottom, 0px)); gap: 0.25rem 0.5rem; padding: 0.5rem 0.75rem; }
-  .plan-bar > button:not(.arc-icon-btn) { flex: 1 1 100%; }
-  .plan-bar .arc-icon-btn { min-width: 2.75rem; min-height: 2.75rem; }
+  .plan-take { flex: 1 1 100%; }
+  .plan-copy { min-width: 2.75rem; min-height: 2.75rem; }
   .plan-go { flex: 1 1 100%; justify-content: center; }
   .plan-go > div, .plan-go > div > button { width: 100%; }
 }

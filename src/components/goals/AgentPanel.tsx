@@ -8,13 +8,92 @@ const TELL_MAX = 500;
 /** Runs asked to stop, with what they had received then. It outlives the popover. */
 const stopping = new Map<string, string | null>();
 
-export function AgentPanel({ goal, run, orgId }: { goal: GoalCard; run: AgentRun; orgId: string }) {
-  const [job, setJob] = useState<Job | null>(null);
-  const [text, setText] = useState('');
-  const [sending, setSending] = useState(false);
+/** Stop and Send for the agents of one project, with the words that say how it went. */
+export function useRunMessages(orgId: string, projectId: string) {
   const [status, setStatus] = useState('');
   const [, render] = useState(0);
-  const isStopping = stopping.has(run.id) && stopping.get(run.id) === run.last_delivered_at;
+  const isStopping = (run: AgentRun) => stopping.has(run.id) && stopping.get(run.id) === run.last_delivered_at;
+
+  async function deliver(run: AgentRun, kind: 'stop' | 'redirect', body?: string): Promise<boolean> {
+    setStatus('');
+    try {
+      await sendAgentRunMessage(orgId, projectId, run.id, kind, body);
+      return true;
+    } catch (error) {
+      console.error('Could not send to the agent', error);
+      setStatus(error instanceof Error && error.message ? error.message : 'Could not send. Try again.');
+      return false;
+    }
+  }
+
+  async function tell(run: AgentRun, body: string): Promise<boolean> {
+    const sent = await deliver(run, 'redirect', body);
+    if (sent) setStatus('Sent');
+    return sent;
+  }
+
+  async function stop(run: AgentRun) {
+    if (isStopping(run)) return;
+    stopping.set(run.id, run.last_delivered_at);
+    render((n) => n + 1);
+    if (!(await deliver(run, 'stop'))) {
+      stopping.delete(run.id);
+      render((n) => n + 1);
+    }
+  }
+
+  return { status, isStopping, tell, stop };
+}
+
+/** The steps of a job, with the one the agent is on marked. */
+export function GoalSteps({ steps, at }: { steps: string[]; at: number }) {
+  return (
+    <ol className="goal-steps">
+      {steps.map((step, i) => (
+        <li
+          key={`${i}-${step}`}
+          data-state={i < at ? 'done' : i === at ? 'now' : 'next'}
+          aria-current={i === at ? 'step' : undefined}
+        >
+          <Icon name={i < at ? 'check' : i === at ? 'play' : 'clock'} />
+          <span>{step}</span>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+/** "Tell it something" and Send. The text stays until the API took it. */
+export function TellForm({ onSend }: { onSend: (text: string) => Promise<boolean> }) {
+  const [text, setText] = useState('');
+  const [sending, setSending] = useState(false);
+
+  async function submit(event: FormEvent) {
+    event.preventDefault();
+    const body = text.trim();
+    if (!body || sending) return;
+    setSending(true);
+    if (await onSend(body)) setText('');
+    setSending(false);
+  }
+
+  return (
+    <form className="goal-tell" onSubmit={submit} noValidate>
+      <Field
+        label="Tell it something"
+        value={text}
+        maxLength={TELL_MAX}
+        autoComplete="off"
+        onChange={(event) => setText(event.currentTarget.value)}
+      />
+      <IconButton type="submit" icon="send" label="Send to the agent" variant="secondary" busy={sending} />
+    </form>
+  );
+}
+
+export function AgentPanel({ goal, run, orgId }: { goal: GoalCard; run: AgentRun; orgId: string }) {
+  const [job, setJob] = useState<Job | null>(null);
+  const { status, isStopping, tell, stop } = useRunMessages(orgId, goal.projectId);
 
   useEffect(() => {
     let cancelled = false;
@@ -34,81 +113,27 @@ export function AgentPanel({ goal, run, orgId }: { goal: GoalCard; run: AgentRun
   const found = job ? job.steps.indexOf(run.step ?? '') : -1;
   const at = found >= 0 ? found : (job?.stepAt ?? -1);
 
-  async function deliver(kind: 'stop' | 'redirect', body?: string): Promise<boolean> {
-    setStatus('');
-    try {
-      await sendAgentRunMessage(orgId, goal.projectId, run.id, kind, body);
-      return true;
-    } catch (error) {
-      console.error('Could not send to the agent', error);
-      setStatus(error instanceof Error && error.message ? error.message : 'Could not send. Try again.');
-      return false;
-    }
-  }
-
-  async function tell(event: FormEvent) {
-    event.preventDefault();
-    const body = text.trim();
-    if (!body || sending) return;
-    setSending(true);
-    if (await deliver('redirect', body)) {
-      setText('');
-      setStatus('Sent');
-    }
-    setSending(false);
-  }
-
-  async function stop() {
-    if (isStopping) return;
-    stopping.set(run.id, run.last_delivered_at);
-    render((n) => n + 1);
-    if (!(await deliver('stop'))) {
-      stopping.delete(run.id);
-      render((n) => n + 1);
-    }
-  }
-
   return (
     <>
       <p className="agent-run-name">{run.agent_name}</p>
       {job ? <p className="agent-run-meta">{job.title}</p> : null}
       {job && job.steps.length ? (
-        <ol className="goal-steps">
-          {job.steps.map((step, i) => (
-            <li
-              key={`${i}-${step}`}
-              data-state={i < at ? 'done' : i === at ? 'now' : 'next'}
-              aria-current={i === at ? 'step' : undefined}
-            >
-              <Icon name={i < at ? 'check' : i === at ? 'play' : 'clock'} />
-              <span>{step}</span>
-            </li>
-          ))}
-        </ol>
+        <GoalSteps steps={job.steps} at={at} />
       ) : run.step ? (
         <p>{run.step}</p>
       ) : null}
       {run.is_mine ? (
         <>
-          <form className="goal-tell" onSubmit={tell} noValidate>
-            <Field
-              label="Tell it something"
-              value={text}
-              maxLength={TELL_MAX}
-              autoComplete="off"
-              onChange={(event) => setText(event.currentTarget.value)}
-            />
-            <IconButton type="submit" icon="send" label="Send to the agent" variant="secondary" busy={sending} />
-          </form>
+          <TellForm onSend={(body) => tell(run, body)} />
           <Button
             className="goal-agent-stop"
             size="sm"
             variant="quiet-danger"
             icon="stop"
-            aria-disabled={isStopping || undefined}
-            onClick={() => void stop()}
+            aria-disabled={isStopping(run) || undefined}
+            onClick={() => void stop(run)}
           >
-            {isStopping ? 'Stopping' : 'Stop'}
+            {isStopping(run) ? 'Stopping' : 'Stop'}
           </Button>
         </>
       ) : (

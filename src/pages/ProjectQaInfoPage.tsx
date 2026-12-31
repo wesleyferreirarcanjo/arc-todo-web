@@ -30,7 +30,7 @@ export function ProjectQaInfoPage() {
         <WorkspaceEyebrow />
         <h1>{currentProject?.name ?? 'Project'} QA info</h1>
         <p className="page-subtitle">
-          Environment URLs, test users, and how to sign in for this project.
+          Addresses, test users and fake services for this project.
         </p>
         <div className="page-links">
           <Link to="/organizations" className="text-link">

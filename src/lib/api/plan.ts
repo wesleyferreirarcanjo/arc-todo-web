@@ -1,15 +1,7 @@
-/** The calls of the plan page (#arc-1335), beside `goals.ts`. */
+/** The calls of the plan page (#arc-1335), beside `goals.ts` and `goalWindow.ts`. */
 import { apiRequest } from './client';
-import type { Goal, GoalCard, Rule } from './goals';
-
-/** A row of `GET …/systems`: a system, or with `parentId` a feature of one. */
-export interface PlanSystem {
-  id: string;
-  name: string;
-  parentId?: string | null;
-  shared?: boolean;
-  features?: PlanSystem[];
-}
+import type { Rule } from './goals';
+import type { GoalSystem } from './goalWindow';
 
 const projectPath = (orgId: string, projectId: string) =>
   `/organizations/${encodeURIComponent(orgId)}/projects/${encodeURIComponent(projectId)}`;
@@ -18,32 +10,10 @@ const systemPath = (orgId: string, projectId: string, systemId: string) =>
 const needPath = (orgId: string, projectId: string, needId: string) =>
   `${projectPath(orgId, projectId)}/needs/${encodeURIComponent(needId)}`;
 
-/** Flat rows: features nested under their system come out beside it, with its id as `parentId`. */
-export async function fetchPlanSystems(orgId: string, projectId: string): Promise<PlanSystem[]> {
-  const rows = await apiRequest<PlanSystem[]>(`${projectPath(orgId, projectId)}/systems`);
-  const flat = rows.flatMap((row) => [row, ...(row.features ?? []).map((f) => ({ ...f, parentId: row.id }))]);
-  return [...new Map(flat.map((row) => [row.id, row])).values()];
-}
-
-export function createFeature(orgId: string, projectId: string, systemId: string, name: string): Promise<PlanSystem> {
+export function createFeature(orgId: string, projectId: string, systemId: string, name: string): Promise<GoalSystem> {
   return apiRequest(`${projectPath(orgId, projectId)}/systems`, {
     method: 'POST',
     body: { name, parentId: systemId },
-  });
-}
-
-export function createDiscussGoals(
-  orgId: string,
-  projectId: string,
-  items: { title: string; systemId: string; featureId: string; stage: 'discuss' }[],
-): Promise<{ items: GoalCard[] }> {
-  return apiRequest(`${projectPath(orgId, projectId)}/goals`, { method: 'POST', body: { items } });
-}
-
-export function moveToReady(orgId: string, projectId: string, goalId: string, after?: string[]): Promise<Goal> {
-  return apiRequest(`${projectPath(orgId, projectId)}/goals/${encodeURIComponent(goalId)}`, {
-    method: 'PATCH',
-    body: { stage: 'ready', after },
   });
 }
 

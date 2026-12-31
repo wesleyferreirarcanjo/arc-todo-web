@@ -2,14 +2,15 @@ import { cleanup, render, screen, waitFor, within } from '@testing-library/react
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fetchGoal, fetchGoals, type Goal, type GoalCard, type GoalProjectSummary } from '../../lib/api/goals';
+import { fetchSystems, patchGoal, saveGoals } from '../../lib/api/goalWindow';
 import * as api from '../../lib/api/plan';
 import { PlanPage } from './PlanPage';
 
 vi.mock('../../lib/api/goals', () => ({ fetchGoal: vi.fn(), fetchGoals: vi.fn() }));
 vi.mock('../../lib/api/plan', () => ({
-  fetchPlanSystems: vi.fn(), createFeature: vi.fn(), createDiscussGoals: vi.fn(), moveToReady: vi.fn(),
-  fetchRules: vi.fn(), answerNeed: vi.fn(), undoNeed: vi.fn(), answerAll: vi.fn(), fetchPlanText: vi.fn(),
+  createFeature: vi.fn(), fetchRules: vi.fn(), answerNeed: vi.fn(), undoNeed: vi.fn(), answerAll: vi.fn(), fetchPlanText: vi.fn(),
 }));
+vi.mock('../../lib/api/goalWindow', () => ({ fetchSystems: vi.fn(), patchGoal: vi.fn(), saveGoals: vi.fn() }));
 
 const project = { organizationId: 'o', projectId: 'p', name: 'Post', acronym: 'pos', blocks: [] } as unknown as GoalProjectSummary;
 
@@ -33,7 +34,7 @@ const open = () => render(<PlanPage project={project} systemId="sys" go={go} />)
 beforeEach(() => {
   vi.clearAllMocks();
   needs = { '1': [need('n1', 'Drag?'), need('n2', 'Repeat?', 'b')], '2': [need('n3', 'Week?')] };
-  vi.mocked(api.fetchPlanSystems).mockResolvedValue([
+  vi.mocked(fetchSystems).mockResolvedValue([
     { id: 'sys', name: 'Calendar' },
     { id: 'side', name: 'Move by drag', parentId: 'sys' },
     { id: 'shared', name: 'Calendar days', parentId: 'sys', shared: true },
@@ -64,7 +65,7 @@ beforeEach(() => {
     }
     return { needIds };
   });
-  vi.mocked(api.moveToReady).mockResolvedValue({} as Goal);
+  vi.mocked(patchGoal).mockResolvedValue({});
 });
 afterEach(cleanup);
 
@@ -130,15 +131,15 @@ describe('PlanPage', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Take all recommendations' }));
     await userEvent.click(await screen.findByRole('button', { name: 'Move to Ready' }));
     await waitFor(() => expect(go).toHaveBeenCalledWith({ view: 'board' }));
-    expect(vi.mocked(api.moveToReady).mock.calls).toEqual([
-      ['o', 'p', '2'],
-      ['o', 'p', '1', ['9', '2']],
+    expect(vi.mocked(patchGoal).mock.calls).toEqual([
+      ['o', 'p', '2', { stage: 'ready' }],
+      ['o', 'p', '1', { stage: 'ready', after: ['9', '2'] }],
     ]);
   });
 
   it('adds one feature and one goal for each line, and refuses a repeated name', async () => {
     vi.mocked(api.createFeature).mockImplementation(async (_o, _p, _s, name) => ({ id: `f-${name}`, name }));
-    vi.mocked(api.createDiscussGoals).mockResolvedValue({ items: [] });
+    vi.mocked(saveGoals).mockResolvedValue({ items: [] });
     open();
     await userEvent.click(await screen.findByRole('button', { name: 'Add features' }));
     const dialog = screen.getByRole('dialog', { hidden: true });
@@ -154,7 +155,7 @@ describe('PlanPage', () => {
     await userEvent.type(field, 'Best hour{Enter}{Enter}Weekly repeat');
     await userEvent.click(submit);
     await waitFor(() =>
-      expect(api.createDiscussGoals).toHaveBeenCalledWith('o', 'p', [
+      expect(saveGoals).toHaveBeenCalledWith('o', 'p', [
         { title: 'Best hour', systemId: 'sys', featureId: 'f-Best hour', stage: 'discuss' },
         { title: 'Weekly repeat', systemId: 'sys', featureId: 'f-Weekly repeat', stage: 'discuss' },
       ]),
