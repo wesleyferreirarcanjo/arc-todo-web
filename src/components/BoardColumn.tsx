@@ -1,13 +1,13 @@
 import { useDroppable } from '@dnd-kit/core';
 import { motion } from 'framer-motion';
 import type { KeyboardEvent as ReactKeyboardEvent, ReactNode } from 'react';
-import type { TaskStatus } from '../types/todo';
 import { getColumnDroppableId } from '../lib/board/useTaskBoardDnd';
 import { useMotionTransition } from '../lib/motion/useMotionTransition';
 import { IconButton } from 'arc-frontend/react';
 
 interface BoardColumnProps {
-  status: TaskStatus;
+  /** A task status, or any other key that is unique among the drop targets. */
+  status: string;
   title: string;
   taskCount: number;
   isDropTarget: boolean;
@@ -15,8 +15,13 @@ interface BoardColumnProps {
   isCompact: boolean;
   canHideColumn?: boolean;
   focusEnabled?: boolean;
-  onFocus: () => void;
+  onFocus?: () => void;
   onToggleVisibility?: () => void;
+  /** What the count counts, for screen readers. */
+  noun?: string;
+  droppable?: boolean;
+  /** At the end of the header, such as "Pick all". */
+  action?: ReactNode;
   children: ReactNode;
 }
 
@@ -31,11 +36,15 @@ export function BoardColumn({
   focusEnabled = true,
   onFocus,
   onToggleVisibility,
+  noun = 'tasks',
+  droppable = true,
+  action,
   children,
 }: BoardColumnProps) {
   const { base } = useMotionTransition();
   const { setNodeRef, isOver } = useDroppable({
     id: getColumnDroppableId(status),
+    disabled: !droppable,
   });
 
   const highlighted = isDropTarget || isOver;
@@ -48,7 +57,7 @@ export function BoardColumn({
     }
     if (event.key === 'Enter' || event.key === ' ') {
       event.preventDefault();
-      onFocus();
+      onFocus?.();
     }
   }
 
@@ -65,7 +74,7 @@ export function BoardColumn({
       tabIndex={focusEnabled ? 0 : undefined}
       role={focusEnabled ? 'button' : undefined}
       aria-pressed={focusEnabled ? isFocused : undefined}
-      aria-label={`${title} column, ${taskCount} tasks`}
+      aria-label={`${title} column, ${taskCount} ${noun}`}
       onClick={focusEnabled ? onFocus : undefined}
       onKeyDown={handleKeyDown}
       animate={{ scale: highlighted ? 1.008 : 1 }}
@@ -95,6 +104,7 @@ export function BoardColumn({
           <h2>{title}</h2>
           <span className="count-badge">{taskCount}</span>
         </div>
+        {action}
         {onToggleVisibility && (
           <IconButton
             icon="eye"

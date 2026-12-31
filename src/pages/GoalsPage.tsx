@@ -4,12 +4,13 @@ import { LayoutGroup } from 'framer-motion';
 import { Button, EmptyState, Notice, Segmented } from 'arc-frontend/react';
 import { AgentsButton } from '../components/goals/AgentsButton';
 import { BacklogView } from '../components/goals/BacklogView';
-import { GoalsBoard } from '../components/goals/GoalsBoard';
+import { GoalsBoard, GoalsPath } from '../components/goals/GoalsBoard';
 import { GoalWindowSlot } from '../components/goals/GoalWindowSlot';
 import { PlanView } from '../components/goals/PlanView';
 import { ProjectWall } from '../components/goals/ProjectWall';
 import { StartTray } from '../components/goals/StartTray';
 import type { GoalsSlotProps } from '../components/goals/slots';
+import { loadBoardGoals } from '../hooks/useBoardGoals';
 import { useGoalsLive } from '../hooks/useGoalsLive';
 import { fetchGoalsSummary, type GoalCard, type GoalProjectSummary } from '../lib/api/goals';
 import { userMessage, WEB_ERROR } from '../lib/errors/messages';
@@ -106,6 +107,8 @@ export function GoalsPage() {
     },
     [setParams],
   );
+  // The board's cards are read ahead, so a block of the wall can grow into its card.
+  useEffect(() => void loadBoardGoals(), []);
   const openGoal = useCallback<GoalsSlotProps['openGoal']>(
     (goal) => {
       setParams((current) => {
@@ -122,12 +125,12 @@ export function GoalsPage() {
     (total, row) => total + row.blocks.filter((block) => block.stage === 'backlog').length,
     0,
   );
-  const slot: GoalsSlotProps = { route, go, projects: projects ?? [], project, openGoal, onStart: setStarting };
+  const slot: GoalsSlotProps = { route, go, projects: projects ?? [], project, openGoal, picked: starting, onStart: setStarting };
 
   return (
     <div className="page-shell goals-page">
       <header className="page-header page-header-with-actions">
-        <h1>Goals</h1>
+        <h1>{route.view !== 'projects' && projects ? <GoalsPath {...slot} /> : 'Goals'}</h1>
         <div className="tasks-page-actions">
           {needs.length ? (
             <Button

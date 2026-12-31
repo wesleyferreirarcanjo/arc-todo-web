@@ -19,6 +19,7 @@ import { DoneWhen } from './DoneWhen';
 import { JobsList } from './JobsList';
 import { NowFooter, NowPiece, registeredNow, type NowKind, type NowProps } from './NowPiece';
 import { NeedsContext } from './needsContext';
+import { OldCard } from './OldCard';
 import { BacklogItem } from './now/BacklogItem';
 import { Discuss } from './now/Discuss';
 import { Done } from './now/Done';
@@ -284,7 +285,7 @@ export function GoalWindow({ goalId, list, onClose, onMove }: GoalWindowProps) {
               </section>
             ) : null}
             <DoneWhen goal={goal} orgId={shown.orgId} change={change} />
-            {/* "From the old card" (#arc-1320) goes here. */}
+            <OldCard goal={goal} orgId={shown.orgId} />
           </div>
           <div className="goal-window-side">
             <JobsList jobs={goal.jobs} runs={runs} />

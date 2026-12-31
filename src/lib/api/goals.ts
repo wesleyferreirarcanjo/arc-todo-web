@@ -166,6 +166,34 @@ export function streamGoals(
   );
 }
 
+/** A row of `GET …/systems`: a system, or with `parentId` a feature of one. */
+export interface GoalSystem {
+  id: string;
+  name: string;
+  parentId?: string | null;
+  shared?: boolean;
+  features?: GoalSystem[];
+}
+
+const projectPath = (orgId: string, projectId: string) =>
+  `/organizations/${encodeURIComponent(orgId)}/projects/${encodeURIComponent(projectId)}`;
+
+/** Flat rows: features nested under their system come out beside it, with its id as `parentId`. */
+export async function fetchGoalSystems(orgId: string, projectId: string): Promise<GoalSystem[]> {
+  const rows = await apiRequest<GoalSystem[]>(`${projectPath(orgId, projectId)}/systems`);
+  const flat = rows.flatMap((row) => [row, ...(row.features ?? []).map((feature) => ({ ...feature, parentId: row.id }))]);
+  return [...new Map(flat.map((row) => [row.id, row])).values()];
+}
+
+export function updateGoal(
+  orgId: string,
+  projectId: string,
+  goalId: string,
+  body: { stage: GoalStage; place?: GoalPlace },
+): Promise<Goal> {
+  return apiRequest(`${projectPath(orgId, projectId)}/goals/${encodeURIComponent(goalId)}`, { method: 'PATCH', body });
+}
+
 /** What a person answers to a need (#arc-1331). No tool can send it. */
 export type NeedAnswer = { optionId: string } | { ok: true } | { ok: false; note: string };
 

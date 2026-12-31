@@ -17,7 +17,7 @@ import {
 
 export { COLUMN_DROPPABLE_PREFIX };
 
-export function getColumnDroppableId(status: TaskStatus): string {
+export function getColumnDroppableId(status: string): string {
   return `${COLUMN_DROPPABLE_PREFIX}${status}`;
 }
 
