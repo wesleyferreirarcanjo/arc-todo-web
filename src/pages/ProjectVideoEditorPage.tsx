@@ -39,6 +39,7 @@ import type {
   VideoEditState,
 } from '../types/video';
 import { focusAfterDelete } from '../lib/ui/focusAfterDelete';
+import { GoalChip } from '../components/goals/GoalChip';
 
 const AUTOSAVE_DELAY_MS = 2000;
 
@@ -606,6 +607,7 @@ function RecordingEditor({
           />
         </div>
         <div className="diagram-editor-header-actions">
+          <GoalChip orgId={orgId} projectId={projectId} kind="video" refId={videoId} />
           {statusLabel[saveStatus] && saveStatus !== 'error' && (
             <span
               role="status"

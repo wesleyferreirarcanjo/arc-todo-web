@@ -959,3 +959,153 @@
     display: none;
   }
 }
+
+/* Goal links and goal chip (#arc-1338). */
+.goal-link-rows,
+.goal-chip-list {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--type-label);
+}
+
+.goal-link-rows li {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.25rem;
+}
+
+.goal-link-rows a {
+  display: flex;
+  flex: 1;
+  align-items: flex-start;
+  gap: 0.5rem;
+  min-width: 0;
+  min-height: 1.75rem;
+  padding-block: 0.25rem;
+  color: inherit;
+  text-decoration: none;
+  --arc-icon-size: 0.95rem;
+}
+
+.goal-link-rows a:hover > span {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.goal-link-rows svg {
+  flex: none;
+  margin-top: 0.15rem;
+  color: var(--text-muted);
+}
+
+.goal-link-rows a > span {
+  display: grid;
+  min-width: 0;
+}
+
+.goal-link-rows small {
+  color: var(--text-muted);
+  font-size: var(--type-meta);
+}
+
+.goal-link-rows small[data-result='passed'] {
+  color: var(--success-text);
+}
+
+.goal-link-rows small[data-result='failed'] {
+  color: var(--danger-text);
+}
+
+.goal-link-add {
+  align-self: flex-start;
+}
+
+.goal-chip-slot {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: flex-end;
+  width: 14rem;
+  max-width: 100%;
+  min-height: 2rem;
+}
+
+.goal-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  max-width: 100%;
+  min-height: 1.75rem;
+  color: var(--text-muted);
+  font-size: var(--type-meta);
+  text-decoration: none;
+  --arc-icon-size: 0.9rem;
+  animation: goal-chip-in var(--transition-base);
+}
+
+a.goal-chip {
+  padding: 0 0.6rem;
+  border: 1px solid var(--divider);
+  border-radius: 999px;
+}
+
+a.goal-chip:hover {
+  color: inherit;
+}
+
+.goal-chip svg {
+  flex: none;
+}
+
+.goal-chip > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@keyframes goal-chip-in {
+  from {
+    opacity: 0;
+  }
+}
+
+.goal-chip-list a {
+  display: block;
+  min-height: 1.75rem;
+  padding-block: 0.25rem;
+  overflow-wrap: anywhere;
+}
+
+.goal-chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.wf-head .goal-chip-slot {
+  display: flex;
+  justify-content: flex-start;
+}
+
+@media (pointer: coarse) {
+  .goal-link-rows a,
+  .goal-link-rows button,
+  .goal-link-add,
+  .goal-chip,
+  .goal-chip-list a {
+    min-height: 2.75rem;
+  }
+
+  .goal-link-rows button {
+    min-width: 2.75rem;
+  }
+
+  .goal-chip-slot {
+    min-height: 2.75rem;
+  }
+}

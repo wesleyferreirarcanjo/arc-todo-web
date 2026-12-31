@@ -17,6 +17,7 @@ import { useMotionTransition } from '../../lib/motion/useMotionTransition';
 import { entityAccentStyle } from '../WorkspaceChrome';
 import { DoneWhen } from './DoneWhen';
 import { JobsList } from './JobsList';
+import { LinksPiece } from './LinksPiece';
 import { NowFooter, NowPiece, registeredNow, type NowKind, type NowProps } from './NowPiece';
 import { BacklogItem } from './now/BacklogItem';
 import { Discuss } from './now/Discuss';
@@ -323,7 +324,7 @@ export function GoalWindow({ goalId, list, onClose, onMove }: GoalWindowProps) {
                 </ul>
               </section>
             ) : null}
-            {/* Links (#arc-1338) go here. */}
+            <LinksPiece goal={goal} orgId={shown.orgId} change={change} />
           </div>
         </motion.div>
       ) : null}

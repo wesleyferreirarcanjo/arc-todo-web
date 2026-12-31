@@ -13,7 +13,8 @@ export type McpToolGroup =
   | 'metrics'
   | 'hub'
   | 'design'
-  | 'product';
+  | 'product'
+  | 'goals';
 
 export interface McpToolSetting {
   key: string;
@@ -78,4 +79,5 @@ export const MCP_TOOL_GROUP_LABELS: Record<McpToolGroup, string> = {
   hub: 'Hub',
   design: 'Design',
   product: 'Product',
+  goals: 'Goals',
 };
