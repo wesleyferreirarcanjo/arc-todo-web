@@ -125,7 +125,8 @@ describe('SeoHubPage name finder', () => {
     await userEvent.type(field(), 'Late payment app{Enter}');
     await screen.findByText('10 more names did not load.');
     expect(screen.getByText('Vencia')).toBeTruthy();
-    expect(screen.getByTestId('where').textContent).toBe('?session=s1');
+    // The router updates the URL in a transition, which can land after the message.
+    await waitFor(() => expect(screen.getByTestId('where').textContent).toBe('?session=s1'));
     expect(screen.getByRole('button', { name: '.com available 1' })).toBeTruthy();
 
     generateNameSuggestions.mockResolvedValueOnce({
