@@ -101,7 +101,22 @@ export interface Rule {
   createdAt: string;
 }
 
+export type LinkKind = 'workflow' | 'wireframe' | 'diagram' | 'video' | 'document' | 'discussion';
+
+/** Something made for a goal (#arc-1337). */
+export interface GoalLink {
+  /** `design` pages keep their own table: they cannot be added or removed here. */
+  kind: LinkKind | 'design';
+  refId: string;
+  label: string;
+  /** Path inside the app. */
+  url: string;
+  /** Workflows only, once one has run. */
+  result?: 'running' | 'failed' | 'passed' | 'blocked';
+}
+
 export type Goal = GoalCard & {
+  links: GoalLink[];
   objective: string;
   limits: string[];
   lines: Line[];
@@ -192,4 +207,70 @@ export function updateGoal(
   body: { stage: GoalStage; place?: GoalPlace },
 ): Promise<Goal> {
   return apiRequest(`${projectPath(orgId, projectId)}/goals/${encodeURIComponent(goalId)}`, { method: 'PATCH', body });
+}
+
+/** What a person answers to a need (#arc-1331). No tool can send it. */
+/** An approval names the build the person saw; a newer one is refused with 409. */
+export type NeedAnswer =
+  | { optionId: string }
+  | { ok: true; build: string }
+  | { ok: false; note: string; evidenceId?: string; build: string };
+
+const needPath = (orgId: string, projectId: string, goalId: string, needId: string) =>
+  `/organizations/${encodeURIComponent(orgId)}/projects/${encodeURIComponent(projectId)}/goals/${encodeURIComponent(goalId)}/needs/${encodeURIComponent(needId)}`;
+
+export function answerNeed(
+  orgId: string, projectId: string, goalId: string, needId: string, answer: NeedAnswer,
+): Promise<unknown> {
+  return apiRequest(`${needPath(orgId, projectId, goalId, needId)}/answer`, { method: 'POST', body: answer });
+}
+
+/** Refused once an agent read the answer. */
+export function undoNeed(orgId: string, projectId: string, goalId: string, needId: string): Promise<unknown> {
+  return apiRequest(`${needPath(orgId, projectId, goalId, needId)}/undo`, { method: 'POST' });
+}
+
+/** The AI the start text is written for (#arc-1329). */
+export type StartTool = 'claude_code' | 'codex' | 'other';
+
+export interface GoalBatch {
+  id: string;
+  /** Built by the API only: the web shows and copies it as it is. */
+  text: string;
+  waiting: { displayId: string; for: string[] }[];
+}
+
+export function createGoalBatch(
+  orgId: string,
+  projectId: string,
+  body: { goal_ids: string[]; tool: StartTool; agents: number },
+): Promise<GoalBatch> {
+  return apiRequest(`${projectPath(orgId, projectId)}/goals/batches`, { method: 'POST', body });
+}
+
+const linksPath = (orgId: string, projectId: string, goalId: string) =>
+  `${projectPath(orgId, projectId)}/goals/${encodeURIComponent(goalId)}/links`;
+
+export function addGoalLink(
+  orgId: string, projectId: string, goalId: string, kind: LinkKind, refId: string,
+): Promise<unknown> {
+  return apiRequest(linksPath(orgId, projectId, goalId), { method: 'POST', body: { kind, refId } });
+}
+
+export function removeGoalLink(
+  orgId: string, projectId: string, goalId: string, kind: LinkKind, refId: string,
+): Promise<unknown> {
+  return apiRequest(`${linksPath(orgId, projectId, goalId)}?${new URLSearchParams({ kind, ref_id: refId })}`, {
+    method: 'DELETE',
+  });
+}
+
+/** The goals one drawing, page or video works for. */
+export async function fetchGoalsOf(
+  orgId: string, projectId: string, kind: GoalLink['kind'], refId: string,
+): Promise<{ id: string; displayId: string; title: string }[]> {
+  const found = await apiRequest<{ items: { id: string; displayId: string; title: string }[] }>(
+    `${projectPath(orgId, projectId)}/links?${new URLSearchParams({ kind, ref_id: refId })}`,
+  );
+  return found.items;
 }

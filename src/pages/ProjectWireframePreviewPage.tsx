@@ -14,6 +14,7 @@ import {
 import type { ProjectDiagramSummary } from '../types/diagram';
 import type { ProjectWireframe } from '../types/wireframe';
 import { focusAfterDelete } from '../lib/ui/focusAfterDelete';
+import { GoalChip } from '../components/goals/GoalChip';
 
 const ACL_PROJECT = 'ERR-ARC-ACL-02';
 
@@ -153,6 +154,7 @@ export function ProjectWireframePreviewPage() {
           </h1>
         </div>
         <div className="diagram-editor-header-actions">
+          <GoalChip orgId={orgId} projectId={projectId} kind="wireframe" refId={wireframeId} />
           <WireframeMarkupBlock
             orgId={orgId}
             projectId={projectId}

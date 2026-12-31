@@ -15,7 +15,7 @@ import { BoardColumnShowMore } from '../BoardColumnShowMore';
 import { FeatureRow } from './FeatureRow';
 import { GoalCard, HAND_STAGES } from './GoalCard';
 import type { GoalsSlotProps } from './slots';
-import { BugsOnly, SystemTabs } from './SystemTabs';
+import { BugsOnly, StartAllReady, SystemTabs } from './SystemTabs';
 
 /** How many cards a column shows at first: on a plain board, of the backlog, and of a row's backlog. */
 const MOST = 12;
@@ -104,7 +104,9 @@ export function GoalsBoard({ route, go, projects, project, openGoal, picked: pic
     const goal = dragged;
     setDragged(null);
     const stage = String(event.over?.id ?? '').split(':')[1] as GoalStage | undefined;
-    if (goal && stage && stage !== goal.stage && HAND_STAGES.includes(stage)) void doMove(goal, stage);
+    if (!goal || !stage || stage === goal.stage) return;
+    if (stage === 'running' && goal.stage === 'ready') addPicked([goal.id]);
+    else if (HAND_STAGES.includes(stage)) void doMove(goal, stage);
   }
 
   // The picked goals are the start tray's list, so closing the tray clears the boxes.
@@ -112,6 +114,11 @@ export function GoalsBoard({ route, go, projects, project, openGoal, picked: pic
     if (!picked.delete(id)) picked.add(id);
     onStart([...picked]);
   };
+
+  /** "Start" on a row or a system adds to what is picked. */
+  const addPicked = (ids: string[]) => onStart([...new Set([...pickedIds, ...ids])]);
+  /** Only the AI starts a goal: a ready card dropped on Running is picked and stays in Ready. */
+  const takes = (stage: GoalStage) => HAND_STAGES.includes(stage) || (stage === 'running' && dragged?.stage === 'ready');
 
   const colorOf = (goal: Goal) => getProjectColor({ id: goal.projectId, color: projectOf(goal)?.color });
 
@@ -153,7 +160,11 @@ export function GoalsBoard({ route, go, projects, project, openGoal, picked: pic
       <Button
         variant="quiet"
         size="sm"
-        onClick={() => onStart(everyReady ? [] : readyGoals.map((goal) => goal.id))}
+        onClick={() =>
+          everyReady
+            ? onStart(pickedIds.filter((id) => !readyGoals.some((goal) => goal.id === id)))
+            : addPicked(readyGoals.map((goal) => goal.id))
+        }
       >
         {everyReady ? 'Pick none' : 'Pick all'}
       </Button>
@@ -178,7 +189,7 @@ export function GoalsBoard({ route, go, projects, project, openGoal, picked: pic
               isFocused={false}
               isCompact={false}
               focusEnabled={false}
-              droppable={HAND_STAGES.includes(stage)}
+              droppable={takes(stage)}
               action={headAction(stage)}
             >
               {visible.map(card)}
@@ -222,8 +233,8 @@ export function GoalsBoard({ route, go, projects, project, openGoal, picked: pic
               row={row}
               open={!foldedIds.includes(id)}
               onToggle={() => toggleFold(id)}
-              onStart={onStart}
-              droppable={(stage) => own && HAND_STAGES.includes(stage)}
+              onStart={addPicked}
+              droppable={(stage) => own && takes(stage)}
               renderCell={(stage) => {
                 const list = row.cells[stage];
                 if (stage !== 'backlog') return list.map(card);
@@ -276,6 +287,9 @@ export function GoalsBoard({ route, go, projects, project, openGoal, picked: pic
           <Button size="sm" icon="plan" onClick={() => go({ view: 'plan', system: systemRow.id })}>
             Plan
           </Button>
+          ) : null}
+        {systemRow && readyGoals.length ? (
+          <StartAllReady onStart={() => addPicked(readyGoals.map((goal) => goal.id))} />
         ) : null}
         <BugsOnly pressed={bugsOnly} onToggle={() => setBugsOnly((current) => !current)} />
         <Button variant="quiet" icon="clock" pressed={Boolean(older)} onClick={() => void toggleEarlier()}>
