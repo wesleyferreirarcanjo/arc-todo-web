@@ -42,6 +42,47 @@ afterEach(() => {
 });
 
 describe('Skill library', () => {
+  it('reveals more server actions and searches tags independently of the catalog', async () => {
+    const user = userEvent.setup();
+    const tags = ['Tasks', 'Design', 'Testing', 'Check layouts', 'Design screens', 'Create tasks'];
+    request.mockResolvedValue({
+      ...results, items: [{ ...item, kind: 'server', tags }],
+      facets: { ...results.facets, tags: Object.fromEntries(tags.map(tag => [tag, 1])) },
+    });
+    const router = open('/skill-library?tab=servers&q=arc');
+    const card = within(await screen.findByRole('listitem'));
+    expect(card.queryByRole('button', { name: 'Create tasks' })).toBeNull();
+    await user.click(card.getByRole('button', { name: /more tags/ }));
+    await user.click(card.getByRole('button', { name: 'Create tasks' }));
+    expect(new URLSearchParams(router.state.location.search).get('tags')).toBe('Create tasks');
+    await user.click(screen.getByRole('button', { name: 'Filters' }));
+    const filters = within(screen.getByRole('region', { name: 'Filters' }));
+    await user.type(filters.getByRole('searchbox'), 'LAY');
+    expect(filters.getByRole('button', { name: 'Check layouts 1' })).toBeVisible();
+    expect(filters.queryByRole('button', { name: 'Design 1' })).toBeNull();
+    expect(filters.getByRole('button', { name: 'Create tasks 1', pressed: true })).toBeVisible();
+    expect(new URLSearchParams(router.state.location.search).get('q')).toBe('arc');
+  });
+
+  it('filters by either server topic, combines tags and removes one without losing the search', async () => {
+    const user = userEvent.setup();
+    request.mockResolvedValue({
+      ...results, items: [{ ...item, kind: 'server', summary: 'Manage cards', tags: ['Tasks', 'Design'] }],
+      facets: { sources: {}, tags: { Tasks: 1, Design: 1 }, kinds: { server: 1 } },
+    });
+    const router = open('/skill-library?tab=servers&q=arc');
+    const card = within(await screen.findByRole('listitem'));
+    expect(card.getByText('Manage cards')).toBeVisible();
+    await user.click(card.getByRole('button', { name: 'Design' }));
+    await user.click(card.getByRole('button', { name: 'Tasks' }));
+    expect(new URLSearchParams(router.state.location.search).get('tags')).toBe('Design,Tasks');
+    expect(card.getByRole('button', { name: 'Design' })).toHaveAttribute('aria-pressed', 'true');
+    await user.click(screen.getByRole('button', { name: 'Design ×' }));
+    expect(router.state.location.search).toBe('?tab=servers&q=arc&tags=Tasks');
+    await user.click(screen.getByRole('button', { name: 'Filters' }));
+    expect(screen.getByRole('button', { name: 'Tasks 1', pressed: true })).toBeVisible();
+  });
+
   it('opens the phone scope controls with Filters and keeps the project picker reachable', async () => {
     vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() }));
     request.mockImplementation(async path => path === '/organizations' ? [] :

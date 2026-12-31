@@ -3,6 +3,7 @@ import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { Badge, Button, Notice } from 'arc-frontend/react';
 import { listEntries, type LibraryEntry, type LibraryScope } from '../../lib/api/skillLibrary';
 import { DirectoryRow } from './DirectoryRow';
+import { CardTags } from './CardTags';
 import { userMessage, WEB_ERROR } from '../../lib/errors/messages';
 
 const pageSize = 120;
@@ -97,7 +98,12 @@ export function McpDirectory({ scope, projectId }: LibraryScope) {
           return <li key={name} className="diagram-card entity-card">
             <div className="diagram-card-body">
               <h2 className="diagram-card-title">{target ? <Link to={target}>{name}</Link> : name}</h2>
-              <p className="diagram-card-meta">{row?.repository || row?.summary || name}</p>
+              <p className="diagram-card-meta" title={row?.repository}>{row?.summary || row?.repository || name}</p>
+              {row && <CardTags tags={row.tags} onSelect={tag => {
+                const next = destination('servers');
+                next.set('tags', tag);
+                setParams(next);
+              }} />}
               <span className="hub-card-open">{count ? 'View ' + count + ' tools  ›' : 'Unavailable · No tool list'}</span>
             </div>
           </li>;

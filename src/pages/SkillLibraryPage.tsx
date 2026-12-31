@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type ComponentType, type 
 import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom';
 import { Badge, Button, ConfirmDialog, IconButton, Notice, SearchField, Select, type SelectOption } from 'arc-frontend/react';
 import { McpDirectory } from '../components/skill-library/McpDirectory';
+import { CardTags } from '../components/skill-library/CardTags';
 import { useAuth } from '../context/AuthContext';
 import { SHELL_MOBILE_QUERY, useMediaQuery } from '../hooks/useMediaQuery';
 import { fetchOrganizations } from '../lib/api/organizations';
@@ -22,8 +23,8 @@ type LibraryViews = {
 const tabs = { skills: 'Skills', servers: 'MCP servers', tools: 'Tools', agents: 'Agents' };
 
 function cardSummary(entry: LibraryEntry) {
-  if (entry.kind === 'server' && entry.repository) return entry.repository;
   if (entry.summary !== entry.name) return entry.kind === 'tool' ? entry.provider + ' · ' + entry.summary : entry.summary;
+  if (entry.kind === 'server' && entry.repository) return entry.repository;
   if (entry.scope === 'mine' && entry.kind === 'skill' && entry.agentModes) {
     const modes = (Object.keys(agents) as LibraryAgent[])
       .filter(key => entry.agentModes?.[key] && entry.agentModes[key] !== 'missing')
@@ -144,6 +145,7 @@ function Catalog({ scope, position, Refresh }: {
   const [choices, setChoices] = useState<LibraryResults['facets']>();
   const [optionsOpen, setOptionsOpen] = useState(false);
   const [filtersOpen, setFiltersOpen] = useState(false);
+  const [tagQuery, setTagQuery] = useState('');
   const toggle = useRef<HTMLButtonElement>(null);
   const [page, setPage] = useState<LibraryResults>();
   const [error, setError] = useState('');
@@ -209,6 +211,7 @@ function Catalog({ scope, position, Refresh }: {
       else next.delete(key);
     }
     if (values.tab) {
+      setTagQuery('');
       setChoices(undefined);
       setPage(undefined);
     }
@@ -221,36 +224,36 @@ function Catalog({ scope, position, Refresh }: {
     setRetry(n => n + 1);
   }
   function clear() {
+    setTagQuery('');
     change({ q: '', tags: '', source: '', agent: '' });
   }
   function toggleTag(tag: string) {
     change({ tags: (tags.includes(tag) ? tags.filter(item => item !== tag) : [...tags, tag]).join(',') });
   }
   function done() {
+    setTagQuery('');
     setOptionsOpen(false);
     setFiltersOpen(false);
     toggle.current?.focus();
   }
   const facets = choices ?? page?.facets;
   const sources = Object.keys(facets?.sources ?? {});
-  const knownTags = Object.keys(facets?.tags ?? {});
+  const counts = page?.facets.tags ?? {};
+  const knownTags = [...new Set([...tags, ...Object.keys(counts)])].sort((a, b) => a.localeCompare(b));
+  const tagSearch = tagQuery.trim().toLowerCase();
+  const matchingTags = knownTags.filter(tag => tag.toLowerCase().includes(tagSearch));
+  const visibleTags = [...new Set([...tags, ...matchingTags])];
   const total = page?.total ?? 0;
   const suggested = ['Mine', 'OpenAI', ...sources].filter((key, index, all) => sources.includes(key) && all.indexOf(key) === index);
-  const tagChoice = knownTags.includes('Design') ? 'Design' : knownTags[0];
+  const popularTags = [...knownTags].sort((a, b) => counts[b] - counts[a]).slice(0, mobile ? 3 : 5);
   const chips = filtered ? <>
     {query && <Button onClick={() => change({ q: '' })}>Clear search</Button>}
     {source && <Button pressed className={source === 'OpenAI' && !tags.length ? 'library-vendor' : undefined}
       onClick={() => change({ source: '' })}>{source} ×</Button>}
     {tags.map(tag => <Button key={tag} pressed onClick={() => toggleTag(tag)}>{tag} ×</Button>)}
     {agent && <Button pressed onClick={() => change({ agent: '' })}>{agents[agent]} ×</Button>}
-    {!source && !agent && (query || tags.includes('Design')) && sources.includes('OpenAI') &&
-      <Button onClick={() => change({ source: 'OpenAI' })}>OpenAI</Button>}
-    {source === 'OpenAI' && !tags.length && knownTags.includes('Design') &&
-      <Button onClick={() => toggleTag('Design')}>Design</Button>}
   </> : <>
-    {suggested.slice(0, 2).map(value => <Button key={value} aria-label={`Source ${value}`}
-      onClick={() => change({ source: value })}>{value}</Button>)}
-    {tagChoice && <Button onClick={() => toggleTag(tagChoice)}>{tagChoice}</Button>}
+    {popularTags.map(tag => <Button key={tag} onClick={() => toggleTag(tag)}>{tag}</Button>)}
   </>;
   const filterButton = { ref: toggle, 'aria-expanded': filtersOpen, 'aria-controls': 'library-filters',
     onClick: () => filtersOpen ? done() : setFiltersOpen(true) };
@@ -301,9 +304,14 @@ function Catalog({ scope, position, Refresh }: {
             </div>
           </div>
           <div>
-            <h2>{kind === 'skill' ? 'Skill tags' : 'Tags'}</h2>
+            <h2>{kind === 'skill' ? 'Skill tags' : kind === 'server' ? 'MCP server tags' : 'Tool tags'}</h2>
+            <SearchField label="Find topics or actions" value={tagQuery}
+              onChange={event => setTagQuery(event.target.value)} />
             <div className="library-choices library-tags">
-              {knownTags.map(tag => <Button key={tag} pressed={tags.includes(tag)} onClick={() => toggleTag(tag)}>{tag}</Button>)}
+              {visibleTags.map(tag => <Button key={tag} pressed={tags.includes(tag)} onClick={() => toggleTag(tag)}>
+                {tag} <span>{counts[tag] ?? 0}</span>
+              </Button>)}
+              {!matchingTags.length && tagSearch && <span role="status">No matching tags</span>}
             </div>
           </div>
           <footer className="library-choices">
@@ -313,7 +321,7 @@ function Catalog({ scope, position, Refresh }: {
             <Button variant="primary" onClick={done}>Done</Button>
           </footer>
         </section>
-      ) : (filtered || kind === 'skill') && <div className={'library-choices library-chips' + (filtered ? ' filtered' : '')}>{chips}</div>}
+      ) : <div className={'library-choices library-chips' + (filtered ? ' filtered' : '')}>{chips}</div>}
 
       {page?.partial && <Notice tone="warning" title="Some sources are unavailable">
         {page.unavailableSources.join(', ')}
@@ -350,6 +358,7 @@ function Catalog({ scope, position, Refresh }: {
                     </Badge>}
                   </header>
                   <p className="diagram-card-meta" title={entry.repository}>{cardSummary(entry)}</p>
+                  <CardTags tags={entry.tags} selected={tags} onSelect={toggleTag} />
                   <footer className="diagram-card-actions">
                     <span className="hub-card-open" aria-hidden="true">Open {entry.kind}</span>
                     {mine && entry.kind === 'skill' && (
@@ -362,9 +371,6 @@ function Catalog({ scope, position, Refresh }: {
                     )}
                     {mine && entry.scope === 'mine' && <IconButton icon="send" variant="quiet" size="xs"
                       label={`Share ${entry.name} to project`} onClick={() => setSharing(entry)} />}
-                    {entry.tags.slice(0, 1).map(tag => <Badge className="library-tag" key={tag}
-                      style={{ minWidth: `min(100%, ${(28 + 7 * tag.length) / 16}rem)` }}
-                      title={entry.tags.join(', ')}>{tag}</Badge>)}
                   </footer>
                 </div>
               </li>
