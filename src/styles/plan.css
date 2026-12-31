@@ -36,6 +36,11 @@
 .plan-bar [aria-disabled='true'] { opacity: 0.4; cursor: default; }
 .plan-go { display: flex; justify-content: flex-end; align-items: center; min-width: 13rem; min-height: 2.75rem; }
 
+/* The chat button floats over the right end of the bar. */
+@media (min-width: 1024px) {
+  body:has(.chat-widget-fab.is-closed) .plan-bar { padding-right: 5rem; }
+}
+
 .plan-add { display: grid; gap: 0.75rem; }
 .plan-add label { display: grid; gap: 0.35rem; font-size: var(--type-label); font-weight: 700; }
 .plan-add textarea { font-weight: 400; }
@@ -48,7 +53,7 @@
   .plan-path > div ~ .plan-side { border-left: 0; padding-left: 0; }
   .plan-arrow { display: none; }
   .plan-node { flex: 1; min-width: 8.5rem; }
-  .plan-bar { bottom: calc(var(--mobile-bottom-bar-tabs-h) + 0.5rem + env(safe-area-inset-bottom, 0px)); gap: 0.25rem 0.5rem; padding: 0.5rem 0.75rem; }
+  .plan-bar { bottom: calc(0.5rem + env(safe-area-inset-bottom, 0px)); gap: 0.25rem 0.5rem; padding: 0.5rem 0.75rem; }
   .plan-take { flex: 1 1 100%; }
   .plan-copy { min-width: 2.75rem; min-height: 2.75rem; }
   .plan-go { flex: 1 1 100%; justify-content: center; }
