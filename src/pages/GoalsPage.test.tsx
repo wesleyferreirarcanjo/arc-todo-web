@@ -69,6 +69,28 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe('GoalsPage', () => {
+  it('keeps the keyboard on the project: its heading on opening, its card or tile on return', async () => {
+    summary.mockResolvedValue(rows);
+    open();
+    const user = userEvent.setup();
+    for (const name of [/^Post Infinito\. /, /^CMS/]) {
+      (await screen.findByRole('button', { name })).focus();
+      await user.keyboard('{Enter}');
+      expect(screen.getByRole('heading', { level: 1 })).toHaveFocus();
+      screen.getByRole('button', { name: 'All projects' }).focus();
+      await user.keyboard('{Enter}');
+      expect(screen.getByRole('button', { name })).toHaveFocus();
+    }
+  });
+
+  it('moves no focus for an address that already names a project', async () => {
+    summary.mockResolvedValue(rows);
+    open('/goals?project=pos');
+    await screen.findByRole('button', { name: 'All projects' });
+    // The first-visit guide may hold the focus; the heading does not take it.
+    expect(screen.getByRole('heading', { level: 1 })).not.toHaveFocus();
+  });
+
   it('shows loading, then an error that Retry reads again', async () => {
     summary.mockRejectedValueOnce(new Error('offline')).mockResolvedValue([]);
     vi.spyOn(console, 'error').mockImplementationOnce(() => undefined);

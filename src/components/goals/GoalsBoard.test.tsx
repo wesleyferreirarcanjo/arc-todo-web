@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { resetBoardGoals } from '../../hooks/useBoardGoals';
 import type { GoalsLive } from '../../hooks/useGoalsLive';
@@ -120,6 +120,22 @@ describe('GoalsBoard', () => {
     expect(screen.queryByText('Goal 3')).not.toBeInTheDocument();
     fireEvent.click(within(column('Backlog')).getByRole('button', { name: 'See all 1' }));
     expect(go).toHaveBeenCalledWith({ view: 'backlog' });
+  });
+
+  it('mounts the first screen of a column, then the rest', async () => {
+    const ten = Array.from({ length: 10 }, (_, i) => card(`${i + 10}`, { stage: 'discuss' }));
+    api.fetchGoals.mockResolvedValue({ items: ten, next: null });
+    const frames: FrameRequestCallback[] = [];
+    vi.spyOn(window, 'requestAnimationFrame').mockImplementation((callback) => frames.push(callback));
+    show();
+    await screen.findByText('Goal 10');
+    const cards = () => within(column('Discuss')).getAllByText(/^Goal \d+$/);
+    expect(cards()).toHaveLength(Math.ceil(window.innerHeight / 150));
+    act(() => {
+      while (frames.length) frames.shift()!(0);
+    });
+    expect(cards()).toHaveLength(10);
+    vi.mocked(window.requestAnimationFrame).mockRestore();
   });
 
   it('filters bugs and picks every ready goal that does not need the person', async () => {
