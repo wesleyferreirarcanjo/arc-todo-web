@@ -12,20 +12,32 @@ vi.mock('../lib/api/design', () => ({
 }));
 vi.mock('../lib/api/todos', () => ({ downloadTaskEvidence: vi.fn() }));
 
-const lanes = (n: number): DiscussionBlock => ({
-  id: 'lanes', kind: 'lanes', choice_id: 'agents',
-  lanes: Array.from({ length: n }, (_, i) => ({
-    id: `a${i + 1}`, label: `Agent ${i + 1}`, items: ['Goal'], ...(i < 3 ? {} : { when: ['six'] }),
+const lanes: DiscussionBlock = {
+  id: 'lanes', kind: 'lanes',
+  lanes: Array.from({ length: 6 }, (_, i) => ({
+    id: `a${i + 1}`, label: `Agent ${i + 1}`,
+    items: [
+      { id: `g${i}`, label: `Goal ${i + 1}` },
+      // The same goal moves to the second lane when the batch stops for a question.
+      ...(i < 2 ? [{ id: 'moving', label: 'Moving goal', state: 'waits' as const, when: { stop: [i ? 'stop' : 'carry'] } }] : []),
+    ],
+    ...(i < 3 ? {} : { when: { agents: ['six'] } }),
   })),
-});
+  summary: [
+    { text: '3 agents carry on.', when: { agents: ['three'], stop: ['carry'] } },
+    { text: '6 agents carry on.', when: { agents: ['six'], stop: ['carry'] } },
+    { text: '6 agents wait.', when: { agents: ['six'], stop: ['stop'] } },
+  ],
+};
 
 const blocks: DiscussionBlock[] = [
   { id: 'intro', kind: 'text', text: 'Look at **the plan**. ![x](http://bad/x.png)' },
-  { id: 'plan', kind: 'steps', title: 'The plan', steps: [{ id: 's1', title: 'Run goals' }, { id: 's2', title: 'Test kit', what: 'AI tests itself' }] },
+  { id: 'plan', kind: 'steps', title: 'The plan', steps: [{ id: 's1', title: 'Run goals' }, { id: 's2', title: 'Test kit', what: 'AI tests itself', gets: 'Test users' }] },
   { id: 'agents', kind: 'choice', question: 'How many agents?', options: [{ id: 'three', label: '3', recommended: true }, { id: 'six', label: '6' }] },
-  lanes(6),
+  { id: 'stop', kind: 'choice', question: 'When one needs you?', options: [{ id: 'carry', label: 'Carry on', recommended: true }, { id: 'stop', label: 'Stop' }] },
+  lanes,
   { id: 'cmp', kind: 'compare', question: 'One plan or many?', options: [{ id: 'all', label: 'One', good: ['Shared'], bad: [], recommended: true }, { id: 'each', label: 'Each', good: [], bad: ['Slow'] }] },
-  { id: 'flow', kind: 'flow', choice_id: 'cmp', nodes: [{ id: 'p', label: 'Plan', when: ['all'] }, { id: 'f', label: 'Feature' }], edges: [{ from: 'p', to: 'f' }] },
+  { id: 'flow', kind: 'flow', nodes: [{ id: 'p', label: 'Plan', when: { cmp: ['all'] } }, { id: 'f', label: 'Feature' }], edges: [{ from: 'p', to: 'f' }] },
   { id: 'tbl', kind: 'table', columns: ['Name'], rows: [['Ana']] },
   { id: 'sk', kind: 'sketch', title: 'Mock', html: '<b>hi</b>' },
   { id: 'next', kind: 'hologram', title: 'From the future' } as unknown as DiscussionBlock,
@@ -75,19 +87,22 @@ describe('discussion page', () => {
     expect(document.querySelector('.discussion-text img')).toBeNull();
     expect(screen.getByRole('table')).toHaveTextContent('Ana');
     const sketch = screen.getByTitle('Mock');
+    expect(sketch.getAttribute('srcdoc')).toContain("frame-src 'none'");
     expect(sketch).toHaveAttribute('sandbox', 'allow-scripts');
     expect(sketch.getAttribute('srcdoc')).toContain("default-src 'none'");
     expect(screen.getByRole('heading', { name: 'From the future' })).toBeInTheDocument();
     expect(screen.getByText('This part needs a newer version')).toBeInTheDocument();
-    expect(screen.getByText('0 of 2', { exact: false })).toBeInTheDocument();
+    expect(screen.getByText('0 of 3', { exact: false })).toBeInTheDocument();
   });
 
   it('stores each answer 600 ms after the last change, in the contract shapes', async () => {
     await open();
     fireEvent.click(radio('How many agents?', /^6/));
     fireEvent.click(radio('One plan or many?', /^Each/));
+    expect(screen.getByRole('button', { name: 'Run goals' })).toHaveAttribute('aria-expanded', 'true');
+    fireEvent.click(screen.getByRole('button', { name: 'Run goals' }));
     fireEvent.click(screen.getByRole('button', { name: 'Test kit' }));
-    fireEvent.click(screen.getByRole('radio', { name: 'Change it' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'Not now' }));
     fireEvent.change(screen.getByRole('textbox', { name: 'Comment' }), { target: { value: 'later' } });
     fireEvent.click(screen.getByRole('button', { name: 'Move earlier: Test kit' }));
     expect(screen.getByText('Test kit is now step 1 of 2')).toBeInTheDocument();
@@ -99,7 +114,7 @@ describe('discussion page', () => {
     expect(sent()).toEqual([{
       agents: { value: 'six' },
       cmp: { value: 'each' },
-      plan: { value: { order: ['s2', 's1'], reactions: { s2: 'change' }, comments: { s2: 'later' } } },
+      plan: { value: { order: ['s2', 's1'], reactions: { s2: 'later' }, comments: { s2: 'later' } } },
       other: { value: 'ok' },
     }]);
   });
@@ -146,11 +161,19 @@ describe('discussion page', () => {
   it('draws the recommended choice first and keeps unchanged lanes in place', async () => {
     await open();
     expect(screen.getAllByText('Showing the recommended choice')).toHaveLength(2);
+    expect(screen.getByText('3 agents carry on.')).toBeInTheDocument();
     const lane = (n: number) => screen.queryByText(`Agent ${n}`)?.closest('li') ?? null;
     const before = [1, 2, 3].map(lane);
     expect(lane(4)).toBeNull();
     fireEvent.click(radio('How many agents?', /^6/));
     expect(lane(6)).not.toBeNull();
+    [1, 2, 3].forEach((n) => expect(lane(n)).toBe(before[n - 1]));
+    expect(screen.getByText('6 agents carry on.')).toBeInTheDocument();
+    expect(lane(1)).toHaveTextContent('Moving goal');
+    fireEvent.click(radio('When one needs you?', /^Stop/));
+    expect(screen.getByText('6 agents wait.')).toBeInTheDocument();
+    expect(lane(1)).not.toHaveTextContent('Moving goal');
+    expect(lane(2)).toHaveTextContent('Moving goal');
     [1, 2, 3].forEach((n) => expect(lane(n)).toBe(before[n - 1]));
     expect(screen.getByRole('img', { name: 'Plan, Feature. Plan to Feature' })).toBeInTheDocument();
     fireEvent.click(radio('One plan or many?', /^Each/));

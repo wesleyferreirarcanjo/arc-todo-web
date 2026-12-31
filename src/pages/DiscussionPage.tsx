@@ -12,12 +12,13 @@ import { Sketch } from '../components/discussion/blocks/Sketch';
 import { Steps } from '../components/discussion/blocks/Steps';
 import { Table } from '../components/discussion/blocks/Table';
 import { Text } from '../components/discussion/blocks/Text';
-import type { AnswerProps, Follow } from '../components/discussion/blocks/types';
+import type { Active, AnswerProps } from '../components/discussion/blocks/types';
 import { ApiError } from '../lib/api/client';
 import { fetchDesign } from '../lib/api/design';
 import {
   fetchDiscussion, findDiscussionPlace, saveDiscussionAnswers,
   type Answer, type AnswerInput, type AnswerPatch, type Discussion, type DiscussionBlock, type DiscussionPlace,
+  type When,
 } from '../lib/api/discussions';
 import { fetchProject } from '../lib/api/projects';
 import { getProjectColor } from '../lib/color/entityColor';
@@ -191,14 +192,52 @@ function useProjectLook(place: DiscussionPlace | null) {
 type Question = Extract<DiscussionBlock, { kind: 'choice' | 'compare' }>;
 const isQuestion = (b: DiscussionBlock): b is Question => b.kind === 'choice' || b.kind === 'compare';
 
-function follow(block: DiscussionBlock, discussion: Discussion): Follow {
-  const choiceId = 'choice_id' in block ? block.choice_id : undefined;
-  const source = discussion.blocks.find((b) => b.id === choiceId);
-  if (!source || !isQuestion(source)) return { chosen: true };
-  const value = discussion.answers[source.id]?.value;
-  return typeof value === 'string'
-    ? { active: value, chosen: true }
-    : { active: source.options.find((o) => o.recommended)?.id, chosen: false };
+const isDrawing = (b: DiscussionBlock) => b.kind === 'flow' || b.kind === 'lanes';
+
+/** Every `when` of a drawing, one entry for each part that has it. */
+function conditions(block: DiscussionBlock): When[] {
+  const parts: { when?: When }[] = block.kind === 'flow' ? [...block.nodes, ...block.edges]
+    : block.kind === 'lanes' ? [...block.lanes, ...block.lanes.flatMap((l) => l.items), ...(block.summary ?? [])]
+    : [];
+  return parts.flatMap((p) => (p.when ? [p.when] : []));
+}
+
+/** What the drawings follow: the choice, or the recommendation while a question is open. */
+function activeOptions(discussion: Discussion): Active {
+  return Object.fromEntries(discussion.blocks.filter(isQuestion).map((q) => {
+    const value = discussion.answers[q.id]?.value;
+    return [q.id, typeof value === 'string' ? value : q.options.find((o) => o.recommended)?.id];
+  }));
+}
+
+interface Group { kind: 'single' | 'cards' | 'split' | 'pane'; blocks: DiscussionBlock[] }
+
+/** Questions sit two to a row; a drawing that follows only the question before it stands beside it. */
+function groups(blocks: DiscussionBlock[]): Group[] {
+  const out: Group[] = [];
+  for (let i = 0; i < blocks.length; i += 1) {
+    const block = blocks[i];
+    if (!isQuestion(block)) {
+      const before = out[out.length - 1];
+      const followed = isDrawing(block) ? conditions(block).flatMap(Object.keys) : [];
+      if (before?.kind === 'cards' && followed.length && followed.every((key) => before.blocks.some((b) => b.id === key))) {
+        before.kind = 'pane';
+        before.blocks.push(block);
+      } else out.push({ kind: 'single', blocks: [block] });
+      continue;
+    }
+    const next = blocks[i + 1];
+    const keys = next && isDrawing(next) ? conditions(next).flatMap(Object.keys) : [];
+    if (keys.length && keys.every((key) => key === block.id)) {
+      out.push({ kind: 'split', blocks: [block, next] });
+      i += 1;
+      continue;
+    }
+    const last = out[out.length - 1];
+    if (last?.kind === 'cards' && !block.title) last.blocks.push(block);
+    else out.push({ kind: 'cards', blocks: [block] });
+  }
+  return out;
 }
 
 function Block({ block, discussion, place, ...answering }: {
@@ -208,19 +247,18 @@ function Block({ block, discussion, place, ...answering }: {
   switch (block.kind) {
     case 'text': return <>{title}<Text block={block} /></>;
     case 'steps': return <Steps block={block} {...answering} />;
-    case 'choice': return <>{block.title !== block.question && title}<Choice block={block} {...answering} /></>;
-    case 'compare': return <>{block.question && title}<Compare block={block} {...answering} /></>;
+    case 'choice': return <Choice block={block} {...answering} />;
+    case 'compare': return <Compare block={block} {...answering} />;
     case 'flow':
     case 'lanes': {
-      const followed = follow(block, discussion);
-      const parts = block.kind === 'flow' ? [...block.nodes, ...block.edges] : block.lanes;
+      const active = activeOptions(discussion);
+      const open = conditions(block).flatMap(Object.keys)
+        .some((key) => discussion.answers[key]?.value === undefined && active[key]);
       return (
         <>
           {title}
-          {block.kind === 'flow' ? <Flow block={block} follow={followed} /> : <Lanes block={block} follow={followed} />}
-          {!followed.chosen && parts.some((p) => p.when?.length) && (
-            <p className="discussion-quiet">Showing the recommended choice</p>
-          )}
+          {block.kind === 'flow' ? <Flow block={block} active={active} /> : <Lanes block={block} active={active} />}
+          {open && <p className="discussion-quiet">Showing the recommended choice</p>}
         </>
       );
     }
@@ -287,6 +325,10 @@ function DiscussionView({ id, org, project }: { id: string; org: string | null; 
 
   const readOnly = discussion.state === 'closed';
   const questions = discussion.blocks.filter(isQuestion);
+  // A first paragraph without a title introduces the page, so it sits in the header.
+  const first = discussion.blocks[0];
+  const lead = first?.kind === 'text' && !first.title ? first : undefined;
+  const body = lead ? discussion.blocks.slice(1) : discussion.blocks;
   const choiceOf = (blockId: string) => discussion.answers[blockId]?.value;
   const open = questions.filter((q) => !choiceOf(q.id) && q.options.some((o) => o.recommended));
   const undoable = filled.filter((f) => choiceOf(f.id) === f.value);
@@ -323,6 +365,7 @@ function DiscussionView({ id, org, project }: { id: string; org: string | null; 
           <Link to="/board" className="discussion-brand"><Icon name="brand" />Arc Todo</Link>
           <p className="discussion-kicker">Discussion</p>
           <h1>{discussion.title}</h1>
+          {lead && <Text block={lead} />}
         </div>
       </header>
 
@@ -333,12 +376,23 @@ function DiscussionView({ id, org, project }: { id: string; org: string | null; 
             ? 'You are offline. Your answers are kept on this device and sent later.'
             : 'Your latest answers were not saved. Arc Todo will try again.'} />
         )}
-        {discussion.blocks.map((block) => (
-          <section key={block.id} className="discussion-block discussion-in" data-kind={block.kind}>
-            <Block block={block} discussion={discussion} place={place} readOnly={readOnly}
-              answer={discussion.answers[block.id]} onAnswer={(next) => answer(block.id, next)} />
-          </section>
-        ))}
+        {groups(body).map((group) => {
+          const [head] = group.blocks;
+          const heading = isQuestion(head) && head.title !== head.question ? head.title : undefined;
+          return (
+            <section key={head.id} className="discussion-block discussion-in" data-group={group.kind}>
+              {heading && <h2>{heading}</h2>}
+              <div className="discussion-row">
+                {group.blocks.map((block) => (
+                  <div key={block.id} className="discussion-part" data-kind={block.kind}>
+                    <Block block={block} discussion={discussion} place={place} readOnly={readOnly}
+                      answer={discussion.answers[block.id]} onAnswer={(next) => answer(block.id, next)} />
+                  </div>
+                ))}
+              </div>
+            </section>
+          );
+        })}
         {!readOnly && Object.keys(discussion.answers).length > 0 && (
           <Button variant="quiet" onClick={() => setClearing(true)}>Clear my answers</Button>
         )}

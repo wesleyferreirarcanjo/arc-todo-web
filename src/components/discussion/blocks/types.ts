@@ -1,4 +1,4 @@
-import type { Answer, AnswerInput, DiscussionBlock } from '../../../lib/api/discussions';
+import type { Answer, AnswerInput, DiscussionBlock, When } from '../../../lib/api/discussions';
 
 export type BlockOf<K extends DiscussionBlock['kind']> = Extract<DiscussionBlock, { kind: K }>;
 
@@ -9,12 +9,8 @@ export interface AnswerProps {
   readOnly?: boolean;
 }
 
-/** What a drawing needs from the choice it follows. */
-export interface Follow {
-  /** Options whose parts show: the chosen one, or the recommended while nothing is chosen. */
-  active?: string;
-  chosen: boolean;
-}
+/** Per question block: the chosen option, or the recommended one while nothing is chosen. */
+export type Active = Record<string, string | undefined>;
 
-export const shows = (part: { when?: string[] }, follow: Follow) =>
-  !part.when?.length || !follow.active || part.when.includes(follow.active);
+export const shows = ({ when }: { when?: When }, active: Active) =>
+  Object.entries(when ?? {}).every(([blockId, options]) => options.includes(active[blockId] ?? ''));

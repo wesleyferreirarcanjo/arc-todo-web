@@ -5,12 +5,14 @@ import { useMotionTransition } from '../../../lib/motion/useMotionTransition';
 import type { StepsValue } from '../../../lib/api/discussions';
 import type { AnswerProps, BlockOf } from './types';
 
-const REACTIONS = { good: 'Good', change: 'Change it' } as const;
+const REACTIONS = {
+  good: ['Good', 'check'], change: ['Change it', 'pencil'], later: ['Not now', 'pause'],
+} as const;
 type Reaction = keyof typeof REACTIONS;
 
 export function Steps({ block, answer, onAnswer, readOnly }: AnswerProps & { block: BlockOf<'steps'> }) {
   const { base } = useMotionTransition();
-  const [open, setOpen] = useState<string[]>([]);
+  const [open, setOpen] = useState(() => block.steps.slice(0, 1).map((s) => s.id));
   const [moved, setMoved] = useState('');
   const pressed = useRef<HTMLButtonElement | null>(null);
   const stored = typeof answer?.value === 'object' ? answer.value : undefined;
@@ -71,7 +73,11 @@ export function Steps({ block, answer, onAnswer, readOnly }: AnswerProps & { blo
                         {step.title}
                         <span className="steps-marks">
                           {step.built && <span className="question-pill">Built</span>}
-                          {reaction && <span className="question-pill" data-reaction={reaction}>{REACTIONS[reaction]}</span>}
+                          {reaction && (
+                            <span className="question-pill" data-reaction={reaction}>
+                              <Icon name={REACTIONS[reaction][1]} />{REACTIONS[reaction][0]}
+                            </span>
+                          )}
                           {value.comments[id]?.trim() && <span className="question-pill">Comment</span>}
                         </span>
                       </span>
@@ -84,12 +90,19 @@ export function Steps({ block, answer, onAnswer, readOnly }: AnswerProps & { blo
                 </div>
                 {isOpen && (
                   <div className="steps-body discussion-in">
-                    {step.what && <p>{step.what}</p>}
+                    {(step.what || step.gets) && (
+                      <dl className="steps-facts">
+                        {step.what && <div><dt>What you get</dt><dd>{step.what}</dd></div>}
+                        {step.gets && <div><dt>What gets built</dt><dd>{step.gets}</dd></div>}
+                      </dl>
+                    )}
                     <fieldset className="steps-reaction" disabled={readOnly}>
                       <legend>Your reaction</legend>
                       {(Object.keys(REACTIONS) as Reaction[]).map((r) => (
-                        <Radio key={r} label={REACTIONS[r]} name={`${block.id}-${id}`} checked={reaction === r}
-                          onChange={() => react(id, r)} />
+                        <span key={r} className="steps-chip" data-on={reaction === r}>
+                          <Radio label={REACTIONS[r][0]} name={`${block.id}-${id}`} checked={reaction === r}
+                            onChange={() => react(id, r)} />
+                        </span>
                       ))}
                       {reaction && <Button variant="quiet" onClick={() => react(id)}>Remove reaction</Button>}
                     </fieldset>

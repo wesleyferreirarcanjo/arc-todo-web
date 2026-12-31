@@ -22,8 +22,10 @@ export function QuestionBlock({
   question, why, options, value, onSelect, comment = '', onComment, stale, disabled,
 }: QuestionBlockProps) {
   const name = useId();
+  // Bare options, such as numbers, sit in one row.
+  const compact = options.every((o) => o.label.length <= 12 && !o.what && !o.good?.length && !o.bad?.length);
   return (
-    <fieldset className="question" disabled={disabled}>
+    <fieldset className="question" data-compact={compact} disabled={disabled}>
       <legend>{question}</legend>
       {stale && <p className="question-mark">Changed, look again</p>}
       {options.map((option) => (

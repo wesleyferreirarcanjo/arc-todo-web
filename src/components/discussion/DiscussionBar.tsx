@@ -16,6 +16,8 @@ export function DiscussionBar({ decided, canAccept, canUndo, copied, readOnly, o
   return (
     <div className="discussion-bar arc-frame" role="region" aria-label="Your answers">
       <div className="discussion-wrap">
+        {/* A page without questions has nothing to count or accept. */}
+        {!decided.length ? <span className="discussion-progress" /> : <>
         <div className="discussion-progress">
           <p role="status">{count} of {decided.length} <span className="discussion-wide">decided</span></p>
           <div className="discussion-meter" aria-hidden="true">
@@ -23,12 +25,13 @@ export function DiscussionBar({ decided, canAccept, canUndo, copied, readOnly, o
           </div>
         </div>
         {!readOnly && (canUndo ? (
-          <Button onClick={onUndo}>Undo<span className="discussion-wide"> accept all</span></Button>
+          <Button onClick={onUndo}><span>Undo<span className="discussion-wide"> accept all</span></span></Button>
         ) : (
           <Button aria-disabled={!canAccept} onClick={canAccept ? onAccept : undefined}>
-            Accept all<span className="discussion-wide"> recommendations</span>
+            <span>Accept all<span className="discussion-wide"> recommendations</span></span>
           </Button>
         ))}
+        </>}
         <Button icon="eye" aria-haspopup="dialog" onClick={onPreview}>
           <span className="discussion-wide">Preview</span>
         </Button>

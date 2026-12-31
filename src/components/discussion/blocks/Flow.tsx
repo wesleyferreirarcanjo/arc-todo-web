@@ -1,10 +1,10 @@
 import { useId } from 'react';
 import type { FlowEdge, FlowNode } from '../../../lib/api/discussions';
-import { shows, type BlockOf, type Follow } from './types';
+import { shows, type BlockOf, type Active } from './types';
 
-const W = 168;
+const W = 140;
 const H = 64;
-const GAP_X = 56;
+const GAP_X = 40;
 const GAP_Y = 16;
 
 /** Longest path from a start. Bounded by the node count, so a cycle ends. */
@@ -18,11 +18,11 @@ function depths(nodes: FlowNode[], edges: FlowEdge[]) {
   return depth;
 }
 
-export function Flow({ block, follow }: { block: BlockOf<'flow'>; follow: Follow }) {
+export function Flow({ block, active }: { block: BlockOf<'flow'>; active: Active }) {
   const marker = useId();
-  const nodes = block.nodes.filter((n) => shows(n, follow));
+  const nodes = block.nodes.filter((n) => shows(n, active));
   const ids = new Set(nodes.map((n) => n.id));
-  const edges = block.edges.filter((e) => shows(e, follow) && ids.has(e.from) && ids.has(e.to));
+  const edges = block.edges.filter((e) => shows(e, active) && ids.has(e.from) && ids.has(e.to));
   const depth = depths(nodes, edges);
   const rows: number[] = [];
   const at = new Map(nodes.map((n) => {
@@ -41,7 +41,7 @@ export function Flow({ block, follow }: { block: BlockOf<'flow'>; follow: Follow
 
   return (
     <div className="discussion-scroll" tabIndex={0} role="group" aria-label={block.title ?? 'Flow'}>
-      <svg className="flow" role="img" aria-label={summary} width={width + 4} height={height + 4}
+      <svg className="flow" role="img" aria-label={summary} width={width + 4}
         viewBox={`-2 -2 ${width + 4} ${height + 4}`}>
         <defs>
           <marker id={marker} viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">

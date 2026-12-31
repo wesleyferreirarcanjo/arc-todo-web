@@ -16,12 +16,19 @@ export interface DiscussionStep {
   id: string;
   title: string;
   what?: string;
+  /** What gets built. */
+  gets?: string;
   built?: boolean;
 }
 
-export interface FlowNode { id: string; label: string; when?: string[] }
-export interface FlowEdge { from: string; to: string; label?: string; when?: string[] }
-export interface Lane { id: string; label: string; items: string[]; when?: string[] }
+/** Shows while every `choice` or `compare` block named here has one of its options chosen (or recommended, while open). */
+export type When = Record<string, string[]>;
+
+export interface FlowNode { id: string; label: string; when?: When }
+export interface FlowEdge { from: string; to: string; label?: string; when?: When }
+export interface LaneItem { id: string; label: string; state?: 'working' | 'waits' | 'needs_you' | 'done'; when?: When }
+export interface Lane { id: string; label: string; items: LaneItem[]; when?: When }
+export interface SummaryLine { text: string; when?: When }
 
 type Base<K extends string> = { id: string; kind: K; title?: string };
 
@@ -30,8 +37,8 @@ export type DiscussionBlock =
   | (Base<'steps'> & { steps: DiscussionStep[] })
   | (Base<'choice'> & { question: string; why?: string; options: DiscussionOption[] })
   | (Base<'compare'> & { question?: string; options: DiscussionOption[] })
-  | (Base<'flow'> & { nodes: FlowNode[]; edges: FlowEdge[]; choice_id?: string })
-  | (Base<'lanes'> & { lanes: Lane[]; choice_id?: string })
+  | (Base<'flow'> & { nodes: FlowNode[]; edges: FlowEdge[] })
+  | (Base<'lanes'> & { lanes: Lane[]; summary?: SummaryLine[] })
   | (Base<'table'> & { columns: string[]; rows: string[][] })
   | (Base<'picture'> & { evidence_id?: string; design_page_id?: string })
   | (Base<'sketch'> & { html: string })
@@ -39,7 +46,7 @@ export type DiscussionBlock =
 
 export interface StepsValue {
   order: string[];
-  reactions: Record<string, 'good' | 'change'>;
+  reactions: Record<string, 'good' | 'change' | 'later'>;
   comments: Record<string, string>;
 }
 
