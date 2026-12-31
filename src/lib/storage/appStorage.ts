@@ -156,3 +156,20 @@ export function getBoardQuickFilter(): BoardQuickFilter {
 export function setBoardQuickFilter(filter: BoardQuickFilter): void {
   localStorage.setItem(BOARD_QUICK_FILTER_KEY, filter);
 }
+
+const GOALS_FOLDED_KEY = 'arc_todo_goals_folded';
+
+/** Feature rows folded on the goals board, for one project and system. */
+export function getFoldedRows(scope: string): string[] {
+  try {
+    const raw: unknown = JSON.parse(localStorage.getItem(`${GOALS_FOLDED_KEY}:${scope}`) ?? '[]');
+    return Array.isArray(raw) ? raw.filter((id): id is string => typeof id === 'string') : [];
+  } catch {
+    // A value that is not JSON means nothing is folded.
+    return [];
+  }
+}
+
+export function setFoldedRows(scope: string, ids: string[]): void {
+  localStorage.setItem(`${GOALS_FOLDED_KEY}:${scope}`, JSON.stringify(ids));
+}
