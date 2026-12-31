@@ -93,6 +93,18 @@ export function checkNameCandidatesBatch(
   );
 }
 
+/** Search competition and .com history. Slow, and only after the name's domains are checked. */
+export function checkNameCompetition(
+  sessionId: string,
+  name: string,
+  signal?: AbortSignal,
+): Promise<NameCandidate> {
+  return apiRequest<NameCandidate>(
+    `${sessionPath(sessionId)}/check-competition`,
+    { method: 'POST', body: { name }, signal },
+  );
+}
+
 export function checkNameHistory(
   sessionId: string,
   name: string,

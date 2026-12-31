@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { NameCandidate } from '../../types/name-session';
-import { bestDomain, domainHost, handleSummary, nameFacts } from './nameFacts';
+import { bestDomain, domainHost, handleSummary, lateKey, nameFacts } from './nameFacts';
 
 const candidate = (patch: Partial<NameCandidate> = {}) =>
   ({ id: '1', name: 'Cobrito', domainChecks: [], ...patch }) as NameCandidate;
@@ -36,6 +36,21 @@ describe('nameFacts', () => {
     ]);
   });
 
+  it('reads Checking only for the slow check that is still on its way', () => {
+    const read = (late: string[], patch: Partial<NameCandidate> = {}) => {
+      const facts = nameFacts(candidate(patch), new Set(late));
+      return [facts.domains[2].value, facts.competition.value];
+    };
+    expect(read([lateKey('endings', '1')])).toEqual(['Checking', 'Unknown']);
+    expect(read([lateKey('competition', '1')])).toEqual(['Unknown', 'Checking']);
+    expect(read([lateKey('competition', '2')])).toEqual(['Unknown', 'Unknown']);
+    expect(
+      read([lateKey('competition', '1')], {
+        organicCompetition: { status: 'quiet' } as NameCandidate['organicCompetition'],
+      }),
+    ).toEqual(['Unknown', 'Low']);
+  });
+
   it('keeps Portuguese and English apart and maps the spoken bands', () => {
     expect(nameFacts(candidate()).portuguese.value).toBe('Easy');
     expect(nameFacts(candidate({ name: 'Thrashkwy' })).portuguese.value).toBe('Hard');
@@ -65,6 +80,6 @@ describe('nameFacts', () => {
     });
     expect(bestDomain(name)).toBe('cobrito.com.br');
     expect(bestDomain(candidate())).toBeNull();
-    expect(domainHost(candidate({ name: 'Café Já' }), 'com')).toBe('cafe-ja.com');
+    expect(domainHost(candidate({ name: 'Café Já' }), 'com')).toBe('cafeja.com');
   });
 });

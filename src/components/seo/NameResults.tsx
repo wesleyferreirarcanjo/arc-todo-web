@@ -1,7 +1,7 @@
 import { Button, Icon, IconButton, Pressable } from 'arc-frontend/react';
 import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { LATE_ENDINGS } from '../../lib/seo/nameFacts';
+import { LATE_ENDINGS, lateKey, type LateChecks } from '../../lib/seo/nameFacts';
 import { hubCountLabel } from '../../lib/ui/hubCount';
 import type { NameCandidate, OrganicStatus } from '../../types/name-session';
 
@@ -9,7 +9,8 @@ const TLDS = ['com', 'com.br', 'app', 'io'] as const;
 
 const AVAILABILITY = { available: 'Available', taken: 'Taken', unknown: 'Unknown' } as const;
 
-const COMPETITION: Record<OrganicStatus, string> = {
+const COMPETITION: Record<OrganicStatus | 'pending', string> = {
+  pending: 'Checking',
   quiet: 'Low',
   crowded: 'High',
   unknown: 'Unknown',
@@ -32,8 +33,7 @@ export function NameResults(props: {
   candidates: NameCandidate[];
   /** Ids whose first check is still on the way. */
   checking: ReadonlySet<string>;
-  /** Ids still waiting for the slow endings. */
-  late?: ReadonlySet<string>;
+  late?: LateChecks;
   running: boolean;
   /** Names still to come in this run. */
   remaining: number;
@@ -114,7 +114,9 @@ export function NameResults(props: {
               </thead>
               <tbody>
                 {visible.map((item) => {
-                  const competition = item.organicCompetition?.status ?? 'unknown';
+                  const competition =
+                    item.organicCompetition?.status ??
+                    (props.late?.has(lateKey('competition', item.id)) ? 'pending' : 'unknown');
                   const name = (
                     <span className="seo-name-text">
                       <span className="seo-name">{item.name}</span>
@@ -141,7 +143,7 @@ export function NameResults(props: {
                         <>
                           {TLDS.map((tld) => {
                             const pending =
-                              props.late?.has(item.id) === true &&
+                              props.late?.has(lateKey('endings', item.id)) === true &&
                               LATE_ENDINGS.includes(tld) &&
                               !item.domainChecks?.some((check) => check.tld === tld);
                             const availability = availabilityOf(item, tld);

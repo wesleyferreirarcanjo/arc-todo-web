@@ -14,6 +14,7 @@ const names = vi.hoisted(() => ({
   setNameCandidateFavorite: vi.fn(),
   addNameCandidates: vi.fn(),
   checkNameCandidate: vi.fn(),
+  checkNameCompetition: vi.fn(),
   checkNameHandles: vi.fn(),
   recommendNameCandidate: vi.fn(),
 }));
@@ -63,6 +64,7 @@ describe('SeoHubPage name finder', () => {
     fetchAllSeoSites.mockResolvedValue([]);
     names.fetchNameSessions.mockResolvedValue([]);
     names.setNameCandidateFavorite.mockResolvedValue({});
+    names.checkNameCompetition.mockRejectedValue(new Error('down'));
   });
   afterEach(cleanup);
 
@@ -397,17 +399,32 @@ describe('SeoHubPage slow endings', () => {
         ),
       );
     });
+    const rivals: Array<() => void> = [];
+    names.checkNameCompetition.mockImplementation(
+      (_id, name: string) =>
+        new Promise((resolve) =>
+          // Read before .app was stored.
+          rivals.push(() =>
+            resolve({ ...checked(name), organicCompetition: { status: 'quiet' } }),
+          ),
+        ),
+    );
     renderPage();
     await userEvent.type(field(), 'Late payment app{Enter}');
     await screen.findByRole('button', { name: 'All 2' });
     expect(screen.queryByRole('button', { name: 'Stop' })).toBeNull();
     const row = () => screen.getByRole('rowheader', { name: /Vencia/ }).closest('tr')!;
-    expect(within(row()).getByText('Checking')).toBeTruthy();
+    // .app, and competition, which shares no answer with it.
+    expect(within(row()).getAllByText('Checking')).toHaveLength(2);
 
     await userEvent.click(screen.getByRole('button', { name: 'Keep Vencia' }));
     await waitFor(() => expect(releases).toHaveLength(2));
     releases.forEach((release) => release());
     await waitFor(() => expect(within(row()).getByText('Taken')).toBeTruthy());
+    expect(within(row()).getAllByText('Checking')).toHaveLength(1);
+    rivals.forEach((release) => release());
+    await waitFor(() => expect(within(row()).getByText('Low')).toBeTruthy());
+    expect(within(row()).getByText('Taken')).toBeTruthy();
     expect(within(row()).queryByText('Checking')).toBeNull();
     expect(screen.getByRole('button', { name: 'Keep Vencia' }).getAttribute('aria-pressed')).toBe(
       'true',

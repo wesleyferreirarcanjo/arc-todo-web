@@ -1,13 +1,18 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { NameCandidate } from '../../types/name-session';
-import { runNameSearch, searchTitle } from './nameSearch';
+import { runNameSearch, searchRefinement, searchTitle } from './nameSearch';
 
 const generateNameSuggestions = vi.hoisted(() => vi.fn());
 const addNameCandidates = vi.hoisted(() => vi.fn());
 const checkNameCandidate = vi.hoisted(() => vi.fn());
+const checkNameCompetition = vi.hoisted(() => vi.fn());
 
 vi.mock('../api/chat', () => ({ generateNameSuggestions }));
-vi.mock('../api/names', () => ({ addNameCandidates, checkNameCandidate }));
+vi.mock('../api/names', () => ({
+  addNameCandidates,
+  checkNameCandidate,
+  checkNameCompetition,
+}));
 
 const suggestions = (from: number, count = 10) => ({
   suggestions: Array.from({ length: count }, (_, i) => ({ name: `Name${from + i}` })),
@@ -40,6 +45,7 @@ describe('runNameSearch', () => {
       candidates: rows.map((row) => candidate(row.name)),
     }));
     checkNameCandidate.mockImplementation(async (_id, name: string) => candidate(name));
+    checkNameCompetition.mockImplementation(async (_id, name: string) => candidate(name));
   });
 
   it('asks twice for 10 and avoids the first group the second time', async () => {
@@ -151,17 +157,51 @@ describe('runNameSearch', () => {
         ? new Promise((resolve) => releases.push(() => resolve(candidate(name))))
         : Promise.resolve(candidate(name)),
     );
+    checkNameCompetition.mockImplementation(
+      (_id, name: string) =>
+        new Promise((resolve) => releases.push(() => resolve(candidate(name)))),
+    );
     const onLateChecked = vi.fn();
     const { rest } = await search({ total: 10, signal: controller.signal, onLateChecked });
-    await vi.waitFor(() => expect(releases).toHaveLength(4));
+    await vi.waitFor(() => expect(releases).toHaveLength(8));
     controller.abort();
     releases.forEach((release) => release());
     await rest;
     expect(checkNameCandidate).toHaveBeenCalledTimes(14);
+    expect(checkNameCompetition).toHaveBeenCalledTimes(4);
     expect(onLateChecked).not.toHaveBeenCalled();
   });
 
-  it('covers names whose .app and .dev were cut short in an earlier run', async () => {
+  it('asks for competition after the domains, without waiting for .app and .dev', async () => {
+    let domains = 0;
+    checkNameCandidate.mockImplementation((_id, name: string, _signal, asked: string[]) => {
+      if (asked.includes('app')) return new Promise(() => undefined);
+      domains += 1;
+      return Promise.resolve(candidate(name));
+    });
+    checkNameCompetition.mockImplementation(async (_id, name: string) => {
+      expect(domains).toBe(10);
+      if (name === 'Name3') throw new Error('down');
+      return candidate(name);
+    });
+    const onLateQueued = vi.fn();
+    const onLateChecked = vi.fn();
+    await search({ total: 10, onLateQueued, onLateChecked });
+    await vi.waitFor(() => expect(onLateChecked).toHaveBeenCalledTimes(10));
+    expect(onLateQueued.mock.calls[0][0]).toHaveLength(20);
+    expect(onLateChecked).toHaveBeenCalledWith('competition', 'Name0', candidate('Name0'));
+    expect(onLateChecked).toHaveBeenCalledWith('competition', 'Name3', null);
+  });
+
+  it('sends the rule for free names with every group', async () => {
+    await search({ refinement: 'Use invented words only.' });
+    const sent = generateNameSuggestions.mock.calls.map(([request]) => request.refinement);
+    expect(sent).toEqual(Array(2).fill(searchRefinement('Use invented words only.')));
+    expect(sent[0]).toContain(searchRefinement());
+    expect(sent[0]).toContain('Use invented words only.');
+  });
+
+  it('covers names whose slow checks were cut short in an earlier run', async () => {
     const com = { tld: 'com', availability: 'taken' } as NameCandidate['domainChecks'][number];
     const { rest } = await search({
       total: 10,
@@ -171,6 +211,7 @@ describe('runNameSearch', () => {
     const late = checkNameCandidate.mock.calls.filter((call) => call[3].includes('app'));
     expect(late.map((call) => call[1])).toContain('Old');
     expect(late).toHaveLength(11);
+    expect(checkNameCompetition.mock.calls.map((call) => call[1])).toContain('Old');
   });
 });
 

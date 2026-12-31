@@ -8,6 +8,10 @@ export type Fact = { label: string; value: string; tone: 'good' | 'warn' | 'neut
 export const NAME_ENDINGS = ['com', 'com.br', 'app', 'io', 'dev', 'xyz'] as const;
 /** Google's registry is slow to ask, so a search looks these up last. */
 export const LATE_ENDINGS: readonly string[] = ['app', 'dev'];
+export type LateCheck = 'endings' | 'competition';
+/** The slow checks still on their way, as `endings:<id>` or `competition:<id>`. */
+export type LateChecks = ReadonlySet<string>;
+export const lateKey = (kind: LateCheck, id: string) => `${kind}:${id}`;
 const NETWORKS = ['instagram', 'facebook', 'tiktok', 'youtube', 'x'] as const;
 
 const AVAILABILITY: Record<Availability, Omit<Fact, 'label'>> = {
@@ -15,6 +19,8 @@ const AVAILABILITY: Record<Availability, Omit<Fact, 'label'>> = {
   taken: { value: 'Taken', tone: 'neutral' },
   unknown: { value: 'Unknown', tone: 'warn' },
 };
+
+const CHECKING = { value: 'Checking', tone: 'neutral' } as const;
 
 const SPOKEN = {
   clean: { value: 'Easy', tone: 'good' },
@@ -36,10 +42,9 @@ export function bestDomain(candidate: NameCandidate): string | null {
 }
 
 /** The one source of the words that details and compare print about a name. */
-/** `late`: the slow endings are still on their way. */
 export function nameFacts(
   candidate: NameCandidate,
-  late = false,
+  late: LateChecks = new Set(),
 ): {
   domains: Fact[];
   competition: Fact;
@@ -52,12 +57,10 @@ export function nameFacts(
   return {
     domains: NAME_ENDINGS.map((tld) => {
       const check = domainCheck(candidate, tld);
-      const pending = late && !check && LATE_ENDINGS.includes(tld);
+      const pending = late.has(lateKey('endings', candidate.id)) && !check && LATE_ENDINGS.includes(tld);
       return {
         label: `.${tld}`,
-        ...(pending
-          ? ({ value: 'Checking', tone: 'neutral' } as const)
-          : AVAILABILITY[check?.availability ?? 'unknown']),
+        ...(pending ? CHECKING : AVAILABILITY[check?.availability ?? 'unknown']),
       };
     }),
     competition: {
@@ -66,7 +69,9 @@ export function nameFacts(
         ? { value: 'Low', tone: 'good' }
         : status === 'crowded'
           ? { value: 'High', tone: 'warn' }
-          : AVAILABILITY.unknown),
+          : !status && late.has(lateKey('competition', candidate.id))
+            ? CHECKING
+            : AVAILABILITY.unknown),
     },
     portuguese: { label: 'Say in Portuguese', ...SPOKEN[spokenBand(clarity.pt.score)] },
     english: { label: 'Say in English', ...SPOKEN[spokenBand(clarity.en.score)] },

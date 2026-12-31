@@ -12,6 +12,7 @@ import {
 import { userMessage, WEB_ERROR } from '../lib/errors/messages';
 import { mergeCheckedCandidates } from '../lib/names/wave';
 import { BELOW_TOP_REASON_MESSAGE, ERR_ARC_NAME_24 } from '../lib/names/winnerReason';
+import { lateKey, type LateCheck, type LateChecks } from '../lib/seo/nameFacts';
 import { runNameSearch, SEARCH_GROUP, searchTitle } from '../lib/seo/nameSearch';
 import { nameSummary } from '../lib/seo/nameSummary';
 import { hubCountLabel } from '../lib/ui/hubCount';
@@ -48,8 +49,7 @@ export function useNameSearch(
   const [announcement, setAnnouncement] = useState('');
   const [pending, setPending] = useState<Probes>(new Set());
   const [handleFailed, setHandleFailed] = useState<Probes>(new Set());
-  /** Ids still waiting for the slow endings. */
-  const [late, setLate] = useState<ReadonlySet<string>>(new Set());
+  const [late, setLate] = useState<LateChecks>(new Set());
   const [choosing, setChoosing] = useState(false);
   const [chooseError, setChooseError] = useState<ChooseError | null>(null);
 
@@ -65,7 +65,7 @@ export function useNameSearch(
   /** Checks already asked for on this session: each is sent once. */
   const askedRef = useRef(new Set<string>());
 
-  /** Ends the search in flight, including the slow endings that follow it. */
+  /** Ends the search in flight, including the slow checks that follow it. */
   function halt() {
     runRef.current?.abort();
     setLate(new Set());
@@ -140,6 +140,7 @@ export function useNameSearch(
           ...item,
           favorited: known.favorited,
           handleChecks: item.handleChecks?.length ? item.handleChecks : known.handleChecks,
+          organicCompetition: item.organicCompetition ?? known.organicCompetition,
         };
       });
     replaceCandidates([...mergeCheckedCandidates(current, updates), ...fresh]);
@@ -169,15 +170,15 @@ export function useNameSearch(
       onCandidates: (list) => {
         if (runRef.current === controller) receive(list);
       },
-      onLateQueued: (ids) => {
+      onLateQueued: (keys) => {
         if (runRef.current === controller && !controller.signal.aborted) {
-          setLate((prev) => new Set([...prev, ...ids]));
+          setLate((prev) => new Set([...prev, ...keys]));
         }
       },
-      onLateChecked: (id, checked) => {
+      onLateChecked: (kind, id, checked) => {
         if (runRef.current !== controller) return;
-        if (checked) receiveLate(id, checked);
-        setLate((prev) => without(prev, id));
+        if (checked) receiveLate(kind, id, checked);
+        setLate((prev) => without(prev, lateKey(kind, id)));
       },
     });
     if (runRef.current !== controller || controller.signal.aborted) return;
@@ -190,20 +191,20 @@ export function useNameSearch(
   }
 
   /**
-   * A slow answer may carry an older heart or shortlist, so only its checks are
-   * taken.
+   * A slow answer may carry an older heart or an older answer of the other slow
+   * check, so only what it was asked for is taken.
    */
-  function receiveLate(id: string, checked: NameCandidate) {
+  function receiveLate(kind: LateCheck, id: string, checked: NameCandidate) {
+    const answer =
+      kind === 'endings'
+        ? { domainChecks: checked.domainChecks, takenEndingCount: checked.takenEndingCount }
+        : {
+            organicCompetition: checked.organicCompetition,
+            domainHistory: checked.domainHistory,
+            comIncumbency: checked.comIncumbency,
+          };
     replaceCandidates(
-      candidatesRef.current.map((item) =>
-        item.id === id
-          ? {
-              ...item,
-              domainChecks: checked.domainChecks,
-              takenEndingCount: checked.takenEndingCount,
-            }
-          : item,
-      ),
+      candidatesRef.current.map((item) => (item.id === id ? { ...item, ...answer } : item)),
     );
   }
 

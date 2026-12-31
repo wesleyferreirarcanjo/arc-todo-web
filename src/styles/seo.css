@@ -265,7 +265,8 @@ html:has(.seo-kept-bar) {
 }
 
 .seo-domain[data-state='taken'],
-.seo-domain[data-state='pending'] {
+.seo-domain[data-state='pending'],
+.seo-competition[data-state='pending'] {
   color: var(--text-muted);
 }
 

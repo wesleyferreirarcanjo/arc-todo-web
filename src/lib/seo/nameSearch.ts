@@ -1,16 +1,22 @@
 import type { NameCandidate } from '../../types/name-session';
 import { generateNameSuggestions } from '../api/chat';
-import { addNameCandidates, checkNameCandidate } from '../api/names';
+import { addNameCandidates, checkNameCandidate, checkNameCompetition } from '../api/names';
 import { DEFAULT_NAMING_GOAL, normalizeNameKey } from '../names/catalog';
 import { dropAvoidedNames, sessionAvoidList } from '../names/wave';
-import { LATE_ENDINGS, NAME_ENDINGS } from './nameFacts';
+import { LATE_ENDINGS, lateKey, NAME_ENDINGS, type LateCheck } from './nameFacts';
 
 export const SEARCH_GROUP = 10;
 const CHECKS_AT_ONCE = 4;
 const TITLE_MAX = 60;
 const FIRST_ENDINGS = NAME_ENDINGS.filter((tld) => !LATE_ENDINGS.includes(tld));
 
-type Known = Pick<NameCandidate, 'name'> & Partial<Pick<NameCandidate, 'id' | 'domainChecks'>>;
+/** Sent with every search: common words and short names almost never have a free .com. */
+const FREE_NAMES =
+  'Every name must be one word with a .com that nobody has registered. Assume dictionary words, pairs of common words, trendy endings (-ly, -ify, -io, -hub, -ora) and anything under 8 letters are taken. Blend a word tied to this business with an unexpected but pleasant word, such as a place, plant, animal, sound or feeling, so the result is new, smooth to say and easy to spell. Skip the first ideas that come to mind, because other companies had them too.';
+
+type Known = Pick<NameCandidate, 'name'> &
+  Partial<Pick<NameCandidate, 'id' | 'domainChecks' | 'organicCompetition'>>;
+type Late = { kind: LateCheck; id: string; name: string };
 
 /** At most `limit` tasks at once; a finished one hands its slot to the next in line. */
 function pool(limit: number) {
@@ -29,6 +35,11 @@ function pool(limit: number) {
   };
 }
 
+/** What the person asked for wins over the search's own rule. */
+export function searchRefinement(asked?: string): string {
+  return asked ? `${FREE_NAMES} Most important, even over the rules above: ${asked}` : FREE_NAMES;
+}
+
 /** The session title: the description, cut at a word. */
 export function searchTitle(description: string): string {
   const text = description.trim().replace(/\s+/g, ' ');
@@ -40,7 +51,7 @@ export function searchTitle(description: string): string {
 /**
  * Generates names in groups of 10, stores each group, then checks it while the
  * next group is being written. Resolves when every name has its first endings;
- * `rest` then looks up the slow ones. `failed` means a group did not arrive.
+ * `rest` then runs the slow checks: the last endings and competition. `failed` means a group did not arrive.
  * Aborting the signal stops both.
  */
 export async function runNameSearch(opts: {
@@ -53,24 +64,33 @@ export async function runNameSearch(opts: {
   signal: AbortSignal;
   /** New rows first, then the same rows again as each check returns. */
   onCandidates(list: NameCandidate[]): void;
-  /** These names are still to get the slow endings. */
-  onLateQueued?(ids: string[]): void;
-  /** One of them is done. Null when its check failed. */
-  onLateChecked?(id: string, checked: NameCandidate | null): void;
+  /** These slow checks are still to come, as `lateKey`s. */
+  onLateQueued?(keys: string[]): void;
+  /** One of them is done. Null when it failed. */
+  onLateChecked?(kind: LateCheck, id: string, checked: NameCandidate | null): void;
 }): Promise<{ failed: boolean; rest: Promise<void> }> {
   const { sessionId, signal, onCandidates } = opts;
   const added: { name: string }[] = [];
   const checks: Promise<void>[] = [];
   const first = pool(CHECKS_AT_ONCE);
-  const later = pool(CHECKS_AT_ONCE);
+  const later = { endings: pool(CHECKS_AT_ONCE), competition: pool(CHECKS_AT_ONCE) };
   let failed = false;
-  // Names of an earlier run whose slow endings never arrived are looked up again.
-  const late = opts.existing.filter(
-    (item): item is Known & { id: string } =>
-      Boolean(item.id && item.domainChecks?.length) &&
-      LATE_ENDINGS.some((tld) => !item.domainChecks?.some((check) => check.tld === tld)),
-  ) as { id: string; name: string }[];
-  if (late.length) opts.onLateQueued?.(late.map((item) => item.id));
+  const late: Late[] = [];
+  const queueLate = (list: Late[]) => {
+    late.push(...list);
+    if (list.length) opts.onLateQueued?.(list.map((item) => lateKey(item.kind, item.id)));
+  };
+  // Slow checks of an earlier run that never arrived are sent again.
+  queueLate(
+    opts.existing.flatMap(({ id, name, domainChecks, organicCompetition }) => {
+      if (!id || !domainChecks?.length) return [];
+      const has = (tld: string) => domainChecks.some((item) => item.tld === tld);
+      const missing: Late[] = [];
+      if (!LATE_ENDINGS.every(has)) missing.push({ kind: 'endings', id, name });
+      if (has('com') && !organicCompetition) missing.push({ kind: 'competition', id, name });
+      return missing;
+    }),
+  );
 
   const check = (name: string) =>
     first(async () => {
@@ -83,16 +103,19 @@ export async function runNameSearch(opts: {
       }
     });
 
-  const checkLate = ({ id, name }: { id: string; name: string }) =>
-    later(async () => {
+  const checkLate = ({ kind, id, name }: Late) =>
+    later[kind](async () => {
       if (signal.aborted) return;
       let checked: NameCandidate | null = null;
       try {
-        checked = await checkNameCandidate(sessionId, name, signal, LATE_ENDINGS);
+        checked =
+          kind === 'endings'
+            ? await checkNameCandidate(sessionId, name, signal, LATE_ENDINGS)
+            : await checkNameCompetition(sessionId, name, signal);
       } catch {
-        // Those endings read Unknown.
+        // What it would have answered reads Unknown.
       }
-      if (!signal.aborted) opts.onLateChecked?.(id, checked);
+      if (!signal.aborted) opts.onLateChecked?.(kind, id, checked);
     });
 
   try {
@@ -107,7 +130,7 @@ export async function runNameSearch(opts: {
           productDescription: { whatItIs: opts.whatItIs },
           count,
           avoid: sessionAvoidList(known),
-          refinement: opts.refinement,
+          refinement: searchRefinement(opts.refinement),
         },
         signal,
       );
@@ -137,8 +160,12 @@ export async function runNameSearch(opts: {
       });
       const stored = await addNameCandidates(sessionId, rows, 'chatbot');
       added.push(...stored.candidates);
-      late.push(...stored.candidates);
-      opts.onLateQueued?.(stored.candidates.map((item) => item.id));
+      queueLate(
+        stored.candidates.flatMap(({ id, name }) => [
+          { kind: 'endings' as const, id, name },
+          { kind: 'competition' as const, id, name },
+        ]),
+      );
       onCandidates(stored.candidates);
       checks.push(...stored.candidates.map((item) => check(item.name)));
     }
