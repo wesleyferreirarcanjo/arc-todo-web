@@ -7,7 +7,7 @@ import { rowsOf } from '../../lib/goals/model';
 import type { GoalsRoute } from '../../lib/goals/route';
 import { GoalsBoard } from './GoalsBoard';
 
-const api = vi.hoisted(() => ({ fetchGoals: vi.fn(), fetchGoalSystems: vi.fn(), updateGoal: vi.fn() }));
+const api = vi.hoisted(() => ({ fetchGoals: vi.fn(), fetchGoalSystems: vi.fn(), patchGoal: vi.fn() }));
 vi.mock('../../lib/api/goals', () => api);
 const live = vi.hoisted(() => ({
   value: { goals: new Map(), runs: [], needs: 0, connected: true, projects: new Map() } as GoalsLive,
@@ -98,7 +98,7 @@ beforeEach(() => {
     next: null,
   });
   api.fetchGoalSystems.mockResolvedValue([{ id: 's1', name: 'Calendar' }, ...features]);
-  api.updateGoal.mockResolvedValue({});
+  api.patchGoal.mockResolvedValue({});
 });
 afterEach(() => {
   cleanup();
@@ -148,13 +148,13 @@ describe('GoalsBoard', () => {
     await screen.findByText('Goal 4');
     fireEvent.click(screen.getByRole('button', { name: 'Move #pos-4' }));
     fireEvent.click(menuItem('Move to Done'));
-    expect(api.updateGoal).not.toHaveBeenCalled();
+    expect(api.patchGoal).not.toHaveBeenCalled();
     expect(screen.getByText('Move without proof?')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
 
     fireEvent.click(screen.getByRole('button', { name: 'Move #pos-4' }));
     fireEvent.click(menuItem('Move to Discuss'));
-    expect(api.updateGoal).toHaveBeenCalledWith('o1', 'p1', '4', { stage: 'discuss' });
+    expect(api.patchGoal).toHaveBeenCalledWith('o1', 'p1', '4', { stage: 'discuss' });
     expect(within(column('Discuss')).getByText('Goal 4')).toBeInTheDocument();
   });
 });

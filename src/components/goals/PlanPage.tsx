@@ -3,13 +3,13 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { Button, EmptyState, Icon, IconButton, Notice, Toast } from 'arc-frontend/react';
 import { useMediaQuery, SHELL_MOBILE_QUERY } from '../../hooks/useMediaQuery';
 import {
-  answerNeed, fetchGoal, fetchGoals, fetchGoalSystems, undoNeed, type Goal, type GoalCard, type GoalProjectSummary, type GoalSystem, type Need,
+  answerNeed, fetchGoal, fetchGoals, fetchGoalSystems, patchGoal, undoNeed, type Goal, type GoalCard, type GoalProjectSummary, type GoalSystem, type Need,
   type Rule,
 } from '../../lib/api/goals';
 import {
   answerAll, createFeature, fetchPlanText, fetchRules,
 } from '../../lib/api/plan';
-import { patchGoal, saveGoals } from '../../lib/api/goalWindow';
+import { saveGoals } from '../../lib/api/goalWindow';
 import { forgetGoalSystems } from '../../hooks/useBoardGoals';
 import { userMessage, WEB_ERROR } from '../../lib/errors/messages';
 import { useMotionTransition } from '../../lib/motion/useMotionTransition';

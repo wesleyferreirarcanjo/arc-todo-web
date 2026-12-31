@@ -1,8 +1,7 @@
 /** The frame of the "Now" part of the goal window, and the place other cards fill. */
 import { createContext, useContext, type ComponentType, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import type { Goal, GoalStage, NeedKind } from '../../lib/api/goals';
-import type { SaveGoal } from '../../lib/api/goalWindow';
+import type { Goal, GoalStage, NeedKind, SaveGoal } from '../../lib/api/goals';
 
 /** An open need wins over the stage. */
 export type NowKind = NeedKind | GoalStage;
