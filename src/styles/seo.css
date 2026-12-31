@@ -286,7 +286,8 @@ html:has(.seo-kept-bar) {
 .seo-kept-bar {
   position: sticky;
   bottom: 1rem;
-  z-index: 2;
+  /* Above open details (3), so Compare stays reachable. */
+  z-index: 4;
   display: flex;
   align-items: center;
   gap: 1rem;
@@ -604,6 +605,19 @@ body:has(.chat-widget-fab.is-closed) .seo-kept-bar {
   border-bottom: 1px solid var(--border);
 }
 
+.seo-compare-table thead .arc-btn {
+  width: 100%;
+  min-height: 2.75rem;
+}
+
+.seo-compare-table tbody th {
+  padding-bottom: 0;
+}
+
+.seo-compare-table td {
+  padding-top: 0;
+}
+
 /* The row label stays in view while the names scroll sideways. */
 .seo-compare-table tbody th span {
   position: sticky;
@@ -645,6 +659,11 @@ body:has(.chat-widget-fab.is-closed) .seo-kept-bar {
   display: flex;
   flex-wrap: wrap;
   gap: 0.75rem;
+}
+
+.seo-chosen-actions > *,
+.seo-hub-page[data-screen='chosen'] > .arc-btn {
+  min-height: 2.75rem;
 }
 
 .seo-hub-page[data-screen='compare'] > :not(.seo-header),
