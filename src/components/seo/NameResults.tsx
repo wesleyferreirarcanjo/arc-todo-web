@@ -1,5 +1,5 @@
 import { Button, Icon, IconButton, Pressable } from 'arc-frontend/react';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { hubCountLabel } from '../../lib/ui/hubCount';
 import type { NameCandidate, OrganicStatus } from '../../types/name-session';
@@ -34,14 +34,15 @@ export function NameResults(props: {
   running: boolean;
   /** Names still to come in this run. */
   remaining: number;
-  onRefine(refinement?: string): void;
+  /** Absent for a search without a description: generation needs one (BR-NAME-09). */
+  onRefine?(refinement?: string): void;
   onHeart(candidate: NameCandidate): void;
-  /** Without it, names are plain text. */
-  onOpen?(candidateId: string): void;
-  /** Without it, the kept bar has no Compare. */
-  compareHref?: string;
+  onOpen(candidateId: string): void;
+  compareHref: string;
+  /** The details panel, over the right side of the list. */
+  details?: ReactNode;
 }) {
-  const { candidates, running, onOpen } = props;
+  const { candidates, running } = props;
   const [chosen, setFilter] = useState<Filter>('all');
   // New names must show while they arrive.
   const filter = running ? 'all' : chosen;
@@ -57,127 +58,136 @@ export function NameResults(props: {
 
   return (
     <>
-      {!running && candidates.length > 0 && (
-        <div className="seo-chips">
-          <div className="seo-chip-row" role="group" aria-label="Filter names">
-            {chips.map((chip) => (
-              <Button
-                key={chip.id}
-                pressed={filter === chip.id}
-                onClick={() => setFilter(chip.id)}
-              >
-                {chip.label}
-              </Button>
-            ))}
-          </div>
-          <div className="seo-chip-row seo-refine" role="group" aria-label="More names">
-            {REFINEMENTS.map((item) => (
-              <Button
-                key={item.label}
-                variant={item.refinement ? 'quiet' : 'secondary'}
-                onClick={() => {
-                  setFilter('all');
-                  props.onRefine(item.refinement);
-                }}
-              >
-                {item.label}
-              </Button>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {visible.length > 0 && (
-        <div className="seo-names-scroll">
-          <table className="seo-names-table">
-            <thead>
-              <tr>
-                <th scope="col">Name</th>
-                {TLDS.map((tld) => (
-                  <th key={tld} scope="col">
-                    .{tld}
-                  </th>
+      <div className="seo-results">
+        {props.details}
+        {!running && candidates.length > 0 && (
+          <div className="seo-chips">
+            <div className="seo-chip-row" role="group" aria-label="Filter names">
+              {chips.map((chip) => (
+                <Button
+                  key={chip.id}
+                  pressed={filter === chip.id}
+                  onClick={() => setFilter(chip.id)}
+                >
+                  {chip.label}
+                </Button>
+              ))}
+            </div>
+            {props.onRefine && (
+              <div className="seo-chip-row seo-refine" role="group" aria-label="More names">
+                {REFINEMENTS.map((item) => (
+                  <Button
+                    key={item.label}
+                    variant={item.refinement ? 'quiet' : 'secondary'}
+                    onClick={() => {
+                      setFilter('all');
+                      props.onRefine?.(item.refinement);
+                    }}
+                  >
+                    {item.label}
+                  </Button>
                 ))}
-                <th scope="col">Competition</th>
-                <th scope="col">
-                  <span className="sr-only">Keep</span>
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {visible.map((item) => {
-                const competition = item.organicCompetition?.status ?? 'unknown';
-                const name = (
-                  <span className="seo-name-text">
-                    <span className="seo-name">{item.name}</span>
-                    {item.rationale && <span className="seo-reason">{item.rationale}</span>}
-                  </span>
-                );
-                return (
-                  <tr key={item.id}>
-                    <th scope="row" className="seo-name-cell">
-                      {onOpen ? (
-                        <Pressable className="seo-name-open" onClick={() => onOpen(item.id)}>
+              </div>
+            )}
+          </div>
+        )}
+
+        {visible.length > 0 && (
+          <div className="seo-names-scroll">
+            <table className="seo-names-table">
+              <thead>
+                <tr>
+                  <th scope="col">Name</th>
+                  {TLDS.map((tld) => (
+                    <th key={tld} scope="col">
+                      .{tld}
+                    </th>
+                  ))}
+                  <th scope="col">Competition</th>
+                  <th scope="col">
+                    <span className="sr-only">Keep</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {visible.map((item) => {
+                  const competition = item.organicCompetition?.status ?? 'unknown';
+                  const name = (
+                    <span className="seo-name-text">
+                      <span className="seo-name">{item.name}</span>
+                      {item.rationale && <span className="seo-reason">{item.rationale}</span>}
+                    </span>
+                  );
+                  return (
+                    <tr key={item.id}>
+                      <th scope="row" className="seo-name-cell">
+                        <Pressable
+                          className="seo-name-open"
+                          data-name-open={item.id}
+                          onClick={() => props.onOpen(item.id)}
+                        >
                           {name}
                           <Icon name="chevron-right" />
                         </Pressable>
-                      ) : (
-                        name
-                      )}
-                    </th>
-                    {props.checking.has(item.id) ? (
-                      <td className="seo-checking" colSpan={TLDS.length + 1}>
-                        Checking domains...
-                      </td>
-                    ) : (
-                      <>
-                        {TLDS.map((tld) => {
-                          const availability = availabilityOf(item, tld);
-                          return (
-                            <td key={tld} className="seo-domain" data-tld={tld} data-state={availability}>
-                              <span className="seo-phone-only">.{tld} </span>
-                              <span className="seo-domain-state">{AVAILABILITY[availability]}</span>
-                            </td>
-                          );
-                        })}
-                        <td className="seo-competition" data-state={competition}>
-                          {COMPETITION[competition]}
-                          <span className="seo-phone-only"> competition</span>
+                      </th>
+                      {props.checking.has(item.id) ? (
+                        <td className="seo-checking" colSpan={TLDS.length + 1}>
+                          Checking domains...
                         </td>
-                      </>
-                    )}
-                    <td className="seo-keep">
-                      <IconButton
-                        className="seo-heart"
-                        variant="quiet"
-                        icon="heart"
-                        label={`Keep ${item.name}`}
-                        pressed={item.favorited === true}
-                        onClick={() => props.onHeart(item)}
-                      />
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-      )}
-      {!running && candidates.length > 0 && visible.length === 0 && (
-        <p className="status-message">No names with .{filter} available.</p>
-      )}
+                      ) : (
+                        <>
+                          {TLDS.map((tld) => {
+                            const availability = availabilityOf(item, tld);
+                            return (
+                              <td key={tld} className="seo-domain" data-tld={tld} data-state={availability}>
+                                <span className="seo-phone-only">.{tld} </span>
+                                <span className="seo-domain-state">{AVAILABILITY[availability]}</span>
+                              </td>
+                            );
+                          })}
+                          <td className="seo-competition" data-state={competition}>
+                            {COMPETITION[competition]}
+                            <span className="seo-phone-only"> competition</span>
+                          </td>
+                        </>
+                      )}
+                      <td className="seo-keep">
+                        <IconButton
+                          className="seo-heart"
+                          variant="quiet"
+                          icon="heart"
+                          label={`Keep ${item.name}`}
+                          pressed={item.favorited === true}
+                          onClick={() => props.onHeart(item)}
+                        />
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+        {!running && candidates.length > 0 && visible.length === 0 && (
+          <p className="status-message">No names with .{filter} available.</p>
+        )}
 
-      {running && props.remaining > 0 && (
-        <p className="seo-more">
-          Finding {hubCountLabel(props.remaining, candidates.length ? 'more name' : 'name')}...
-        </p>
-      )}
+        {running && props.remaining > 0 && (
+          <p className="seo-more">
+            Finding {hubCountLabel(props.remaining, candidates.length ? 'more name' : 'name')}...
+          </p>
+        )}
+      </div>
 
       {kept.length > 0 && (
         <div className="seo-kept-bar" role="region" aria-label="Kept names">
           <strong>{kept.length} kept</strong>
           <span className="seo-kept-names">{kept.map((item) => item.name).join(', ')}</span>
-          {props.compareHref && (
+          {kept.length === 1 ? (
+            <Button className="seo-compare" variant="primary" onClick={() => props.onOpen(kept[0].id)}>
+              Open name
+            </Button>
+          ) : (
             <Link className="arc-btn seo-compare" data-variant="primary" to={props.compareHref}>
               Compare
             </Link>

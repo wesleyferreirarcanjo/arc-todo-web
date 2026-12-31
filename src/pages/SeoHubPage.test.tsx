@@ -4,6 +4,7 @@ import { MemoryRouter, useLocation } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { NameResults } from '../components/seo/NameResults';
 import type { NameCandidate, ProjectNameSession } from '../types/name-session';
+import { ApiError } from '../lib/api/client';
 import { SeoHubPage } from './SeoHubPage';
 
 const names = vi.hoisted(() => ({
@@ -13,6 +14,8 @@ const names = vi.hoisted(() => ({
   setNameCandidateFavorite: vi.fn(),
   addNameCandidates: vi.fn(),
   checkNameCandidate: vi.fn(),
+  checkNameHandles: vi.fn(),
+  recommendNameCandidate: vi.fn(),
 }));
 const generateNameSuggestions = vi.hoisted(() => vi.fn());
 const fetchAllSeoSites = vi.hoisted(() => vi.fn());
@@ -90,8 +93,9 @@ describe('SeoHubPage name finder', () => {
     expect(generateNameSuggestions).not.toHaveBeenCalled();
     expect(names.checkNameCandidate).not.toHaveBeenCalled();
     expect(names.fetchNameSessions).not.toHaveBeenCalled();
-    // #arc-1298 switches these on.
+    // One kept name opens; there is nothing to compare it with.
     expect(screen.queryByRole('link', { name: 'Compare' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Open name' })).toBeTruthy();
   });
 
   it('rolls a heart back when it cannot be saved', async () => {
@@ -183,7 +187,7 @@ describe('SeoHubPage name finder', () => {
     expect(names.fetchNameSessions).toHaveBeenCalledTimes(1);
   });
 
-  it('opens a name by its id once details exist', async () => {
+  it('opens a name by its id', async () => {
     const onOpen = vi.fn();
     render(
       <MemoryRouter>
@@ -195,10 +199,165 @@ describe('SeoHubPage name finder', () => {
           onRefine={() => undefined}
           onHeart={() => undefined}
           onOpen={onOpen}
+          compareHref="/seo?session=s1&view=compare"
         />
       </MemoryRouter>,
     );
     await userEvent.click(screen.getByRole('button', { name: 'Vencia' }));
     expect(onOpen).toHaveBeenCalledWith('id-Vencia');
+  });
+});
+
+const checked = (name: string, patch: Partial<NameCandidate> = {}) => ({
+  ...candidate(name, 'available'),
+  ...patch,
+});
+
+const owned = (candidates: NameCandidate[], patch: Partial<ProjectNameSession> = {}) => ({
+  ...session(candidates),
+  canManageFeedback: true,
+  recommendedCandidateId: null,
+  ...patch,
+});
+
+describe('SeoHubPage details, compare and choice', () => {
+  beforeEach(() => {
+    vi.resetAllMocks();
+    fetchAllSeoSites.mockResolvedValue([]);
+    names.fetchNameSessions.mockResolvedValue([]);
+    names.setNameCandidateFavorite.mockResolvedValue({});
+    names.checkNameHandles.mockImplementation(async (_id, name: string) =>
+      checked(name, {
+        handleChecks: [{ platform: 'x', availability: 'available' }] as NameCandidate['handleChecks'],
+      }),
+    );
+  });
+  afterEach(cleanup);
+
+  it('opens details from the URL and returns focus to the row on close', async () => {
+    names.fetchNameSession.mockResolvedValue(owned([checked('Vencia')]));
+    renderPage('/seo?session=s1&name=id-Vencia');
+    const heading = await screen.findByRole('heading', { name: 'Vencia' });
+    expect(document.activeElement).toBe(heading);
+    expect(screen.getByText('vencia.com.br')).toBeTruthy();
+    expect(screen.getByText('Keep this name to check social handles.')).toBeTruthy();
+    expect(names.checkNameHandles).not.toHaveBeenCalled();
+    await userEvent.keyboard('{Escape}');
+    expect(screen.queryByRole('heading', { name: 'Vencia' })).toBeNull();
+    expect(screen.getByTestId('where').textContent).toBe('?session=s1');
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: /^Vencia/ }));
+  });
+
+  it('checks an unchecked name once, and handles only after the heart is saved', async () => {
+    let saved: () => void = () => undefined;
+    names.setNameCandidateFavorite.mockImplementation(
+      () => new Promise<void>((resolve) => (saved = () => resolve())),
+    );
+    names.checkNameCandidate.mockImplementation(async () => checked('Vencia'));
+    names.fetchNameSession.mockResolvedValue(owned([candidate('Vencia')]));
+    renderPage('/seo?session=s1&name=id-Vencia');
+    await screen.findByRole('heading', { name: 'Vencia' });
+    await waitFor(() => expect(names.checkNameCandidate).toHaveBeenCalledTimes(1));
+    await userEvent.click(screen.getByRole('button', { name: 'Keep' }));
+    expect(names.checkNameHandles).not.toHaveBeenCalled();
+    saved();
+    await waitFor(() => expect(names.checkNameHandles).toHaveBeenCalledTimes(1));
+    expect(await screen.findByText('Instagram')).toBeTruthy();
+  });
+
+  it('keeps the domains when the handle check fails and offers Try again', async () => {
+    names.checkNameHandles.mockRejectedValueOnce(new Error('down'));
+    names.fetchNameSession.mockResolvedValue(owned([checked('Vencia', { favorited: true })]));
+    renderPage('/seo?session=s1&name=id-Vencia');
+    const retry = await screen.findByRole('button', { name: 'Try again' });
+    const panel = retry.closest('section') as HTMLElement;
+    expect(within(panel).getAllByText('Available')).toHaveLength(1);
+    expect(within(panel).getByText('Instagram').nextSibling?.textContent).toBe('Unknown');
+    await userEvent.click(retry);
+    await waitFor(() =>
+      expect(within(panel).getByText('X').nextSibling?.textContent).toBe('Available'),
+    );
+    expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
+  });
+
+  it('shows no Choose button to someone who cannot decide', async () => {
+    names.fetchNameSession.mockResolvedValue(
+      owned(
+        [checked('Vencia', { favorited: true }), checked('Cobrito', { favorited: true })],
+        { canManageFeedback: false },
+      ),
+    );
+    renderPage('/seo?session=s1&view=compare');
+    await screen.findByRole('heading', { name: 'Compare names' });
+    await waitFor(() => expect(screen.getAllByText('1 available, 4 unknown')).toHaveLength(2));
+    expect(screen.getByText('2 kept')).toBeTruthy();
+    expect(screen.getByText('These checks do not cover trademarks.')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /Choose/ })).toBeNull();
+  });
+
+  it('chooses a name from Compare and shows the chosen view', async () => {
+    const kept = [checked('Vencia', { favorited: true }), checked('Cobrito', { favorited: true })];
+    names.fetchNameSession.mockResolvedValue(owned(kept));
+    names.recommendNameCandidate.mockResolvedValue(
+      owned(kept, { recommendedCandidateId: 'id-Cobrito' }),
+    );
+    renderPage('/seo?session=s1&view=compare');
+    await userEvent.click(await screen.findByRole('button', { name: 'Choose Cobrito' }));
+    const heading = await screen.findByRole('heading', { name: 'Name chosen' });
+    expect(document.activeElement).toBe(heading);
+    expect(screen.getByTestId('where').textContent).toBe('?session=s1');
+  });
+
+  it('shows the chosen name after a reload, and the list again through Change name', async () => {
+    names.fetchNameSession.mockResolvedValue(
+      owned([checked('Cobrito')], { recommendedCandidateId: 'id-Cobrito' }),
+    );
+    // setup() gives jsdom a clipboard.
+    const user = userEvent.setup();
+    renderPage('/seo?session=s1');
+    await screen.findByRole('heading', { name: 'Name chosen' });
+    expect(screen.getByText('cobrito.com is available')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Copy cobrito.com' })).toBeTruthy();
+    expect(screen.getByText('1 name is in Names')).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: 'Copy name' }));
+    expect(await screen.findByText('Copied')).toBeTruthy();
+    vi.spyOn(navigator.clipboard, 'writeText').mockRejectedValueOnce(new Error('blocked'));
+    await user.click(screen.getByRole('button', { name: 'Copy cobrito.com' }));
+    expect(await screen.findByText(/Copying was blocked/)).toBeTruthy();
+    await userEvent.click(screen.getByRole('button', { name: 'Change name' }));
+    expect(screen.getByTestId('where').textContent).toBe('?session=s1&view=list');
+    expect(screen.getByRole('button', { name: /^Cobrito/ })).toBeTruthy();
+  });
+
+  it('sends a refused choice to Names', async () => {
+    names.fetchNameSession.mockResolvedValue(owned([checked('Vencia')]));
+    names.recommendNameCandidate.mockRejectedValue(
+      new ApiError('refused', 400, 'ERR-ARC-NAME-24'),
+    );
+    renderPage('/seo?session=s1&name=id-Vencia');
+    await userEvent.click(await screen.findByRole('button', { name: 'Choose name' }));
+    const link = await screen.findByRole('link', { name: 'Choose in Names' });
+    expect(link.getAttribute('href')).toBe('/names/s1');
+  });
+
+  it('checks a name the person has without asking about the business', async () => {
+    names.createNameSession.mockResolvedValue({ id: 's1' });
+    names.checkNameCandidate.mockResolvedValue(checked('Cobrito'));
+    names.fetchNameSession.mockResolvedValue(
+      owned([checked('Cobrito')], { productDescription: {} }),
+    );
+    renderPage('/seo?view=check');
+    const input = screen.getByRole('textbox', { name: 'Which name do you have?' });
+    await userEvent.click(screen.getByRole('button', { name: 'Check name' }));
+    expect(screen.getByRole('alert').textContent).toBe('Enter a name to continue.');
+    expect(names.createNameSession).not.toHaveBeenCalled();
+    await userEvent.type(input, 'Cobrito{Enter}');
+    await screen.findByRole('heading', { name: 'Cobrito' });
+    expect(names.createNameSession.mock.calls[0][0]).toMatchObject({
+      title: 'Cobrito',
+      productDescription: {},
+    });
+    expect(screen.getByTestId('where').textContent).toBe('?session=s1&name=id-Cobrito');
+    expect(screen.queryByRole('button', { name: 'Add more names' })).toBeNull();
   });
 });

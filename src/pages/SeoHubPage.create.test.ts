@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const hub = readFileSync(resolve(here, 'SeoHubPage.tsx'), 'utf8');
+const dialog = readFileSync(resolve(here, '../components/seo/NewSiteDialog.tsx'), 'utf8');
 const site = readFileSync(resolve(here, 'SeoSitePage.tsx'), 'utf8');
 const settings = readFileSync(resolve(here, 'SeoSettingsPage.tsx'), 'utf8');
 const app = readFileSync(resolve(here, '../App.tsx'), 'utf8');
@@ -12,11 +13,11 @@ const layout = readFileSync(resolve(here, '../components/Layout.tsx'), 'utf8');
 
 describe('SEO hub, workspace, and settings (#arc-392)', () => {
   it('asks for org, project, and site address and refuses an empty address', () => {
-    expect(hub).toContain('New SEO site');
-    expect(hub).toContain('Site address');
-    expect(hub).toContain("catalogMessage('ERR-ARC-SEO-01')");
-    expect(hub).toContain('Select organization');
-    expect(hub).toContain('Select project');
+    expect(dialog).toContain('New SEO site');
+    expect(dialog).toContain('Site address');
+    expect(dialog).toContain("catalogMessage('ERR-ARC-SEO-01')");
+    expect(dialog).toContain('Select organization');
+    expect(dialog).toContain('Select project');
   });
 
   it('opens a three-tab workspace with Run audit and Connect Search Console', () => {
@@ -54,9 +55,9 @@ describe('SEO hub, workspace, and settings (#arc-392)', () => {
 
 describe('SEO hub UI floor (#arc-769)', () => {
   it('uses one h1 and labels the create selects', () => {
-    expect(hub).toContain('<h1>SEO</h1>');
-    expect(hub).toContain('aria-label="Organization"');
-    expect(hub).toContain('aria-label="Project"');
+    expect(hub.match(/<h1[\s>]/g)).toHaveLength(1);
+    expect(dialog).toContain('aria-label="Organization"');
+    expect(dialog).toContain('aria-label="Project"');
   });
 });
 
