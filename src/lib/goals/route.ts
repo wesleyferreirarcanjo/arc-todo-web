@@ -1,0 +1,40 @@
+/** `/goals?project=<acronym>&system=<id>&view=projects|board|backlog&goal=<number>` and back. */
+export type GoalsView = 'projects' | 'board' | 'backlog';
+
+export interface GoalsRoute {
+  project: string | null;
+  system: string | null;
+  view: GoalsView;
+  /** Number of the goal in its project (`1317`), or `arc-1317` when no project is set. */
+  goal: string | null;
+}
+
+/** The view an address without `view` means. */
+const defaultView = (project: string | null): GoalsView => (project ? 'board' : 'projects');
+
+export function readRoute(search: string | URLSearchParams): GoalsRoute {
+  const params = new URLSearchParams(search);
+  const project = params.get('project')?.match(/^[a-z0-9]+$/i)?.[0] ?? null;
+  const view = params.get('view');
+  return {
+    project,
+    system: (project && params.get('system')) || null,
+    // A project has no wall, so `projects` with a project means its board.
+    view: view === 'backlog' || view === 'board' ? view : defaultView(project),
+    goal: params.get('goal')?.match(/^([a-z0-9]+-)?\d+$/i)?.[0] ?? null,
+  };
+}
+
+/** The query string, with `?`; empty for the wall of projects. */
+export function writeRoute(route: GoalsRoute): string {
+  const params = new URLSearchParams();
+  if (route.project) params.set('project', route.project);
+  if (route.project && route.system) params.set('system', route.system);
+  // `projects` is only the wall, which has no project.
+  if (route.view !== defaultView(route.project) && !(route.project && route.view === 'projects')) {
+    params.set('view', route.view);
+  }
+  if (route.goal) params.set('goal', route.goal);
+  const query = params.toString();
+  return query ? `?${query}` : '';
+}
