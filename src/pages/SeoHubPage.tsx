@@ -158,7 +158,9 @@ export function SeoHubPage() {
     screen === 'compare' ? (
       <Button onClick={() => navigate(listPath)}>Back to names</Button>
     ) : screen === 'chosen' ? (
-      <Button onClick={() => navigate('/seo')}>New search</Button>
+      <Button className={phone ? 'seo-new-search' : undefined} onClick={() => navigate('/seo')}>
+        New search
+      </Button>
     ) : null;
   // On phones the chosen view ends with New search; elsewhere it sits by the title.
   const actionAtEnd = phone && screen === 'chosen';

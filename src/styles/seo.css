@@ -605,7 +605,7 @@ body:has(.chat-widget-fab.is-closed) .seo-kept-bar {
   border-bottom: 1px solid var(--border);
 }
 
-.seo-compare-table thead .arc-btn {
+.seo-compare-choose {
   width: 100%;
   min-height: 2.75rem;
 }
@@ -662,7 +662,7 @@ body:has(.chat-widget-fab.is-closed) .seo-kept-bar {
 }
 
 .seo-chosen-actions > *,
-.seo-hub-page[data-screen='chosen'] > .arc-btn {
+.seo-new-search {
   min-height: 2.75rem;
 }
 

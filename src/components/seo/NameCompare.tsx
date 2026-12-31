@@ -75,6 +75,7 @@ export function NameCompare(props: {
                     <span className="seo-name">{candidate.name}</span>
                     {session.canManageFeedback && (
                       <Button
+                        className="seo-compare-choose"
                         aria-label={`Choose ${candidate.name}`}
                         busy={search.choosing}
                         onClick={() => choose(candidate)}
