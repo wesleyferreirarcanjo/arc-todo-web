@@ -2,7 +2,7 @@ import { cleanup, render } from '@testing-library/react';
 import { createElement } from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { Icon, type IconName } from 'arc-frontend/react';
-import { isLinkActive, primaryNav } from './primaryNav';
+import { isLinkActive, primaryNav, visibleNav } from './primaryNav';
 
 function geometry(name: IconName): string {
   const { container } = render(createElement(Icon, { name }));
@@ -49,6 +49,21 @@ describe('primaryNav destination glyphs', () => {
     expect(analyticsGeom).toContain('M4.4 14.2');
     expect(analyticsGeom).not.toEqual(metricsGeom);
     expect(metricsGeom).not.toContain('M4.4 14.2');
+  });
+});
+
+describe('Goals in the place of the board', () => {
+  const links = (isAdmin: boolean, hasGoals: boolean) =>
+    visibleNav(isAdmin, hasGoals).flatMap((entry) => (entry.kind === 'link' ? [entry.to] : []));
+
+  it('keeps the board until a project of the person is on goals', () => {
+    expect(links(false, false)).toEqual(['/board', '/organizations']);
+    expect(links(true, false)).toEqual(['/board', '/goals', '/organizations']);
+  });
+
+  it('then shows Goals instead, also to a person who is not an admin', () => {
+    expect(links(false, true)).toEqual(['/goals', '/organizations']);
+    expect(links(true, true)).toEqual(['/goals', '/organizations']);
   });
 });
 

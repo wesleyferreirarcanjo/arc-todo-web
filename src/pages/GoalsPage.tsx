@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { LayoutGroup } from 'framer-motion';
 import { Button, EmptyState, Notice, Segmented } from 'arc-frontend/react';
 import { AgentsButton } from '../components/goals/AgentsButton';
+import { BoardLinks } from '../components/goals/BoardLinks';
 import { BacklogView } from '../components/goals/BacklogView';
 import { GoalsBoard, GoalsPath } from '../components/goals/GoalsBoard';
 import { GoalWindowSlot } from '../components/goals/GoalWindowSlot';
@@ -129,6 +130,7 @@ export function GoalsPage() {
       <header className="page-header page-header-with-actions">
         <h1>{route.view !== 'projects' && projects ? <GoalsPath {...slot} /> : 'Goals'}</h1>
         <div className="tasks-page-actions">
+          <BoardLinks />
           {needs.length ? (
             <Button variant="primary" icon="bell" onClick={() => openGoal(needs[0])}>
               Needs you {needs.length}

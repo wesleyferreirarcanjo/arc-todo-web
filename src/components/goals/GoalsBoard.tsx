@@ -3,7 +3,7 @@ import { DndContext, DragOverlay, PointerSensor, useSensor, useSensors, type Dra
 import { Button, ConfirmDialog, Notice } from 'arc-frontend/react';
 import { loadBoardGoals, useBoardGoals, useGoalSystems } from '../../hooks/useBoardGoals';
 import { BOARD_MOBILE_QUERY, useMediaQuery } from '../../hooks/useMediaQuery';
-import type { GoalCard as Goal, GoalStage } from '../../lib/api/goals';
+import { fetchGoals, type GoalCard as Goal, type GoalStage } from '../../lib/api/goals';
 import { columnCollisionDetection } from '../../lib/board/columnCollisionDetection';
 import { getProjectColor } from '../../lib/color/entityColor';
 import { userMessage, WEB_ERROR } from '../../lib/errors/messages';
@@ -35,7 +35,29 @@ export function GoalsBoard({ route, go, projects, project, openGoal, picked: pic
   const picked = new Set(pickedIds);
   const projectOf = (goal: Goal) => projects.find((row) => row.projectId === goal.projectId);
 
-  const all = (goals ?? []).filter(onBoard);
+  /** Goals the weekly cycle took off the wall, read on "Show earlier" for the project in view. */
+  const [earlier, setEarlier] = useState<{ key: string; goals: Goal[] } | null>(null);
+  const earlierKey = project?.projectId ?? 'all';
+  const older = earlier?.key === earlierKey ? earlier.goals : null;
+  const archived = new Set(older?.map((goal) => goal.id));
+  const all = [...(goals ?? []).filter((goal) => !archived.has(goal.id)), ...(older ?? [])].filter(onBoard);
+
+  async function toggleEarlier() {
+    if (older) return setEarlier(null);
+    setMoveError(null);
+    try {
+      // ponytail: the newest 200; page with `next` when one project has more.
+      const page = await fetchGoals({
+        archived: 'true',
+        limit: '200',
+        ...(project ? { projectId: project.projectId } : {}),
+      });
+      setEarlier({ key: earlierKey, goals: page.items });
+    } catch (error) {
+      console.error('Could not load the earlier goals', error);
+      setMoveError(userMessage(error, WEB_ERROR.LOAD, { thing: 'earlier goals' }));
+    }
+  }
   const inProject = project ? all.filter((goal) => goal.projectId === project.projectId) : all;
   const systems = useGoalSystems(
     project ? [project] : projects.filter((p) => inProject.some((goal) => goal.projectId === p.projectId)),
@@ -113,7 +135,7 @@ export function GoalsBoard({ route, go, projects, project, openGoal, picked: pic
       onPick={togglePick}
       onOpen={openGoal}
       onMove={askMove}
-      draggable={!isPhone}
+      draggable={!isPhone && !archived.has(goal.id)}
       fadeIn={fadeIn.current}
     />
   );
@@ -256,6 +278,9 @@ export function GoalsBoard({ route, go, projects, project, openGoal, picked: pic
           </Button>
         ) : null}
         <BugsOnly pressed={bugsOnly} onToggle={() => setBugsOnly((current) => !current)} />
+        <Button variant="quiet" icon="clock" pressed={Boolean(older)} onClick={() => void toggleEarlier()}>
+          Show earlier
+        </Button>
       </div>
       {moveError ? <Notice tone="danger" title={moveError} /> : null}
       <DndContext

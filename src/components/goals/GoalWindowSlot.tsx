@@ -52,8 +52,9 @@ export function GoalWindowSlot({ route, go, projects, project, creating, onCreat
         goalId={open}
         list={open && list.includes(open) ? list : []}
         // Replaced, so one press of "back" closes the window however far the arrows went.
-        onClose={() => go({ goal: null }, { replace: true })}
-        onMove={(number) => go({ goal: goalRef({ displayId: number }, route.project) }, { replace: true })}
+        markedJob={route.job}
+        onClose={() => go({ goal: null, job: undefined }, { replace: true })}
+        onMove={(number) => go({ goal: goalRef({ displayId: number }, route.project), job: undefined }, { replace: true })}
       />
       <NewGoalDialog
         open={creating}

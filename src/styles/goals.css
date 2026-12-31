@@ -870,6 +870,13 @@
   color: var(--text-muted);
 }
 
+.goal-rows li[aria-current] {
+  margin-inline: -0.5rem;
+  padding: 0.35rem 0.5rem;
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+}
+
 .goal-rows li[data-done] svg {
   color: var(--success-text);
 }
