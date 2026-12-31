@@ -140,19 +140,19 @@ describe('TaskQaChecklistModal QA info', () => {
       'aria-expanded',
       'false',
     );
-    expect(screen.queryByRole('heading', { name: 'Environments' })).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'Addresses' })).toBeNull();
     expect(screen.getByText('First check')).toBeTruthy();
 
     await user.click(screen.getByRole('button', { name: 'QA info' }));
-    expect(screen.getByRole('heading', { name: 'Environments' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Addresses' })).toBeTruthy();
     expect(screen.getAllByText(/Saved for this whole project/)).toHaveLength(1);
 
     await user.click(screen.getByRole('button', { name: 'QA info' }));
-    expect(screen.queryByRole('heading', { name: 'Environments' })).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'Addresses' })).toBeNull();
     expect(screen.getByRole('link', { name: 'Open full page' })).toBeTruthy();
 
     await user.click(screen.getByRole('button', { name: 'QA info' }));
-    expect(screen.getByRole('heading', { name: 'Environments' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Addresses' })).toBeTruthy();
 
     view.rerender(
       <MemoryRouter>
@@ -181,6 +181,6 @@ describe('TaskQaChecklistModal QA info', () => {
       'aria-expanded',
       'false',
     );
-    expect(screen.queryByRole('heading', { name: 'Environments' })).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'Addresses' })).toBeNull();
   });
 });
