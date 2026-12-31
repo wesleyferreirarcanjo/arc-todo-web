@@ -22,7 +22,7 @@ export function JobsList({ jobs, runs }: { jobs: Job[]; runs: AgentRun[] }) {
             <Icon name={job.state === 'done' ? 'check' : job.state === 'working' ? 'play' : 'clock'} />
             <span>
               {job.title}
-              <small>{detail(job, runs)}</small>
+              <small>{[detail(job, runs), job.displayId].filter(Boolean).join(' · ')}</small>
             </span>
           </li>
         ))}

@@ -959,3 +959,118 @@
     display: none;
   }
 }
+
+/* From the old card (#arc-1320). */
+.goal-old {
+  padding-top: 1rem;
+  border-top: 1px solid var(--divider);
+}
+
+.goal-fold {
+  min-width: 0;
+}
+
+.goal-fold-head {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+  min-height: 2.75rem;
+  text-align: left;
+  font-size: var(--type-label);
+  --arc-icon-size: 0.95rem;
+}
+
+.goal-fold-head svg {
+  flex: none;
+}
+
+.goal-fold-head small,
+.goal-old-quiet,
+.goal-fold-wait,
+.goal-old-media small {
+  color: var(--text-muted);
+  font-size: var(--type-meta);
+}
+
+.goal-fold-wait {
+  min-height: 1.5rem;
+}
+
+.goal-fold-clip {
+  overflow: hidden;
+}
+
+.goal-fold-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding: 0.25rem 0 0.75rem;
+}
+
+.goal-fold .markdown-content {
+  font-size: var(--type-label);
+}
+
+.goal-old-bug strong,
+.goal-rows li[data-state='bug'] svg {
+  color: var(--danger-text);
+}
+
+.goal-comment-form {
+  display: grid;
+  justify-items: start;
+  gap: 0.5rem;
+}
+
+.goal-comment-form > :first-child {
+  justify-self: stretch;
+}
+
+.goal-old-code {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0;
+  font-size: var(--type-label);
+}
+
+.goal-old-code dt {
+  color: var(--text-muted);
+}
+
+.goal-old-code dd {
+  margin: 0;
+}
+
+.goal-old-media {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(7rem, 100%), 1fr));
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* The frame keeps its place while the picture loads. */
+.goal-old-frame {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+  border-radius: var(--radius-md);
+  background: var(--bg-field);
+  color: var(--text-muted);
+  font-size: var(--type-meta);
+  text-align: center;
+}
+
+.goal-old-frame a,
+.goal-old-frame img,
+.goal-old-frame video {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
