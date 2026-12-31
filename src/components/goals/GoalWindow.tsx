@@ -1,5 +1,5 @@
 /** One goal (#arc-1319). Always built the same way: only "Now" changes with the stage. */
-import { useCallback, useEffect, useRef, useState, type ComponentType } from 'react';
+import { useCallback, useContext, useEffect, useRef, useState, type ComponentType } from 'react';
 import { motion } from 'framer-motion';
 import { Button, Dialog, IconButton, Notice, Skeleton } from 'arc-frontend/react';
 import { useGoalsLive } from '../../hooks/useGoalsLive';
@@ -18,6 +18,7 @@ import { entityAccentStyle } from '../WorkspaceChrome';
 import { DoneWhen } from './DoneWhen';
 import { JobsList } from './JobsList';
 import { NowFooter, NowPiece, registeredNow, type NowKind, type NowProps } from './NowPiece';
+import { NeedsContext } from './needsContext';
 import { OldCard } from './OldCard';
 import { BacklogItem } from './now/BacklogItem';
 import { Discuss } from './now/Discuss';
@@ -89,6 +90,7 @@ export function GoalWindow({ goalId, list, onClose, onMove }: GoalWindowProps) {
   const places = useRef(new Map<string, { id: string; projectId: string }>());
   /** False for the goal the window opens with: the library's opening is the only movement then. */
   const moved = useRef(false);
+  const needs = useContext(NeedsContext);
 
   const live: GoalCard | undefined = goalId ? [...goals.values()].find((g) => isGoal(g, goalId)) : undefined;
   if (goalId && live) places.current.set(goalId, { id: live.id, projectId: live.projectId });
@@ -231,6 +233,7 @@ export function GoalWindow({ goalId, list, onClose, onMove }: GoalWindowProps) {
       }
       header={
         <>
+          {needs?.position}
           <IconButton icon="chevron-left" className="goal-window-arrow" label="Previous goal" variant="quiet" disabled={list.length < 2} onClick={() => step(-1)} />
           <IconButton icon="chevron-right" className="goal-window-arrow" label="Next goal" variant="quiet" disabled={list.length < 2} onClick={() => step(1)} />
         </>
@@ -238,7 +241,7 @@ export function GoalWindow({ goalId, list, onClose, onMove }: GoalWindowProps) {
       footer={
         <>
           <p className="goal-window-note" role="status">
-            {problem}
+            {problem || needs?.note}
           </p>
           <div ref={setFooter} className="goal-window-actions" />
         </>

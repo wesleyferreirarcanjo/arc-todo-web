@@ -14,6 +14,7 @@ import { loadBoardGoals } from '../hooks/useBoardGoals';
 import { useGoalsLive } from '../hooks/useGoalsLive';
 import { fetchGoalsSummary, type GoalCard, type GoalProjectSummary } from '../lib/api/goals';
 import { userMessage, WEB_ERROR } from '../lib/errors/messages';
+import { orderNeeds } from '../lib/goals/needs';
 import { applyLive, goalRef, orderProjects } from '../lib/goals/model';
 import { readRoute, writeRoute, type GoalsRoute, type GoalsView } from '../lib/goals/route';
 
@@ -92,6 +93,7 @@ export function GoalsPage() {
   const { projects, error, reload, goals } = useGoalProjects();
   const [creating, setCreating] = useState(false);
   const [starting, setStarting] = useState<string[]>([]);
+  const [run, setRun] = useState<GoalCard[] | null>(null);
 
   const asked = readRoute(params);
   const project = projects?.find((row) => row.acronym.toLowerCase() === asked.project?.toLowerCase()) ?? null;
@@ -117,7 +119,8 @@ export function GoalsPage() {
     [setParams],
   );
 
-  const needs = projects?.flatMap((row) => row.needs) ?? [];
+  // Inside a project the run stays in it.
+  const needs = orderNeeds((project ? [project] : (projects ?? [])).flatMap((row) => row.needs));
   const backlog = (project ? [project] : (projects ?? [])).reduce(
     (total, row) => total + row.blocks.filter((block) => block.stage === 'backlog').length,
     0,
@@ -130,7 +133,14 @@ export function GoalsPage() {
         <h1>{route.view !== 'projects' && projects ? <GoalsPath {...slot} /> : 'Goals'}</h1>
         <div className="tasks-page-actions">
           {needs.length ? (
-            <Button variant="primary" icon="bell" onClick={() => openGoal(needs[0])}>
+            <Button
+              variant="primary"
+              icon="bell"
+              onClick={() => {
+                setRun(needs);
+                openGoal(needs[0]);
+              }}
+            >
               Needs you {needs.length}
             </Button>
           ) : null}
@@ -198,7 +208,13 @@ export function GoalsPage() {
           </LayoutGroup>
           {route.view === 'backlog' ? <BacklogView {...slot} /> : null}
           <PlanView {...slot} />
-          <GoalWindowSlot {...slot} creating={creating} onCreateClose={() => setCreating(false)} />
+          <GoalWindowSlot
+            {...slot}
+            creating={creating}
+            onCreateClose={() => setCreating(false)}
+            run={run}
+            onRun={setRun}
+          />
           <StartTray {...slot} goalIds={starting} onClose={() => setStarting([])} />
         </>
       ) : null}

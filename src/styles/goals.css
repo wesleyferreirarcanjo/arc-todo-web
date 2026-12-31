@@ -1074,3 +1074,160 @@
   height: 100%;
   object-fit: contain;
 }
+
+/* Decide and Approve (#arc-1332). */
+.goal-decide,
+.goal-approve {
+  align-self: stretch;
+  display: grid;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+/* The question is the piece's title already. */
+.goal-decide .question {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+  gap: 0.5rem;
+  padding: 0;
+  background: none;
+  border: 0;
+}
+
+.goal-decide .question legend,
+.goal-decide .question input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  opacity: 0;
+}
+
+.goal-decide .question-option {
+  margin: 0;
+  transition: border-color var(--transition-fast), background-color var(--transition-fast);
+}
+
+.goal-decide .question-pill {
+  display: table;
+  margin: 0.35rem 0 0;
+}
+
+.goal-decide .question-option ul {
+  padding: 0;
+  list-style: none;
+}
+
+.goal-decide .question-good li::before,
+.goal-decide .question-bad li::before {
+  content: 'Good: ';
+  font-weight: 700;
+}
+
+.goal-decide .question-bad li::before {
+  content: 'Bad: ';
+}
+
+.goal-decide .question-option li::marker {
+  content: '';
+}
+
+/* Focused by script so the next question is read out; it is not a control. */
+.goal-now-title:focus {
+  outline: none;
+}
+
+.goal-screen {
+  display: grid;
+  justify-items: start;
+  gap: 0.5rem;
+  padding: 0.9rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  overflow-wrap: anywhere;
+}
+
+.goal-screen ol {
+  margin: 0;
+  padding-left: 1.25rem;
+  font-size: var(--type-label);
+}
+
+.goal-screen-address {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+  justify-self: stretch;
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--type-meta);
+}
+
+.goal-screen a {
+  color: var(--link);
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+}
+
+/* One row, so the footer keeps its height and the screen does not jump. */
+.goal-window-actions:has(> .goal-back) {
+  flex: 2;
+  min-width: 0;
+}
+
+.goal-back {
+  display: flex;
+  flex: 1;
+  align-items: flex-start;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.goal-back > :first-child {
+  flex: 1;
+  min-width: 0;
+}
+
+.goal-window-note .goal-said {
+  color: var(--text-muted);
+}
+
+.goal-window-note button {
+  margin-left: 0.5rem;
+}
+
+.goal-position {
+  align-self: center;
+  white-space: nowrap;
+}
+
+.goal-yes-no {
+  display: contents;
+}
+
+@media (max-width: 640px) {
+  /* Going through all, the title needs the width the arrows take. */
+  .goal-window:has(.goal-position) .goal-window-arrow {
+    display: none;
+  }
+
+  .goal-window-actions:has(> .goal-back) {
+    flex: none;
+    width: 100%;
+  }
+
+  .goal-yes-no {
+    display: flex;
+    flex: 1;
+    gap: 0.5rem;
+  }
+
+  .goal-yes-no > button {
+    flex: 1;
+    min-height: 2.75rem;
+  }
+}
