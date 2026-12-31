@@ -68,6 +68,18 @@ export interface AnalyticsLongestStay {
   sampleSize: number;
 }
 
+export type AnalyticsStage = 'backlog' | 'discuss' | 'ready' | 'running' | 'done';
+
+/** The projects in scope that are on goals. */
+export interface AnalyticsGoals {
+  /** The scope also holds projects on the old board: `byStatus` and `dwellByStatus` count only those. */
+  oldBoard: boolean;
+  byStage: Record<AnalyticsStage, number>;
+  needsYou: number;
+  dwell: Record<'notStarted' | 'running' | 'done', AnalyticsDwellStat>;
+  longestStay: (AnalyticsDwellStat & { label: string; averageMs: number }) | null;
+}
+
 export type AnalyticsTrendGranularity = 'day' | 'week';
 
 export interface AnalyticsTrendBucket {
@@ -111,6 +123,8 @@ export interface AnalyticsSummary {
   testDurationSource: string;
   dwellByStatus: AnalyticsDwellByStatus;
   longestStay: AnalyticsLongestStay | null;
+  /** Absent when no project in scope is on goals. */
+  goals?: AnalyticsGoals;
   checklistTasks: number;
   checklistItemsTotal: number;
   checklistItemsChecked: number;

@@ -2,7 +2,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Button, Icon, Popover } from 'arc-frontend/react';
-import { useIsAdmin } from '../../context/AuthContext';
 import { fetchGoalsOf, type GoalLink } from '../../lib/api/goals';
 
 type Found = Awaited<ReturnType<typeof fetchGoalsOf>>;
@@ -18,8 +17,7 @@ interface GoalChipProps {
 const address = (displayId: string) => `/goals?goal=${encodeURIComponent(displayId.replace(/^#/, ''))}`;
 
 export function GoalChip(props: GoalChipProps) {
-  // The Goals page is for admins only.
-  return useIsAdmin() ? <Chip key={`${props.kind}:${props.refId}`} {...props} /> : null;
+  return <Chip key={`${props.kind}:${props.refId}`} {...props} />;
 }
 
 /** The slot keeps its size from the start, so the header does not move when the goal arrives. */
