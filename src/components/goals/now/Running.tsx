@@ -3,7 +3,7 @@ import { useGoalsLive } from '../../../hooks/useGoalsLive';
 import { GoalSteps, TellForm, useRunMessages } from '../AgentPanel';
 import { NowPiece, type NowProps } from '../NowPiece';
 
-export function Running({ goal, orgId }: NowProps) {
+export function Running({ goal, orgId, save }: NowProps) {
   const { runs } = useGoalsLive();
   const { status, isStopping, tell, stop } = useRunMessages(orgId, goal.projectId);
   const here = runs.filter((run) => run.task_id === goal.id);
@@ -26,7 +26,11 @@ export function Running({ goal, orgId }: NowProps) {
       eyebrow={goal.stopped ? 'Stopped' : 'Running'}
       title={title}
       actions={
-        !goal.stopped && mine.length ? (
+        goal.stopped ? (
+          <Button variant="primary" icon="play" onClick={() => void save({ stopped: false })}>
+            Let it carry on
+          </Button>
+        ) : mine.length ? (
           <Button
             className="goal-agent-stop"
             variant="quiet-danger"

@@ -4,6 +4,7 @@ import { useGoalsLive } from '../../hooks/useGoalsLive';
 import { fetchGoals } from '../../lib/api/goals';
 import { goalRef } from '../../lib/goals/model';
 import { GoalWindow } from './GoalWindow';
+import { NeedsRun } from './NeedsRun';
 import { NewGoalDialog } from './NewGoalDialog';
 import type { GoalWindowSlotProps } from './slots';
 
@@ -12,7 +13,7 @@ const onPage = () => [
   ...new Set([...document.querySelectorAll<HTMLElement>('[data-goal]')].map((element) => element.dataset.goal!)),
 ];
 
-export function GoalWindowSlot({ route, go, projects, project, creating, onCreateClose }: GoalWindowSlotProps) {
+export function GoalWindowSlot({ route, go, projects, project, creating, onCreateClose, run = null, onRun = () => undefined }: GoalWindowSlotProps) {
   const { goals } = useGoalsLive();
   const full = (number: string) => (number.includes('-') ? number : `${route.project}-${number}`).toLowerCase();
   const open = route.goal ? full(route.goal) : null;
@@ -45,16 +46,25 @@ export function GoalWindowSlot({ route, go, projects, project, creating, onCreat
     const number = known.get(id);
     return number ? goalRef({ displayId: number }, null) : [];
   });
+  /** While going through all, the arrows stay inside the questions. */
+  const arrows = run ? run.map((goal) => goalRef(goal, null)) : list;
+  // Replaced, so one press of "back" closes the window however far the arrows went.
+  const close = () => go({ goal: null }, { replace: true });
+  const move = (number: string) => go({ goal: goalRef({ displayId: number }, route.project) }, { replace: true });
 
   return (
     <>
-      <GoalWindow
-        goalId={open}
-        list={open && list.includes(open) ? list : []}
-        // Replaced, so one press of "back" closes the window however far the arrows went.
-        onClose={() => go({ goal: null }, { replace: true })}
-        onMove={(number) => go({ goal: goalRef({ displayId: number }, route.project) }, { replace: true })}
-      />
+      <NeedsRun
+        open={open}
+        run={run}
+        onRun={onRun}
+        project={route.project}
+        projects={projects}
+        onClose={close}
+        onMove={move}
+      >
+        <GoalWindow goalId={open} list={open && arrows.includes(open) ? arrows : []} onClose={close} onMove={move} />
+      </NeedsRun>
       <NewGoalDialog
         open={creating}
         onClose={onCreateClose}

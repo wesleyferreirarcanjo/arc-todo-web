@@ -15,6 +15,7 @@ import {
   updateProjectDiagram,
 } from '../lib/api/diagrams';
 import type { ExcalidrawSceneJson, ProjectDiagram } from '../types/diagram';
+import { GoalChip } from '../components/goals/GoalChip';
 
 type ExcalidrawElements = Parameters<
   NonNullable<React.ComponentProps<typeof Excalidraw>['onChange']>
@@ -288,6 +289,7 @@ export function ProjectDiagramEditorPage() {
           />
         </div>
         <div className="diagram-editor-header-actions">
+          <GoalChip orgId={orgId} projectId={projectId} kind="diagram" refId={diagramId} />
           {saveStatus === 'error' ? (
             <Notice tone="danger" title={catalogMessage(WEB_ERROR.SAVE, { thing: 'this diagram' })} data-error-code={WEB_ERROR.SAVE} />
           ) : (
