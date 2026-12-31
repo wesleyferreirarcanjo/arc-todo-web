@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { Button, Notice, Textarea } from 'arc-frontend/react';
+import { Badge, Button, Notice, Textarea } from 'arc-frontend/react';
 import { listComments, postComment, type SkillComment } from '../../lib/api/skillComments';
 import { userMessage, WEB_ERROR } from '../../lib/errors/messages';
 import type { LibraryDetail } from '../../lib/api/skillLibrary';
 
-export function EntryComments({ entry, composing, open, close }: {
+export function EntryComments({ entry, composing, open, close, posted, onPosted }: {
   entry: LibraryDetail;
   composing: boolean;
+  posted: boolean;
+  onPosted: () => void;
   open: () => void;
   close: () => void;
 }) {
@@ -44,11 +46,12 @@ export function EntryComments({ entry, composing, open, close }: {
     setSaving(true);
     setSaveError('');
     try {
-      await postComment(entry.id, draft.trim(), controller.signal);
+      const saved = await postComment(entry.id, draft.trim(), controller.signal);
       if (controller.signal.aborted) return;
       setDraft('');
+      setComments(rows => [...(rows ?? []), saved]);
       setReload(n => n + 1);
-      close();
+      onPosted();
     } catch (err) {
       if (!controller.signal.aborted) setSaveError(userMessage(err, WEB_ERROR.SAVE, { thing: 'the comment' }));
     } finally {
@@ -56,6 +59,16 @@ export function EntryComments({ entry, composing, open, close }: {
       if (!controller.signal.aborted) setSaving(false);
     }
   }
+
+  if (posted) return <section className="skill-panel skill-compose skill-posted">
+    <h2>Comments ({comments?.length})</h2>
+    <Badge tone="success" role="status">Posted</Badge>
+    {comments?.slice(-1).map(comment => <div key={comment.id}>
+      <strong>{comment.authorName}</strong> · <time dateTime={comment.createdAt}>{new Date(comment.createdAt).toLocaleString()}</time>
+      <p>{comment.body}</p>
+    </div>)}
+    <footer><Button variant="primary" onClick={close}>Back to {entry.kind}</Button></footer>
+  </section>;
 
   if (composing) return <form className="skill-panel skill-compose" onSubmit={submit}>
     <h2><label htmlFor="skill-comment">Add a comment</label></h2>
@@ -65,7 +78,7 @@ export function EntryComments({ entry, composing, open, close }: {
     <p id="comment-visibility">{entry.scope === 'mine' ? 'Only you can see this comment.'
       : 'Project members can see this comment.'}</p>
     {saveError && <Notice tone="danger" title={saveError} />}
-    <footer><Button disabled={saving} onClick={close}>Cancel</Button>
+    <footer><Button disabled={saving} variant="quiet" onClick={close}>Cancel</Button>
       <Button type="submit" variant="primary" busy={saving}>Post comment</Button></footer>
   </form>;
 

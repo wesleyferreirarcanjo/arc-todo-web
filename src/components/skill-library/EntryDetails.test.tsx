@@ -8,7 +8,7 @@ import { AgentAccess, mode } from './AgentAccess';
 vi.mock('../../lib/api/client', () => ({ apiRequest: vi.fn() }));
 const api = vi.mocked(apiRequest);
 const entry = {
-  scope: 'mine', id: 'a', projectId: null, kind: 'skill', name: 'sample', provider: 'Mine', tags: ['Design'],
+  scope: 'mine', id: 'a', revision: '1', projectId: null, kind: 'skill', name: 'sample', provider: 'Mine', tags: ['Design'],
   summary: 'Design a page', repository: 'org/catalog', filePath: 'skills/sample/SKILL.md',
   instructions: '<script>bad()</script> ![image](https://bad.test) [run](javascript:bad)', excerpt: true,
   links: [{ id: 'b', name: 'inspect', kind: 'tool' }],
@@ -56,10 +56,10 @@ it('copies only on request, with opt-in attribution and selectable text on refus
   expect(writeText.mock.calls[0][0]).not.toContain('org/catalog');
   fireEvent.click(screen.getByLabelText('Include source'));
   await click('Copy prompt');
-  expect(await screen.findByText('Copied')).toBeInTheDocument();
+  expect(await screen.findByRole('heading', { name: 'Prompt copied' })).toBeVisible();
   expect(writeText.mock.calls[1][0]).toContain('org/catalog');
   expect(writeText.mock.calls[1][0]).toContain('Build search');
-  fireEvent.keyDown(preview, { key: 'Escape' });
+  await click('Back to skill');
   expect(screen.getByRole('button', { name: 'Copy for AI' })).toHaveFocus();
 });
 
@@ -78,13 +78,16 @@ it('keeps failed drafts, rejects whitespace and reloads persisted comments', asy
   expect(input).toHaveValue('Hello');
   await click('Post comment');
   expect(await screen.findByText('Alex')).toBeInTheDocument();
+  expect(screen.getByText('Posted')).toBeVisible();
   expect(screen.getByText('Hello')).toBeInTheDocument();
+  await click('Back to skill');
+  expect(await screen.findByText('Hello')).toBeVisible();
   expect(api).toHaveBeenCalledWith('/skill-library/entries/a/comments', expect.objectContaining({ method: 'POST', body: { body: 'Hello' } }));
 });
 
 it('clears drafts and hides local paths and settings when scope changes', async () => {
   api.mockResolvedValueOnce(entry).mockResolvedValueOnce([]).mockResolvedValueOnce({
-    ...entry, id: 'b', scope: 'project', projectId: 'p', instructions: undefined, name: 'shared',
+    ...entry, id: 'b', scope: 'project', projectId: 'p', publisherName: 'Alex', instructions: undefined, name: 'shared',
   }).mockResolvedValue([]);
   const { rerender } = render(detail);
   await click('Comment');
@@ -106,9 +109,12 @@ it('keeps unverified and disabled skills separate from active choices', async ()
     ...entry, name: mode, id: mode, agentModes: { codex: mode, claude: mode, antigravity: mode },
   })), total: 4 });
   render(<MemoryRouter><AgentAccess scope="mine" backTo={backTo} /></MemoryRouter>);
-  expect(await screen.findByText('Agent only')).toBeInTheDocument();
+  expect(await screen.findByText('Check status')).toBeVisible();
   await click('Codex');
   expect(screen.getByRole('button', { name: 'Codex' })).toHaveAttribute('aria-pressed', 'true');
-  for (const label of ['Off', 'Missing', 'Unverified']) expect(screen.getByText(label)).toBeInTheDocument();
+  for (const label of ['Off', 'Missing', 'Unverified']) {
+    fireEvent.click(screen.getByText(label.toLowerCase()));
+    expect(await screen.findByText('Mine · ' + label)).toBeVisible();
+  }
   expect(api).toHaveBeenCalledTimes(1);
 });

@@ -13,7 +13,7 @@ vi.mock('../lib/api/client', async (original) => ({
 }));
 const request = vi.mocked(apiRequest);
 const item = {
-  id: 'abc', scope: 'mine', projectId: null, publisherId: 'owner', publisherName: 'Owner',
+  id: 'abc', scope: 'mine', projectId: null, publisherId: 'owner', publisherName: 'Owner', revision: '1',
   provider: 'OpenAI', kind: 'skill', summary: 'Build screens.', name: 'example', repository: 'org/repo',
   tags: ['Design'], agentModes: { codex: 'auto', claude: 'manual', antigravity: 'missing' },
 };
@@ -50,6 +50,7 @@ describe('Skill library', () => {
     expect(await screen.findByText('Codex · Auto, Claude Code · Manual')).toBeVisible();
     expect(screen.queryByRole('button', { name: 'Project' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Filters' }));
+    fireEvent.click(screen.getByRole('button', { name: /Project, refresh/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Project' }));
     expect(await screen.findByRole('combobox')).toBeVisible();
   });
@@ -60,6 +61,31 @@ describe('Skill library', () => {
     expect(await screen.findByRole('link', { name: 'OpenAI' })).toBeVisible();
     expect(request.mock.calls[0][0]).toBe('/skill-library/entries?scope=mine&kind=server');
     expect(screen.queryByText('Varies')).toBeNull();
+  });
+
+  it('opens both tool pages from the scoped directory and loads arguments on demand', async () => {
+    const user = userEvent.setup();
+    const rows = Array.from({ length: 121 }, (_, i) => ({
+      ...item, scope: 'project', projectId: 'p', id: String(i), name: 'lookup' + i, provider: 'example', kind: 'tool',
+    }));
+    request.mockImplementation(async path => {
+      const url = new URL(path, 'http://test');
+      expect(url.searchParams.get('projectId')).toBe('p');
+      expect(url.searchParams.get('scope')).toBe('project');
+      if (url.pathname.endsWith('/120')) return { ...rows[120], usage: 'lookup120(id)' };
+      if (url.searchParams.get('kind') === 'server') return { ...results, items: [{ ...item, kind: 'server' }] };
+      if (!url.searchParams.get('source')) return { ...results, facets: { sources: { example: 121 } } };
+      if (url.searchParams.has('cursor')) return { ...results, items: rows.slice(50) };
+      return { ...results, items: rows.slice(0, 50), nextCursor: 'second' };
+    });
+    open('/skill-library?tab=directory&scope=project&projectId=p');
+    await user.click(await screen.findByRole('link', { name: 'example' }));
+    expect(await screen.findByText('example · 120 tools · 1 of 2')).toBeVisible();
+    await user.click(screen.getAllByRole('button', { name: /Next tools/ })[0]);
+    expect(await screen.findByText('example · 1 tool · 2 of 2')).toBeVisible();
+    await user.click(screen.getByText('lookup120'));
+    expect(await screen.findByText('lookup120(id)')).toBeVisible();
+    expect(screen.getByRole('link', { name: 'Open tool' })).toHaveAttribute('href', expect.stringContaining('projectId=p'));
   });
 
   it('requires sign-in even for a direct link', async () => {
@@ -83,7 +109,7 @@ describe('Skill library', () => {
     await user.click(screen.getByRole('link', { name: 'example' }));
     expect(screen.getByText('Reading abc')).toBeVisible();
     await act(() => router.navigate(-1));
-    expect(await screen.findByText('org/repo')).toBeVisible();
+    expect(await screen.findByTitle('org/repo')).toBeVisible();
     expect(router.state.location.search).toBe('?scope=mine&tab=skills');
   });
 

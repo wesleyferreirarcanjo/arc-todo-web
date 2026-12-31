@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
-import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Badge, Button, Notice } from 'arc-frontend/react';
 import { listEntries, type LibraryAgent, type LibraryEntry, type LibraryMode, type LibraryScope } from '../../lib/api/skillLibrary';
+import { DirectoryRow } from './DirectoryRow';
 import { userMessage, WEB_ERROR } from '../../lib/errors/messages';
 import '../../styles/skill-details.css';
 
@@ -37,18 +38,16 @@ export function Invocation({ entry }: { entry: LibraryEntry }) {
     <div>
       <div className="skill-inline"><h2>How it starts</h2><Status value={mode(entry)} /></div>
       <dl className="skill-policies">
-        {keys.map(key => {
+        {(['codex', 'claude', 'antigravity'] as const).map(key => {
           const state = mode(entry, key);
-          return <div key={key}>
+          const trigger = (state === 'manual' || state === 'auto') ? (key === 'codex' ? '$' : '/') + entry.name : undefined;
+          return <div key={key} title={trigger}>
             <dt>{agents[key]}</dt>
-            <dd><Status value={state} />
-              {(state === 'manual' || state === 'auto') &&
-                <code>{key === 'codex' ? '$' : '/'}{entry.name}</code>}
-            </dd>
+            <dd>{labels[state]}</dd>
           </div>;
         })}
       </dl>
-      <p>Auto lets an agent select a matching skill. It grants no permissions.</p>
+      <p>Select Compare agents for all skill settings.</p>
     </div>
     <Button onClick={() => navigate('/skill-library?' + compare)}>Compare agents</Button>
   </section>;
@@ -56,7 +55,6 @@ export function Invocation({ entry }: { entry: LibraryEntry }) {
 
 export function AgentAccess({ scope, projectId, backTo }: LibraryScope & { backTo: string }) {
   const [params, setParams] = useSearchParams();
-  const { search } = useLocation();
   const navigate = useNavigate();
   const agent = keys.find(key => key === params.get('agent'));
   const [entries, setEntries] = useState<LibraryEntry[]>();
@@ -98,13 +96,43 @@ export function AgentAccess({ scope, projectId, backTo }: LibraryScope & { backT
     setParams(next);
   }
   const servers = new URLSearchParams(params);
-  servers.set('tab', 'servers');
+  servers.set('tab', 'directory');
   servers.delete('agent');
+
+  const visible = entries?.filter(entry => !mine || (agent
+    ? entry.provider === 'Mine' || mode(entry, agent) !== 'missing'
+    : entry.provider === 'Mine')) ?? [];
+  const primary = visible.filter(entry => mode(entry, agent) === 'auto');
+  const secondary = visible.filter(entry => agent ? mode(entry, agent) === 'manual' : mode(entry) === 'varies');
+  const other = visible.filter(entry => !['auto', agent ? 'manual' : 'varies'].includes(mode(entry, agent)));
+  const name = agent === 'claude' ? 'Claude' : agent && agents[agent];
+  const description = {
+    codex: 'Codex uses its own automatic selection setting. Type $ and the skill name to start it yourself. Cached plugins are listed separately.',
+    claude: 'Installed skill settings determine eligibility. Claude sign-in is needed to confirm selection in chat. Bundled skills use the ACP snapshot.',
+    antigravity: 'These skills come from Antigravity and the shared skills folder. Type / and the skill name to start one yourself. Built-ins use the ACP snapshot.',
+  };
+
+  function group(rows: LibraryEntry[], status: 'auto' | 'manual' | 'varies' | 'other') {
+    if (!rows.length) return null;
+    const title = !mine ? 'Shared skills' : status === 'other' ? 'Other skills'
+      : agent ? 'Skills' : status === 'auto' ? 'All three agents' : 'By agent';
+    const notes = { auto: 'Eligible on a matching request', manual: 'Start by name',
+      varies: 'Select a skill for the three settings', other: 'Select a skill for its source and status' };
+    return <section className="skill-panel skill-group">
+      {mine && (status === 'other' ? <Badge>Check status</Badge> : <Status value={status} />)}
+      <h2>{title} · {rows.length}</h2>
+      {mine && <p>{notes[status]}</p>}
+      <ul>{rows.map(entry => <DirectoryRow key={entry.id} entry={entry} status={mine ?
+        (agent ? labels[mode(entry, agent)] : keys.map(key => agents[key] + ' · ' + labels[mode(entry, key)]).join(' / '))
+        : undefined} />)}</ul>
+    </section>;
+  }
 
   return <div className="skill-view skill-agents">
     <header className="page-header">
       <h1>Agent access</h1>
-      <p className="page-subtitle">{mine ? entries && entries.length + ' skills · 3 agents' : 'Project skills'}</p>
+      <p className="page-subtitle">{mine ? entries && (agent ? name + ' · ' + (primary.length + secondary.length) + ' classified'
+          : visible.length + ' personal skills · 3 agents') : 'Project skills'}</p>
     </header>
     <div className="skill-actions">
       <Button onClick={() => navigate(backTo)}>‹ Skills</Button>
@@ -117,31 +145,22 @@ export function AgentAccess({ scope, projectId, backTo }: LibraryScope & { backT
     </div>
     <section className="skill-panel skill-row skill-explain">
       <div>
-        <h2>How skills start</h2>
-        <p>{mine ? 'Select a skill to compare all three agents. Auto allows selection for a matching request without granting permission to act.'
+        <h2>{agent && mine ? name + ' · ' + primary.length + ' auto, ' + secondary.length + ' manual' : 'How skills start'}</h2>
+        <p>{mine ? agent ? description[agent] : 'Select a skill to compare all three agents. Auto means the agent can choose it for a matching request. Actions still need permission.'
           : 'Installation settings are private. Open a shared skill to read its instructions.'}</p>
       </div>
-      <Button onClick={() => navigate('/skill-library?' + servers)}>Browse MCP servers</Button>
+      {agent && mine ? <Button onClick={() => choose()}>Compare my skills</Button>
+        : <Button onClick={() => navigate('/skill-library?' + servers)}>Browse MCP servers</Button>}
     </section>
     {error ? <Notice tone="danger" title={error}><Button onClick={() => setRetry(retry + 1)}>Try again</Button></Notice>
       : !entries ? <p role="status">Loading skills...</p>
-      : !entries.length && <p role="status">No matching skills. Return to Skills to change the filters.</p>}
+      : !visible.length && <p role="status">No matching skills. Return to Skills to change the filters.</p>}
     <div className="skill-groups">
-      {(['auto', 'varies', 'manual', 'agent-only', 'off', 'missing', 'unverified'] as const).map(value => {
-        const rows = entries?.filter(entry => mine ? mode(entry, agent) === value : value === 'unverified');
-        if (!rows?.length) return null;
-        return <section key={value} className="skill-panel skill-group">
-          {mine && <Status value={value} />}
-          <h2>{!mine ? 'Shared skills' : agent ? agents[agent] : value === 'varies' ? 'By agent' : 'All three agents'} · {rows.length}</h2>
-          {mine && <p>{value === 'auto' ? 'Eligible on a matching request' : 'Select a skill for the three settings'}</p>}
-          <ul>
-            {rows.map(entry => <li key={entry.id}>
-              <Link to={'/skill-library/' + encodeURIComponent(entry.id) + search}>{entry.name}</Link>
-              {entry.provider !== 'Mine' && <span> · {entry.provider}</span>}
-            </li>)}
-          </ul>
-        </section>;
-      })}
+      {group(primary, 'auto')}
+      {(secondary.length > 0 || other.length > 0) && <div className="skill-stack">
+        {group(secondary, agent ? 'manual' : 'varies')}
+        {group(other, 'other')}
+      </div>}
     </div>
   </div>;
 }
