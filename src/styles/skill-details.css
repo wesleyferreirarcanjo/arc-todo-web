@@ -1,0 +1,186 @@
+/* Skill library details and agent access. */
+.skill-view {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.25rem;
+  --control-height: 2.375rem;
+  align-items: start;
+  overflow-wrap: anywhere;
+}
+
+.skill-actions, .skill-inline, .skill-row, .skill-compose footer,
+.skill-agent-filter, .skill-policies, .skill-policies dd {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.skill-actions > button:first-child { width: 10.375rem; margin-inline-end: auto; }
+.skill-actions > button:nth-child(2) { width: 7.875rem; }
+.skill-actions > button:nth-child(3) { width: 8.5rem; }
+
+.skill-layout, .skill-groups, .skill-aside, .skill-request {
+  display: grid;
+  grid-template-columns: minmax(0, 698fr) minmax(0, 394fr);
+  gap: 1.25rem 1.5rem;
+  padding-top: 0.5rem;
+}
+
+.skill-view :is(.skill-panel, .skill-aside, .skill-row > div, .skill-request > *) {
+  min-width: 0;
+}
+
+.skill-panel {
+  background: var(--bg-panel);
+  border-radius: var(--radius-blob-alt);
+  padding: 1.4375rem 1.625rem;
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  color: var(--text-soft);
+}
+
+.skill-panel :is(h2, h3, p, dl, dd, ul, ol) { margin: 0; }
+.skill-panel h2 { color: var(--text-primary); font-size: 1.125rem; line-height: 1.875rem; }
+.skill-panel h3, .skill-group > p, .skill-context > p:first-child {
+  color: var(--text-muted);
+  font-size: 0.8125rem;
+  line-height: 1.375rem;
+  font-weight: 550;
+}
+
+.skill-panel p { max-width: 72ch; }
+.skill-overview { min-height: 30rem; }
+.skill-overview > p:first-of-type { margin-top: 0.9375rem; min-height: 5.125rem; margin-bottom: 0.9375rem; }
+.skill-overview > p:nth-of-type(2) { margin-block: 0.75rem 0.125rem; min-height: 3.625rem; }
+.skill-overview > button { min-width: 11rem; }
+.skill-example { margin-top: 1.8125rem; }
+.skill-example p { margin-top: 0.5rem; font-size: 1.0625rem; color: var(--text-primary); white-space: pre-wrap; }
+.skill-aside { grid-template-columns: minmax(0, 1fr); gap: 1rem; padding: 0; align-content: start; }
+.skill-source { min-height: 17.125rem; }
+.skill-source .skill-inline { margin-top: 0.875rem; gap: 0.625rem; }
+.skill-inline > span, .skill-policies dd > span, .skill-group > span {
+  min-height: 1.5rem;
+  justify-content: center;
+  white-space: normal;
+}
+.skill-source .skill-inline > span { min-width: 4.875rem; }
+.skill-source h3 { margin-top: 1.25rem; }
+.skill-source p { margin-top: 0.25rem; font-size: 0.875rem; min-height: 1.625rem; }
+.skill-source p:last-child { font-size: 0.8125rem; }
+.skill-related { min-height: 11.875rem; display: grid; gap: 0.6875rem; align-content: start; }
+.skill-related a { display: block; min-height: var(--touch-target); padding-block: 0.625rem; }
+.skill-row, .skill-reader { grid-column: 1 / -1; }
+.skill-row, .skill-compose footer { justify-content: space-between; }
+.skill-row > div { flex: 1 1 30rem; }
+.skill-row p { margin-top: 0.625rem; font-size: 0.875rem; }
+.skill-invocation, .skill-comments { padding-block: 1.25rem; }
+.skill-invocation { min-height: 8.625rem; }
+.skill-invocation > button { min-width: 12.5rem; }
+.skill-invocation .skill-inline { gap: 2rem; }
+.skill-policies { padding-top: 0.5rem; gap: 0.375rem 1.25rem; align-items: start; }
+.skill-policies > div { min-width: 0; max-width: 100%; display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
+.skill-policies dt { font-weight: 600; color: var(--text-primary); }
+.skill-policies dd { gap: 0.5rem; font-size: 0.8125rem; }
+.skill-comments { min-height: 7.375rem; }
+.skill-comments > button { min-width: 9.75rem; }
+.skill-comments ol, .skill-group ul { list-style: none; padding: 0; }
+.skill-comments li { padding-block: 0.75rem; }
+.skill-comments li p { white-space: pre-wrap; }
+.skill-comments time { color: var(--text-muted); font-size: var(--type-label); }
+
+.skill-reader { min-height: 35.25rem; }
+.skill-reader > p { margin-bottom: 0.75rem; font-size: 0.875rem; }
+.skill-reader > .skill-inline { margin-top: 1rem; }
+.skill-reader .markdown-content {
+  margin-block: 2.25rem 2rem;
+  min-height: 18.125rem;
+  max-width: 72ch;
+  font-size: 0.875rem;
+  overflow-x: auto;
+}
+.skill-reader .markdown-content p + p { margin-top: 1rem; }
+.skill-reader pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+.skill-reader > button { min-width: 10.25rem; }
+
+.skill-compose, .skill-context {
+  display: flex;
+  flex-direction: column;
+  align-self: start;
+  padding-block: 1.75rem 2.25rem;
+}
+.skill-compose { min-height: 26.4375rem; gap: 1.875rem; }
+.skill-compose h2 label { color: inherit; font: inherit; }
+.skill-view .skill-compose textarea { min-height: 7.625rem; width: 100%; }
+.skill-compose footer { margin-top: auto; }
+.skill-compose footer button:first-child { min-width: 6.5rem; }
+.skill-compose footer button:last-child { min-width: 10.125rem; }
+.skill-copy { gap: 0.75rem; }
+.skill-copy [role='status']:empty { display: none; }
+.skill-request { grid-template-columns: minmax(8rem, 1fr) minmax(0, 2fr); gap: 0.75rem; }
+.skill-context { min-height: 14.875rem; gap: 0.875rem; align-items: flex-start; }
+.skill-context button { margin-top: auto; min-width: 10.5rem; }
+
+.skill-agents { gap: 1.25rem; }
+.skill-agents .skill-actions { gap: 1.5rem; margin-bottom: 0.125rem; }
+.skill-agents .skill-actions > button:first-child { width: 7.25rem; margin: 0; }
+.skill-agent-filter { gap: 0.5rem; }
+.skill-agent-filter button { min-width: 8.125rem; }
+.skill-explain, .skill-group { padding: 1.25rem 1.5rem; }
+.skill-explain { min-height: 9rem; }
+.skill-explain p { font-size: 0.9375rem; }
+.skill-explain > button { min-width: 13.75rem; }
+.skill-groups { padding-top: 0; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem; align-items: start; }
+.skill-group { padding-bottom: 1rem; }
+.skill-group > span { min-width: 3.75rem; }
+.skill-group h2 { margin-block: 0.875rem 0.5rem; }
+.skill-group ul { margin-top: 0.75rem; font-size: 0.875rem; }
+.skill-group li { min-height: 1.875rem; }
+.skill-group a { display: inline-block; line-height: 1.5rem; max-width: 100%; }
+
+@media (max-width: 1023px) {
+  .skill-view { --control-height: var(--touch-target); gap: 1.25rem; }
+  .app-main .skill-view .page-header { max-width: calc(100% - 3.25rem); margin: 0; }
+  .skill-layout, .skill-groups { grid-template-columns: minmax(0, 1fr); gap: 1rem; padding-top: 0.125rem; }
+  .skill-panel { padding-inline: 1.125rem; font-size: 0.875rem; }
+  .skill-agents .skill-actions { gap: 1rem; margin-block: 0.125rem 0; }
+  .skill-groups { padding-top: 0; }
+  .skill-agent-filter { display: grid; width: 100%; grid-template-columns: 64fr 68fr 100fr 71fr; }
+  .skill-agent-filter button { padding-inline: 0.125rem; min-width: 0; white-space: normal; }
+  .skill-group li { min-height: 2rem; }
+  .skill-explain p { font-size: 0.875rem; }
+}
+
+@media (max-width: 640px) {
+  .skill-actions:has(> button:nth-child(3)) { display: grid; grid-template-columns: 139fr 177fr; }
+  .skill-view .skill-actions > button { width: 100%; min-width: 0; padding-inline: 0.25rem; }
+  .skill-actions > button:only-child { width: 8.6875rem; }
+  .skill-actions > button:nth-child(3) { grid-column: 1 / -1; }
+  .skill-overview { min-height: 35.5rem; }
+  .skill-overview > p:first-of-type { min-height: 7.1875rem; margin-bottom: 1.1875rem; }
+  .skill-overview > p:nth-of-type(2) { min-height: 6.125rem; }
+  .skill-example { margin-top: 2.125rem; }
+  .skill-example p { font-size: 0.9375rem; }
+  .skill-row { align-items: start; flex-direction: column; }
+  .skill-row > div { flex: auto; width: 100%; }
+  .skill-row:not(.skill-comments) > button { width: 100%; }
+  .skill-explain { min-height: 14.875rem; }
+  .skill-comments { min-height: 13.25rem; padding-bottom: 2rem; }
+  .skill-invocation { min-height: 15.375rem; gap: 0.375rem; padding-block: 1.25rem 0.75rem; }
+  .skill-invocation p { margin-top: 0.25rem; }
+  .skill-invocation .skill-policies { row-gap: 0.1875rem; }
+  .skill-invocation .skill-inline { justify-content: space-between; gap: 0.5rem; }
+  .skill-policies > div { width: 100%; justify-content: space-between; }
+  .skill-policies dd { justify-content: flex-end; }
+  .skill-request { grid-template-columns: minmax(0, 1fr); }
+  .skill-compose { min-height: 31.875rem; }
+  .skill-compose :is(textarea, input) { font-size: 1rem; }
+  .skill-reader { min-height: 53.25rem; }
+  .skill-reader .markdown-content { min-height: 35.125rem; font-size: 0.8125rem; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .skill-layout > *, .skill-group, .skill-comments li, .skill-copy [role='status']:not(:empty) {
+    animation: manual-card-enter var(--duration-micro) var(--ease-out);
+  }
+}
