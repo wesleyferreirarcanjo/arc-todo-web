@@ -2,8 +2,7 @@ import type { CSSProperties } from 'react';
 import { useDraggable, useDroppable } from '@dnd-kit/core';
 import { motion } from 'framer-motion';
 import { Badge, Button, Checkbox, Icon, IconButton, Menu, Pressable } from 'arc-frontend/react';
-import type { GoalCard, GoalPlace } from '../../lib/api/goals';
-import type { GoalSystem } from '../../lib/api/goalWindow';
+import type { GoalCard, GoalPlace, GoalSystem } from '../../lib/api/goals';
 import { placeOf, readiness, SIZE, suggestionText, whereText, type Level } from '../../lib/goals/backlog';
 import { useMotionTransition } from '../../lib/motion/useMotionTransition';
 

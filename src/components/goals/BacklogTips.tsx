@@ -2,8 +2,7 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { motion } from 'framer-motion';
 import { Button, Dialog } from 'arc-frontend/react';
 import type { GoalTip } from '../../lib/api/backlog';
-import type { GoalCard } from '../../lib/api/goals';
-import type { GoalSystem } from '../../lib/api/goalWindow';
+import type { GoalCard, GoalSystem } from '../../lib/api/goals';
 import { PLACE, placeOf, whereText } from '../../lib/goals/backlog';
 import { useMotionTransition } from '../../lib/motion/useMotionTransition';
 
@@ -103,7 +102,7 @@ export function BacklogTips({ tips, goals: given, systems, project, onAccept, on
       accentColor={own.color}
       className="backlog-tips"
       eyebrow={
-        <div className="modal-identity">
+        <div className="modal-identity" style={{ '--entity-accent': own.color } as CSSProperties}>
           <span className="sidebar-workspace-pip" aria-hidden="true" />
           <span className="sidebar-workspace-copy">
             <span className="sidebar-workspace-project">{own.name}</span>

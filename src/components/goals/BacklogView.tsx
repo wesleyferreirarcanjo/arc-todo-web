@@ -3,10 +3,10 @@ import { DndContext, DragOverlay, PointerSensor, useSensor, useSensors, type Dra
 import { AnimatePresence, motion } from 'framer-motion';
 import { Button, Checkbox, Icon, IconButton, Notice, Pressable, Toast } from 'arc-frontend/react';
 import { useBacklog } from '../../hooks/useBacklog';
+import { useGoalSystems } from '../../hooks/useBoardGoals';
 import { BOARD_MOBILE_QUERY, useMediaQuery } from '../../hooks/useMediaQuery';
 import { answerTip, fetchSortText, fetchTips, type BulkAction, type GoalTip } from '../../lib/api/backlog';
 import type { GoalCard, GoalPlace } from '../../lib/api/goals';
-import { fetchSystems, type GoalSystem } from '../../lib/api/goalWindow';
 import { getProjectColor } from '../../lib/color/entityColor';
 import { groupsOf, PLACE, placeOf, rangeOf, SHOWN, type Group, type Level } from '../../lib/goals/backlog';
 import { useMotionTransition } from '../../lib/motion/useMotionTransition';
@@ -15,6 +15,7 @@ import { AddLine } from './AddLine';
 import { BacklogRow, type RowActions } from './BacklogRow';
 import { BacklogTips } from './BacklogTips';
 import type { GoalsSlotProps } from './slots';
+import { BugsOnly, SystemTabs } from './SystemTabs';
 
 type Said = { message: string; undo?: () => void };
 
@@ -47,29 +48,6 @@ function useTips(projects: GoalsSlotProps['projects']) {
   return { tips, readTips: () => setAttempt((n) => n + 1) };
 }
 
-/** The systems and features of the projects in scope. */
-function useSystems(projects: GoalsSlotProps['projects']) {
-  const [systems, setSystems] = useState(new Map<string, GoalSystem[]>());
-  const key = projects.map((row) => row.projectId).join();
-  useEffect(() => {
-    let active = true;
-    // ponytail: one read per project; a systems list on the goals API would be one.
-    for (const row of projects) {
-      fetchSystems(row.organizationId, row.projectId).then(
-        (rows) => {
-          if (active) setSystems((now) => new Map(now).set(row.projectId, rows));
-        },
-        (error: unknown) => console.error('Could not load the systems', error),
-      );
-    }
-    return () => {
-      active = false;
-    };
-    // `key` stands for `projects`, which is a new array on every render.
-  }, [key]);
-  return systems;
-}
-
 /** The number of a group: the new one comes from above. */
 function Count({ n }: { n: number }) {
   const { base, reducedMotion } = useMotionTransition();
@@ -93,11 +71,12 @@ export function BacklogView({ route, go, projects, project, openGoal }: GoalsSlo
   const phone = useMediaQuery(BOARD_MOBILE_QUERY);
   const { items, failed, error, refused, reload, act, add, restore } = useBacklog(projects, project?.projectId ?? null);
   const inScope = project ? [project] : projects.filter((row) => row.blocks.some((block) => block.stage === 'backlog'));
-  const systems = useSystems(inScope);
+  const systems = useGoalSystems(inScope);
   const allSystems = [...systems.values()].flat();
   const { tips, readTips } = useTips(inScope);
 
   const [picked, setPicked] = useState<string[]>([]);
+  const [bugsOnly, setBugsOnly] = useState(false);
   const [shut, setShut] = useState<string[]>([]);
   const [more, setMore] = useState<string[]>([]);
   const [droppedOpen, setDroppedOpen] = useState(false);
@@ -118,8 +97,13 @@ export function BacklogView({ route, go, projects, project, openGoal }: GoalsSlo
     setDroppedOpen(false);
   }, [project?.projectId, route.system]);
 
-  const scope = (items ?? []).filter((goal) => !route.system || !project || goal.systemId === route.system);
-  const names = { projects, systems: (project && systems.get(project.projectId)) || [] };
+  const projectSystems = (project && systems.get(project.projectId)) || [];
+  const tabs = projectSystems.filter((row) => !row.parentId);
+  const systemId = project ? route.system : null;
+  const scope = (items ?? []).filter(
+    (goal) => (!systemId || goal.systemId === systemId) && (!bugsOnly || goal.kind === 'bug'),
+  );
+  const names = { projects, systems: projectSystems };
   // The features of another system would only be empty groups.
   if (level === 'system') names.systems = names.systems.filter((row) => row.parentId === route.system);
   const groups = groupsOf(scope, level, names);
@@ -248,7 +232,7 @@ export function BacklogView({ route, go, projects, project, openGoal }: GoalsSlo
 
   const addItems = async (titles: string[]) => {
     const to = project?.projectId ?? (chosen || projects[0]?.projectId);
-    const result = await add(to, titles, route.system);
+    const result = await add(to, titles, systemId);
     if (!result) return false;
     setToast({
       message: titles.length > 1 ? `${titles.length} items added` : `${shortId(result.added[0])} added`,
@@ -446,6 +430,12 @@ export function BacklogView({ route, go, projects, project, openGoal }: GoalsSlo
 
   return (
     <div ref={root} className={`backlog${basket.length ? ' has-picked' : ''}`}>
+      <div className="goals-board-bar">
+        {project ? (
+          <SystemTabs systems={tabs} goals={items ?? []} selected={systemId} onSelect={(system) => go({ system })} />
+        ) : null}
+        <BugsOnly pressed={bugsOnly} onToggle={() => setBugsOnly((now) => !now)} />
+      </div>
       <AddLine
         projects={level === 'all' ? projects : []}
         project={chosen || (projects[0]?.projectId ?? '')}
@@ -485,7 +475,9 @@ export function BacklogView({ route, go, projects, project, openGoal }: GoalsSlo
           </p>
         )
       ) : !scope.length ? (
-        <p className="empty-column">Nothing in the backlog. Add the first item above.</p>
+        <p className="empty-column">
+          {bugsOnly ? 'No bugs here' : 'Nothing in the backlog. Add the first item above.'}
+        </p>
       ) : null}
       {section(
         'new',
@@ -541,7 +533,9 @@ export function BacklogView({ route, go, projects, project, openGoal }: GoalsSlo
             exit={{ opacity: 0, y: reducedMotion ? 0 : 12 }}
             transition={base}
           >
-            <div className="smart-copy-basket-tray backlog-tray" role="region" aria-label="Picked items">
+            <div
+              className={`smart-copy-basket-tray backlog-tray${toast ? ' has-toast' : ''}`}
+              role="region" aria-label="Picked items">
               <div className="smart-copy-basket-tray-header" role="status">
                 <strong>{basket.length} picked</strong>
               </div>

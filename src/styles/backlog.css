@@ -79,6 +79,9 @@
 /* The tray is one line: how many, then what to do with them. */
 .smart-copy-basket-tray.backlog-tray { flex-flow: row wrap; align-items: center; gap: 0.5rem 1rem; width: max-content; max-width: calc(100vw - 2rem); }
 .backlog-tray .smart-copy-basket-tray-header { margin: 0; }
+/* The toast has the bottom of the screen, so the tray steps up. */
+.smart-copy-basket-tray.backlog-tray { transition: bottom var(--transition-base, 0.2s); }
+.smart-copy-basket-tray.backlog-tray.has-toast { bottom: 6rem; }
 .backlog-tray-actions { display: flex; flex-wrap: wrap; gap: 0.35rem; }
 
 .backlog-soft { color: var(--text-muted); font-size: var(--type-label); }
@@ -138,7 +141,7 @@
   .is-later > .backlog-group { margin-top: 0; padding-bottom: 0.75rem; }
   .backlog > .visually-hidden { grid-column: auto; }
 }
-@media (prefers-reduced-motion: reduce) { .backlog-row, .backlog-row::before { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .backlog-row, .backlog-row::before, .smart-copy-basket-tray.backlog-tray { transition: none; } }
 /* No hover on a narrow touch screen, so the whole title shows. */
 @media (max-width: 640px) {
   .backlog-title > span { white-space: normal; }

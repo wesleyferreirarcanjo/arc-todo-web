@@ -12,7 +12,8 @@ const live = vi.hoisted(() => ({
 }));
 vi.mock('../../hooks/useGoalsLive', () => ({ useGoalsLive: () => live.value }));
 vi.mock('../../lib/api/goals', () => ({ fetchGoals: vi.fn() }));
-vi.mock('../../lib/api/goalWindow', () => ({ fetchSystems: vi.fn(async () => []), saveGoals: vi.fn() }));
+vi.mock('../../hooks/useBoardGoals', () => ({ useGoalSystems: () => new Map() }));
+vi.mock('../../lib/api/goalWindow', () => ({ saveGoals: vi.fn() }));
 vi.mock('../../lib/api/backlog', () => ({
   bulkGoals: vi.fn(),
   restoreGoals: vi.fn(),
@@ -75,6 +76,7 @@ async function open(items: GoalCard[], projects = [one], inProject: GoalProjectS
       projects={projects}
       project={inProject}
       openGoal={vi.fn()}
+      picked={[]}
       onStart={vi.fn()}
     />,
   );
@@ -119,6 +121,13 @@ describe('BacklogView', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Accept for one-1: Next, small' }));
     expect(await screen.findByText('This item changed. Load it again.')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Accept for one-1: Next, small' })).toBeInTheDocument();
+  });
+
+  it('shows only bugs on request', async () => {
+    await open([goal(1), goal(2, { kind: 'bug' })]);
+    await userEvent.click(screen.getByRole('button', { name: 'Bugs only' }));
+    await waitFor(() => expect(screen.queryByText('Item 1')).not.toBeInTheDocument());
+    expect(screen.getByText('Item 2')).toBeInTheDocument();
   });
 
   it('picks a range with Shift and click', async () => {

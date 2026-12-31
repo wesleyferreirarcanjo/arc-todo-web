@@ -1,7 +1,6 @@
 /** Groups, words and the at-once changes of the backlog (#arc-1328). */
 import type { BulkAction } from '../api/backlog';
-import type { GoalCard, GoalPlace, GoalSize } from '../api/goals';
-import type { GoalSystem } from '../api/goalWindow';
+import type { GoalCard, GoalPlace, GoalSize, GoalSystem } from '../api/goals';
 
 export type Level = 'all' | 'project' | 'system';
 
@@ -149,4 +148,9 @@ export function merge(items: GoalCard[], changed: GoalCard[]): GoalCard[] {
     ...changed.filter((goal) => !known.has(goal.id)),
     ...items.map((goal) => next.get(goal.id) ?? goal),
   ].filter((goal) => goal.stage === 'backlog');
+}
+
+/** `merge` for an Undo: each goal also returns to where it was in the list. */
+export function putBack(items: GoalCard[], before: GoalCard[], order: string[]): GoalCard[] {
+  return merge(items, before).sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
 }

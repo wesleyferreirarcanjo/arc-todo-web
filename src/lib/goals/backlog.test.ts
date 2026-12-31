@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { GoalCard } from '../api/goals';
-import { changesOf, groupsOf, merge, rangeOf, titlesOf, type Names } from './backlog';
+import { changesOf, groupsOf, merge, putBack, rangeOf, titlesOf, type Names } from './backlog';
 
 const goal = (id: string, over: Partial<GoalCard> = {}) =>
   ({
@@ -71,6 +71,11 @@ describe('backlog changes', () => {
     const planned = changesOf(items, ['a', 'b', 'c'], 'plan');
     expect(planned.map((item) => item.stage)).toEqual(['ready', 'discuss', 'discuss']);
     expect(merge(items, planned)).toEqual([]);
+  });
+
+  it('puts an undone item back where it was', () => {
+    const items = [goal('a'), goal('b'), goal('c')];
+    expect(putBack([items[0], items[2]], [items[1]], ['a', 'b', 'c']).map((item) => item.id)).toEqual(['a', 'b', 'c']);
   });
 
   it('applies the suggestion on accept', () => {

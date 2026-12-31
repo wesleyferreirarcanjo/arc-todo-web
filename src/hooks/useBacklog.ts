@@ -4,7 +4,7 @@ import { fetchGoals, type GoalCard, type GoalProjectSummary } from '../lib/api/g
 import { saveGoals } from '../lib/api/goalWindow';
 import { deleteProjectTask } from '../lib/api/todos';
 import { userMessage, WEB_ERROR } from '../lib/errors/messages';
-import { changesOf, merge } from '../lib/goals/backlog';
+import { changesOf, merge, putBack } from '../lib/goals/backlog';
 import { useGoalsLive } from './useGoalsLive';
 
 export type Undo = () => void;
@@ -88,6 +88,7 @@ export function useBacklog(projects: GoalProjectSummary[], projectId: string | n
     const now = current.current;
     const changed = changesOf(now, ids, action);
     const before = now.filter((goal) => changed.some((next) => next.id === goal.id));
+    const order = now.map((goal) => goal.id);
     setError(null);
     setItems((list) => list && merge(list, changed));
 
@@ -103,18 +104,18 @@ export function useBacklog(projects: GoalProjectSummary[], projectId: string | n
           saved.push({ projectId: project, rows });
         } catch (failure) {
           refused(failure);
-          setItems((list) => list && merge(list, before.filter((goal) => goal.projectId === project)));
+          setItems((list) => list && putBack(list, before.filter((goal) => goal.projectId === project), order));
         }
       }),
     );
     if (!saved.length) return null;
     const projectsSaved = new Set(saved.map((entry) => entry.projectId));
-    return () => void restore(saved, before.filter((goal) => projectsSaved.has(goal.projectId)));
+    return () => void restore(saved, before.filter((goal) => projectsSaved.has(goal.projectId)), order);
   }
 
-  async function restore(saved: { projectId: string; rows: Before[] }[], before: GoalCard[] = []) {
+  async function restore(saved: { projectId: string; rows: Before[] }[], before: GoalCard[] = [], order: string[] = []) {
     setError(null);
-    setItems((list) => list && merge(list, before));
+    setItems((list) => list && putBack(list, before, order));
     try {
       await Promise.all(saved.map(({ projectId: id, rows }) => restoreGoals(orgOf(id), id, rows)));
       // Without the cards from before (a tip), only the list knows how they were.
