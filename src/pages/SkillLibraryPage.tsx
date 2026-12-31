@@ -7,8 +7,9 @@ import { fetchOrganizations } from '../lib/api/organizations';
 import { fetchProjects } from '../lib/api/projects';
 import {
   getEntry, listEntries, shareEntry, type LibraryAgent, type LibraryDetail, type LibraryEntry,
-  type LibraryFilters, type LibraryMode, type LibraryResults, type LibraryScope,
+  type LibraryFilters, type LibraryResults, type LibraryScope,
 } from '../lib/api/skillLibrary';
+import { agents, labels, mode as invocationMode } from '../components/skill-library/AgentAccess';
 import { userMessage, WEB_ERROR } from '../lib/errors/messages';
 
 type LibraryViews = {
@@ -18,18 +19,6 @@ type LibraryViews = {
 };
 
 const tabs = { skills: 'Skills', servers: 'MCP servers', tools: 'Tools', agents: 'Agents' };
-const agents = { codex: 'Codex', claude: 'Claude Code', antigravity: 'Antigravity' };
-const modes: Record<LibraryMode, string> = {
-  auto: 'Auto', manual: 'Manual', 'agent-only': 'Agent only', off: 'Off', missing: 'Unavailable', unverified: 'Unverified',
-};
-
-function modeLabel(entry: LibraryEntry) {
-  const states = Object.keys(agents).map(key => entry.agentModes?.[key as LibraryAgent] ?? 'unverified');
-  const known = states.filter(mode => mode !== 'unverified' && mode !== 'missing');
-  if (new Set(known).size > 1) return 'Varies';
-  if (states.includes('unverified')) return 'Unverified';
-  return states.includes('missing') && known.length ? 'Varies' : modes[states[0]];
-}
 
 function ProjectPicker({ value, onSelect }: { value: string; onSelect: (id: string) => void }) {
   const [options, setOptions] = useState<SelectOption[]>();
@@ -310,7 +299,7 @@ function Catalog({ scope, position, Refresh }: {
       {page && page.items.length > 0 && (
         <ul className="diagrams-grid library-grid" aria-busy={loading}>
           {page.items.map(entry => {
-            const mode = modeLabel(entry);
+            const mode = labels[invocationMode(entry)];
             const compare = new URLSearchParams(params);
             compare.set('tab', 'agents');
             return (
@@ -331,7 +320,7 @@ function Catalog({ scope, position, Refresh }: {
                     {mine && entry.kind === 'skill' && (
                       <Link className="manual-review-link" aria-label={`${mode} · Compare agents for ${entry.name}`}
                         to={`/skill-library?${compare}`}>
-                        <Badge className="library-mode" tone={mode === 'Auto' ? 'success' : mode === 'Manual' ? 'warning' : 'neutral'}>
+                        <Badge className="library-mode" tone={mode === 'Auto' ? 'success' : mode === 'Manual' || mode === 'Varies' ? 'warning' : 'neutral'}>
                           {mode}
                         </Badge>
                       </Link>
