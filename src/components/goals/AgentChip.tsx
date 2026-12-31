@@ -51,7 +51,7 @@ export function AgentChip({ goal }: { goal: GoalCard }) {
   const agents = agentsOn(goal, runs);
   if (!orgId || !agents.length) return null;
   return (
-    <span className="agent-run goal-agents" onPointerDown={stop} onClick={stop} onKeyDown={stop}>
+    <span className="agent-run goal-agents" data-guide="agent" onPointerDown={stop} onClick={stop} onKeyDown={stop}>
       {agents.map((run) => (
         <Chip key={run.id} goal={goal} run={run} orgId={orgId} />
       ))}

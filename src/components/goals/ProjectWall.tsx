@@ -1,4 +1,4 @@
-import { useRef, type CSSProperties } from 'react';
+import { useRef, useState, type CSSProperties } from 'react';
 import { motion } from 'framer-motion';
 import { GroupLabel, Pressable } from 'arc-frontend/react';
 import { useWorkspace } from '../../context/WorkspaceContext';
@@ -18,6 +18,14 @@ function tileText(row: GoalProjectSummary): string {
   return waiting ? `${waiting} in the backlog` : 'Nothing waiting';
 }
 
+/**
+ * The one project whose blocks can grow into cards: the one under the pointer or the focus, or
+ * the one the person is coming back from. The speed rule of #arc-1316: a frame of opening a
+ * project was over 50 ms with a `layoutId` on every block. Kept outside the component: the wall unmounts.
+ */
+let armedProject: string | null = null;
+export const armProject = (projectId: string) => void (armedProject = projectId);
+
 /** The wall of projects (#arc-1317). */
 export function ProjectWall({ projects, go, openGoal, onStart }: GoalsSlotProps) {
   const { goals, runs } = useGoalsLive();
@@ -25,6 +33,11 @@ export function ProjectWall({ projects, go, openGoal, onStart }: GoalsSlotProps)
   const { reducedMotion, travel } = useMotionTransition();
   /** A card never turns back into a tile while the page is open, so nothing jumps away. */
   const active = useRef(new Set<string>());
+  const [armed, setArmed] = useState(armedProject);
+  const arm = (id: string) => {
+    armProject(id);
+    setArmed(id);
+  };
   for (const row of projects) if (!isQuiet(row)) active.current.add(row.projectId);
   const cards = projects.filter((row) => active.current.has(row.projectId));
   const quiet = projects.filter((row) => !active.current.has(row.projectId));
@@ -41,6 +54,9 @@ export function ProjectWall({ projects, go, openGoal, onStart }: GoalsSlotProps)
             layout={reducedMotion ? false : 'position'}
             transition={{ layout: travel }}
             className={row.needs.length > 1 ? 'is-wide' : undefined}
+            onPointerEnter={() => arm(row.projectId)}
+            onPointerDown={() => arm(row.projectId)}
+            onFocus={() => arm(row.projectId)}
           >
             <ProjectCard
               row={row}
@@ -51,6 +67,7 @@ export function ProjectWall({ projects, go, openGoal, onStart }: GoalsSlotProps)
               onOpen={() => open(row)}
               openGoal={openGoal}
               onStart={onStart}
+              armed={armed === row.projectId}
             />
           </motion.li>
         ))}
