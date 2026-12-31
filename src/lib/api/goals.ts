@@ -193,3 +193,21 @@ export function updateGoal(
 ): Promise<Goal> {
   return apiRequest(`${projectPath(orgId, projectId)}/goals/${encodeURIComponent(goalId)}`, { method: 'PATCH', body });
 }
+
+/** The AI the start text is written for (#arc-1329). */
+export type StartTool = 'claude_code' | 'codex' | 'other';
+
+export interface GoalBatch {
+  id: string;
+  /** Built by the API only: the web shows and copies it as it is. */
+  text: string;
+  waiting: { displayId: string; for: string[] }[];
+}
+
+export function createGoalBatch(
+  orgId: string,
+  projectId: string,
+  body: { goal_ids: string[]; tool: StartTool; agents: number },
+): Promise<GoalBatch> {
+  return apiRequest(`${projectPath(orgId, projectId)}/goals/batches`, { method: 'POST', body });
+}
