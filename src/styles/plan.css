@@ -1,0 +1,61 @@
+/* Plan page of a system (#arc-1335). */
+.plan { display: flex; flex-direction: column; gap: 1.25rem; min-width: 0; }
+.plan-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; }
+.plan-soft { margin: 0; color: var(--text-muted); font-size: var(--type-label); }
+.plan-eyebrow { margin: 0; color: var(--text-muted); font-size: var(--type-meta); font-weight: 600; }
+
+.plan-path { display: flex; align-items: stretch; gap: 1rem; }
+.plan-path > div { display: flex; flex-direction: column; gap: 0.5rem; }
+.plan-path ul { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
+.plan-path > .plan-side { min-width: 0; }
+.plan-path > div ~ .plan-side { border-left: 2px solid var(--border-strong); padding-left: 1rem; }
+.plan-arrow { align-self: center; flex: none; color: var(--text-muted); }
+.plan-node { display: flex; flex-direction: column; min-width: 11rem; padding: 0.6rem 0.875rem; border: 1px solid var(--divider); border-radius: var(--radius-control); background: var(--bg-panel); font-size: var(--type-body); overflow-wrap: anywhere; }
+.plan-node span { color: var(--text-muted); font-size: var(--type-label); }
+.plan-node[data-talking='true'] { border-color: var(--link-strong); }
+
+.plan-body { display: grid; grid-template-columns: minmax(0, 1fr) 18rem; gap: 1.5rem; align-items: start; }
+.plan-questions { display: flex; flex-direction: column; gap: 0.875rem; min-width: 0; max-width: 60rem; }
+.entity-card.plan-card { display: flex; flex-direction: column; gap: 0.75rem; overflow: visible; cursor: default; }
+.entity-card.plan-card:hover { background: var(--bg-panel); }
+.plan-card h2 { margin: 0; font-family: var(--font-body); font-size: 1.0625rem; font-weight: 700; }
+/* The shared question, without its own surface, options side by side. */
+.plan-card .question { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: 0.5rem; padding: 0; border: 0; background: none; }
+.plan-card .question > :not(.question-option) { grid-column: 1 / -1; }
+.plan-card .question legend { margin-bottom: 0; font-family: var(--font-body); font-size: var(--type-body); font-weight: 600; }
+.plan-card .question-option { margin: 0; }
+
+.plan-rules { display: flex; flex-direction: column; gap: 0.6rem; }
+.plan-rules h2 { margin: 0; font-family: var(--font-body); font-size: var(--type-body); font-weight: 600; }
+.plan-rules ul { display: grid; gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
+.plan-rules li { display: flex; align-items: flex-start; gap: 0.5rem; }
+.plan-rules li > svg { flex: none; margin-top: 0.2rem; }
+
+.plan-bar { position: sticky; bottom: 0.75rem; z-index: 25; display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; padding: 0.75rem 1rem; border: 1px solid var(--border-strong); border-radius: var(--radius-md); background: var(--bg-elevated); box-shadow: var(--shadow-soft); }
+.plan-bar strong { margin-right: auto; font-size: var(--type-body); font-variant-numeric: tabular-nums; }
+.plan-bar [aria-disabled='true'] { opacity: 0.4; cursor: default; }
+.plan-go { display: flex; justify-content: flex-end; align-items: center; min-width: 13rem; min-height: 2.75rem; }
+
+/* The chat button floats over the right end of the bar. */
+@media (min-width: 1024px) {
+  body:has(.chat-widget-fab.is-closed) .plan-bar { padding-right: 5rem; }
+}
+
+.plan-add { display: grid; gap: 0.75rem; }
+.plan-add label { display: grid; gap: 0.35rem; font-size: var(--type-label); font-weight: 700; }
+.plan-add textarea { font-weight: 400; }
+.plan-add-actions { display: flex; justify-content: flex-end; gap: 0.5rem; }
+
+@media (max-width: 1023px) {
+  body:has(.plan-bar) .mobile-board-fab { display: none; }
+  .plan-body { grid-template-columns: minmax(0, 1fr); }
+  .plan-path { flex-direction: column; gap: 0.75rem; }
+  .plan-path > div ~ .plan-side { border-left: 0; padding-left: 0; }
+  .plan-arrow { display: none; }
+  .plan-node { flex: 1; min-width: 8.5rem; }
+  .plan-bar { bottom: calc(0.5rem + env(safe-area-inset-bottom, 0px)); gap: 0.25rem 0.5rem; padding: 0.5rem 0.75rem; }
+  .plan-take { flex: 1 1 100%; }
+  .plan-copy { min-width: 2.75rem; min-height: 2.75rem; }
+  .plan-go { flex: 1 1 100%; justify-content: center; }
+  .plan-go > div, .plan-go > div > button { width: 100%; }
+}

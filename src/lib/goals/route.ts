@@ -1,5 +1,5 @@
-/** `/goals?project=<acronym>&system=<id>&view=projects|board|backlog&goal=<number>` and back. */
-export type GoalsView = 'projects' | 'board' | 'backlog';
+/** `/goals?project=<acronym>&system=<id>&view=projects|board|backlog|plan&goal=<number>` and back. */
+export type GoalsView = 'projects' | 'board' | 'backlog' | 'plan';
 
 export interface GoalsRoute {
   project: string | null;
@@ -15,12 +15,14 @@ const defaultView = (project: string | null): GoalsView => (project ? 'board' : 
 export function readRoute(search: string | URLSearchParams): GoalsRoute {
   const params = new URLSearchParams(search);
   const project = params.get('project')?.match(/^[a-z0-9]+$/i)?.[0] ?? null;
+  const system = (project && params.get('system')) || null;
   const view = params.get('view');
   return {
     project,
-    system: (project && params.get('system')) || null,
+    system,
     // A project has no wall, so `projects` with a project means its board.
-    view: view === 'backlog' || view === 'board' ? view : defaultView(project),
+    // A plan is the plan of one system.
+    view: view === 'backlog' || view === 'board' || (view === 'plan' && system) ? view : defaultView(project),
     goal: params.get('goal')?.match(/^([a-z0-9]+-)?\d+$/i)?.[0] ?? null,
   };
 }

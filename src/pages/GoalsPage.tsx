@@ -180,25 +180,27 @@ export function GoalsPage() {
 
       {projects?.length ? (
         <>
-          <div className="goals-toolbar">
-            <Segmented
-              label="Goals view"
-              options={[
-                { value: 'projects', label: 'Projects' },
-                { value: 'board', label: 'Board' },
-                { value: 'backlog', label: `Backlog ${backlog}` },
-              ]}
-              value={route.view}
-              onSelect={(view) =>
-                go({
-                  view: view as GoalsView,
-                  system: null,
-                  goal: null,
-                  ...(view === 'projects' ? { project: null } : {}),
-                })
-              }
-            />
-          </div>
+          {route.view === 'plan' ? null : (
+            <div className="goals-toolbar">
+              <Segmented
+                label="Goals view"
+                options={[
+                  { value: 'projects', label: 'Projects' },
+                  { value: 'board', label: 'Board' },
+                  { value: 'backlog', label: `Backlog ${backlog}` },
+                ]}
+                value={route.view}
+                onSelect={(view) =>
+                  go({
+                    view: view as GoalsView,
+                    system: null,
+                    goal: null,
+                    ...(view === 'projects' ? { project: null } : {}),
+                  })
+                }
+              />
+            </div>
+          )}
           {/* One group for the wall and the board, so a block can grow into its card. */}
           <LayoutGroup>
             {route.view === 'projects' ? <ProjectWall {...slot} /> : null}
