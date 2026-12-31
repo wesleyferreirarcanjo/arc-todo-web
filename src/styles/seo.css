@@ -162,6 +162,11 @@ html:has(.seo-kept-bar) {
   gap: 1.5rem;
 }
 
+/* Both titles sit on one line, though only one has a button. */
+.seo-start .arc-group-label {
+  min-height: 2.25rem;
+}
+
 .seo-rows {
   list-style: none;
   margin: 0;
@@ -350,6 +355,7 @@ html:has(.seo-kept-bar) {
   .seo-chip-row {
     flex-wrap: nowrap;
     overflow-x: auto;
+    scrollbar-width: none;
     margin: -0.25rem;
     padding: 0.25rem;
   }
