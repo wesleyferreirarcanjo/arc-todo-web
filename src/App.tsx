@@ -48,6 +48,7 @@ const ProjectDesignEditorPage = lazy(() =>
 );
 import { ProjectWireframePreviewPage } from './pages/ProjectWireframePreviewPage';
 import { ProjectWireframesPage } from './pages/ProjectWireframesPage';
+import { DiscussionPage } from './pages/DiscussionPage';
 import { ProjectVideoEditorPage } from './pages/ProjectVideoEditorPage';
 import { ProjectVideosPage } from './pages/ProjectVideosPage';
 import { VideosHubPage } from './pages/VideosHubPage';
@@ -92,6 +93,7 @@ export default function App() {
             >
               <Route path="/desktop/connect" element={<DesktopConnectPage />} />
               <Route path="/connect-machine" element={<ConnectMachinePage />} />
+              <Route path="/discuss/:id" element={<DiscussionPage />} />
               <Route
                 path="/organizations/:orgId/projects/:projectId/diagrams/:diagramId"
                 element={
