@@ -119,6 +119,7 @@ describe('ProjectQaInfoForm', () => {
           url: 'https://example.com',
           notes: 'só para este teste',
           kind: 'live',
+          observerApp: '',
         },
       ],
       users: [
@@ -131,6 +132,7 @@ describe('ProjectQaInfoForm', () => {
       ],
       fakes: [],
       notes: 'Menu lateral: All tasks.',
+      liveErrors: false,
     });
     expect(screen.queryByLabelText('Password')).not.toBeInTheDocument();
     expect(await screen.findByText('Saved.')).toHaveAttribute('role', 'status');
@@ -346,5 +348,29 @@ describe('ProjectQaInfoForm', () => {
     expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled();
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     expect(updateProjectQaInfo).not.toHaveBeenCalled();
+  });
+
+  it('turns live errors into bugs with an app name for an address', async () => {
+    const user = userEvent.setup();
+    const address = { name: 'Live', url: 'https://shop.example.com', kind: 'live' };
+    fetchProjectQaInfo.mockResolvedValue({ ...emptyProfile, environments: [address] });
+
+    render(
+      <MemoryRouter>
+        <ProjectQaInfoForm organizationId="org-1" projectId="proj-1" />
+      </MemoryRouter>,
+    );
+
+    const toggle = await screen.findByRole('switch', { name: /Turn live errors into bugs/ });
+    expect(toggle).not.toBeChecked();
+    await user.type(screen.getByLabelText('App name in Observer'), ' shop-api ');
+    await user.click(toggle);
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+
+    await waitFor(() => expect(updateProjectQaInfo).toHaveBeenCalled());
+    expect(updateProjectQaInfo.mock.calls[0][2]).toMatchObject({
+      liveErrors: true,
+      environments: [{ ...address, observerApp: 'shop-api' }],
+    });
   });
 });

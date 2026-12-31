@@ -24,6 +24,7 @@ export function profileToDrafts(
     url: item.url,
     notes: item.notes ?? '',
     kind: item.kind === 'test' ? 'test' : 'live',
+    observerApp: item.observerApp ?? '',
   }));
   const unclaimed = [...(profile.logins ?? [])];
   const withLogin = (row: QaUserDraft, login: QaLogin): QaUserDraft => ({
