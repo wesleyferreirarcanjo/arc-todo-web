@@ -24,6 +24,7 @@ import {
   useDocumentChrome,
 } from '../hooks/useDocumentChrome';
 import { SHELL_MOBILE_QUERY, useMediaQuery } from '../hooks/useMediaQuery';
+import { useProjectStates } from '../hooks/useProjectStates';
 import { isBoardShellPath, isTightPagePath } from '../lib/board/boardShellPath';
 import {
   isLinkActive,
@@ -123,7 +124,8 @@ function SidebarBody({
   onNavigate?: () => void;
 }) {
   const sectionId = useId();
-  const entries = visibleNav(isAdmin);
+  const projectStates = useProjectStates();
+  const entries = visibleNav(isAdmin, Boolean(projectStates?.some((row) => row.goalsSince)));
   const { currentProjectId, currentOrgId } = useWorkspace();
   const links = entries.filter((entry): entry is NavLinkEntry => entry.kind === 'link');
   const groups = entries.filter((entry): entry is NavGroupEntry => entry.kind === 'group');
