@@ -15,6 +15,8 @@ export interface AgentRun {
   last_delivered_at: string | null;
   /** What the run that holds a goal job last reported (#arc-1313). */
   state?: 'working' | 'waiting' | 'needs_you' | 'stuck' | 'done' | null;
+  /** The goal job the run holds. */
+  job_id?: string | null;
   step?: string | null;
 }
 
