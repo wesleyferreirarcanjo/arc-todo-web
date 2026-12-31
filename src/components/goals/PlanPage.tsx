@@ -67,6 +67,9 @@ export function PlanPage({ project, systemId, go }: Props) {
 
   /** Needs the server holds an answer for: they are taken back before a new one. */
   const answered = useRef(new Set<string>());
+  /** The goal of each question; its answer routes are under the goal. */
+  const goalOf = (needId: string) => talkRef.current.find((goal) => goal.needs.some((need) => need.id === needId))!.id;
+  const talkRef = useRef<Goal[]>([]);
   /** Writes run one after the other, in the order of the presses. */
   const queue = useRef<Promise<unknown>>(Promise.resolve());
   const waiting = useRef(0);
@@ -77,6 +80,7 @@ export function PlanPage({ project, systemId, go }: Props) {
     try {
       const next = await readPlan(orgId, projectId, systemId);
       if (turn !== reading.current) return;
+      talkRef.current = next.talk;
       setData(next);
       if (waiting.current) return;
       answered.current = new Set(
@@ -116,7 +120,7 @@ export function PlanPage({ project, systemId, go }: Props) {
 
   const takeBack = async (needId: string) => {
     if (!answered.current.has(needId)) return;
-    await undoNeed(orgId, projectId, needId);
+    await undoNeed(orgId, projectId, goalOf(needId), needId);
     answered.current.delete(needId);
   };
 
@@ -153,7 +157,7 @@ export function PlanPage({ project, systemId, go }: Props) {
     setPicked((now) => ({ ...now, [need.id]: optionId }));
     write(async () => {
       await takeBack(need.id);
-      await answerNeed(orgId, projectId, need.id, optionId);
+      await answerNeed(orgId, projectId, goalOf(need.id), need.id, optionId);
       answered.current.add(need.id);
     });
   };

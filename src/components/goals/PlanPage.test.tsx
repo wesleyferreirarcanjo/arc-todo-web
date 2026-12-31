@@ -46,12 +46,12 @@ beforeEach(() => {
     { id: 'r', systemId: 'sys', text: 'The week starts on Monday', active: true },
     { id: 'x', systemId: 'sys', text: 'Switched off', active: false },
   ] as never);
-  vi.mocked(api.answerNeed).mockImplementation(async (_o, _p, id, optionId) => {
+  vi.mocked(api.answerNeed).mockImplementation(async (_o, _p, _g, id, optionId) => {
     for (const list of Object.values(needs)) {
       for (const n of list) if (n.id === id) Object.assign(n, { state: 'answered', answer: { optionId } });
     }
   });
-  vi.mocked(api.undoNeed).mockImplementation(async (_o, _p, id) => {
+  vi.mocked(api.undoNeed).mockImplementation(async (_o, _p, _g, id) => {
     for (const list of Object.values(needs)) {
       for (const n of list) if (n.id === id) Object.assign(n, { state: 'open', answer: null });
     }
@@ -97,8 +97,8 @@ describe('PlanPage', () => {
     expect(screen.getByText('2 to answer before Ready')).toBeInTheDocument();
 
     await userEvent.click(radio('n2 yes'));
-    await waitFor(() => expect(api.answerNeed).toHaveBeenCalledWith('o', 'p', 'n2', 'a'));
-    expect(api.undoNeed).toHaveBeenCalledWith('o', 'p', 'n2');
+    await waitFor(() => expect(api.answerNeed).toHaveBeenCalledWith('o', 'p', '1', 'n2', 'a'));
+    expect(api.undoNeed).toHaveBeenCalledWith('o', 'p', '1', 'n2');
     expect(radio('n2 yes')).toBeChecked();
   });
 
@@ -122,7 +122,7 @@ describe('PlanPage', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Undo' }));
     await count('1 of 3 answered');
     await waitFor(() => expect(api.undoNeed).toHaveBeenCalledTimes(2));
-    expect(vi.mocked(api.undoNeed).mock.calls.map((c) => c[2]).sort()).toEqual(['n1', 'n3']);
+    expect(vi.mocked(api.undoNeed).mock.calls.map((c) => `${c[2]}/${c[3]}`).sort()).toEqual(['1/n1', '2/n3']);
     expect(radio('n2 no')).toBeChecked();
   });
 
