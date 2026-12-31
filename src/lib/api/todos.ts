@@ -50,6 +50,16 @@ export function fetchProjectTasks(
   );
 }
 
+export function fetchProjectTask(
+  orgId: string,
+  projectId: string,
+  taskId: string,
+): Promise<Task> {
+  return apiRequest<Task>(
+    `/organizations/${orgId}/projects/${projectId}/tasks/${taskId}`,
+  );
+}
+
 export function createProjectTask(
   orgId: string,
   projectId: string,
