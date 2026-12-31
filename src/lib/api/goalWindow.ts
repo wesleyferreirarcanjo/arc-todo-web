@@ -10,7 +10,11 @@ export interface SaveGoal {
   place?: GoalPlace;
   size?: GoalSize;
   stage?: GoalStage;
+  /** False lets a stopped goal carry on. */
+  stopped?: boolean;
   lines?: string[];
+  featureId?: string;
+  after?: string[];
 }
 
 /** A row of `GET …/systems`: a system, or with `parentId` a feature of one. */

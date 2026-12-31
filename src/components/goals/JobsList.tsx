@@ -11,14 +11,19 @@ function detail(job: Job, runs: AgentRun[]): string {
   return step ?? 'Working';
 }
 
-export function JobsList({ jobs, runs }: { jobs: Job[]; runs: AgentRun[] }) {
+export function JobsList({ jobs, runs, marked }: { jobs: Job[]; runs: AgentRun[]; marked?: string }) {
   if (!jobs.length) return null;
   return (
     <section className="goal-part">
       <h3>Jobs</h3>
       <ul className="goal-rows">
         {jobs.map((job) => (
-          <li key={job.id} data-done={job.state === 'done' || undefined}>
+          <li
+            key={job.id}
+            data-done={job.state === 'done' || undefined}
+            aria-current={job.id === marked || undefined}
+            ref={job.id === marked ? (row) => row?.scrollIntoView?.({ block: 'nearest' }) : undefined}
+          >
             <Icon name={job.state === 'done' ? 'check' : job.state === 'working' ? 'play' : 'clock'} />
             <span>
               {job.title}

@@ -11,6 +11,7 @@ describe('goals address', () => {
     ['?project=pos', { ...wall, project: 'pos', view: 'board' }],
     ['?project=pos&view=backlog', { ...wall, project: 'pos', view: 'backlog' }],
     ['?project=pos&system=s1&goal=12', { project: 'pos', system: 's1', view: 'board', goal: '12' }],
+    ['?project=pos&system=s1&view=plan', { project: 'pos', system: 's1', view: 'plan', goal: null }],
     ['?goal=arc-1317', { ...wall, goal: 'arc-1317' }],
   ])('round trips %j', (search, route) => {
     expect(readRoute(search)).toEqual(route);
@@ -19,6 +20,10 @@ describe('goals address', () => {
 
   it('falls back to the wall on unknown values', () => {
     expect(readRoute('?view=list&goal=abc&project=a%2Fb&system=s1')).toEqual(wall);
+  });
+
+  it('has no plan without a system', () => {
+    expect(readRoute('?project=pos&view=plan').view).toBe('board');
   });
 
   it('has no wall inside a project and no system outside one', () => {

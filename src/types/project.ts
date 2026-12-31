@@ -7,6 +7,8 @@ export interface Project {
   acronym?: string;
   assistedEnabled?: boolean;
   inboxWorkflow?: boolean;
+  /** Null or absent while the project is on the old board. */
+  goalsSince?: string | null;
   defaultAssigneeId?: string | null;
   createdAt: string;
   updatedAt: string;

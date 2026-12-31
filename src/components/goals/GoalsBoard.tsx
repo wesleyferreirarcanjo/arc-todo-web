@@ -4,7 +4,7 @@ import { motion } from 'framer-motion';
 import { Button, ConfirmDialog, Notice } from 'arc-frontend/react';
 import { loadBoardGoals, useBoardGoals, useGoalSystems } from '../../hooks/useBoardGoals';
 import { BOARD_MOBILE_QUERY, useMediaQuery } from '../../hooks/useMediaQuery';
-import type { GoalCard as Goal, GoalStage } from '../../lib/api/goals';
+import { fetchGoals, type GoalCard as Goal, type GoalStage } from '../../lib/api/goals';
 import { columnCollisionDetection } from '../../lib/board/columnCollisionDetection';
 import { getProjectColor } from '../../lib/color/entityColor';
 import { userMessage, WEB_ERROR } from '../../lib/errors/messages';
@@ -16,7 +16,7 @@ import { BoardColumnShowMore } from '../BoardColumnShowMore';
 import { FeatureRow } from './FeatureRow';
 import { GoalCard, HAND_STAGES } from './GoalCard';
 import type { GoalsSlotProps } from './slots';
-import { BugsOnly, SystemTabs } from './SystemTabs';
+import { BugsOnly, StartAllReady, SystemTabs } from './SystemTabs';
 
 /** How many cards a column shows at first: on a plain board, of the backlog, and of a row's backlog. */
 const MOST = 12;
@@ -45,7 +45,29 @@ export function GoalsBoard({
   const picked = new Set(pickedIds);
   const projectOf = (goal: Goal) => projects.find((row) => row.projectId === goal.projectId);
 
-  const all = (goals ?? []).filter(onBoard);
+  /** Goals the weekly cycle took off the wall, read on "Show earlier" for the project in view. */
+  const [earlier, setEarlier] = useState<{ key: string; goals: Goal[] } | null>(null);
+  const earlierKey = project?.projectId ?? 'all';
+  const older = earlier?.key === earlierKey ? earlier.goals : null;
+  const archived = new Set(older?.map((goal) => goal.id));
+  const all = [...(goals ?? []).filter((goal) => !archived.has(goal.id)), ...(older ?? [])].filter(onBoard);
+
+  async function toggleEarlier() {
+    if (older) return setEarlier(null);
+    setMoveError(null);
+    try {
+      // ponytail: the newest 200; page with `next` when one project has more.
+      const page = await fetchGoals({
+        archived: 'true',
+        limit: '200',
+        ...(project ? { projectId: project.projectId } : {}),
+      });
+      setEarlier({ key: earlierKey, goals: page.items });
+    } catch (error) {
+      console.error('Could not load the earlier goals', error);
+      setMoveError(userMessage(error, WEB_ERROR.LOAD, { thing: 'earlier goals' }));
+    }
+  }
   const inProject = project ? all.filter((goal) => goal.projectId === project.projectId) : all;
   const systems = useGoalSystems(
     project ? [project] : projects.filter((p) => inProject.some((goal) => goal.projectId === p.projectId)),
@@ -92,7 +114,9 @@ export function GoalsBoard({
     const goal = dragged;
     setDragged(null);
     const stage = String(event.over?.id ?? '').split(':')[1] as GoalStage | undefined;
-    if (goal && stage && stage !== goal.stage && HAND_STAGES.includes(stage)) void doMove(goal, stage);
+    if (!goal || !stage || stage === goal.stage) return;
+    if (stage === 'running' && goal.stage === 'ready') addPicked([goal.id]);
+    else if (HAND_STAGES.includes(stage)) void doMove(goal, stage);
   }
 
   // The picked goals are the start tray's list, so closing the tray clears the boxes.
@@ -100,6 +124,11 @@ export function GoalsBoard({
     if (!picked.delete(id)) picked.add(id);
     onStart([...picked]);
   };
+
+  /** "Start" on a row or a system adds to what is picked. */
+  const addPicked = (ids: string[]) => onStart([...new Set([...pickedIds, ...ids])]);
+  /** Only the AI starts a goal: a ready card dropped on Running is picked and stays in Ready. */
+  const takes = (stage: GoalStage) => HAND_STAGES.includes(stage) || (stage === 'running' && dragged?.stage === 'ready');
 
   const colorOf = (goal: Goal) => getProjectColor({ id: goal.projectId, color: projectOf(goal)?.color });
 
@@ -123,7 +152,7 @@ export function GoalsBoard({
       onPick={togglePick}
       onOpen={openGoal}
       onMove={askMove}
-      draggable={!isPhone}
+      draggable={!isPhone && !archived.has(goal.id)}
       fadeIn={fadeIn.current}
     />
   );
@@ -141,7 +170,11 @@ export function GoalsBoard({
       <Button
         variant="quiet"
         size="sm"
-        onClick={() => onStart(everyReady ? [] : readyGoals.map((goal) => goal.id))}
+        onClick={() =>
+          everyReady
+            ? onStart(pickedIds.filter((id) => !readyGoals.some((goal) => goal.id === id)))
+            : addPicked(readyGoals.map((goal) => goal.id))
+        }
       >
         {everyReady ? 'Pick none' : 'Pick all'}
       </Button>
@@ -166,7 +199,7 @@ export function GoalsBoard({
               isFocused={false}
               isCompact={false}
               focusEnabled={false}
-              droppable={HAND_STAGES.includes(stage)}
+              droppable={takes(stage)}
               action={headAction(stage)}
             >
               {visible.map(card)}
@@ -213,9 +246,9 @@ export function GoalsBoard({
               row={row}
               open={!foldedIds.includes(id)}
               onToggle={() => toggleFold(id)}
-              onStart={onStart}
+              onStart={addPicked}
               only={only}
-              droppable={(stage) => own && HAND_STAGES.includes(stage)}
+              droppable={(stage) => own && takes(stage)}
               renderCell={(stage) => {
                 const list = row.cells[stage];
                 if (stage !== 'backlog') return list.map(card);
@@ -300,7 +333,20 @@ export function GoalsBoard({
             />
           </div>
         ) : null}
+        {systemRow ? (
+          <span data-guide="plan">
+            <Button size="sm" icon="plan" onClick={() => go({ view: 'plan', system: systemRow.id })}>
+              Plan
+            </Button>
+          </span>
+        ) : null}
+        {systemRow && readyGoals.length ? (
+          <StartAllReady onStart={() => addPicked(readyGoals.map((goal) => goal.id))} />
+        ) : null}
         {only ? null : bugsButton}
+        <Button variant="quiet" icon="clock" pressed={Boolean(older)} onClick={() => void toggleEarlier()}>
+          Show earlier
+        </Button>
       </div>
       {moveError ? <Notice tone="danger" title={moveError} /> : null}
       <DndContext
@@ -349,11 +395,21 @@ export function GoalsPath({ route, go, project }: GoalsSlotProps) {
       <span aria-hidden="true">/</span>
       {system ? (
         <>
-          <Button variant="quiet" size="sm" onClick={() => go({ system: null })}>
+          <Button variant="quiet" size="sm" onClick={() => go({ system: null, view: 'board' })}>
             {project.name}
           </Button>
           <span aria-hidden="true">/</span>
-          <span>{system.name}</span>
+          {route.view === 'plan' ? (
+            <>
+              <Button variant="quiet" size="sm" onClick={() => go({ view: 'board' })}>
+                {system.name}
+              </Button>
+              <span aria-hidden="true">/</span>
+              <span>Plan</span>
+            </>
+          ) : (
+            <span>{system.name}</span>
+          )}
         </>
       ) : (
         <span>{project.name}</span>
