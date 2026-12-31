@@ -1,0 +1,73 @@
+import { act, cleanup, renderHook } from '@testing-library/react';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import type { GoalCard } from '../lib/api/goals';
+
+const fake = vi.hoisted(() => ({
+  send: (_event: string, _data: unknown) => undefined as void,
+  end: () => undefined as void,
+  streams: 0,
+  lists: 0,
+}));
+
+const card = (id: string, extra: Partial<GoalCard> = {}) =>
+  ({ id, projectId: 'p1', title: id, stage: 'running', need: null, ...extra }) as GoalCard;
+
+vi.mock('../lib/api/goals', () => ({
+  fetchGoalsSummary: async () => [{ projectId: 'p1', organizationId: 'o1', name: 'One', needs: [] }],
+  fetchGoals: async () => {
+    fake.lists += 1;
+    return { items: [card('a'), card('b')], next: null };
+  },
+  streamGoals: (onEvent: typeof fake.send, onEnd: typeof fake.end) => {
+    fake.streams += 1;
+    fake.send = onEvent;
+    fake.end = onEnd;
+    return () => undefined;
+  },
+}));
+vi.mock('../lib/api/agentRuns', () => ({ fetchAgentRuns: async () => ({ runs: [] }) }));
+
+const { useGoalsLive } = await import('./useGoalsLive');
+
+beforeEach(() => vi.useFakeTimers());
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+});
+
+const flush = () => act(() => vi.advanceTimersByTimeAsync(0));
+
+it('replaces one goal, and connects again after 5 s reading the list once', async () => {
+  const unreachable = vi.fn();
+  window.addEventListener('arc-todo:api-unreachable', unreachable);
+  const { result } = renderHook(() => useGoalsLive());
+  expect(result.current.connected).toBe(false);
+  act(() => fake.send('heartbeat', null));
+  await flush();
+  expect(result.current.connected).toBe(true);
+
+  const b = result.current.goals.get('b');
+  act(() => fake.send('goal', card('a', { title: 'new', need: { id: 'n', kind: 'decide', question: '?' } })));
+  expect(result.current.goals.get('a')?.title).toBe('new');
+  expect(result.current.goals.get('b')).toBe(b);
+  expect(result.current.needs).toBe(1);
+
+  act(() => fake.end());
+  expect(result.current.connected).toBe(false);
+  expect(unreachable).toHaveBeenCalled();
+  await act(() => vi.advanceTimersByTimeAsync(4_999));
+  expect([fake.streams, fake.lists]).toEqual([1, 1]);
+  await act(() => vi.advanceTimersByTimeAsync(1));
+  expect([fake.streams, fake.lists]).toEqual([2, 2]);
+  act(() => fake.send('heartbeat', null));
+  expect(result.current.connected).toBe(true);
+  window.removeEventListener('arc-todo:api-unreachable', unreachable);
+});
+
+it('is not live after a long silence', async () => {
+  const { result } = renderHook(() => useGoalsLive());
+  act(() => fake.send('heartbeat', null));
+  await flush();
+  await act(() => vi.advanceTimersByTimeAsync(46_000));
+  expect(result.current.connected).toBe(false);
+});

@@ -1,0 +1,93 @@
+/* Goals board. Agents working live (#arc-1315). */
+
+.goal-agents {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.25rem;
+}
+
+/* Blue, because amber means the card needs the person. */
+.goal-agent-chip {
+  background: var(--info-bg);
+  color: var(--info-text);
+}
+
+.goal-agent-step {
+  display: flex;
+  align-items: center;
+  height: 1.6rem;
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--type-meta);
+}
+
+.goal-agent-step span {
+  overflow: hidden;
+  min-width: 0;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.agent-run-pop.goal-agent-pop {
+  width: min(20rem, calc(100vw - 2rem));
+  gap: 0.6rem;
+}
+
+.goal-steps {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--type-label);
+}
+
+.goal-steps li {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  color: var(--text-muted);
+  --arc-icon-size: 0.9rem;
+}
+
+.goal-steps svg {
+  flex: none;
+  margin-top: 0.15rem;
+}
+
+.goal-steps li[data-state='now'] {
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+.goal-tell {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.5rem;
+}
+
+.goal-tell > :first-child {
+  flex: 1;
+  min-width: 0;
+}
+
+/* The popover has nearly the color of a field, so the field gets a line. */
+.goal-agent-pop .goal-tell input {
+  border: 1px solid var(--border-strong);
+  background: var(--bg-shell);
+}
+
+/* The same width for "Stop" and "Stopping". */
+.goal-agent-stop {
+  justify-self: start;
+  min-width: 7.5rem;
+}
+
+.goal-agents-pop {
+  display: grid;
+  gap: 0.5rem;
+  width: min(22rem, calc(100vw - 2rem));
+  max-height: 70dvh;
+  overflow-y: auto;
+  padding: 0.5rem;
+}
