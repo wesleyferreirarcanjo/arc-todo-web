@@ -83,6 +83,8 @@ export function ProjectQaInfoForm({
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
   const [saved, setSaved] = useState(false);
   const [removeTarget, setRemoveTarget] = useState<RemoveTarget | null>(null);
   // Standalone page sections sit under the page h1; the compact form lives
@@ -153,6 +155,7 @@ export function ProjectQaInfoForm({
     let cancelled = false;
     setLoading(true);
     setError(null);
+    setLoadError(null);
     setSaved(false);
     onEnvironments?.();
     void fetchProjectQaInfo(organizationId, projectId)
@@ -162,7 +165,7 @@ export function ProjectQaInfoForm({
       })
       .catch((err: unknown) => {
         if (!cancelled) {
-          setError(userMessage(err, WEB_ERROR.LOAD, { thing: 'QA info' }));
+          setLoadError(userMessage(err, WEB_ERROR.LOAD, { thing: 'QA info' }));
         }
       })
       .finally(() => {
@@ -171,7 +174,7 @@ export function ProjectQaInfoForm({
     return () => {
       cancelled = true;
     };
-  }, [organizationId, projectId, onEnvironments]);
+  }, [organizationId, projectId, onEnvironments, attempt]);
 
   // The form is long: Save and "Show" sit far below the message.
   useEffect(() => {
@@ -243,6 +246,19 @@ export function ProjectQaInfoForm({
     } finally {
       setSaving(false);
     }
+  }
+
+  // No form without the saved data: saving a blank one would erase it.
+  if (loadError) {
+    return (
+      <div className={`qa-info-form${compact ? ' is-compact' : ''}`}>
+        <Notice
+          tone="danger"
+          title={loadError}
+          actions={<Button size="sm" onClick={() => setAttempt((n) => n + 1)}>Retry</Button>}
+        />
+      </div>
+    );
   }
 
   return (

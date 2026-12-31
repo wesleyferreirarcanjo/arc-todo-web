@@ -326,4 +326,25 @@ describe('ProjectQaInfoForm', () => {
     );
     expect(password).toHaveValue('new-pass');
   });
+
+  it('offers only Retry after a failed load, and nothing can be saved', async () => {
+    const user = userEvent.setup();
+    fetchProjectQaInfo.mockRejectedValueOnce(new Error('Server is down.')).mockResolvedValue(savedProfile);
+    render(
+      <MemoryRouter>
+        <ProjectQaInfoForm organizationId="org-1" projectId="proj-1" />
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Server is down.');
+    expect(screen.queryByRole('button', { name: 'Save' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Retry' }));
+
+    expect(await screen.findByDisplayValue('Staging')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(updateProjectQaInfo).not.toHaveBeenCalled();
+  });
 });
