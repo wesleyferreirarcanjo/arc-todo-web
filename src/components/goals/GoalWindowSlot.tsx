@@ -49,8 +49,8 @@ export function GoalWindowSlot({ route, go, projects, project, creating, onCreat
   /** While going through all, the arrows stay inside the questions. */
   const arrows = run ? run.map((goal) => goalRef(goal, null)) : list;
   // Replaced, so one press of "back" closes the window however far the arrows went.
-  const close = () => go({ goal: null }, { replace: true });
-  const move = (number: string) => go({ goal: goalRef({ displayId: number }, route.project) }, { replace: true });
+  const close = () => go({ goal: null, job: undefined }, { replace: true });
+  const move = (number: string) => go({ goal: goalRef({ displayId: number }, route.project), job: undefined }, { replace: true });
 
   return (
     <>
@@ -63,7 +63,7 @@ export function GoalWindowSlot({ route, go, projects, project, creating, onCreat
         onClose={close}
         onMove={move}
       >
-        <GoalWindow goalId={open} list={open && arrows.includes(open) ? arrows : []} onClose={close} onMove={move} />
+        <GoalWindow goalId={open} list={open && arrows.includes(open) ? arrows : []} markedJob={route.job} onClose={close} onMove={move} />
       </NeedsRun>
       <NewGoalDialog
         open={creating}

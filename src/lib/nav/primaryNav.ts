@@ -162,8 +162,16 @@ export function isLinkActive(entry: NavLinkEntry, pathname: string): boolean {
   return pathname === entry.to || pathname.startsWith(`${entry.to}/`);
 }
 
-export function visibleNav(isAdmin: boolean): PrimaryNavEntry[] {
-  return primaryNav.flatMap((entry): PrimaryNavEntry[] => {
+/** With a project on goals, Goals takes the place of the board, for everyone. */
+export function visibleNav(isAdmin: boolean, hasGoals = false): PrimaryNavEntry[] {
+  const entries = hasGoals
+    ? primaryNav
+        .filter((entry) => !(entry.kind === 'link' && entry.to === '/board'))
+        .map((entry) =>
+          entry.kind === 'link' && entry.to === '/goals' ? { ...entry, adminOnly: false, isolated: true } : entry,
+        )
+    : primaryNav;
+  return entries.flatMap((entry): PrimaryNavEntry[] => {
     if (entry.adminOnly && !isAdmin) return [];
     if (entry.kind === 'link') return [entry];
     return [

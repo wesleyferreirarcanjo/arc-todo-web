@@ -76,9 +76,11 @@ export interface GoalWindowProps {
   list: string[];
   onClose: () => void;
   onMove: (goalId: string) => void;
+  /** A job an old link pointed at. */
+  markedJob?: string;
 }
 
-export function GoalWindow({ goalId, list, onClose, onMove }: GoalWindowProps) {
+export function GoalWindow({ goalId, list, onClose, onMove, markedJob }: GoalWindowProps) {
   const { goals, runs, projects } = useGoalsLive();
   const { base, reducedMotion } = useMotionTransition();
   const [loaded, setLoaded] = useState<Loaded | null>(null);
@@ -289,7 +291,7 @@ export function GoalWindow({ goalId, list, onClose, onMove }: GoalWindowProps) {
             <OldCard goal={goal} orgId={shown.orgId} />
           </div>
           <div className="goal-window-side">
-            <JobsList jobs={goal.jobs} runs={runs} />
+            <JobsList jobs={goal.jobs} runs={runs} marked={markedJob} />
             {goal.limits.length ? (
               <section className="goal-part">
                 <h3>Limits</h3>

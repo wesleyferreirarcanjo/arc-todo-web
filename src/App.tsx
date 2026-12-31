@@ -15,7 +15,8 @@ import { AnalyticsPage } from './pages/AnalyticsPage';
 import { MetricsPage } from './pages/MetricsPage';
 import { CloudPage } from './pages/CloudPage';
 import { LogsPage } from './pages/LogsPage';
-import { AllTasksBoardPage } from './pages/AllTasksBoardPage';
+import { BoardRoute } from './pages/BoardRoute';
+import { GoalMovePage } from './pages/GoalMovePage';
 import { GoalsPage } from './pages/GoalsPage';
 import { ChatbotSettingsPage } from './pages/ChatbotSettingsPage';
 import { ChatbotTestingPage } from './pages/ChatbotTestingPage';
@@ -137,7 +138,8 @@ export default function App() {
                 }
               >
                 <Route path="/chat" element={<Navigate to="/board" replace />} />
-                <Route path="/board" element={<AllTasksBoardPage />} />
+                <Route path="/board" element={<BoardRoute />} />
+                <Route path="/goals" element={<GoalsPage />} />
                 <Route path="/diagrams" element={<DiagramsHubPage />} />
                 <Route path="/wireframes" element={<WireframesHubPage />} />
                 <Route path="/organizations/:orgId/projects/:projectId/design/audit" element={<ProjectDesignAuditPage />} />
@@ -180,7 +182,7 @@ export default function App() {
                   element={<ExtensionLabPage />}
                 />
                 <Route element={<AdminRoute />}>
-                  <Route path="/goals" element={<GoalsPage />} />
+                  <Route path="/goals/move" element={<GoalMovePage />} />
                   <Route path="/analytics" element={<AnalyticsPage />} />
                   <Route path="/metrics" element={<MetricsPage />} />
                   <Route path="/cloud" element={<CloudPage />} />
