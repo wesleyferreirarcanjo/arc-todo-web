@@ -20,6 +20,17 @@ type LibraryViews = {
 
 const tabs = { skills: 'Skills', servers: 'MCP servers', tools: 'Tools', agents: 'Agents' };
 
+function cardSummary(entry: LibraryEntry) {
+  if (entry.summary !== entry.name) return entry.summary;
+  if (entry.scope === 'mine' && entry.kind === 'skill' && entry.agentModes) {
+    const modes = (Object.keys(agents) as LibraryAgent[])
+      .filter(key => entry.agentModes?.[key] && entry.agentModes[key] !== 'missing')
+      .map(key => agents[key] + ' · ' + labels[invocationMode(entry, key)]);
+    if (modes.length) return modes.join(', ');
+  }
+  return 'No description available.';
+}
+
 function ProjectPicker({ value, onSelect }: { value: string; onSelect: (id: string) => void }) {
   const [options, setOptions] = useState<SelectOption[]>();
   const [error, setError] = useState('');
@@ -235,7 +246,7 @@ function Catalog({ scope, position, Refresh }: {
       </header>
       {mobile && <IconButton {...filterButton} label={filtersOpen ? 'Close filters' : 'Filters'}
         icon={filtersOpen ? 'close' : 'filter'} size="lg" />}
-      <div className="library-controls">
+      <div className="library-controls" hidden={mobile && mine && !filtersOpen && (filtered || page?.total !== 0)}>
         <Button variant="quiet" pressed={mine} onClick={() => !mine && setParams({ scope: 'mine' })}>Mine</Button>
         <Button variant="quiet" pressed={!mine} onClick={() => mine && setParams({ scope: 'project' })}>Project</Button>
         {!mine && <ProjectPicker value={scope.projectId ?? ''} onSelect={id => setParams({ scope: 'project', projectId: id })} />}
@@ -313,7 +324,7 @@ function Catalog({ scope, position, Refresh }: {
                       {entry.provider === 'Mine' && !mine ? entry.publisherName : entry.provider}
                     </Badge>}
                   </header>
-                  {entry.summary !== entry.name && <p className="diagram-card-meta">{entry.summary}</p>}
+                  <p className="diagram-card-meta">{cardSummary(entry)}</p>
                   {entry.repository && <p className="diagram-card-meta">{entry.repository}</p>}
                   <footer className="diagram-card-actions">
                     <span className="hub-card-open" aria-hidden="true">Open {entry.kind}</span>

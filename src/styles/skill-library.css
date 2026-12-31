@@ -19,6 +19,10 @@
   justify-content: space-between;
 }
 
+.library-controls[hidden] {
+  display: none;
+}
+
 .library-heading .page-subtitle {
   min-height: 1.5em;
 }
@@ -221,6 +225,7 @@
   }
 
   .library-heading {
+    min-height: 3.8125rem;
     align-items: flex-start;
     row-gap: 1.25rem;
   }
@@ -246,6 +251,7 @@
 
   .library-toolbar {
     gap: 0.875rem;
+    margin-bottom: 0.0625rem;
   }
 
   .library-chips,

@@ -35,12 +35,25 @@ function open(path = '/skill-library') {
 
 afterEach(() => {
   cleanup();
+  vi.unstubAllGlobals();
   auth.isAuthenticated = true;
   auth.user.id = 'owner';
   request.mockReset();
 });
 
 describe('Skill library', () => {
+  it('opens the phone scope controls with Filters and keeps the project picker reachable', async () => {
+    vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() }));
+    request.mockImplementation(async path => path === '/organizations' ? [] :
+      { ...results, items: [{ ...item, summary: item.name }] });
+    open();
+    expect(await screen.findByText('Codex · Auto, Claude Code · Manual')).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Project' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Filters' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Project' }));
+    expect(await screen.findByRole('combobox')).toBeVisible();
+  });
+
   it('lists servers without applying private skill invocation filters', async () => {
     request.mockResolvedValue({ ...results, items: [{ ...item, kind: 'server', name: 'OpenAI' }] });
     open('/skill-library?tab=servers&agent=codex');
