@@ -195,7 +195,11 @@ export function updateGoal(
 }
 
 /** What a person answers to a need (#arc-1331). No tool can send it. */
-export type NeedAnswer = { optionId: string } | { ok: true } | { ok: false; note: string };
+/** An approval names the build the person saw; a newer one is refused with 409. */
+export type NeedAnswer =
+  | { optionId: string }
+  | { ok: true; build: string }
+  | { ok: false; note: string; evidenceId?: string; build: string };
 
 const needPath = (orgId: string, projectId: string, goalId: string, needId: string) =>
   `/organizations/${encodeURIComponent(orgId)}/projects/${encodeURIComponent(projectId)}/goals/${encodeURIComponent(goalId)}/needs/${encodeURIComponent(needId)}`;

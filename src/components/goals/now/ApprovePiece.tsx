@@ -1,5 +1,5 @@
 /** "Looks right" or "Not yet" with a note, on the screen to look at (#arc-1332). */
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import { Button, Field } from 'arc-frontend/react';
 import type { Need } from '../../../lib/api/goals';
@@ -19,12 +19,27 @@ function Question({ goal, orgId, refresh, need }: NowProps & { need: Extract<Nee
   const [error, setError] = useState('');
   // The address comes from an agent.
   const url = /^https?:\/\//i.test(body.url) ? body.url : undefined;
+  /** The build the person was shown. A live update must not change it unnoticed. */
+  const seen = useRef(body.build);
+  useEffect(() => {
+    if (body.build !== seen.current && needs.lookAgain.delete(need.id)) seen.current = body.build;
+  }, [body.build]); // eslint-disable-line react-hooks/exhaustive-deps
+  const changed = () => {
+    if (body.build === seen.current) return false;
+    seen.current = body.build;
+    return true;
+  };
   const send = () => {
     if (!note.trim()) {
       setError('Say what is not right');
       return;
     }
-    press('no', { ok: false, note: note.trim() }, `${goal.displayId} sent back with your note`);
+    press(
+      'no',
+      { ok: false, note: note.trim(), build: seen.current },
+      `${goal.displayId} sent back with your note`,
+      changed,
+    );
   };
 
   return (
@@ -70,7 +85,7 @@ function Question({ goal, orgId, refresh, need }: NowProps & { need: Extract<Nee
             <Button
               variant="primary"
               icon="check"
-              onClick={() => press('yes', { ok: true }, `${goal.displayId} approved`)}
+              onClick={() => press('yes', { ok: true, build: seen.current }, `${goal.displayId} approved`, changed)}
             >
               Looks right
             </Button>

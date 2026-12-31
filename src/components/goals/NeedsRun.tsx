@@ -17,6 +17,8 @@ import { NeedsContext, type Asked } from './needsContext';
 registerNow('decide', DecidePiece);
 registerNow('approve', ApprovePiece);
 
+const CHANGED = 'The screen changed. Look again';
+
 /** An answer that can be taken back. */
 interface Given extends Asked {
   /** False when the API refused it. */
@@ -52,6 +54,7 @@ export function NeedsRun(props: NeedsRunProps) {
   const [epoch, setEpoch] = useState(0);
   const answered = useRef(new Set<string>());
   const drafts = useRef(new Map<string, string>()).current;
+  const lookAgain = useRef(new Set<string>()).current;
   const focusTitle = useRef(false);
   const seen = useRef<(Asked & { wasLive: boolean }) | null>(null);
   /** What the calls that come back later read. */
@@ -143,10 +146,11 @@ export function NeedsRun(props: NeedsRunProps) {
         console.error('Could not read the question again', readError);
       }
     }
+    if (stale) lookAgain.add(given.needId);
     setEpoch((n) => n + 1);
     setDone(null);
     const reason = error instanceof Error && error.message ? error.message : 'Could not send. Try again.';
-    setNote({ text: stale ? 'The screen changed. Look again' : reason, error: true });
+    setNote({ text: stale ? CHANGED : reason, error: true });
     if (given.run && !now.current.run) now.current.onRun(given.run);
     goTo(given.displayId);
     given.refresh();
@@ -214,6 +218,8 @@ export function NeedsRun(props: NeedsRunProps) {
         epoch,
         focusTitle,
         drafts,
+        lookAgain,
+        screenChanged: () => setNote({ text: CHANGED, error: true }),
         show: (asked) => {
           seen.current = { ...asked, wasLive: now.current.goals.get(asked.goalId)?.need?.id === asked.needId };
         },

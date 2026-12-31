@@ -23,6 +23,10 @@ export interface Needs {
   focusTitle: MutableRefObject<boolean>;
   /** "Not yet" notes by need, so a refused answer does not lose them. */
   drafts: Map<string, string>;
+  /** Needs whose screen the API said had changed: the build read next is the one looked at. */
+  lookAgain: Set<string>;
+  /** Says the screen changed; the press does not count. */
+  screenChanged: () => void;
   show: (asked: Asked) => void;
   /** `said` is what the footer and the last message say about this answer. */
   answer: (asked: Asked, answer: NeedAnswer, said: string) => void;
@@ -53,8 +57,14 @@ export function useQuestion(goal: Goal, orgId: string, needId: string, refresh: 
     needs,
     root,
     chosen: pressed?.epoch === needs.epoch ? pressed.value : undefined,
-    press(value: string, answer: NeedAnswer, said: string) {
+    /** `changed` is true when what is on the screen is no longer what the press would answer. */
+    press(value: string, answer: NeedAnswer, said: string, changed?: () => boolean) {
       if (sent.current === needs.epoch || Date.now() - since.current < SETTLE_MS) return;
+      if (changed?.()) {
+        since.current = Date.now();
+        needs.screenChanged();
+        return;
+      }
       sent.current = needs.epoch;
       setPressed({ epoch: needs.epoch, value });
       needs.answer(asked, answer, said);

@@ -133,7 +133,8 @@ beforeEach(() => {
   fake.full = new Map([goal(1, 'decide'), goal(2, 'approve')].map((g) => [g.id, g]));
   fake.live = {
     ...fake.live,
-    goals: new Map(fake.full),
+    // A card of the live list carries no needs, only the goal that is read does.
+    goals: new Map([...fake.full].map(([id, { needs, ...rest }]) => [id, rest])),
     projects: new Map([['p', { projectId: 'p', organizationId: 'o', name: 'Arc' }]]),
   };
 });
@@ -164,7 +165,7 @@ it('closes after the last answer and counts what waits in other projects', async
   await start(2);
   await press(option(/Only this one/));
   await press(button('Looks right'));
-  expect(fake.answer).toHaveBeenLastCalledWith('o', 'p', 'g2', 'n2', { ok: true });
+  expect(fake.answer).toHaveBeenLastCalledWith('o', 'p', 'g2', 'n2', { ok: true, build: 'b1' });
   expect(screen.queryByRole('dialog')).toBeNull();
   expect(screen.getByText('Nothing else needs you. 2 more in other projects')).toBeInTheDocument();
 });
@@ -205,19 +206,41 @@ it('does not send "Not yet" without a note', async () => {
   expect(fake.answer).toHaveBeenCalledTimes(1);
   fireEvent.change(screen.getByLabelText('What is not right yet?'), { target: { value: 'The price is cut off' } });
   await press(button('Send back'));
-  expect(fake.answer).toHaveBeenLastCalledWith('o', 'p', 'g2', 'n2', { ok: false, note: 'The price is cut off' });
+  expect(fake.answer).toHaveBeenLastCalledWith('o', 'p', 'g2', 'n2', { ok: false, note: 'The price is cut off', build: 'b1' });
 });
 
 it('asks to look again after a 409 for a new build, without counting it', async () => {
   await start();
   await press(option(/Only this one/));
   fake.answer.mockRejectedValueOnce(new ApiError('Newer build', 409));
+  const newer = goal(2, 'approve');
+  newer.needs = [{ ...newer.needs[0], body: { ...approve, build: 'b2' } } as Goal['needs'][number]];
+  fake.full.set('g2', newer);
   await press(button('Looks right'));
   expect(within(dialog()).getByText('The screen changed. Look again')).toBeInTheDocument();
   expect(screen.getByText('2 of 2')).toBeInTheDocument();
   expect(screen.queryByText('Nothing else needs you')).toBeNull();
+  // Told once: the next press answers for the build now on the screen.
   await press(button('Looks right'));
   expect(fake.answer).toHaveBeenCalledTimes(3);
+  expect(fake.answer).toHaveBeenLastCalledWith('o', 'p', 'g2', 'n2', { ok: true, build: 'b2' });
+});
+
+it('does not approve a build that changed live while the question was open', async () => {
+  await start();
+  await press(option(/Only this one/));
+  const newer = goal(2, 'approve');
+  newer.needs = [{ ...newer.needs[0], body: { ...approve, build: 'b2' } } as Goal['needs'][number]];
+  fake.full.set('g2', newer);
+  await card('g2', { title: 'Goal 2, rebuilt' });
+  await press(button('Looks right'));
+  expect(fake.answer).toHaveBeenCalledTimes(1);
+  expect(within(dialog()).getByText('The screen changed. Look again')).toBeInTheDocument();
+  // A second press at once does not count either.
+  fireEvent.click(button('Looks right'));
+  expect(fake.answer).toHaveBeenCalledTimes(1);
+  await press(button('Looks right'));
+  expect(fake.answer).toHaveBeenLastCalledWith('o', 'p', 'g2', 'n2', { ok: true, build: 'b2' });
 });
 
 it('brings a refused question back with the reason', async () => {
