@@ -13,6 +13,9 @@ export interface AgentRun {
   last_seen_at: string;
   pending: number;
   last_delivered_at: string | null;
+  /** What the run that holds a goal job last reported (#arc-1313). */
+  state?: 'working' | 'waiting' | 'needs_you' | 'stuck' | 'done' | null;
+  step?: string | null;
 }
 
 export type AgentRunMessageKind = 'stop' | 'redirect';

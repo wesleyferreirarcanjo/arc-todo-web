@@ -1,0 +1,165 @@
+/** Shared goal types of the web and the goal calls (#arc-1305, #arc-1313). */
+import { apiRequest, streamSse } from './client';
+
+export type GoalStage = 'backlog' | 'discuss' | 'ready' | 'running' | 'done';
+export type GoalKind = 'goal' | 'bug';
+export type GoalPlace = 'new' | 'next' | 'later' | 'dropped';
+export type GoalSize = 'small' | 'medium' | 'large';
+export type NeedKind = 'decide' | 'approve';
+
+export interface GoalCard {
+  id: string;
+  displayId: string;
+  title: string;
+  kind: GoalKind;
+  foundBy?: 'person' | 'ai';
+  projectId: string;
+  systemId: string | null;
+  featureId: string | null;
+  stage: GoalStage;
+  place: GoalPlace | null;
+  size: GoalSize | null;
+  position: number | null;
+  addedBy: 'person' | 'ai';
+  suggestion: { place: GoalPlace; size: GoalSize; systemId?: string; why: string } | null;
+  stopped: boolean;
+  need: { id: string; kind: NeedKind; question: string } | null;
+  jobs: { done: number; total: number };
+  lines: { done: number; total: number };
+  /** Display ids not done yet. */
+  waitsFor: string[];
+  canStart: boolean;
+}
+
+export interface Job {
+  id: string;
+  displayId: string;
+  title: string;
+  state: 'waiting' | 'working' | 'done';
+  steps: string[];
+  stepAt: number | null;
+}
+
+export interface Line {
+  id: string;
+  position: number;
+  text: string;
+  done: boolean;
+  proof: { text: string; url?: string; evidenceId?: string; by: string } | null;
+  source: 'goal' | 'import';
+}
+
+export interface DecideBody {
+  question: string;
+  why: string;
+  options: { id: string; label: string; good: string; bad: string }[];
+  recommended: string;
+  rule: string;
+}
+
+export interface ApproveBody {
+  ask: string;
+  url: string;
+  loginLabel?: string;
+  steps?: string[];
+  checked: string[];
+  build: string;
+}
+
+export type Need = {
+  id: string;
+  state: 'open' | 'answered' | 'withdrawn';
+  answer: { optionId: string } | { ok: true } | { ok: false; note: string; evidenceId?: string } | null;
+  askedBy: string;
+  answeredById: string | null;
+  createdAt: string;
+  answeredAt: string | null;
+} & ({ kind: 'decide'; body: DecideBody } | { kind: 'approve'; body: ApproveBody });
+
+export interface HandoffNote {
+  done: string;
+  next: string;
+  decided?: string;
+  avoid?: string;
+  code?: string;
+}
+
+export type Note = { id: string; agent: string; createdAt: string } & (
+  | { kind: 'handoff'; body: HandoffNote }
+  | { kind: 'step' | 'reply'; body: Record<string, unknown> }
+);
+
+export interface Rule {
+  id: string;
+  projectId: string;
+  systemId: string | null;
+  text: string;
+  needId: string | null;
+  active: boolean;
+  createdAt: string;
+}
+
+export type Goal = GoalCard & {
+  objective: string;
+  limits: string[];
+  lines: Line[];
+  jobs: Job[];
+  needs: Need[];
+  notes: Note[];
+  rules: Rule[];
+  old: {
+    overview: string | null;
+    plan: string | null;
+    testSteps: string | null;
+    hasComments: boolean;
+    hasEvidence: boolean;
+    cameFromCard: boolean;
+  };
+};
+
+/** One row of `GET /goals/summary`: a project the person can read. */
+export interface GoalProjectSummary {
+  projectId: string;
+  organizationId: string;
+  name: string;
+  acronym: string;
+  color: string | null;
+  blocks: { id: string; stage: GoalStage; need: NeedKind | null; kind: GoalKind }[];
+  needs: GoalCard[];
+  ready: number;
+}
+
+export function fetchGoalsSummary(): Promise<GoalProjectSummary[]> {
+  return apiRequest('/goals/summary');
+}
+
+export function fetchGoals(params: Record<string, string>): Promise<{ items: GoalCard[]; next: string | null }> {
+  return apiRequest(`/goals?${new URLSearchParams(params)}`);
+}
+
+export function fetchGoal(orgId: string, projectId: string, goalId: string): Promise<Goal> {
+  return apiRequest(
+    `/organizations/${encodeURIComponent(orgId)}/projects/${encodeURIComponent(projectId)}/goals/${encodeURIComponent(goalId)}`,
+  );
+}
+
+/** `GET /goals/stream`: every change of every project the person can read. Returns a close function. */
+export function streamGoals(
+  onEvent: (event: string, data: unknown) => void,
+  onEnd: () => void,
+): () => void {
+  return streamSse(
+    '/goals/stream',
+    (event, data) => {
+      let parsed: unknown = null;
+      try {
+        if (event !== 'heartbeat') parsed = JSON.parse(data.join('\n'));
+      } catch (error) {
+        console.error('Goal event could not be read', error);
+        return;
+      }
+      onEvent(event, parsed);
+    },
+    () => onEnd(),
+  );
+}
