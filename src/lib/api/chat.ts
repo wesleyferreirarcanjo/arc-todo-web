@@ -128,6 +128,7 @@ export async function sendChatMessage(
 
 export async function generateNameSuggestions(
   request: NamingGenerateRequest,
+  signal?: AbortSignal,
 ): Promise<NamingGenerateResponse> {
   const token = getToken();
   if (!token) {
@@ -135,6 +136,7 @@ export async function generateNameSuggestions(
   }
 
   const response = await fetch(`${CHAT_API_BASE_URL}/names/generate`, {
+    signal,
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',

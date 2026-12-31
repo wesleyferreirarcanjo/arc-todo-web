@@ -298,6 +298,10 @@ export interface ProjectNameSessionSummary {
   recommendedName: string | null;
   candidateCount: number;
   projectId?: string | null;
+  /** The caller created it. */
+  mine?: boolean;
+  /** Names the caller hearted. */
+  keptCount?: number;
   createdAt: string;
   updatedAt: string;
 }

@@ -1,162 +1,482 @@
-import { catalogMessage, userMessage, WEB_ERROR } from '../lib/errors/messages';
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { Button, Dialog, Field, GroupLabel, ListRow, Notice, Select } from 'arc-frontend/react';
+import { useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { Button, ConfirmDialog, Dialog, EmptyState, Field, Notice, Select, Toast } from 'arc-frontend/react';
-import { PageFiltersToolbar } from '../components/PageFiltersToolbar';
-import { useRegisterBoardMobileActions } from '../context/BoardMobileShellContext';
+import { NameFinder } from '../components/seo/NameFinder';
+import { availabilityOf, NameResults } from '../components/seo/NameResults';
+import {
+  createNameSession,
+  createNameSessionBasics,
+  fetchNameSession,
+  fetchNameSessions,
+  setNameCandidateFavorite,
+} from '../lib/api/names';
 import { fetchOrganizations } from '../lib/api/organizations';
 import { fetchProjects } from '../lib/api/projects';
-import { createSeoSite, deleteSeoSite, fetchProjectSeoSites } from '../lib/api/seo';
-import { getProjectColor } from '../lib/color/entityColor';
+import { createSeoSite, fetchAllSeoSites } from '../lib/api/seo';
+import { catalogMessage, userMessage, WEB_ERROR } from '../lib/errors/messages';
+import { mergeCheckedCandidates } from '../lib/names/wave';
+import { runNameSearch, SEARCH_GROUP, searchTitle } from '../lib/seo/nameSearch';
 import { hubCountLabel } from '../lib/ui/hubCount';
-import { useDeferredDelete } from '../hooks/useDeferredDelete';
+import type { NameCandidate, ProjectNameSession, ProjectNameSessionSummary } from '../types/name-session';
 import type { Organization } from '../types/organization';
 import type { Project } from '../types/project';
-import type { SeoSite } from '../types/seo';
-import { focusAfterDelete } from '../lib/ui/focusAfterDelete';
+import type { SeoHubSite } from '../types/seo';
 
-interface HubSite {
-  site: SeoSite;
-  org: Organization;
-  project: Project;
-}
+/**
+ * Name details, Compare and "Check a name I have" arrive with #arc-1298. Set to
+ * true to show the three controls that open them.
+ */
+const NAME_TOOLS_READY: boolean = false;
+
+const SEARCH_SIZE = 20;
+
+type Run = { total: number; before: ReadonlySet<string> };
 
 export function SeoHubPage() {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
-  const searchQuery = searchParams.get('q') ?? '';
-  const [organizations, setOrganizations] = useState<Organization[]>([]);
-  const [projects, setProjects] = useState<Project[]>([]);
-  const [items, setItems] = useState<HubSite[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [filtersOpen, setFiltersOpen] = useState(false);
-  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
-  const [createOpen, setCreateOpen] = useState(false);
-  const [createOrgId, setCreateOrgId] = useState('');
-  const [createProjectId, setCreateProjectId] = useState('');
-  const [hostname, setHostname] = useState('');
-  const [createError, setCreateError] = useState<string | null>(null);
-  const [creating, setCreating] = useState(false);
-  const [deleteTarget, setDeleteTarget] = useState<HubSite | null>(null);
-  const [deleting, setDeleting] = useState(false);
-  const deleteTargetRef = useRef<HubSite | null>(null);
+  const sessionId = searchParams.get('session');
+
+  const [draft, setDraft] = useState('');
+  const [blank, setBlank] = useState(false);
+  const [session, setSession] = useState<ProjectNameSession | null>(null);
+  const [candidates, setCandidates] = useState<NameCandidate[]>([]);
+  const [run, setRun] = useState<Run | null>(null);
+  /** What to ask for again after names did not arrive. `create`: no search was started. */
+  const [failed, setFailed] = useState<{
+    total: number;
+    refinement?: string;
+    create?: boolean;
+  } | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [heartError, setHeartError] = useState<string | null>(null);
+  const [announcement, setAnnouncement] = useState('');
+  const [sites, setSites] = useState<SeoHubSite[] | null>(null);
+  const [sitesError, setSitesError] = useState<string | null>(null);
+  const [recents, setRecents] = useState<ProjectNameSessionSummary[]>([]);
+  const [recentsError, setRecentsError] = useState<string | null>(null);
+
+  const inputRef = useRef<HTMLTextAreaElement>(null);
+  const actionRef = useRef<HTMLButtonElement>(null);
+  /** The session already on screen, so writing it to the URL does not reload it. */
+  const shownRef = useRef<string | null>(null);
+  const runRef = useRef<AbortController | null>(null);
+  const candidatesRef = useRef<NameCandidate[]>([]);
+  const heartQueue = useRef<Promise<unknown>>(Promise.resolve());
+  const heartWanted = useRef(new Map<string, boolean>());
+  const heartSaved = useRef(new Map<string, boolean>());
+
+  function replaceCandidates(next: NameCandidate[]) {
+    candidatesRef.current = next;
+    setCandidates(next);
+  }
+
+  function show(next: ProjectNameSession | null) {
+    shownRef.current = next?.id ?? null;
+    setSession(next);
+    replaceCandidates(next?.candidates ?? []);
+  }
+
+  useEffect(() => () => runRef.current?.abort(), []);
 
   useEffect(() => {
+    if (sessionId && shownRef.current === sessionId) return;
+    runRef.current?.abort();
+    runRef.current = null;
+    show(null);
+    setRun(null);
+    setFailed(null);
+    setLoadError(null);
+    setHeartError(null);
+    setBlank(false);
+    setDraft('');
+    setAnnouncement('');
+    if (!sessionId) return;
     let cancelled = false;
-    async function load() {
-      setLoading(true);
-      setError(null);
-      try {
-        const orgs = await fetchOrganizations();
-        const projectsByOrg = await Promise.all(
-          orgs.map(async (org) => {
-            const orgProjects = await fetchProjects(org.id);
-            return orgProjects.map((project) => ({ org, project }));
-          }),
-        );
-        const projectEntries = projectsByOrg.flat();
-        const sitesByProject = await Promise.all(
-          projectEntries.map(async ({ org, project }) => {
-            const sites = await fetchProjectSeoSites(org.id, project.id);
-            return sites.map((site) => ({ site, org, project }));
-          }),
-        );
-        if (!cancelled) {
-          setOrganizations(orgs);
-          setProjects(projectEntries.map((entry) => entry.project));
-          setItems(sitesByProject.flat());
-        }
-      } catch (err) {
-        if (!cancelled) setError(userMessage(err, WEB_ERROR.LOAD, { thing: 'SEO sites' }));
-      } finally {
-        if (!cancelled) setLoading(false);
-      }
-    }
-    void load();
+    fetchNameSession(sessionId)
+      .then((loaded) => {
+        if (cancelled) return;
+        show(loaded);
+        setDraft(loaded.productDescription.whatItIs ?? '');
+      })
+      .catch((err) => {
+        if (!cancelled) setLoadError(userMessage(err, WEB_ERROR.LOAD, { thing: 'these names' }));
+      });
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [sessionId]);
 
-  const createProjectOptions = useMemo(
-    () =>
-      createOrgId
-        ? projects.filter((project) => project.organizationId === createOrgId)
-        : [],
-    [projects, createOrgId],
-  );
+  function startController() {
+    runRef.current?.abort();
+    const controller = new AbortController();
+    runRef.current = controller;
+    setFailed(null);
+    setLoadError(null);
+    setAnnouncement('');
+    return controller;
+  }
 
-  const visibleItems = useMemo(() => {
-    const query = searchQuery.trim().toLowerCase();
-    if (!query) return items;
-    return items.filter((item) => {
-      const title = (item.site.title || item.site.hostname).toLowerCase();
-      return title.includes(query);
-    });
-  }, [items, searchQuery]);
-
-  const canCreate = organizations.length > 0 && projects.length > 0;
-  const searchActive = Boolean(searchQuery.trim());
-
-  useRegisterBoardMobileActions(
-    !loading && !error && items.length > 0
-      ? {
-          // ponytail: FAB Filter requires BoardMobileShellActions.onCreated; hub create stays on the header button.
-          onCreated: async () => undefined,
-          openFilters: () => setMobileFiltersOpen(true),
-        }
-      : null,
-  );
-
-  const commitDelete = useCallback(async () => {
-    const row = deleteTargetRef.current;
-    if (!row) return;
-    setDeleting(true);
-    try {
-      await deleteSeoSite(row.org.id, row.project.id, row.site.id);
-      setItems((prev) => prev.filter((item) => item.site.id !== row.site.id));
-    } catch (err) {
-      setError(userMessage(err, WEB_ERROR.DELETE, { thing: 'this SEO site' }));
-    } finally {
-      deleteTargetRef.current = null;
-      setDeleteTarget(null);
-      setDeleting(false);
+  function receive(list: NameCandidate[]) {
+    const current = candidatesRef.current;
+    const byId = new Map(current.map((item) => [item.id, item]));
+    const fresh = list.filter((item) => !byId.has(item.id));
+    // Hearts belong to this page: a check that returns late must not undo one.
+    const updates = list
+      .filter((item) => byId.has(item.id))
+      .map((item) => ({ ...item, favorited: byId.get(item.id)?.favorited }));
+    replaceCandidates([...mergeCheckedCandidates(current, updates), ...fresh]);
+    if (fresh.length) {
+      setAnnouncement(
+        `${hubCountLabel(candidatesRef.current.length, 'name')} found. Checking domains.`,
+      );
     }
-  }, []);
+  }
 
-  const deferredDelete = useDeferredDelete(commitDelete);
-
-  function setSearchQuery(value: string) {
-    setSearchParams(
-      (current) => {
-        const next = new URLSearchParams(current);
-        if (value) next.set('q', value);
-        else next.delete('q');
-        return next;
+  async function search(
+    target: ProjectNameSession,
+    total: number,
+    refinement: string | undefined,
+    controller: AbortController,
+  ) {
+    const existing = candidatesRef.current;
+    setRun({ total, before: new Set(existing.map((item) => item.id)) });
+    const result = await runNameSearch({
+      sessionId: target.id,
+      whatItIs: target.productDescription.whatItIs || target.title,
+      title: target.title,
+      existing,
+      total,
+      refinement,
+      signal: controller.signal,
+      onCandidates: (list) => {
+        if (runRef.current === controller) receive(list);
       },
-      { replace: true },
+    });
+    if (runRef.current !== controller || controller.signal.aborted) return;
+    setRun(null);
+    const all = candidatesRef.current;
+    if (result.failed) {
+      setFailed({ total: all.length ? SEARCH_GROUP : total, refinement });
+    }
+    setAnnouncement(all.length ? summary(all) : '');
+  }
+
+  async function searchAgain(total: number, refinement?: string) {
+    if (!session) return;
+    const controller = startController();
+    // The pressed control goes away while names arrive; Stop takes the focus.
+    actionRef.current?.focus();
+    await search(session, total, refinement, controller);
+  }
+
+  async function createAndSearch(text: string) {
+    const controller = startController();
+    setRun({ total: SEARCH_SIZE, before: new Set(candidatesRef.current.map((item) => item.id)) });
+    try {
+      const created = await createNameSession(createNameSessionBasics(searchTitle(text), text));
+      if (controller.signal.aborted) return;
+      const loaded = await fetchNameSession(created.id);
+      if (controller.signal.aborted) return;
+      show(loaded);
+      setSearchParams({ session: loaded.id });
+      await search(loaded, SEARCH_SIZE, undefined, controller);
+    } catch {
+      if (controller.signal.aborted) return;
+      setRun(null);
+      setFailed({ total: SEARCH_SIZE, create: true });
+    }
+  }
+
+  function submit() {
+    const text = draft.trim();
+    setBlank(!text);
+    if (!text) {
+      inputRef.current?.focus();
+      return;
+    }
+    if (session && text === (session.productDescription.whatItIs ?? '').trim()) {
+      void searchAgain(candidates.length ? SEARCH_GROUP : SEARCH_SIZE);
+    } else {
+      void createAndSearch(text);
+    }
+  }
+
+  function stop() {
+    runRef.current?.abort();
+    setRun(null);
+    setAnnouncement(
+      candidatesRef.current.length ? `Stopped. ${summary(candidatesRef.current)}` : 'Stopped.',
     );
   }
 
-  function openCreate() {
-    const defaultOrg = organizations.length === 1 ? organizations[0].id : '';
-    const projectsForOrg = defaultOrg
-      ? projects.filter((project) => project.organizationId === defaultOrg)
-      : [];
-    setCreateOrgId(defaultOrg);
-    setCreateProjectId(projectsForOrg.length === 1 ? projectsForOrg[0].id : '');
+  function setFavorite(id: string, favorited: boolean) {
+    replaceCandidates(
+      candidatesRef.current.map((item) => (item.id === id ? { ...item, favorited } : item)),
+    );
+  }
+
+  function toggleHeart(candidate: NameCandidate) {
+    if (!session) return;
+    const target = session.id;
+    const { id } = candidate;
+    const favorited = candidate.favorited !== true;
+    if (!heartSaved.current.has(id)) heartSaved.current.set(id, !favorited);
+    heartWanted.current.set(id, favorited);
+    setHeartError(null);
+    setFavorite(id, favorited);
+    // One at a time, so the server ends on the last press.
+    heartQueue.current = heartQueue.current.then(async () => {
+      try {
+        await setNameCandidateFavorite(target, id, { favorited });
+        heartSaved.current.set(id, favorited);
+        if (heartWanted.current.get(id) === favorited) heartSaved.current.delete(id);
+      } catch (err) {
+        if (heartWanted.current.get(id) !== favorited) return;
+        setFavorite(id, heartSaved.current.get(id) === true);
+        heartSaved.current.delete(id);
+        setHeartError(userMessage(err, WEB_ERROR.SAVE, { thing: `the heart on ${candidate.name}` }));
+      }
+    });
+  }
+
+  const running = run !== null;
+  const atStart = !sessionId && !running && !failed;
+  const failedEmpty = failed !== null && candidates.length === 0;
+  const arrived = run ? candidates.filter((item) => !run.before.has(item.id)) : [];
+  const checking = new Set(
+    arrived.filter((item) => !item.domainChecks?.length).map((item) => item.id),
+  );
+
+  // Start-page lists. One request each, and a failure stays in its own section.
+  useEffect(() => {
+    if (sessionId) return;
+    let cancelled = false;
+    setSitesError(null);
+    setRecentsError(null);
+    fetchAllSeoSites()
+      .then((list) => !cancelled && setSites(list))
+      .catch((err) => {
+        if (!cancelled) setSitesError(userMessage(err, WEB_ERROR.LOAD, { thing: 'your sites' }));
+      });
+    fetchNameSessions()
+      .then((list) => {
+        if (cancelled) return;
+        setRecents(
+          list
+            .filter((item) => item.mine)
+            .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
+            .slice(0, 3),
+        );
+      })
+      .catch((err) => {
+        if (!cancelled) {
+          setRecentsError(userMessage(err, WEB_ERROR.LOAD, { thing: 'your recent names' }));
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [sessionId]);
+
+  const subtitle = running
+    ? `${hubCountLabel(candidates.length, 'name')}, ${candidates.filter((item) => item.domainChecks?.length).length} checked`
+    : failedEmpty
+      ? 'No names found'
+      : session
+        ? summary(candidates)
+        : atStart && sites?.length
+          ? hubCountLabel(sites.length, 'site')
+          : null;
+
+  function openName(candidateId: string) {
+    setSearchParams((current) => {
+      const next = new URLSearchParams(current);
+      next.set('name', candidateId);
+      return next;
+    });
+  }
+
+  /** A list row is a real link that the router follows. */
+  function rowLink(to: string) {
+    return {
+      href: to,
+      onClick: (event: MouseEvent) => {
+        if (event.metaKey || event.ctrlKey || event.shiftKey) return;
+        event.preventDefault();
+        navigate(to);
+      },
+    };
+  }
+
+  return (
+    <div className="page-shell seo-hub-page hub-page">
+      <header className="page-header">
+        <h1>SEO</h1>
+        {subtitle && <p className="page-subtitle">{subtitle}</p>}
+      </header>
+
+      <NameFinder
+        value={draft}
+        action={running ? 'stop' : failedEmpty ? 'retry' : 'find'}
+        primary={!running && (failedEmpty || candidates.length === 0)}
+        invalid={blank}
+        inputRef={inputRef}
+        actionRef={actionRef}
+        onChange={(value) => {
+          setDraft(value);
+          if (value.trim()) setBlank(false);
+        }}
+        onSubmit={submit}
+        onStop={stop}
+      />
+
+      <p className="sr-only" role="status">
+        {announcement}
+      </p>
+
+      {sessionId && !session && !loadError && <p className="status-message">Loading names...</p>}
+      {loadError && <Notice tone="danger" title={loadError} />}
+      {heartError && <Notice tone="danger" title={heartError} />}
+      {failedEmpty && (
+        <p className="seo-finder-error" role="alert">
+          The names did not load. Try again in a moment.
+        </p>
+      )}
+      {failed && !failedEmpty && (
+        <Notice
+          tone="danger"
+          title={
+            failed.create
+              ? 'The names did not load. Try again in a moment.'
+              : `${failed.total} more names did not load.`
+          }
+          actions={
+            <Button
+              onClick={() =>
+                failed.create ? submit() : void searchAgain(failed.total, failed.refinement)
+              }
+            >
+              Try again
+            </Button>
+          }
+        />
+      )}
+
+      {session && (
+        <NameResults
+          candidates={candidates}
+          checking={checking}
+          running={running}
+          remaining={run ? run.total - arrived.length : 0}
+          onRefine={(refinement) => void searchAgain(SEARCH_GROUP, refinement)}
+          onHeart={toggleHeart}
+          onOpen={NAME_TOOLS_READY ? openName : undefined}
+          compareHref={NAME_TOOLS_READY ? `/seo?session=${session.id}&view=compare` : undefined}
+        />
+      )}
+      {!session && running && (
+        <p className="seo-more">Finding {hubCountLabel(run.total, 'name')}...</p>
+      )}
+
+      {atStart && (
+        <>
+          {NAME_TOOLS_READY && (
+            <Link className="text-link seo-check-link" to="/seo?view=check">
+              Check a name I have
+            </Link>
+          )}
+          <div className="seo-start">
+            {(recents.length > 0 || recentsError) && (
+              <section aria-label="Recent names">
+                <GroupLabel text="Recent names" />
+                {recentsError && <Notice tone="danger" title={recentsError} />}
+                <ul>
+                  {recents.map((item) => (
+                    <li key={item.id}>
+                      <ListRow
+                        title={item.title}
+                        detail={
+                          item.recommendedName
+                            ? 'Name chosen'
+                            : `${hubCountLabel(item.candidateCount, 'name')}, ${item.keptCount ?? 0} kept`
+                        }
+                        meta={item.recommendedName ? 'Open' : 'Continue'}
+                        metaTone="link"
+                        {...rowLink(
+                          item.participationMode === 'team'
+                            ? `/names/${item.id}`
+                            : `/seo?session=${item.id}`,
+                        )}
+                      />
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
+            <YourSites sites={sites} error={sitesError} rowLink={rowLink} />
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
+function summary(candidates: NameCandidate[]) {
+  const free = candidates.filter((item) => availabilityOf(item, 'com') === 'available').length;
+  return `${hubCountLabel(candidates.length, 'name')}, ${free} with .com available`;
+}
+
+function YourSites(props: {
+  sites: SeoHubSite[] | null;
+  error: string | null;
+  rowLink(to: string): { href: string; onClick(event: MouseEvent): void };
+}) {
+  const navigate = useNavigate();
+  const [open, setOpen] = useState(false);
+  const [organizations, setOrganizations] = useState<Organization[]>([]);
+  const [projects, setProjects] = useState<Project[] | null>(null);
+  const [orgId, setOrgId] = useState('');
+  const [projectId, setProjectId] = useState('');
+  const [hostname, setHostname] = useState('');
+  const [createError, setCreateError] = useState<string | null>(null);
+  const [creating, setCreating] = useState(false);
+
+  const projectOptions = useMemo(
+    () => (projects ?? []).filter((project) => project.organizationId === orgId),
+    [projects, orgId],
+  );
+
+  function chooseOrg(value: string, all: Project[]) {
+    const own = all.filter((project) => project.organizationId === value);
+    setOrgId(value);
+    setProjectId(own.length === 1 ? own[0].id : '');
+  }
+
+  // Organizations and projects are read on demand, to keep the page at one request per list.
+  async function openCreate() {
+    setOpen(true);
     setHostname('');
     setCreateError(null);
-    setCreateOpen(true);
+    setOrgId('');
+    setProjectId('');
+    try {
+      const orgs = await fetchOrganizations();
+      const all = (await Promise.all(orgs.map((org) => fetchProjects(org.id)))).flat();
+      setOrganizations(orgs);
+      setProjects(all);
+      if (orgs.length === 1) chooseOrg(orgs[0].id, all);
+    } catch (err) {
+      setCreateError(userMessage(err, WEB_ERROR.LOAD, { thing: 'your projects' }));
+    }
   }
 
   async function handleCreate() {
-    if (!createOrgId) {
+    if (!orgId) {
       setCreateError(catalogMessage(WEB_ERROR.VAL_ORG));
       return;
     }
-    if (!createProjectId) {
+    if (!projectId) {
       setCreateError(catalogMessage(WEB_ERROR.VAL_PROJECT));
       return;
     }
@@ -168,13 +488,9 @@ export function SeoHubPage() {
     setCreating(true);
     setCreateError(null);
     try {
-      const created = await createSeoSite(createOrgId, createProjectId, {
-        hostname: address,
-      });
-      setCreateOpen(false);
-      navigate(
-        `/organizations/${createOrgId}/projects/${createProjectId}/seo/${created.id}`,
-      );
+      const created = await createSeoSite(orgId, projectId, { hostname: address });
+      setOpen(false);
+      navigate(`/organizations/${orgId}/projects/${projectId}/seo/${created.id}`);
     } catch (err) {
       setCreateError(userMessage(err, WEB_ERROR.CREATE, { thing: 'this SEO site' }));
     } finally {
@@ -182,140 +498,50 @@ export function SeoHubPage() {
     }
   }
 
-  function requestHubDelete(row: HubSite) {
-    deleteTargetRef.current = row;
-    setDeleteTarget(row);
-    deferredDelete.requestDelete();
-  }
-
-  const filterPanel = (
-    <>
-      <Field
-        label="Search"
-        className="board-filter-field board-filter-search"
-        type="search"
-        value={searchQuery}
-        onChange={(event) => setSearchQuery(event.target.value)}
-        placeholder="Filter by title"
-        aria-label="Filter SEO sites by title"
-      />
-    </>
-  );
-
   return (
-    <div className="page-shell seo-hub-page hub-page">
-      <header className="page-header">
-        <h1>SEO</h1>
-        {!loading && !error && items.length > 0 && (
-          <p className="page-subtitle">{hubCountLabel(items.length, 'site')}</p>
-        )}
-      </header>
-
-      {loading && <p className="status-message">Loading SEO sites...</p>}
-      {error && <Notice tone="danger" title={error} />}
-
-      {!loading && !error && items.length === 0 && (
-        <EmptyState
-          icon="seo"
-          title="No SEO sites yet."
-          body={
-            canCreate
-              ? 'Add a public site address to run an audit.'
-              : 'Join an organization to add a site, or open a project you already belong to.'
-          }
-          action={
-            canCreate ? (
-              <Button variant="primary" onClick={openCreate}>
-                New SEO site
-              </Button>
-            ) : (
-              <Link to="/organizations" className="text-link">
-                Open a project
-              </Link>
-            )
-          }
-        />
-      )}
-
-      {!loading && !error && items.length > 0 && (
-        <>
-          <PageFiltersToolbar
-            open={filtersOpen}
-            onOpenChange={setFiltersOpen}
-            activeFilterCount={searchActive ? 1 : 0}
-            panel={filterPanel}
-            mobileOverlayOpen={mobileFiltersOpen}
-            onMobileOverlayOpenChange={setMobileFiltersOpen}
-            showToggleOnMobile
-          >
-            {canCreate && (
-              <Button variant="primary" onClick={openCreate}>
-                New SEO site
-              </Button>
-            )}
-          </PageFiltersToolbar>
-
-          {visibleItems.length === 0 ? (
-            <EmptyState
-              role="status"
-              title={`No SEO sites match these filters. 0 of ${items.length}`}
-              action={<Button onClick={() => setSearchQuery('')}>Clear filters</Button>}
+    <section aria-label="Your sites">
+      <GroupLabel
+        text="Your sites"
+        actions={<Button onClick={() => void openCreate()}>New site</Button>}
+      />
+      {props.error && <Notice tone="danger" title={props.error} />}
+      {!props.error && props.sites === null && <p className="status-message">Loading sites...</p>}
+      {props.sites?.length === 0 && <p className="status-message">No SEO sites yet.</p>}
+      <ul>
+        {props.sites?.map((site) => (
+          <li key={site.id}>
+            <ListRow
+              title={site.title || site.hostname}
+              detail={`${site.organizationName} / ${site.projectName}`}
+              meta="Open audit"
+              metaTone="link"
+              {...props.rowLink(
+                `/organizations/${site.organizationId}/projects/${site.projectId}/seo/${site.id}`,
+              )}
             />
-          ) : (
-            <div className="names-session-list-wrap">
-              <ul className="names-session-list">
-                {visibleItems.map((item) => (
-                  <li
-                    key={item.site.id}
-                    className="names-session-row entity-card"
-                    style={{ '--entity-accent': getProjectColor(item.project) } as CSSProperties}
-                  >
-                    <div className="names-session-row-main">
-                      <h2 className="names-session-row-title">
-                        <Link
-                          to={`/organizations/${item.org.id}/projects/${item.project.id}/seo/${item.site.id}`}
-                        >
-                          {item.site.title || item.site.hostname}
-                        </Link>
-                      </h2>
-                      <p className="names-session-row-meta">
-                        {item.site.hostname} · {item.org.name} · {item.project.name}
-                        {item.site.gscConnected ? ' · Search Console connected' : ''}
-                      </p>
-                      <span className="hub-card-open" aria-hidden="true">
-                        Open site audit
-                      </span>
-                    </div>
-                    <div className="names-session-row-actions">
-                      <Button
-                        variant="quiet-danger" size="sm"
-                        onClick={() => requestHubDelete(item)}
-                      >
-                        Delete
-                      </Button>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-        </>
-      )}
+          </li>
+        ))}
+      </ul>
 
       <Dialog
-        open={createOpen}
-        onClose={() => (creating ? undefined : setCreateOpen(false))}
+        open={open}
+        onClose={() => (creating ? undefined : setOpen(false))}
         title="New SEO site"
       >
         <div className="names-create-form">
+          {projects?.length === 0 && (
+            <p>
+              <Link to="/organizations" className="text-link">
+                Open a project
+              </Link>{' '}
+              first.
+            </p>
+          )}
           <Select
             label="Organization"
             aria-label="Organization"
-            value={createOrgId}
-            onSelect={(value) => {
-              setCreateOrgId(value);
-              setCreateProjectId('');
-            }}
+            value={orgId}
+            onSelect={(value) => chooseOrg(value, projects ?? [])}
             options={[
               { value: '', label: 'Select organization' },
               ...organizations.map((org) => ({ value: org.id, label: org.name })),
@@ -324,15 +550,12 @@ export function SeoHubPage() {
           <Select
             label="Project"
             aria-label="Project"
-            value={createProjectId}
-            onSelect={setCreateProjectId}
-            disabled={!createOrgId}
+            value={projectId}
+            onSelect={setProjectId}
+            disabled={!orgId}
             options={[
               { value: '', label: 'Select project' },
-              ...createProjectOptions.map((project) => ({
-                value: project.id,
-                label: project.name,
-              })),
+              ...projectOptions.map((project) => ({ value: project.id, label: project.name })),
             ]}
           />
           <Field
@@ -350,54 +573,15 @@ export function SeoHubPage() {
           />
           {createError && <Notice tone="danger" title={createError} />}
           <div className="hub-actions">
-            <Button
-              variant="primary"
-              disabled={creating}
-              onClick={() => void handleCreate()}
-            >
+            <Button variant="primary" disabled={creating} onClick={() => void handleCreate()}>
               {creating ? 'Creating...' : 'Create'}
             </Button>
-            <Button
-              disabled={creating}
-              onClick={() => setCreateOpen(false)}
-            >
+            <Button disabled={creating} onClick={() => setOpen(false)}>
               Cancel
             </Button>
           </div>
         </div>
       </Dialog>
-
-      <ConfirmDialog
-        open={deferredDelete.confirmOpen}
-        title="Delete SEO site"
-        description={`Delete "${deleteTarget?.site.hostname ?? 'this site'}"? This cannot be undone.`}
-        confirmLabel="Delete"
-        danger
-        returnFocus={focusAfterDelete}
-        busy={deleting}
-        onConfirm={() => void deferredDelete.confirm()}
-        onCancel={() => {
-          deferredDelete.cancel();
-          deleteTargetRef.current = null;
-          setDeleteTarget(null);
-        }}
-      />
-
-      {deferredDelete.toastOpen ? (
-        <Toast
-          open
-          message="SEO site deleted"
-          actionLabel="Undo"
-          onAction={() => {
-            deferredDelete.undo();
-            deleteTargetRef.current = null;
-            setDeleteTarget(null);
-          }}
-          onDismiss={() => {
-            void deferredDelete.dismiss();
-          }}
-        />
-      ) : null}
-    </div>
+    </section>
   );
 }

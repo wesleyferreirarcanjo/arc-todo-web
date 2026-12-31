@@ -73,10 +73,11 @@ export function deleteNameSession(
 export function checkNameCandidate(
   sessionId: string,
   name: string,
+  signal?: AbortSignal,
 ): Promise<NameCandidate> {
   return apiRequest<NameCandidate>(
     `${sessionPath(sessionId)}/check`,
-    { method: 'POST', body: { name } },
+    { method: 'POST', body: { name }, signal },
   );
 }
 

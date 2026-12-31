@@ -10,6 +10,13 @@ export type SeoSite = {
   updatedAt: string;
 };
 
+/** A row of `GET /seo-sites`. */
+export type SeoHubSite = SeoSite & {
+  organizationId: string;
+  organizationName: string;
+  projectName: string;
+};
+
 export type SeoAuditPage = {
   id: string;
   runId: string;

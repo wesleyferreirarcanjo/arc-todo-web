@@ -1,6 +1,7 @@
 import { apiRequest } from './client';
 import type {
   SeoAudit,
+  SeoHubSite,
   SeoKeywordsResult,
   SeoSettings,
   SeoSite,
@@ -8,6 +9,11 @@ import type {
 
 function seoBasePath(orgId: string, projectId: string): string {
   return `/organizations/${orgId}/projects/${projectId}/seo-sites`;
+}
+
+/** Every SEO site the person can see, in one request. */
+export function fetchAllSeoSites(): Promise<SeoHubSite[]> {
+  return apiRequest<SeoHubSite[]>('/seo-sites');
 }
 
 export function fetchProjectSeoSites(
