@@ -35,7 +35,10 @@ const SECTIONS: { icon: IconName; title: string; lines: [string, string][] }[] =
   {
     icon: 'play',
     title: 'Start work',
-    lines: [['Ready', 'pick goals, then copy the text into the AI opened in that project.']],
+    lines: [
+      ['Ready', 'pick cards, or drag one to Running.'],
+      ['Copy to start', 'paste the text in the AI opened in that project.'],
+    ],
   },
 ];
 const TIPS = ['Press a card to open the whole goal.', 'Press an agent name to see its steps or stop it.', 'The path at the top takes you back.'];

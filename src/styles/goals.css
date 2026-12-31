@@ -1700,6 +1700,12 @@ a.goal-chip:hover {
     padding-bottom: 5rem;
   }
 
+  /* "Needs you" takes the line it is on. */
+  .goals-page [data-guide='needs'] {
+    display: grid;
+    flex: 1;
+  }
+
   /* Five stage names with their counts do not fit side by side: the count goes under the name. */
   body:has(.goals-page) .mobile-bottom-app-bar-surface .board-status-tab {
     flex-direction: column;
