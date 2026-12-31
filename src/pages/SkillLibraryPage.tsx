@@ -268,14 +268,14 @@ function Catalog({ scope, position, Refresh }: {
             : !ready ? 'Choose a project' : loading ? 'Loading library...' : null}
         </p>
       </header>
-      {mobile && <IconButton {...filterButton} label={filtersOpen ? 'Close filters' : 'Filters'}
+      {mine && Refresh && <Refresh onRefresh={reload} />}
+      {mobile && <IconButton {...filterButton} className="library-filter-toggle" label={filtersOpen ? 'Close filters' : 'Filters'}
         icon={filtersOpen ? 'close' : 'filter'} size="lg" />}
       <div className="library-controls" id="library-options" hidden={mine && !optionsOpen && (filtered || page?.total !== 0)}>
         <Button variant="quiet" pressed={mine} onClick={() => !mine && setParams({ scope: 'mine' })}>Mine</Button>
         <Button variant="quiet" pressed={!mine} onClick={() => mine && setParams({ scope: 'project' })}>Project</Button>
         {!mine && <ProjectPicker value={scope.projectId ?? ''} onSelect={id => setParams({ scope: 'project', projectId: id })} />}
         {!mine && <span>Only entries shared with this project</span>}
-        {mine && Refresh && <Refresh onRefresh={reload} />}
         {mine && kind === 'skill' && <Select label="Agent" hideLabel value={agent ?? ''} onSelect={value => change({ agent: value })}
           options={[{ value: '', label: 'All agents' }, ...Object.entries(agents).map(([value, label]) => ({ value, label }))]} />}
         {page?.lastSuccessfulAt && <time dateTime={page.lastSuccessfulAt}>
@@ -316,7 +316,7 @@ function Catalog({ scope, position, Refresh }: {
           </div>
           <footer className="library-choices">
             <Button variant="quiet" onClick={clear}>Clear filters</Button>
-            {mine && <IconButton icon="more-vertical" variant="quiet" label="Project, refresh and agent options"
+            {mine && <IconButton icon="more-vertical" variant="quiet" label="Project and agent options"
               aria-controls="library-options" aria-expanded={optionsOpen} onClick={() => setOptionsOpen(!optionsOpen)} />}
             <Button variant="primary" onClick={done}>Done</Button>
           </footer>

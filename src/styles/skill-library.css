@@ -60,8 +60,8 @@
   gap: 0.5rem;
 }
 
-.library-heading {
-  justify-content: space-between;
+.library-heading .page-header {
+  margin-inline-end: auto;
 }
 
 .library-controls[hidden] {
@@ -72,11 +72,15 @@
   min-height: 1.5em;
 }
 
-.library-controls {
-  justify-content: flex-end;
+.library-controls,
+.library-refresh-status {
   min-width: 0;
   color: var(--text-muted);
   font-size: var(--type-label);
+}
+
+.library-controls {
+  justify-content: flex-end;
 }
 
 .library-picker {
@@ -330,25 +334,36 @@
   }
 
   .library-heading {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    gap: 0.25rem;
     min-height: 3.8125rem;
-    align-items: flex-start;
-    row-gap: 1.25rem;
+    align-items: start;
+    --control-height: var(--touch-target);
   }
 
-  .library-heading > button:not(:hover) { background: transparent; }
-  .library-heading > button {
-    margin: -0.25rem 3.25rem 0 0;
+  .library-heading > button { margin-top: -0.25rem; }
+  .library-heading .library-filter-toggle:not(:hover) { background: transparent; }
+  .library-filter-toggle {
+    grid-column: 3;
+    margin-inline-end: 3.25rem;
   }
 
-  .app-main .library-heading .page-header {
-    margin: 0;
-    max-width: calc(100% - 6.5rem);
+  .library-heading .page-header {
+    display: contents;
+  }
+
+  .library-heading .page-subtitle { margin: 0; }
+  .library-heading .page-subtitle,
+  .library-heading > .library-picker,
+  .library-refresh-status,
+  .library-controls {
+    grid-column: 1 / -1;
+    order: 1;
   }
 
   .library-controls {
     justify-content: flex-start;
-    flex-basis: 100%;
-    --control-height: var(--touch-target);
   }
 
   .library-tabs {
@@ -409,6 +424,16 @@
   .library-filters footer button:last-child { min-width: min(43.3%, 7.875rem); }
   .library-filters footer button { padding-inline: 0.25rem; }
   .library-filters footer button:nth-child(2):not(:last-child) { min-width: 2.75rem; margin-inline: -0.125rem; }
+}
+
+@media (max-width: 23em) {
+  .library-heading h1 { grid-column: span 2; }
+  .library-heading .page-subtitle { grid-column: 1 / 3; align-self: center; }
+  .library-heading > button:not(.library-filter-toggle) {
+    grid-area: 2 / 3;
+    justify-self: end;
+    margin-top: 0.25rem;
+  }
 }
 
 @media (prefers-reduced-motion: no-preference) {

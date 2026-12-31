@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ProtectedRoute } from '../components/ProtectedRoute';
+import { RefreshControl } from '../components/skill-library/RefreshControl';
 import { apiRequest } from '../lib/api/client';
 import { SkillLibraryPage } from './SkillLibraryPage';
 
@@ -22,10 +23,10 @@ const results = {
   lastSuccessfulAt: null, partial: false, unavailableSources: [], nextCursor: null,
 };
 
-function open(path = '/skill-library') {
+function open(path = '/skill-library', Refresh?: typeof RefreshControl) {
   const router = createMemoryRouter([
     { element: <ProtectedRoute />, children: [{
-      path: '/skill-library/:entryId?', element: <SkillLibraryPage Detail={({ entryId }) => <p>Reading {entryId}</p>} />,
+      path: '/skill-library/:entryId?', element: <SkillLibraryPage Refresh={Refresh} Detail={({ entryId }) => <p>Reading {entryId}</p>} />,
     }] },
     { path: '/login', element: <p>Sign in</p> },
   ], { initialEntries: [path] });
@@ -83,6 +84,21 @@ describe('Skill library', () => {
     expect(screen.getByRole('button', { name: 'Tasks 1', pressed: true })).toBeVisible();
   });
 
+  it.each([false, true])('refreshes Mine with Filters closed (mobile %s)', async mobile => {
+    vi.stubGlobal('matchMedia', () => ({ matches: mobile, addEventListener: vi.fn(), removeEventListener: vi.fn() }));
+    request.mockImplementation(async path => {
+      if (path === '/skill-library/refresh/devices') return [{ id: 'pc', name: 'Desk' }];
+      if (path === '/skill-library/refresh') return { status: 'succeeded' };
+      return results;
+    });
+    open('/skill-library', RefreshControl);
+    await screen.findByRole('listitem');
+    expect(screen.getByRole('button', { name: 'Filters' })).toHaveAttribute('aria-expanded', 'false');
+    await userEvent.click(screen.getByRole('button', { name: 'Refresh' }));
+    expect(await screen.findByText('Library updated')).toBeVisible();
+    expect(request.mock.calls.filter(([path]) => path.startsWith('/skill-library/entries'))).toHaveLength(2);
+  });
+
   it('opens the phone scope controls with Filters and keeps the project picker reachable', async () => {
     vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() }));
     request.mockImplementation(async path => path === '/organizations' ? [] :
@@ -91,7 +107,7 @@ describe('Skill library', () => {
     expect(await screen.findByText('Codex · Auto, Claude Code · Manual')).toBeVisible();
     expect(screen.queryByRole('button', { name: 'Project' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Filters' }));
-    fireEvent.click(screen.getByRole('button', { name: /Project, refresh/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Project and agent options' }));
     fireEvent.click(screen.getByRole('button', { name: 'Project' }));
     expect(await screen.findByRole('combobox')).toBeVisible();
   });
