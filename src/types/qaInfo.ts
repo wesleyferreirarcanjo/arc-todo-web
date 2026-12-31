@@ -4,6 +4,8 @@ export type QaEnvironment = {
   notes?: string;
   /** Missing reads as `live`: only test addresses keep a password. */
   kind?: 'test' | 'live';
+  /** The app's name in the Observer, for reading its errors. */
+  observerApp?: string;
 };
 
 export type QaFake = {
@@ -37,6 +39,7 @@ export type ProjectQaInfo = {
   fakes?: QaFake[];
   logins?: QaLogin[];
   notes: string | null;
+  liveErrors?: boolean;
   updatedById: string | null;
   createdAt: string | null;
   updatedAt: string | null;
@@ -47,4 +50,5 @@ export type UpdateProjectQaInfoInput = {
   users?: QaUser[];
   fakes?: QaFake[];
   notes?: string | null;
+  liveErrors?: boolean;
 };

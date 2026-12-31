@@ -13,8 +13,8 @@ describe('QA info draft validation', () => {
     expect(
       validateQaDraft({
         environments: [
-          { key: '1', name: 'Staging', url: 'https://example.com', notes: '' },
-          { key: '2', name: '', url: '', notes: '' },
+          { key: '1', name: 'Staging', url: 'https://example.com', notes: '', observerApp: '' },
+          { key: '2', name: '', url: '', notes: '', observerApp: '' },
         ],
         users: [{ key: 'u', label: 'Member', email: '', howToSignIn: '', notes: '' }],
       }),
@@ -25,7 +25,7 @@ describe('QA info draft validation', () => {
     expect(
       validateQaDraft({
         environments: [
-          { key: '1', name: 'URL ruim', url: 'nao-e-um-site', notes: '' },
+          { key: '1', name: 'URL ruim', url: 'nao-e-um-site', notes: '', observerApp: '' },
         ],
         users: [],
       }),

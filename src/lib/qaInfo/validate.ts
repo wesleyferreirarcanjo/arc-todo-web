@@ -12,6 +12,7 @@ export type QaEnvironmentDraft = {
   url: string;
   notes: string;
   kind: 'test' | 'live';
+  observerApp: string;
 };
 
 export type QaUserDraft = {
@@ -47,7 +48,7 @@ export function isHttpUrl(value: string): boolean {
 }
 
 export function emptyEnvironmentDraft(key: string): QaEnvironmentDraft {
-  return { key, name: '', url: '', notes: '', kind: 'live' };
+  return { key, name: '', url: '', notes: '', kind: 'live', observerApp: '' };
 }
 
 export function emptyUserDraft(key: string): QaUserDraft {
@@ -77,7 +78,7 @@ export function validateQaDraft(input: {
     const name = item.name.trim();
     const url = item.url.trim();
     const notes = item.notes.trim();
-    if (!name && !url && !notes) {
+    if (!name && !url && !notes && !item.observerApp.trim()) {
       continue;
     }
     if (!name) {

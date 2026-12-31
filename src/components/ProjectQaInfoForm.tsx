@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Button, ConfirmDialog, Field, Notice, Segmented, Toast } from 'arc-frontend/react';
+import { Button, ConfirmDialog, Field, Notice, Segmented, Switch, Toast } from 'arc-frontend/react';
 import { useDeferredDelete } from '../hooks/useDeferredDelete';
 import { userMessage, WEB_ERROR } from '../lib/errors/messages';
 import {
@@ -80,6 +80,7 @@ export function ProjectQaInfoForm({
   const reading = useRef(new Set<string>());
   const errorRef = useRef<HTMLDivElement>(null);
   const [notes, setNotes] = useState('');
+  const [liveErrors, setLiveErrors] = useState(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -114,6 +115,7 @@ export function ProjectQaInfoForm({
     setFakes(draft.fakes);
     setLogins(profile.logins ?? []);
     setNotes(draft.notes);
+    setLiveErrors(profile.liveErrors === true);
   }
 
   async function showPassword(row: QaUserDraft) {
@@ -204,6 +206,8 @@ export function ProjectQaInfoForm({
             url: item.url.trim(),
             notes: item.notes.trim() || undefined,
             kind: item.kind,
+            // Sent even when empty: leaving it out keeps the saved one.
+            observerApp: item.observerApp.trim(),
           }))
           .filter((item) => item.name || item.url || item.notes),
         users: users
@@ -225,6 +229,7 @@ export function ProjectQaInfoForm({
           }))
           .filter((item) => item.service),
         notes: notes.trim() ? notes.trim() : null,
+        liveErrors,
       });
       try {
         for (const login of plan.saves) {
@@ -315,6 +320,12 @@ export function ProjectQaInfoForm({
               }
             />
             <Field
+              label="App name in Observer"
+              autoComplete="off"
+              value={item.observerApp}
+              onChange={(event) => patchEnvironment(item.key, { observerApp: event.target.value })}
+            />
+            <Field
               label="Notes"
               value={item.notes}
               onChange={(event) => patchEnvironment(item.key, { notes: event.target.value })}
@@ -339,6 +350,12 @@ export function ProjectQaInfoForm({
             Add address
           </Button>
         </div>
+        <Switch
+          label="Turn live errors into bugs"
+          detail="Reads the addresses that have an app name."
+          checked={liveErrors}
+          onChange={(event) => setLiveErrors(event.target.checked)}
+        />
       </section>
 
       <section className="qa-info-section" aria-labelledby={`${formId}-users`}>
