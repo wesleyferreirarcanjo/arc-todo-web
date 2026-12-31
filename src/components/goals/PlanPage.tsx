@@ -2,11 +2,15 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Button, EmptyState, Icon, IconButton, Notice, Toast } from 'arc-frontend/react';
 import { useMediaQuery, SHELL_MOBILE_QUERY } from '../../hooks/useMediaQuery';
-import { fetchGoal, fetchGoals, type Goal, type GoalCard, type GoalProjectSummary, type Need, type Rule } from '../../lib/api/goals';
+import {
+  fetchGoal, fetchGoals, fetchGoalSystems, type Goal, type GoalCard, type GoalProjectSummary, type GoalSystem, type Need,
+  type Rule,
+} from '../../lib/api/goals';
 import {
   answerAll, answerNeed, createFeature, fetchPlanText, fetchRules, undoNeed,
 } from '../../lib/api/plan';
-import { fetchSystems, patchGoal, saveGoals, type GoalSystem } from '../../lib/api/goalWindow';
+import { patchGoal, saveGoals } from '../../lib/api/goalWindow';
+import { forgetGoalSystems } from '../../hooks/useBoardGoals';
 import { userMessage, WEB_ERROR } from '../../lib/errors/messages';
 import { useMotionTransition } from '../../lib/motion/useMotionTransition';
 import { AddFeaturesDialog } from './AddFeaturesDialog';
@@ -26,7 +30,7 @@ interface Data {
 
 async function readPlan(orgId: string, projectId: string, systemId: string): Promise<Data> {
   const [systems, page, rules] = await Promise.all([
-    fetchSystems(orgId, projectId),
+    fetchGoalSystems(orgId, projectId),
     // ponytail: one page of 200 goals; follow `next` when a system has more.
     fetchGoals({ projectId, systemId, limit: '200' }),
     fetchRules(orgId, projectId),
@@ -235,6 +239,8 @@ export function PlanPage({ project, systemId, go }: Props) {
     try {
       await saveGoals(orgId, projectId, items);
     } finally {
+      // The board reads the systems once, so it is told to read them again.
+      forgetGoalSystems(projectId);
       await load();
     }
   };

@@ -250,6 +250,11 @@ export function GoalsBoard({ route, go, projects, project, openGoal, picked: pic
             onSelect={(system) => go({ system })}
           />
         ) : null}
+        {systemRow ? (
+          <Button size="sm" icon="plan" onClick={() => go({ view: 'plan', system: systemRow.id })}>
+            Plan
+          </Button>
+        ) : null}
         <BugsOnly pressed={bugsOnly} onToggle={() => setBugsOnly((current) => !current)} />
       </div>
       {moveError ? <Notice tone="danger" title={moveError} /> : null}
@@ -299,11 +304,21 @@ export function GoalsPath({ route, go, project }: GoalsSlotProps) {
       <span aria-hidden="true">/</span>
       {system ? (
         <>
-          <Button variant="quiet" size="sm" onClick={() => go({ system: null })}>
+          <Button variant="quiet" size="sm" onClick={() => go({ system: null, view: 'board' })}>
             {project.name}
           </Button>
           <span aria-hidden="true">/</span>
-          <span>{system.name}</span>
+          {route.view === 'plan' ? (
+            <>
+              <Button variant="quiet" size="sm" onClick={() => go({ view: 'board' })}>
+                {system.name}
+              </Button>
+              <span aria-hidden="true">/</span>
+              <span>Plan</span>
+            </>
+          ) : (
+            <span>{system.name}</span>
+          )}
         </>
       ) : (
         <span>{project.name}</span>

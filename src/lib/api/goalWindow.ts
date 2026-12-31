@@ -20,8 +20,6 @@ export interface GoalSystem {
   id: string;
   name: string;
   parentId?: string | null;
-  /** Built before the other features of its system. */
-  shared?: boolean;
 }
 
 const projectPath = (orgId: string, projectId: string) =>

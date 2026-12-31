@@ -1,16 +1,17 @@
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { fetchGoal, fetchGoals, type Goal, type GoalCard, type GoalProjectSummary } from '../../lib/api/goals';
-import { fetchSystems, patchGoal, saveGoals } from '../../lib/api/goalWindow';
+import { fetchGoal, fetchGoals, fetchGoalSystems, type Goal, type GoalCard, type GoalProjectSummary } from '../../lib/api/goals';
+import { patchGoal, saveGoals } from '../../lib/api/goalWindow';
 import * as api from '../../lib/api/plan';
 import { PlanPage } from './PlanPage';
 
-vi.mock('../../lib/api/goals', () => ({ fetchGoal: vi.fn(), fetchGoals: vi.fn() }));
+vi.mock('../../lib/api/goals', () => ({ fetchGoal: vi.fn(), fetchGoals: vi.fn(), fetchGoalSystems: vi.fn() }));
+vi.mock('../../hooks/useBoardGoals', () => ({ forgetGoalSystems: vi.fn() }));
 vi.mock('../../lib/api/plan', () => ({
   createFeature: vi.fn(), fetchRules: vi.fn(), answerNeed: vi.fn(), undoNeed: vi.fn(), answerAll: vi.fn(), fetchPlanText: vi.fn(),
 }));
-vi.mock('../../lib/api/goalWindow', () => ({ fetchSystems: vi.fn(), patchGoal: vi.fn(), saveGoals: vi.fn() }));
+vi.mock('../../lib/api/goalWindow', () => ({ patchGoal: vi.fn(), saveGoals: vi.fn() }));
 
 const project = { organizationId: 'o', projectId: 'p', name: 'Post', acronym: 'pos', blocks: [] } as unknown as GoalProjectSummary;
 
@@ -34,7 +35,7 @@ const open = () => render(<PlanPage project={project} systemId="sys" go={go} />)
 beforeEach(() => {
   vi.clearAllMocks();
   needs = { '1': [need('n1', 'Drag?'), need('n2', 'Repeat?', 'b')], '2': [need('n3', 'Week?')] };
-  vi.mocked(fetchSystems).mockResolvedValue([
+  vi.mocked(fetchGoalSystems).mockResolvedValue([
     { id: 'sys', name: 'Calendar' },
     { id: 'side', name: 'Move by drag', parentId: 'sys' },
     { id: 'shared', name: 'Calendar days', parentId: 'sys', shared: true },

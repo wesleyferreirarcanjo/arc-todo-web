@@ -120,6 +120,10 @@ export function useBoardGoals() {
 }
 
 /** The systems and features of the given projects, each read once. */
+export function forgetGoalSystems(projectId: string): void {
+  asked.delete(projectId);
+}
+
 export function useGoalSystems(projects: GoalProject[]): Map<string, GoalSystem[]> {
   const stored = useSyncExternalStore(subscribe, () => state);
   const key = projects.map((project) => project.projectId).join();

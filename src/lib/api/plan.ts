@@ -1,7 +1,6 @@
-/** The calls of the plan page (#arc-1335), beside `goals.ts` and `goalWindow.ts`. */
+/** The calls of the plan page (#arc-1335), beside `goals.ts`. */
 import { apiRequest } from './client';
-import type { Rule } from './goals';
-import type { GoalSystem } from './goalWindow';
+import type { GoalSystem, Rule } from './goals';
 
 const projectPath = (orgId: string, projectId: string) =>
   `/organizations/${encodeURIComponent(orgId)}/projects/${encodeURIComponent(projectId)}`;
