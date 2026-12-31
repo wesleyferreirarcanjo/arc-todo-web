@@ -20,6 +20,9 @@ export interface GoalWindowSlotProps extends GoalsSlotProps {
   /** True after "New" in the header. */
   creating: boolean;
   onCreateClose: () => void;
+  /** The goals "Needs you" goes through, set at its press. */
+  run?: GoalCard[] | null;
+  onRun?: (run: GoalCard[] | null) => void;
 }
 
 export interface StartTraySlotProps extends GoalsSlotProps {

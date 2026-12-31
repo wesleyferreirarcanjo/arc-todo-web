@@ -165,3 +165,20 @@ export function streamGoals(
     () => onEnd(),
   );
 }
+
+/** What a person answers to a need (#arc-1331). No tool can send it. */
+export type NeedAnswer = { optionId: string } | { ok: true } | { ok: false; note: string };
+
+const needPath = (orgId: string, projectId: string, goalId: string, needId: string) =>
+  `/organizations/${encodeURIComponent(orgId)}/projects/${encodeURIComponent(projectId)}/goals/${encodeURIComponent(goalId)}/needs/${encodeURIComponent(needId)}`;
+
+export function answerNeed(
+  orgId: string, projectId: string, goalId: string, needId: string, answer: NeedAnswer,
+): Promise<unknown> {
+  return apiRequest(`${needPath(orgId, projectId, goalId, needId)}/answer`, { method: 'POST', body: answer });
+}
+
+/** Refused once an agent read the answer. */
+export function undoNeed(orgId: string, projectId: string, goalId: string, needId: string): Promise<unknown> {
+  return apiRequest(`${needPath(orgId, projectId, goalId, needId)}/undo`, { method: 'POST' });
+}

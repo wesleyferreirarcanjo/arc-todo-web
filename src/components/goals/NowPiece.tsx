@@ -44,7 +44,7 @@ export function NowPiece({
   return (
     <section className="goal-now" aria-label="Now">
       <p className="goal-now-eyebrow">{eyebrow}</p>
-      <h3 className="goal-now-title">{title}</h3>
+      <h3 className="goal-now-title" tabIndex={-1}>{title}</h3>
       {children}
       {footer && actions ? createPortal(actions, footer) : null}
     </section>

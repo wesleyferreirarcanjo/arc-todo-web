@@ -10,6 +10,8 @@ export interface SaveGoal {
   place?: GoalPlace;
   size?: GoalSize;
   stage?: GoalStage;
+  /** False lets a stopped goal carry on. */
+  stopped?: boolean;
   lines?: string[];
 }
 
