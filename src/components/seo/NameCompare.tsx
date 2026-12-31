@@ -33,7 +33,7 @@ export function NameCompare(props: {
 
   /** Domains, competition, both languages, then how many social handles are free. */
   function factsOf(candidate: NameCandidate): Fact[] {
-    const facts = nameFacts(candidate);
+    const facts = nameFacts(candidate, search.late.has(candidate.id));
     const checking = search.pending.has(`handles:${candidate.id}`);
     const free = facts.handles.filter((fact) => fact.value === 'Available').length;
     return [

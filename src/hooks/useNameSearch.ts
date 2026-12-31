@@ -48,6 +48,8 @@ export function useNameSearch(
   const [announcement, setAnnouncement] = useState('');
   const [pending, setPending] = useState<Probes>(new Set());
   const [handleFailed, setHandleFailed] = useState<Probes>(new Set());
+  /** Ids still waiting for the slow endings. */
+  const [late, setLate] = useState<ReadonlySet<string>>(new Set());
   const [choosing, setChoosing] = useState(false);
   const [chooseError, setChooseError] = useState<ChooseError | null>(null);
 
@@ -62,6 +64,12 @@ export function useNameSearch(
   const heartSaved = useRef(new Map<string, boolean>());
   /** Checks already asked for on this session: each is sent once. */
   const askedRef = useRef(new Set<string>());
+
+  /** Ends the search in flight, including the slow endings that follow it. */
+  function halt() {
+    runRef.current?.abort();
+    setLate(new Set());
+  }
 
   function replaceCandidates(next: NameCandidate[]) {
     candidatesRef.current = next;
@@ -82,7 +90,7 @@ export function useNameSearch(
 
   useEffect(() => {
     if (sessionId && shownRef.current === sessionId) return;
-    runRef.current?.abort();
+    halt();
     runRef.current = null;
     adopt(null);
     setRun(null);
@@ -109,7 +117,7 @@ export function useNameSearch(
   }, [sessionId]);
 
   function startController() {
-    runRef.current?.abort();
+    halt();
     const controller = new AbortController();
     runRef.current = controller;
     setFailed(null);
@@ -161,6 +169,16 @@ export function useNameSearch(
       onCandidates: (list) => {
         if (runRef.current === controller) receive(list);
       },
+      onLateQueued: (ids) => {
+        if (runRef.current === controller && !controller.signal.aborted) {
+          setLate((prev) => new Set([...prev, ...ids]));
+        }
+      },
+      onLateChecked: (id, checked) => {
+        if (runRef.current !== controller) return;
+        if (checked) receiveLate(id, checked);
+        setLate((prev) => without(prev, id));
+      },
     });
     if (runRef.current !== controller || controller.signal.aborted) return;
     setRun(null);
@@ -169,6 +187,24 @@ export function useNameSearch(
       setFailed({ total: all.length ? SEARCH_GROUP : total, refinement });
     }
     setAnnouncement(all.length ? nameSummary(all) : '');
+  }
+
+  /**
+   * A slow answer may carry an older heart or shortlist, so only its checks are
+   * taken.
+   */
+  function receiveLate(id: string, checked: NameCandidate) {
+    replaceCandidates(
+      candidatesRef.current.map((item) =>
+        item.id === id
+          ? {
+              ...item,
+              domainChecks: checked.domainChecks,
+              takenEndingCount: checked.takenEndingCount,
+            }
+          : item,
+      ),
+    );
   }
 
   async function searchAgain(total: number, refinement?: string) {
@@ -212,7 +248,7 @@ export function useNameSearch(
   }
 
   function stop() {
-    runRef.current?.abort();
+    halt();
     setRun(null);
     setAnnouncement(
       candidatesRef.current.length
@@ -346,6 +382,7 @@ export function useNameSearch(
     actionRef,
     pending,
     handleFailed,
+    late,
     choosing,
     chooseError,
     adopt,

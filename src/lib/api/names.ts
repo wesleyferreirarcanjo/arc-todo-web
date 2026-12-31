@@ -74,10 +74,12 @@ export function checkNameCandidate(
   sessionId: string,
   name: string,
   signal?: AbortSignal,
+  /** Only these are looked up and merged into the stored checks. Omitted: all six. */
+  endings?: readonly string[],
 ): Promise<NameCandidate> {
   return apiRequest<NameCandidate>(
     `${sessionPath(sessionId)}/check`,
-    { method: 'POST', body: { name }, signal },
+    { method: 'POST', body: { name, endings }, signal },
   );
 }
 

@@ -43,12 +43,12 @@ describe('runNameSearch', () => {
   });
 
   it('asks twice for 10 and avoids the first group the second time', async () => {
-    await expect(search()).resolves.toEqual({ failed: false });
+    await expect(search()).resolves.toMatchObject({ failed: false });
     expect(generateNameSuggestions.mock.calls.map(([request]) => request.count)).toEqual([10, 10]);
     expect(generateNameSuggestions.mock.calls[1][0].avoid).toEqual(
       suggestions(0).suggestions.map((row) => row.name),
     );
-    expect(checkNameCandidate).toHaveBeenCalledTimes(20);
+    expect(checkNameCandidate.mock.calls.filter((call) => !call[3].includes('app'))).toHaveLength(20);
   });
 
   it('starts checks before the second group arrives', async () => {
@@ -71,18 +71,18 @@ describe('runNameSearch', () => {
     const seen = new Set<string>();
     await expect(
       search({ onCandidates: (list) => list.forEach((row) => seen.add(row.name)) }),
-    ).resolves.toEqual({ failed: true });
+    ).resolves.toMatchObject({ failed: true });
     expect(seen.size).toBe(10);
   });
 
   it('adds nothing when generation used tools or returned no new name', async () => {
     generateNameSuggestions.mockReset();
     generateNameSuggestions.mockResolvedValueOnce({ ...suggestions(0), usedTools: ['web'] });
-    await expect(search()).resolves.toEqual({ failed: true });
+    await expect(search()).resolves.toMatchObject({ failed: true });
     generateNameSuggestions.mockResolvedValueOnce(suggestions(0));
     await expect(
       search({ existing: suggestions(0).suggestions }),
-    ).resolves.toEqual({ failed: true });
+    ).resolves.toMatchObject({ failed: true });
     expect(addNameCandidates).not.toHaveBeenCalled();
   });
 
@@ -97,7 +97,8 @@ describe('runNameSearch', () => {
     await vi.waitFor(() => expect(releases).toHaveLength(4));
     controller.abort();
     releases.forEach((release) => release());
-    await expect(done).resolves.toEqual({ failed: false });
+    await expect(done).resolves.toMatchObject({ failed: false });
+    await (await done).rest;
     expect(checkNameCandidate).toHaveBeenCalledTimes(4);
   });
 
@@ -110,8 +111,66 @@ describe('runNameSearch', () => {
       active -= 1;
       return candidate(name);
     });
-    await search();
+    await (await search()).rest;
     expect(peak).toBe(4);
+    expect(checkNameCandidate).toHaveBeenCalledTimes(40);
+  });
+
+  const endings = () => checkNameCandidate.mock.calls.map((call) => call[3].join());
+
+  it('asks for .app and .dev only after every other ending has settled', async () => {
+    const releases: Array<() => void> = [];
+    checkNameCandidate.mockImplementation(
+      (_id, name: string) =>
+        new Promise((resolve) => releases.push(() => resolve(candidate(name)))),
+    );
+    const done = search({ total: 10 });
+    for (let index = 0; index < 9; index += 1) {
+      await vi.waitFor(() => expect(releases.length).toBeGreaterThan(index));
+      releases[index]();
+    }
+    await vi.waitFor(() => expect(releases).toHaveLength(10));
+    expect(new Set(endings())).toEqual(new Set(['com,com.br,io,xyz']));
+    releases[9]();
+    // The search is over while the slow endings are still unanswered.
+    const { rest } = await done;
+    await vi.waitFor(() => expect(releases).toHaveLength(14));
+    expect(endings().slice(10)).toEqual(Array(4).fill('app,dev'));
+    for (let index = 10; index < 20; index += 1) {
+      await vi.waitFor(() => expect(releases.length).toBeGreaterThan(index));
+      releases[index]();
+    }
+    await rest;
+  });
+
+  it('sends no further .app and .dev check once aborted', async () => {
+    const controller = new AbortController();
+    const releases: Array<() => void> = [];
+    checkNameCandidate.mockImplementation((_id, name: string, _signal, asked: string[]) =>
+      asked.includes('app')
+        ? new Promise((resolve) => releases.push(() => resolve(candidate(name))))
+        : Promise.resolve(candidate(name)),
+    );
+    const onLateChecked = vi.fn();
+    const { rest } = await search({ total: 10, signal: controller.signal, onLateChecked });
+    await vi.waitFor(() => expect(releases).toHaveLength(4));
+    controller.abort();
+    releases.forEach((release) => release());
+    await rest;
+    expect(checkNameCandidate).toHaveBeenCalledTimes(14);
+    expect(onLateChecked).not.toHaveBeenCalled();
+  });
+
+  it('covers names whose .app and .dev were cut short in an earlier run', async () => {
+    const com = { tld: 'com', availability: 'taken' } as NameCandidate['domainChecks'][number];
+    const { rest } = await search({
+      total: 10,
+      existing: [{ ...candidate('Old'), domainChecks: [com] }],
+    });
+    await rest;
+    const late = checkNameCandidate.mock.calls.filter((call) => call[3].includes('app'));
+    expect(late.map((call) => call[1])).toContain('Old');
+    expect(late).toHaveLength(11);
   });
 });
 

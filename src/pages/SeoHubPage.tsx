@@ -254,6 +254,7 @@ export function SeoHubPage() {
         <NameResults
           candidates={candidates}
           checking={checking}
+          late={search.late}
           running={running}
           remaining={run ? run.total - arrived.length : 0}
           onRefine={

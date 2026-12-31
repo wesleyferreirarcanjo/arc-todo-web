@@ -238,7 +238,7 @@ describe('SeoHubPage details, compare and choice', () => {
     names.fetchNameSession.mockResolvedValue(owned([checked('Vencia')]));
     renderPage('/seo?session=s1&name=id-Vencia');
     const heading = await screen.findByRole('heading', { name: 'Vencia' });
-    expect(document.activeElement).toBe(heading);
+    await waitFor(() => expect(document.activeElement).toBe(heading));
     expect(screen.getByText('vencia.com.br')).toBeTruthy();
     expect(screen.getByText('Keep this name to check social handles.')).toBeTruthy();
     expect(names.checkNameHandles).not.toHaveBeenCalled();
@@ -304,7 +304,7 @@ describe('SeoHubPage details, compare and choice', () => {
     renderPage('/seo?session=s1&view=compare');
     await userEvent.click(await screen.findByRole('button', { name: 'Choose Cobrito' }));
     const heading = await screen.findByRole('heading', { name: 'Name chosen' });
-    expect(document.activeElement).toBe(heading);
+    await waitFor(() => expect(document.activeElement).toBe(heading));
     expect(screen.getByTestId('where').textContent).toBe('?session=s1');
   });
 
@@ -359,5 +359,73 @@ describe('SeoHubPage details, compare and choice', () => {
     });
     expect(screen.getByTestId('where').textContent).toBe('?session=s1&name=id-Cobrito');
     expect(screen.queryByRole('button', { name: 'Add more names' })).toBeNull();
+  });
+});
+
+describe('SeoHubPage slow endings', () => {
+  beforeEach(() => {
+    vi.resetAllMocks();
+    fetchAllSeoSites.mockResolvedValue([]);
+    names.fetchNameSessions.mockResolvedValue([]);
+    names.setNameCandidateFavorite.mockResolvedValue({});
+    names.checkNameHandles.mockReturnValue(new Promise(() => undefined));
+    names.createNameSession.mockResolvedValue({ id: 's1' });
+    names.fetchNameSession.mockResolvedValue(owned([]));
+    names.addNameCandidates.mockImplementation(async (_id, rows: { name: string }[]) => ({
+      candidates: rows.map((row) => candidate(row.name)),
+    }));
+    generateNameSuggestions
+      .mockResolvedValueOnce({ suggestions: [{ name: 'Vencia' }], usedTools: [] })
+      .mockResolvedValueOnce({ suggestions: [{ name: 'Cobrito' }], usedTools: [] });
+  });
+  afterEach(cleanup);
+
+  it('is finished before .app answers, and keeps a heart made meanwhile', async () => {
+    const releases: Array<() => void> = [];
+    names.checkNameCandidate.mockImplementation((_id, name: string, _signal, asked: string[]) => {
+      const first = checked(name);
+      if (!asked.includes('app')) return Promise.resolve(first);
+      return new Promise((resolve) =>
+        releases.push(() =>
+          // An older copy of the name: no heart.
+          resolve({
+            ...first,
+            favorited: false,
+            domainChecks: [...first.domainChecks, { tld: 'app', availability: 'taken' }],
+          }),
+        ),
+      );
+    });
+    renderPage();
+    await userEvent.type(field(), 'Late payment app{Enter}');
+    await screen.findByRole('button', { name: 'All 2' });
+    expect(screen.queryByRole('button', { name: 'Stop' })).toBeNull();
+    const row = () => screen.getByRole('rowheader', { name: /Vencia/ }).closest('tr')!;
+    expect(within(row()).getByText('Checking')).toBeTruthy();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Keep Vencia' }));
+    await waitFor(() => expect(releases).toHaveLength(2));
+    releases.forEach((release) => release());
+    await waitFor(() => expect(within(row()).getByText('Taken')).toBeTruthy());
+    expect(within(row()).queryByText('Checking')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Keep Vencia' }).getAttribute('aria-pressed')).toBe(
+      'true',
+    );
+    // Hearting does not stop the slow checks.
+    expect((names.checkNameCandidate.mock.calls.at(-1)![2] as AbortSignal).aborted).toBe(false);
+  });
+
+  it('stops the slow checks when the person leaves', async () => {
+    names.checkNameCandidate.mockImplementation((_id, name: string, _signal, asked: string[]) =>
+      asked.includes('app') ? new Promise(() => undefined) : Promise.resolve(checked(name)),
+    );
+    renderPage();
+    await userEvent.type(field(), 'Late payment app{Enter}');
+    await screen.findByRole('button', { name: 'All 2' });
+    await waitFor(() => expect(names.checkNameCandidate).toHaveBeenCalledTimes(4));
+    const signal = names.checkNameCandidate.mock.calls.at(-1)![2] as AbortSignal;
+    expect(signal.aborted).toBe(false);
+    cleanup();
+    expect(signal.aborted).toBe(true);
   });
 });

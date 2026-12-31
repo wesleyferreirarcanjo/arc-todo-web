@@ -1,6 +1,7 @@
 import { Button, Icon, IconButton, Pressable } from 'arc-frontend/react';
 import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
+import { LATE_ENDINGS } from '../../lib/seo/nameFacts';
 import { hubCountLabel } from '../../lib/ui/hubCount';
 import type { NameCandidate, OrganicStatus } from '../../types/name-session';
 
@@ -31,6 +32,8 @@ export function NameResults(props: {
   candidates: NameCandidate[];
   /** Ids whose first check is still on the way. */
   checking: ReadonlySet<string>;
+  /** Ids still waiting for the slow endings. */
+  late?: ReadonlySet<string>;
   running: boolean;
   /** Names still to come in this run. */
   remaining: number;
@@ -137,11 +140,17 @@ export function NameResults(props: {
                       ) : (
                         <>
                           {TLDS.map((tld) => {
+                            const pending =
+                              props.late?.has(item.id) === true &&
+                              LATE_ENDINGS.includes(tld) &&
+                              !item.domainChecks?.some((check) => check.tld === tld);
                             const availability = availabilityOf(item, tld);
                             return (
-                              <td key={tld} className="seo-domain" data-tld={tld} data-state={availability}>
+                              <td key={tld} className="seo-domain" data-tld={tld} data-state={pending ? 'pending' : availability}>
                                 <span className="seo-phone-only">.{tld} </span>
-                                <span className="seo-domain-state">{AVAILABILITY[availability]}</span>
+                                <span className="seo-domain-state">
+                                  {pending ? 'Checking' : AVAILABILITY[availability]}
+                                </span>
                               </td>
                             );
                           })}

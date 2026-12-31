@@ -16,7 +16,7 @@ export function NameDetails(props: {
 }) {
   const { candidate, search } = props;
   const session = search.session!;
-  const facts = nameFacts(candidate);
+  const facts = nameFacts(candidate, search.late.has(candidate.id));
   const checking = props.queued || search.pending.has(`domains:${candidate.id}`);
   const handlesKey = `handles:${candidate.id}`;
   const closeRef = useRef(props.onClose);

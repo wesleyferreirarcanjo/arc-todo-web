@@ -264,7 +264,8 @@ html:has(.seo-kept-bar) {
   color: var(--success-text);
 }
 
-.seo-domain[data-state='taken'] {
+.seo-domain[data-state='taken'],
+.seo-domain[data-state='pending'] {
   color: var(--text-muted);
 }
 
@@ -537,6 +538,17 @@ body:has(.chat-widget-fab.is-closed) .seo-kept-bar {
 .seo-facts dd[data-tone='warn'],
 .seo-compare-table td[data-tone='warn'] {
   color: var(--warning-text);
+}
+
+.seo-facts dd[data-tone='neutral'],
+.seo-compare-table td[data-tone='neutral'] {
+  color: var(--text-muted);
+}
+
+/* The social summary, last in both layouts, is a count and reads as plain text. */
+.seo-compare-cards .seo-facts:last-of-type > div:last-child dd,
+.seo-compare-table tbody:last-of-type td {
+  color: var(--text-primary);
 }
 
 .seo-compare-cards {

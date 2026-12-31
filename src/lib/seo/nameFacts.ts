@@ -6,6 +6,8 @@ import { spokenBand, spokenClarity } from '../names/pronunciation';
 export type Fact = { label: string; value: string; tone: 'good' | 'warn' | 'neutral' };
 
 export const NAME_ENDINGS = ['com', 'com.br', 'app', 'io', 'dev', 'xyz'] as const;
+/** Google's registry is slow to ask, so a search looks these up last. */
+export const LATE_ENDINGS: readonly string[] = ['app', 'dev'];
 const NETWORKS = ['instagram', 'facebook', 'tiktok', 'youtube', 'x'] as const;
 
 const AVAILABILITY: Record<Availability, Omit<Fact, 'label'>> = {
@@ -34,7 +36,11 @@ export function bestDomain(candidate: NameCandidate): string | null {
 }
 
 /** The one source of the words that details and compare print about a name. */
-export function nameFacts(candidate: NameCandidate): {
+/** `late`: the slow endings are still on their way. */
+export function nameFacts(
+  candidate: NameCandidate,
+  late = false,
+): {
   domains: Fact[];
   competition: Fact;
   portuguese: Fact;
@@ -44,10 +50,16 @@ export function nameFacts(candidate: NameCandidate): {
   const status = candidate.organicCompetition?.status;
   const clarity = spokenClarity(candidate.name);
   return {
-    domains: NAME_ENDINGS.map((tld) => ({
-      label: `.${tld}`,
-      ...AVAILABILITY[domainCheck(candidate, tld)?.availability ?? 'unknown'],
-    })),
+    domains: NAME_ENDINGS.map((tld) => {
+      const check = domainCheck(candidate, tld);
+      const pending = late && !check && LATE_ENDINGS.includes(tld);
+      return {
+        label: `.${tld}`,
+        ...(pending
+          ? ({ value: 'Checking', tone: 'neutral' } as const)
+          : AVAILABILITY[check?.availability ?? 'unknown']),
+      };
+    }),
     competition: {
       label: 'Search competition',
       ...(status === 'quiet'
