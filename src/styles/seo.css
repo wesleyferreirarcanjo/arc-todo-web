@@ -163,7 +163,7 @@ html:has(.seo-kept-bar) {
 }
 
 /* Both titles sit on one line, though only one has a button. */
-.seo-start .arc-group-label {
+.seo-start .seo-group {
   min-height: 2.25rem;
 }
 

@@ -42,7 +42,7 @@ export function SeoStart(props: { sites: SeoHubSite[] | null; sitesError: string
     <div className="seo-start">
       {(recents.length > 0 || recentsError) && (
         <section aria-label="Recent names">
-          <GroupLabel text="Recent names" />
+          <GroupLabel className="seo-group" text="Recent names" />
           {recentsError && <Notice tone="danger" title={recentsError} />}
           <ul className="seo-rows">
             {recents.map((item) => (
@@ -70,6 +70,7 @@ export function SeoStart(props: { sites: SeoHubSite[] | null; sitesError: string
 
       <section aria-label="Your sites">
         <GroupLabel
+          className="seo-group"
           text="Your sites"
           actions={<Button onClick={() => setAdding(true)}>New site</Button>}
         />
