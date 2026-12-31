@@ -1,15 +1,19 @@
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { fetchGoal, fetchGoals, fetchGoalSystems, type Goal, type GoalCard, type GoalProjectSummary } from '../../lib/api/goals';
+import {
+  answerNeed, fetchGoal, fetchGoals, fetchGoalSystems, undoNeed, type Goal, type GoalCard, type GoalProjectSummary,
+} from '../../lib/api/goals';
 import { patchGoal, saveGoals } from '../../lib/api/goalWindow';
 import * as api from '../../lib/api/plan';
 import { PlanPage } from './PlanPage';
 
-vi.mock('../../lib/api/goals', () => ({ fetchGoal: vi.fn(), fetchGoals: vi.fn(), fetchGoalSystems: vi.fn() }));
+vi.mock('../../lib/api/goals', () => ({
+  fetchGoal: vi.fn(), fetchGoals: vi.fn(), fetchGoalSystems: vi.fn(), answerNeed: vi.fn(), undoNeed: vi.fn(),
+}));
 vi.mock('../../hooks/useBoardGoals', () => ({ forgetGoalSystems: vi.fn() }));
 vi.mock('../../lib/api/plan', () => ({
-  createFeature: vi.fn(), fetchRules: vi.fn(), answerNeed: vi.fn(), undoNeed: vi.fn(), answerAll: vi.fn(), fetchPlanText: vi.fn(),
+  createFeature: vi.fn(), fetchRules: vi.fn(), answerAll: vi.fn(), fetchPlanText: vi.fn(),
 }));
 vi.mock('../../lib/api/goalWindow', () => ({ patchGoal: vi.fn(), saveGoals: vi.fn() }));
 
@@ -46,12 +50,12 @@ beforeEach(() => {
     { id: 'r', systemId: 'sys', text: 'The week starts on Monday', active: true },
     { id: 'x', systemId: 'sys', text: 'Switched off', active: false },
   ] as never);
-  vi.mocked(api.answerNeed).mockImplementation(async (_o, _p, id, optionId) => {
+  vi.mocked(answerNeed).mockImplementation(async (_o, _p, _g, id, answer) => {
     for (const list of Object.values(needs)) {
-      for (const n of list) if (n.id === id) Object.assign(n, { state: 'answered', answer: { optionId } });
+      for (const n of list) if (n.id === id) Object.assign(n, { state: 'answered', answer });
     }
   });
-  vi.mocked(api.undoNeed).mockImplementation(async (_o, _p, id) => {
+  vi.mocked(undoNeed).mockImplementation(async (_o, _p, _g, id) => {
     for (const list of Object.values(needs)) {
       for (const n of list) if (n.id === id) Object.assign(n, { state: 'open', answer: null });
     }
@@ -97,14 +101,14 @@ describe('PlanPage', () => {
     expect(screen.getByText('2 to answer before Ready')).toBeInTheDocument();
 
     await userEvent.click(radio('n2 yes'));
-    await waitFor(() => expect(api.answerNeed).toHaveBeenCalledWith('o', 'p', 'n2', 'a'));
-    expect(api.undoNeed).toHaveBeenCalledWith('o', 'p', 'n2');
+    await waitFor(() => expect(answerNeed).toHaveBeenCalledWith('o', 'p', '1', 'n2', { optionId: 'a' }));
+    expect(undoNeed).toHaveBeenCalledWith('o', 'p', '1', 'n2');
     expect(radio('n2 yes')).toBeChecked();
   });
 
   it('drops a choice that could not be saved', async () => {
     vi.spyOn(console, 'error').mockImplementationOnce(() => undefined);
-    vi.mocked(api.answerNeed).mockRejectedValueOnce(new Error('An agent already works with this answer.'));
+    vi.mocked(answerNeed).mockRejectedValueOnce(new Error('An agent already works with this answer.'));
     open();
     await count('1 of 3 answered');
     await userEvent.click(radio('n1 yes'));
@@ -121,8 +125,8 @@ describe('PlanPage', () => {
 
     await userEvent.click(await screen.findByRole('button', { name: 'Undo' }));
     await count('1 of 3 answered');
-    await waitFor(() => expect(api.undoNeed).toHaveBeenCalledTimes(2));
-    expect(vi.mocked(api.undoNeed).mock.calls.map((c) => c[2]).sort()).toEqual(['n1', 'n3']);
+    await waitFor(() => expect(undoNeed).toHaveBeenCalledTimes(2));
+    expect(vi.mocked(undoNeed).mock.calls.map((c) => `${c[2]}/${c[3]}`).sort()).toEqual(['1/n1', '2/n3']);
     expect(radio('n2 no')).toBeChecked();
   });
 

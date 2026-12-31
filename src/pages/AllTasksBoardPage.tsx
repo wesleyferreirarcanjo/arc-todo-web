@@ -14,6 +14,7 @@ import {
   resolveTaskByIdentifier,
   updateProjectTask,
 } from '../lib/api/todos';
+import { fetchCardAddress } from '../lib/api/goalSwitch';
 import { TaskDetailsModal } from '../components/TaskDetailsModal';
 import { collectDescendantIds } from '../lib/tasks/taskTree';
 import { filterTasksByCriticity, filterTasksBySearch, getTaskSearchRank, normalizeTaskSearchQuery } from '../lib/tasks/taskSearch';
@@ -87,7 +88,8 @@ function toggleBoardChrome(
   return current === next ? null : next;
 }
 
-export function AllTasksBoardPage() {
+/** `onGoals`: the projects that left this board for Goals. */
+export function AllTasksBoardPage({ onGoals }: { onGoals?: Set<string> } = {}) {
   const [searchParams, setSearchParams] = useSearchParams();
   const { user, isAdmin } = useAuth();
   const { organizations, projects, projectsError, loadingProjects, refreshProjects } = useWorkspace();
@@ -167,14 +169,14 @@ export function AllTasksBoardPage() {
     }
     try {
       const data = await fetchAllTasks(query);
-      setTasks(data);
+      setTasks(onGoals?.size ? data.filter((task) => !onGoals.has(task.project?.id)) : data);
       if (silent) setError(null);
     } catch (err) {
       if (!silent) setError(userMessage(err, WEB_ERROR.LOAD, { thing: 'tasks' }));
     } finally {
       if (!silent) setLoading(false);
     }
-  }, [query]);
+  }, [query, onGoals]);
 
   const loadProjectCycle = useCallback(
     async (options?: { silent?: boolean }) => {
@@ -302,7 +304,11 @@ export function AllTasksBoardPage() {
       }
 
       try {
-        const resolved = await resolveTaskByIdentifier(taskParam!);
+        // The old board finds by number; an old address can name the card by its id.
+        const reference = /^[0-9a-f-]{36}$/i.test(taskParam!)
+          ? (await fetchCardAddress(taskParam!)).displayId
+          : taskParam!;
+        const resolved = await resolveTaskByIdentifier(reference);
         if (cancelled) return;
         setDeepLinkTask({
           task: resolved.task,
@@ -340,8 +346,11 @@ export function AllTasksBoardPage() {
     setSearchParams(params, { replace: true });
   }
 
+  /** The old board stays the old board while its filters change. */
+  const clearedParams = () => new URLSearchParams(searchParams.has('old') ? { old: '1' } : undefined);
+
   function updateFilters(nextOrgId?: string, nextProjectId?: string) {
-    const params = new URLSearchParams();
+    const params = clearedParams();
     if (nextOrgId) {
       params.set('organizationId', nextOrgId);
       setLastOrganizationId(nextOrgId);
@@ -357,7 +366,7 @@ export function AllTasksBoardPage() {
     if (nextOrgId) {
       updateFilters(nextOrgId, undefined);
     } else {
-      setSearchParams(new URLSearchParams());
+      setSearchParams(clearedParams());
     }
   }
 

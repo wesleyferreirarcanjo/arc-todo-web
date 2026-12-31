@@ -5,6 +5,8 @@ import { Button, ConfirmDialog, Dialog, Field, Notice, Select, Toast } from 'arc
 import { useAssignableUsers } from '../hooks/useAssignableUsers';
 import { BOARD_MOBILE_QUERY, useMediaQuery } from '../hooks/useMediaQuery';
 import { deleteProject, updateProject } from '../lib/api/projects';
+import { switchGoals } from '../lib/api/goalSwitch';
+import { loadProjectStates } from '../hooks/useProjectStates';
 import { projectTasksHref } from '../lib/board/boardShellPath';
 import { getProjectColor } from '../lib/color/entityColor';
 import { UNASSIGNED_VALUE } from '../lib/users/assigneeDisplay';
@@ -33,6 +35,9 @@ export function ProjectList({ projects, canManage = false, onUpdated }: ProjectL
   const [confirmProject, setConfirmProject] = useState<Project | null>(null);
   const [pendingProject, setPendingProject] = useState<Project | null>(null);
   const [moreOpenId, setMoreOpenId] = useState<string | null>(null);
+  const [leaving, setLeaving] = useState<Project | null>(null);
+  const [leaveBusy, setLeaveBusy] = useState(false);
+  const [leaveError, setLeaveError] = useState<string | null>(null);
   const assignableUsers = useAssignableUsers(editingId ? orgId : null, editingId);
 
   if (!orgId) {
@@ -84,6 +89,23 @@ export function ProjectList({ projects, canManage = false, onUpdated }: ProjectL
       handleCancelEdit();
     } finally {
       setSaving(false);
+    }
+  }
+
+  async function backToOldBoard(project: Project) {
+    setLeaveBusy(true);
+    setLeaveError(null);
+    try {
+      await switchGoals({ organizationId: orgId!, projectId: project.id }, false);
+      await Promise.all([onUpdated?.(), loadProjectStates(true)]);
+      setLeaving(null);
+      handleCancelEdit();
+    } catch (err) {
+      console.error('Could not go back to the old board', err);
+      setLeaveError(userMessage(err, WEB_ERROR.SAVE, { thing: 'this project' }));
+      setLeaving(null);
+    } finally {
+      setLeaveBusy(false);
     }
   }
 
@@ -252,6 +274,13 @@ export function ProjectList({ projects, canManage = false, onUpdated }: ProjectL
               options={assigneeOptions(assignableUsers)}
             />
 
+            {leaveError && <Notice tone="danger" title={leaveError} />}
+            {editing.goalsSince && (
+              <Button icon="tool-board" disabled={saving} onClick={() => setLeaving(editing)}>
+                Go back to the old board
+              </Button>
+            )}
+
             <div className="entity-edit-actions">
               <Button
                 type="submit"
@@ -270,6 +299,17 @@ export function ProjectList({ projects, canManage = false, onUpdated }: ProjectL
           </form>
         )}
       </Dialog>
+      <ConfirmDialog
+        open={Boolean(leaving)}
+        title="Go back to the old board"
+        description={`${leaving?.name ?? 'This project'} leaves Goals. Nothing is lost.`}
+        confirmLabel="Go back"
+        busy={leaveBusy}
+        onConfirm={() => {
+          if (leaving) void backToOldBoard(leaving);
+        }}
+        onCancel={() => setLeaving(null)}
+      />
       <ConfirmDialog
         open={Boolean(confirmProject)}
         title="Delete project"
