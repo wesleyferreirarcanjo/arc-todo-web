@@ -197,6 +197,14 @@ it('chooses with a digit; arrows only move between options', async () => {
   expect(fake.answer).toHaveBeenCalledWith('o', 'p', 'g1', 'n1', { optionId: 'one' });
 });
 
+it('gives the link what the extension needs to open the screen', async () => {
+  await start();
+  await press(option(/Only this one/));
+  const link = within(dialog()).getByRole('link', { name: 'Open the screen' });
+  expect(link).toHaveAttribute('href', approve.url);
+  expect(link.dataset).toMatchObject({ arcApprove: 'n2', org: 'o', project: 'p', goal: 'g2' });
+});
+
 it('does not send "Not yet" without a note', async () => {
   await start();
   await press(option(/Only this one/));
@@ -241,6 +249,46 @@ it('does not approve a build that changed live while the question was open', asy
   expect(fake.answer).toHaveBeenCalledTimes(1);
   await press(button('Looks right'));
   expect(fake.answer).toHaveBeenLastCalledWith('o', 'p', 'g2', 'n2', { ok: true, build: 'b2' });
+});
+
+/** Goal 2 after newer code: the approval asked about is withdrawn and a new one, with its own id, is open. */
+const replaced = () => {
+  const [old] = goal(2, 'approve').needs;
+  const next = { ...old, id: 'n9', body: { ...approve, build: 'b2' } };
+  return goal(2, 'approve', {
+    need: { id: 'n9', kind: 'approve', question: approve.ask },
+    needs: [{ ...old, state: 'withdrawn' }, next] as Goal['needs'],
+  });
+};
+
+it('shows the approval that replaced the withdrawn one, and one press does not approve it', async () => {
+  await start();
+  await press(option(/Only this one/));
+  fake.full.set('g2', replaced());
+  await card('g2', { need: replaced().need });
+  await settle();
+  expect(within(dialog()).getByText('The screen changed. Look again')).toBeInTheDocument();
+  expect(screen.queryByText(/was withdrawn/)).toBeNull();
+  expect(screen.getByText('2 of 2')).toBeInTheDocument();
+  await press(button('Looks right'));
+  expect(fake.answer).toHaveBeenCalledTimes(1);
+  await press(button('Looks right'));
+  expect(fake.answer).toHaveBeenLastCalledWith('o', 'p', 'g2', 'n9', { ok: true, build: 'b2' });
+});
+
+it('after a 409 that names a new approval, shows it and waits for another press', async () => {
+  await start();
+  await press(option(/Only this one/));
+  fake.answer.mockRejectedValueOnce(new ApiError('Newer build', 409));
+  fake.full.set('g2', replaced());
+  await press(button('Looks right'));
+  // The live stream brings the card up to date.
+  await card('g2', { need: replaced().need });
+  await settle();
+  expect(within(dialog()).getByText('The screen changed. Look again')).toBeInTheDocument();
+  expect(fake.answer).toHaveBeenCalledTimes(2);
+  await press(button('Looks right'));
+  expect(fake.answer).toHaveBeenLastCalledWith('o', 'p', 'g2', 'n9', { ok: true, build: 'b2' });
 });
 
 it('brings a refused question back with the reason', async () => {

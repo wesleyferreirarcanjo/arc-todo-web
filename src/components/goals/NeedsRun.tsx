@@ -55,6 +55,7 @@ export function NeedsRun(props: NeedsRunProps) {
   const answered = useRef(new Set<string>());
   const drafts = useRef(new Map<string, string>()).current;
   const lookAgain = useRef(new Set<string>()).current;
+  const shown = useRef(new Map<string, string>()).current;
   const focusTitle = useRef(false);
   const seen = useRef<(Asked & { wasLive: boolean }) | null>(null);
   /** What the calls that come back later read. */
@@ -106,6 +107,13 @@ export function NeedsRun(props: NeedsRunProps) {
     const goal = await fetchGoal(asked.orgId, asked.projectId, asked.goalId);
     const need = goal.needs.find((item) => item.id === asked.needId);
     if (need?.state === 'open') return false;
+    // Newer code: this approval was withdrawn and another one took its place. Stay and show it.
+    if (need?.state === 'withdrawn' && need.kind === 'approve' &&
+        goal.needs.some((item) => item.kind === 'approve' && item.state === 'open')) {
+      setNote({ text: CHANGED, error: true });
+      asked.refresh();
+      return false;
+    }
     const users = await fetchAssignableUsers(asked.orgId, asked.projectId).catch((error: unknown) => {
       console.error('Could not load the people', error);
       return [];
@@ -146,7 +154,8 @@ export function NeedsRun(props: NeedsRunProps) {
         console.error('Could not read the question again', readError);
       }
     }
-    if (stale) lookAgain.add(given.needId);
+    // The person is told below, so one new press answers for what is shown next.
+    if (stale) lookAgain.add(given.goalId);
     setEpoch((n) => n + 1);
     setDone(null);
     const reason = error instanceof Error && error.message ? error.message : 'Could not send. Try again.';
@@ -167,6 +176,7 @@ export function NeedsRun(props: NeedsRunProps) {
       sent: call.then(
         () => {
           drafts.delete(asked.needId);
+          shown.delete(asked.goalId);
           asked.refresh();
           return true;
         },
@@ -219,6 +229,7 @@ export function NeedsRun(props: NeedsRunProps) {
         focusTitle,
         drafts,
         lookAgain,
+        shown,
         screenChanged: () => setNote({ text: CHANGED, error: true }),
         show: (asked) => {
           seen.current = { ...asked, wasLive: now.current.goals.get(asked.goalId)?.need?.id === asked.needId };

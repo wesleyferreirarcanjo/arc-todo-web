@@ -23,8 +23,10 @@ export interface Needs {
   focusTitle: MutableRefObject<boolean>;
   /** "Not yet" notes by need, so a refused answer does not lose them. */
   drafts: Map<string, string>;
-  /** Needs whose screen the API said had changed: the build read next is the one looked at. */
+  /** Goals whose screen the API said had changed: the build read next is the one looked at. */
   lookAgain: Set<string>;
+  /** The build of the screen last shown, by goal, until it is answered: a newer approval has another need id. */
+  shown: Map<string, string>;
   /** Says the screen changed; the press does not count. */
   screenChanged: () => void;
   show: (asked: Asked) => void;

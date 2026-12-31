@@ -19,14 +19,20 @@ function Question({ goal, orgId, refresh, need }: NowProps & { need: Extract<Nee
   const [error, setError] = useState('');
   // The address comes from an agent.
   const url = /^https?:\/\//i.test(body.url) ? body.url : undefined;
-  /** The build the person was shown. A live update must not change it unnoticed. */
-  const seen = useRef(body.build);
+  /** The build the person was shown. A live update or a new approval must not change it unnoticed. */
+  const seen = useRef(needs.shown.get(goal.id) ?? body.build);
+  const see = (build: string) => {
+    seen.current = build;
+    needs.shown.set(goal.id, build);
+  };
   useEffect(() => {
-    if (body.build !== seen.current && needs.lookAgain.delete(need.id)) seen.current = body.build;
+    if (body.build !== seen.current && needs.lookAgain.delete(goal.id)) see(body.build);
+    else needs.shown.set(goal.id, seen.current);
+    if (body.build !== seen.current) needs.screenChanged();
   }, [body.build]); // eslint-disable-line react-hooks/exhaustive-deps
   const changed = () => {
     if (body.build === seen.current) return false;
-    seen.current = body.build;
+    see(body.build);
     return true;
   };
   const send = () => {
@@ -109,7 +115,15 @@ function Question({ goal, orgId, refresh, need }: NowProps & { need: Extract<Nee
           ) : null}
           {url ? (
             // The extension signs in first (#arc-1333); without it this is a plain link.
-            <a href={url} target="_blank" rel="noreferrer" data-arc-approve={need.id}>
+            <a
+              href={url}
+              target="_blank"
+              rel="noreferrer"
+              data-arc-approve={need.id}
+              data-org={orgId}
+              data-project={goal.projectId}
+              data-goal={goal.id}
+            >
               Open the screen
             </a>
           ) : null}
