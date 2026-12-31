@@ -12,6 +12,8 @@ export interface GoalsSlotProps {
   project: GoalProjectSummary | null;
   /** Opens the goal window: sets `goal` in the address. */
   openGoal: (goal: Pick<GoalCard, 'displayId'>) => void;
+  /** The goals in the start tray. */
+  picked: string[];
   /** Hands goals to the start tray. */
   onStart: (goalIds: string[]) => void;
 }

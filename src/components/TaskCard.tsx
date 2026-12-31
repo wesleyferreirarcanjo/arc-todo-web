@@ -123,7 +123,7 @@ function resetScatterPointer(card: HTMLElement) {
   card.style.removeProperty('--scatter-my');
 }
 
-function SubtaskProgressRing({
+export function SubtaskProgressRing({
   done,
   total,
 }: {
