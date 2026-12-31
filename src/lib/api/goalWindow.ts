@@ -11,6 +11,8 @@ export interface SaveGoal {
   size?: GoalSize;
   stage?: GoalStage;
   lines?: string[];
+  featureId?: string;
+  after?: string[];
 }
 
 /** A row of `GET …/systems`: a system, or with `parentId` a feature of one. */
