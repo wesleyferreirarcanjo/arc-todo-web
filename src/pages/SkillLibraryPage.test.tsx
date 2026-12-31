@@ -41,6 +41,14 @@ afterEach(() => {
 });
 
 describe('Skill library', () => {
+  it('lists servers without applying private skill invocation filters', async () => {
+    request.mockResolvedValue({ ...results, items: [{ ...item, kind: 'server', name: 'OpenAI' }] });
+    open('/skill-library?tab=servers&agent=codex');
+    expect(await screen.findByRole('link', { name: 'OpenAI' })).toBeVisible();
+    expect(request.mock.calls[0][0]).toBe('/skill-library/entries?scope=mine&kind=server');
+    expect(screen.queryByText('Varies')).toBeNull();
+  });
+
   it('requires sign-in even for a direct link', async () => {
     auth.isAuthenticated = false;
     open('/skill-library/abc?scope=project&projectId=private');

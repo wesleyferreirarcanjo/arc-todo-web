@@ -144,7 +144,7 @@ function Catalog({ scope, position, Refresh }: {
   const query = params.get('q') ?? '';
   const source = params.get('source') ?? '';
   const tags = params.get('tags')?.split(',').filter(Boolean) ?? [];
-  const agent = mine && Object.keys(agents).includes(params.get('agent') ?? '') ? params.get('agent') as LibraryAgent : undefined;
+  const agent = mine && kind === 'skill' && Object.keys(agents).includes(params.get('agent') ?? '') ? params.get('agent') as LibraryAgent : undefined;
   const filtered = !!(query || source || tags.length || agent);
   const restore = useRef(position.current?.search === search ? position.current : null);
   const count = useRef(0);
@@ -274,12 +274,12 @@ function Catalog({ scope, position, Refresh }: {
           </div>
           <footer className="library-choices">
             <Button variant="quiet" onClick={clear}>Clear filters</Button>
-            {mine && <Select label="Agent" hideLabel value={agent ?? ''} onSelect={value => change({ agent: value })}
+            {mine && kind === 'skill' && <Select label="Agent" hideLabel value={agent ?? ''} onSelect={value => change({ agent: value })}
               options={[{ value: '', label: 'All agents' }, ...Object.entries(agents).map(([value, label]) => ({ value, label }))]} />}
             <Button variant="primary" onClick={done}>Done</Button>
           </footer>
         </section>
-      ) : <div className="library-choices library-chips">{chips}</div>}
+      ) : (filtered || kind === 'skill') && <div className="library-choices library-chips">{chips}</div>}
 
       {page?.partial && <Notice tone="warning" title="Some sources are unavailable">
         {page.unavailableSources.join(', ')}
@@ -309,11 +309,11 @@ function Catalog({ scope, position, Refresh }: {
                     <h2 className="diagram-card-title">
                       <Link to={`/skill-library/${encodeURIComponent(entry.id)}${search}`}>{entry.name}</Link>
                     </h2>
-                    <Badge className="library-source" tone={entry.provider === 'Mine' ? 'success' : 'info'}>
+                    {entry.provider !== entry.name && <Badge className="library-source" tone={entry.provider === 'Mine' ? 'success' : 'info'}>
                       {entry.provider === 'Mine' && !mine ? entry.publisherName : entry.provider}
-                    </Badge>
+                    </Badge>}
                   </header>
-                  <p className="diagram-card-meta">{entry.summary}</p>
+                  {entry.summary !== entry.name && <p className="diagram-card-meta">{entry.summary}</p>}
                   {entry.repository && <p className="diagram-card-meta">{entry.repository}</p>}
                   <footer className="diagram-card-actions">
                     <span className="hub-card-open" aria-hidden="true">Open {entry.kind}</span>

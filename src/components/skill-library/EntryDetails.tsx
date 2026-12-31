@@ -54,6 +54,7 @@ function Content({ entry, backTo }: { entry: LibraryDetail; backTo: string }) {
   const skill = entry.kind === 'skill';
   const kind = skill ? 'Skill' : entry.kind === 'server' ? 'MCP server' : 'Tool';
   const file = skill ? 'SKILL.md' : 'instructions';
+  const preview = entry.instructions?.replace(/^# [^\n]+\n+/, '').split(/\n\n#/)[0];
   const mine = entry.scope === 'mine';
   const provider = !mine && entry.provider === 'Mine' ? entry.publisherName : entry.provider;
   const title = { overview: entry.name, reader: skill ? file : 'Instructions', copy: 'Copy for AI', comment: 'Comment' };
@@ -94,7 +95,7 @@ function Content({ entry, backTo }: { entry: LibraryDetail; backTo: string }) {
           <h2>What it does</h2>
           <p>{entry.summary || 'No summary was published.'}</p>
           <h2>Inside {file}</h2>
-          <p>{entry.instructions ? entry.instructions.slice(0, 180) + (entry.instructions.length > 180 ? '…' : '')
+          <p>{preview ? preview.slice(0, 180) + (preview.length > 180 ? '…' : '')
             : 'The publisher did not include instructions.'}</p>
           {read}
           {entry.usage && <div className="skill-example">
@@ -112,7 +113,7 @@ function Content({ entry, backTo }: { entry: LibraryDetail; backTo: string }) {
           </section>
           {!!entry.links.length && <section className="skill-panel skill-related">
             <h2>{skill ? 'MCP server and tool' : 'Related entries'}</h2>
-            {entry.links.map(item => <Link key={item.id} to={'/skill-library/' + encodeURIComponent(item.id) + search}>
+            {entry.links.map(item => <Link className="arc-btn" key={item.id} to={'/skill-library/' + encodeURIComponent(item.id) + search}>
               {item.name}<span aria-hidden="true"> ›</span>
             </Link>)}
           </section>}
@@ -143,7 +144,8 @@ function CopyPrompt({ entry, cancel, provider }: { entry: LibraryDetail; cancel:
   const [state, setState] = useState<'idle' | 'copying' | 'copied' | 'denied'>('idle');
   const preview = useRef<HTMLTextAreaElement>(null);
   const attribution = [provider, entry.repository, entry.scope === 'mine' && entry.filePath].filter(Boolean).join(' · ');
-  const prompt = [agents[agent] + ' · ' + entry.kind + ' · ' + entry.name, request.trim() || entry.summary,
+  const example = agent === 'codex' && entry.kind === 'skill' ? entry.usage : undefined;
+  const prompt = [agents[agent] + ' · ' + entry.kind + ' · ' + entry.name, request.trim() || example || entry.summary,
     source && 'Source · ' + attribution].filter(Boolean).join('\n\n');
   const busy = state === 'copying';
   async function copy() {
