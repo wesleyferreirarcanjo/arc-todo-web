@@ -2,6 +2,7 @@ import type { NameCandidate } from '../../types/name-session';
 import { generateNameSuggestions } from '../api/chat';
 import { addNameCandidates, checkNameCandidate, checkNameCompetition } from '../api/names';
 import { DEFAULT_NAMING_GOAL, normalizeNameKey } from '../names/catalog';
+import { nameTaste } from '../names/taste';
 import { dropAvoidedNames, sessionAvoidList } from '../names/wave';
 import { LATE_ENDINGS, lateKey, NAME_ENDINGS, type LateCheck } from './nameFacts';
 
@@ -12,10 +13,18 @@ const FIRST_ENDINGS = NAME_ENDINGS.filter((tld) => !LATE_ENDINGS.includes(tld));
 
 /** Sent with every search: common words and short names almost never have a free .com. */
 const FREE_NAMES =
-  'Every name must be one word with a .com that nobody has registered. Assume dictionary words, pairs of common words, trendy endings (-ly, -ify, -io, -hub, -ora) and anything under 8 letters are taken. Blend a word tied to this business with an unexpected but pleasant word, such as a place, plant, animal, sound or feeling, so the result is new, smooth to say and easy to spell. Skip the first ideas that come to mind, because other companies had them too.';
+  'Every name must be one word with a .com that nobody has registered. Assume dictionary words, pairs of common words, trendy endings (-ly, -ify, -io, -hub, -ora) and anything under 8 letters are taken. Skip the first ideas that come to mind, because other companies had them too.';
+/** A first style, until the person's own likes show one. */
+const FIRST_STYLE =
+  'Blend a word tied to this business with an unexpected but pleasant word, such as a place, plant, animal, sound or feeling, so the result is new, smooth to say and easy to spell.';
 
 type Known = Pick<NameCandidate, 'name'> &
-  Partial<Pick<NameCandidate, 'id' | 'domainChecks' | 'organicCompetition'>>;
+  Partial<
+    Pick<
+      NameCandidate,
+      'id' | 'domainChecks' | 'organicCompetition' | 'favorited' | 'reaction'
+    >
+  >;
 type Late = { kind: LateCheck; id: string; name: string };
 
 /** At most `limit` tasks at once; a finished one hands its slot to the next in line. */
@@ -36,8 +45,9 @@ function pool(limit: number) {
 }
 
 /** What the person asked for wins over the search's own rule. */
-export function searchRefinement(asked?: string): string {
-  return asked ? `${FREE_NAMES} Most important, even over the rules above: ${asked}` : FREE_NAMES;
+export function searchRefinement(asked?: string, hasLikes = false): string {
+  const rules = hasLikes ? FREE_NAMES : `${FREE_NAMES} ${FIRST_STYLE}`;
+  return asked ? `${rules} Most important, even over every other rule: ${asked}` : rules;
 }
 
 /** The session title: the description, cut at a word. */
@@ -73,6 +83,7 @@ export async function runNameSearch(opts: {
   const added: { name: string }[] = [];
   const checks: Promise<void>[] = [];
   const first = pool(CHECKS_AT_ONCE);
+  const taste = nameTaste(opts.existing);
   const later = { endings: pool(CHECKS_AT_ONCE), competition: pool(CHECKS_AT_ONCE) };
   let failed = false;
   const late: Late[] = [];
@@ -130,7 +141,8 @@ export async function runNameSearch(opts: {
           productDescription: { whatItIs: opts.whatItIs },
           count,
           avoid: sessionAvoidList(known),
-          refinement: searchRefinement(opts.refinement),
+          refinement: searchRefinement(opts.refinement, taste.liked.length > 0),
+          ...taste,
         },
         signal,
       );

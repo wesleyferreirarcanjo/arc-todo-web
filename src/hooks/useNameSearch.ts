@@ -8,17 +8,22 @@ import {
   fetchNameSession,
   recommendNameCandidate,
   setNameCandidateFavorite,
+  setNameCandidateReaction,
 } from '../lib/api/names';
 import { userMessage, WEB_ERROR } from '../lib/errors/messages';
+import { isDisliked } from '../lib/names/taste';
 import { mergeCheckedCandidates } from '../lib/names/wave';
 import { BELOW_TOP_REASON_MESSAGE, ERR_ARC_NAME_24 } from '../lib/names/winnerReason';
 import { lateKey, type LateCheck, type LateChecks } from '../lib/seo/nameFacts';
 import { runNameSearch, SEARCH_GROUP, searchTitle } from '../lib/seo/nameSearch';
 import { nameSummary } from '../lib/seo/nameSummary';
 import { hubCountLabel } from '../lib/ui/hubCount';
-import type { NameCandidate, ProjectNameSession } from '../types/name-session';
+import type { CandidateReaction, NameCandidate, ProjectNameSession } from '../types/name-session';
 
 const SEARCH_SIZE = 20;
+
+/** What the person thinks of a name, as the server stores it. */
+type Mark = { favorited: boolean; reaction: CandidateReaction | null };
 
 type Run = { total: number; before: ReadonlySet<string> };
 /** `create`: the names did not load because no search was started. */
@@ -60,8 +65,8 @@ export function useNameSearch(
   const runRef = useRef<AbortController | null>(null);
   const candidatesRef = useRef<NameCandidate[]>([]);
   const heartQueue = useRef<Promise<unknown>>(Promise.resolve());
-  const heartWanted = useRef(new Map<string, boolean>());
-  const heartSaved = useRef(new Map<string, boolean>());
+  const markWanted = useRef(new Map<string, Mark>());
+  const markSaved = useRef(new Map<string, Mark>());
   /** Checks already asked for on this session: each is sent once. */
   const askedRef = useRef(new Set<string>());
 
@@ -130,7 +135,7 @@ export function useNameSearch(
     const current = candidatesRef.current;
     const byId = new Map(current.map((item) => [item.id, item]));
     const fresh = list.filter((item) => !byId.has(item.id));
-    // Hearts belong to this page: a check that returns late must not undo one.
+    // Hearts and dislikes belong to this page: a check that returns late must not undo one.
     // A domain check also answers with no handles, which must not erase known ones.
     const updates = list
       .filter((item) => byId.has(item.id))
@@ -139,6 +144,7 @@ export function useNameSearch(
         return {
           ...item,
           favorited: known.favorited,
+          reaction: known.reaction,
           handleChecks: item.handleChecks?.length ? item.handleChecks : known.handleChecks,
           organicCompetition: item.organicCompetition ?? known.organicCompetition,
         };
@@ -187,7 +193,7 @@ export function useNameSearch(
     if (result.failed) {
       setFailed({ total: all.length ? SEARCH_GROUP : total, refinement });
     }
-    setAnnouncement(all.length ? nameSummary(all) : '');
+    setAnnouncement(all.length ? summary() : '');
   }
 
   /**
@@ -248,12 +254,17 @@ export function useNameSearch(
     }
   }
 
+  /** Counts the names on the list: disliked ones have left it. */
+  function summary() {
+    return nameSummary(candidatesRef.current.filter((item) => !isDisliked(item)));
+  }
+
   function stop() {
     halt();
     setRun(null);
     setAnnouncement(
       candidatesRef.current.length
-        ? `Stopped. ${nameSummary(candidatesRef.current)}`
+        ? `Stopped. ${summary()}`
         : 'Stopped.',
     );
   }
@@ -263,35 +274,67 @@ export function useNameSearch(
     if (value.trim()) setBlank(false);
   }
 
-  function setFavorite(id: string, favorited: boolean) {
+  function showMark(id: string, mark: Mark) {
     replaceCandidates(
-      candidatesRef.current.map((item) => (item.id === id ? { ...item, favorited } : item)),
+      candidatesRef.current.map((item) =>
+        item.id === id
+          ? { ...item, favorited: mark.favorited, reaction: mark.reaction ?? undefined }
+          : item,
+      ),
     );
   }
 
-  function toggleHeart(candidate: NameCandidate) {
+  function setMark(candidate: NameCandidate, wanted: Mark) {
     if (!session) return;
     const target = session.id;
     const { id } = candidate;
-    const favorited = candidate.favorited !== true;
-    if (!favorited) askedRef.current.delete(`handles:${id}`);
-    if (!heartSaved.current.has(id)) heartSaved.current.set(id, !favorited);
-    heartWanted.current.set(id, favorited);
+    if (!wanted.favorited) askedRef.current.delete(`handles:${id}`);
+    if (!markSaved.current.has(id)) {
+      markSaved.current.set(id, {
+        favorited: candidate.favorited === true,
+        reaction: candidate.reaction ?? null,
+      });
+    }
+    markWanted.current.set(id, wanted);
     setHeartError(null);
-    setFavorite(id, favorited);
+    showMark(id, wanted);
     // One at a time, so the server ends on the last press.
     heartQueue.current = heartQueue.current.then(async () => {
+      let saved = markSaved.current.get(id) ?? wanted;
       try {
-        await setNameCandidateFavorite(target, id, { favorited });
-        heartSaved.current.set(id, favorited);
-        if (heartWanted.current.get(id) === favorited) heartSaved.current.delete(id);
+        if (saved.favorited !== wanted.favorited) {
+          await setNameCandidateFavorite(target, id, { favorited: wanted.favorited });
+          saved = { ...saved, favorited: wanted.favorited };
+          markSaved.current.set(id, saved);
+        }
+        if (saved.reaction !== wanted.reaction) {
+          await setNameCandidateReaction(target, id, { reaction: wanted.reaction });
+          markSaved.current.set(id, wanted);
+        }
+        if (markWanted.current.get(id) === wanted) markSaved.current.delete(id);
       } catch (err) {
-        if (heartWanted.current.get(id) !== favorited) return;
-        setFavorite(id, heartSaved.current.get(id) === true);
-        heartSaved.current.delete(id);
-        setHeartError(userMessage(err, WEB_ERROR.SAVE, { thing: `the heart on ${candidate.name}` }));
+        if (markWanted.current.get(id) !== wanted) return;
+        showMark(id, saved);
+        markSaved.current.delete(id);
+        const thing = `${wanted.reaction === 'passed' ? 'the dislike' : 'the heart'} on ${candidate.name}`;
+        setHeartError(userMessage(err, WEB_ERROR.SAVE, { thing }));
       }
     });
+  }
+
+  /** A heart takes back a dislike, and a dislike takes back a heart. */
+  function toggleHeart(candidate: NameCandidate) {
+    const reaction = candidate.reaction ?? null;
+    setMark(candidate, {
+      favorited: candidate.favorited !== true || isDisliked(candidate),
+      reaction: isDisliked(candidate) ? null : reaction,
+    });
+  }
+
+  function toggleDislike(candidate: NameCandidate) {
+    const undo = isDisliked(candidate);
+    setMark(candidate, { favorited: false, reaction: undo ? null : 'passed' });
+    setAnnouncement(undo ? `${candidate.name} is back on the list.` : `${candidate.name} disliked.`);
   }
 
   /** Sends a check once, and keeps its key pending while it runs. */
@@ -392,6 +435,7 @@ export function useNameSearch(
     stop,
     searchAgain,
     toggleHeart,
+    toggleDislike,
     ensureDomains,
     ensureHandles,
     retryHandles,

@@ -55,6 +55,19 @@ describe('buildNamesSmartCopyPrompt', () => {
     expect(prompt).not.toContain('another project');
   });
 
+  it('asks for 7 names in the liked style and 3 risks', () => {
+    const prompt = buildNamesSmartCopyPrompt({
+      ...bilingualBrief,
+      candidates: [
+        { name: 'Nova', reaction: 'liked' },
+        { name: 'Rift', reaction: 'passed' },
+      ],
+    });
+    expect(prompt).toContain('Liked: Nova\nDisliked: Rift\nMake 7 of the 10 names');
+    expect(prompt).toContain('the other 3 a risk');
+    expect(buildNamesSmartCopyPrompt(bilingualBrief)).not.toContain('Liked:');
+  });
+
   it('uses visible edits instead of a stale saved sentence', () => {
     const prompt = buildNamesSmartCopyPrompt({
       ...bilingualBrief,

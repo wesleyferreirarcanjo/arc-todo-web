@@ -12,6 +12,7 @@ import { useMediaQuery } from '../hooks/useMediaQuery';
 import { useNameSearch } from '../hooks/useNameSearch';
 import { fetchAllSeoSites } from '../lib/api/seo';
 import { userMessage, WEB_ERROR } from '../lib/errors/messages';
+import { isDisliked, isKept } from '../lib/names/taste';
 import { SEARCH_GROUP } from '../lib/seo/nameSearch';
 import { nameSummary } from '../lib/seo/nameSummary';
 import { hubCountLabel } from '../lib/ui/hubCount';
@@ -51,6 +52,7 @@ export function SeoHubPage() {
     };
   }, [sessionId]);
 
+  const active = candidates.filter((item) => !isDisliked(item));
   const running = run !== null;
   const loading = Boolean(sessionId) && !session && !loadError;
   const chosen = candidates.find((item) => item.id === session?.recommendedCandidateId);
@@ -77,7 +79,7 @@ export function SeoHubPage() {
 
   // Each open view asks once for what it shows and does not know yet.
   const asking =
-    screen === 'compare' ? candidates.filter((item) => item.favorited) : open ? [open] : [];
+    screen === 'compare' ? candidates.filter(isKept) : open ? [open] : [];
   const askingKey = asking.map((item) => `${item.id}:${item.favorited === true}`).join();
   useEffect(() => {
     for (const item of asking) search.ensureHandles(item);
@@ -142,7 +144,7 @@ export function SeoHubPage() {
     screen === 'compare' ? 'Compare names' : screen === 'chosen' ? 'Name chosen' : 'SEO';
   const subtitle =
     screen === 'compare'
-      ? `${candidates.filter((item) => item.favorited).length} kept`
+      ? `${candidates.filter(isKept).length} kept`
       : screen === 'chosen'
         ? session?.title
         : running
@@ -150,7 +152,7 @@ export function SeoHubPage() {
           : failedEmpty
             ? 'No names found'
             : session
-              ? nameSummary(candidates)
+              ? nameSummary(active)
               : atStart && sites?.length
                 ? hubCountLabel(sites.length, 'site')
                 : null;
@@ -265,6 +267,7 @@ export function SeoHubPage() {
               : undefined
           }
           onHeart={search.toggleHeart}
+          onDislike={search.toggleDislike}
           onOpen={openName}
           compareHref={`/seo?session=${session.id}&view=compare`}
           details={

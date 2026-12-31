@@ -1,5 +1,6 @@
 import { Button, EmptyState } from 'arc-frontend/react';
 import type { NameSearch } from '../../hooks/useNameSearch';
+import { isKept } from '../../lib/names/taste';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { domainHost, handleSummary, nameFacts, type Fact } from '../../lib/seo/nameFacts';
 import type { NameCandidate } from '../../types/name-session';
@@ -17,7 +18,7 @@ export function NameCompare(props: {
   const { search } = props;
   const session = search.session!;
   const phone = useMediaQuery('(max-width: 640px)');
-  const kept = search.candidates.filter((item) => item.favorited);
+  const kept = search.candidates.filter(isKept);
 
   if (!kept.length) {
     return (

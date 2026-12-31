@@ -220,7 +220,19 @@ html:has(.seo-kept-bar) {
 }
 
 .seo-names-table thead th:last-child {
-  width: 3.25rem;
+  width: 6rem;
+}
+
+.seo-names-table .seo-keep {
+  white-space: nowrap;
+}
+
+.seo-dislike {
+  margin-left: 0.25rem;
+}
+
+.seo-chip-disliked {
+  animation: seo-fade var(--duration-overlay) var(--ease-out);
 }
 
 .seo-names-table tbody tr {

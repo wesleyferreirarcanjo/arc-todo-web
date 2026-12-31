@@ -31,6 +31,7 @@ import {
   runNameWave,
   sessionAvoidList,
 } from '../lib/names/wave';
+import { nameTaste } from '../lib/names/taste';
 import {
   DEFAULT_NAMING_GOAL,
   NAMING_GOAL_OPTIONS,
@@ -465,6 +466,7 @@ export function NameSessionPage() {
         ),
         count: GENERATE_DEFAULT,
         avoid: sessionAvoidList(session.candidates),
+        ...nameTaste(session.candidates),
       });
       if (seq !== generateSeq.current || sessionId !== session.id) return;
       if (result.usedTools?.length) {

@@ -1,6 +1,7 @@
-import type { NamingGoal, ProductDescription } from '../../types/name-session';
+import type { NameCandidate, NamingGoal, ProductDescription } from '../../types/name-session';
 import { goalProfile, normalizeNameKey } from './catalog';
 import { formatCanvas } from './prompts';
+import { nameTaste } from './taste';
 import { sessionAvoidList } from './wave';
 
 export const GENERATE_DEFAULT = 10;
@@ -35,7 +36,7 @@ export interface NamingPromptInput {
   title: string;
   namingGoal: NamingGoal | string | null;
   productDescription?: ProductDescription;
-  candidates: Array<{ name: string }>;
+  candidates: Array<Pick<NameCandidate, 'name'> & Partial<Pick<NameCandidate, 'favorited' | 'reaction'>>>;
   count?: number;
   refinement?: string;
 }
@@ -65,13 +66,30 @@ export function looksLikeAiNameResponse(text: string): boolean {
   return false;
 }
 
+/** The same 70/30 rule the generator follows (BR-NAME-35), in one prompt. */
+function tasteBlock(count: number, taste: ReturnType<typeof nameTaste>): string {
+  const { liked, disliked } = taste;
+  if (!liked.length && !disliked.length) return '';
+  const close = Math.floor((count * 7 + 5) / 10);
+  return `\n${[
+    'The person marked names in this session.',
+    liked.length && `Liked: ${liked.join(', ')}`,
+    disliked.length && `Disliked: ${disliked.join(', ')}`,
+    liked.length &&
+      `Make ${close} of the ${count} names in the style the liked names share, built from new word parts. Make the other ${count - close} a risk: ideas, languages or structures that no name above uses.`,
+    disliked.length && 'Stay away from what the disliked names share.',
+  ]
+    .filter(Boolean)
+    .join('\n')}\n`;
+}
+
 export function buildNamesSmartCopyPrompt(opts: NamingPromptInput): string {
   const count = clampCount(opts.count);
   const kind = goalProfile(opts.namingGoal).label;
   const canvas = formatCanvas(opts.productDescription) || '(not provided)';
   const avoid = sessionAvoidList(opts.candidates);
   const avoidBlock = avoid.length
-    ? `Names to avoid (already seen or rejected in this session):\n${avoid
+    ? `Names to avoid (already seen in this session):\n${avoid
         .map((name) => `- ${name}`)
         .join('\n')}`
     : 'Names to avoid: none yet.';
@@ -83,13 +101,13 @@ You do not need Arc Todo, MCP, or an API token.
 
 ${OUTPUT_FORMAT}
 Honor the brief's personality, length, and style. Do not force a god-name or invented-only style unless the brief asks for it.
-Never reuse a name from the avoid list. Do not guess why a name was rejected.
+Never reuse a name from the avoid list. Being on it says nothing about taste.
 
 Working name: ${opts.title.trim() || '(not provided)'}
 Kind of name: ${kind}
 Product context:
 ${canvas}
-${refinement}
+${refinement}${tasteBlock(count, nameTaste(opts.candidates))}
 ${avoidBlock}
 
 Reply with only the JSON object.`;

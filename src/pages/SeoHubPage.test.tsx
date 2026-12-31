@@ -12,6 +12,7 @@ const names = vi.hoisted(() => ({
   fetchNameSession: vi.fn(),
   fetchNameSessions: vi.fn(),
   setNameCandidateFavorite: vi.fn(),
+  setNameCandidateReaction: vi.fn(),
   addNameCandidates: vi.fn(),
   checkNameCandidate: vi.fn(),
   checkNameCompetition: vi.fn(),
@@ -109,6 +110,68 @@ describe('SeoHubPage name finder', () => {
     await screen.findByText('Not saved');
     expect(heart.getAttribute('aria-pressed')).toBe('false');
     expect(screen.queryByRole('region', { name: 'Kept names' })).toBeNull();
+  });
+
+  it('takes a disliked name off the list, and follows the marks when asked for more', async () => {
+    names.fetchNameSession.mockResolvedValue(
+      session([
+        { ...candidate('Vencia', 'available'), favorited: true },
+        candidate('Quitado'),
+        candidate('Owedmoss'),
+      ]),
+    );
+    names.setNameCandidateReaction.mockResolvedValue({});
+    generateNameSuggestions.mockResolvedValue({ suggestions: [], usedTools: [] });
+    renderPage('/seo?session=s1');
+    await userEvent.click(await screen.findByRole('button', { name: 'Dislike Quitado' }));
+    expect(screen.queryByText('Quitado')).toBeNull();
+    expect(screen.getByText('2 names, 1 with .com available')).toBeTruthy();
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Dislike Owedmoss' }));
+
+    // Disliking a kept name takes it out of the kept names too.
+    await userEvent.click(screen.getByRole('button', { name: 'Dislike Vencia' }));
+    expect(screen.queryByRole('region', { name: 'Kept names' })).toBeNull();
+    await waitFor(() =>
+      expect(names.setNameCandidateReaction.mock.calls.map((call) => call.slice(1))).toEqual([
+        ['id-Quitado', { reaction: 'passed' }],
+        ['id-Vencia', { reaction: 'passed' }],
+      ]),
+    );
+    expect(names.setNameCandidateFavorite).toHaveBeenCalledWith('s1', 'id-Vencia', {
+      favorited: false,
+    });
+
+    // A heart brings a disliked name back.
+    await userEvent.click(screen.getByRole('button', { name: 'Disliked 2' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Keep Vencia' }));
+    await userEvent.click(screen.getByRole('button', { name: 'All 2' }));
+    expect(screen.getByRole('rowheader', { name: /Vencia/ })).toBeTruthy();
+    await waitFor(() =>
+      expect(names.setNameCandidateReaction).toHaveBeenLastCalledWith('s1', 'id-Vencia', {
+        reaction: null,
+      }),
+    );
+
+    await userEvent.click(screen.getByRole('button', { name: 'Add more names' }));
+    await waitFor(() => expect(generateNameSuggestions).toHaveBeenCalled());
+    expect(generateNameSuggestions.mock.calls[0][0]).toMatchObject({
+      liked: ['Vencia'],
+      disliked: ['Quitado'],
+    });
+  });
+
+  it('puts a disliked name back when the dislike cannot be saved', async () => {
+    names.fetchNameSession.mockResolvedValue(
+      session([{ ...candidate('Vencia'), favorited: true }]),
+    );
+    names.setNameCandidateReaction.mockRejectedValue(new Error('Not saved'));
+    renderPage('/seo?session=s1');
+    await userEvent.click(await screen.findByRole('button', { name: 'Dislike Vencia' }));
+    await screen.findByText('Not saved');
+    // The heart was already taken back on the server, so it stays off here too.
+    expect(screen.getByRole('button', { name: 'Keep Vencia' }).getAttribute('aria-pressed')).toBe(
+      'false',
+    );
   });
 
   it('creates a search from one sentence and keeps the first names when the rest fail', async () => {

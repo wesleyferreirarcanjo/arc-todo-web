@@ -129,6 +129,18 @@ function modeButton(name: RegExp | string) {
   ).getByRole('button', { name });
 }
 
+function named(id: string, name: string, extra: Record<string, unknown> = {}) {
+  return {
+    id,
+    name,
+    status: 'active' as const,
+    sources: ['human' as const],
+    domainChecks: [],
+    googleQueryUrl: '',
+    ...extra,
+  };
+}
+
 describe('NameSessionPage shortlist chrome', () => {
   afterEach(() => {
     cleanup();
@@ -234,6 +246,7 @@ describe('NameSessionPage shortlist chrome', () => {
     fetchNameSession.mockResolvedValue({
       ...emptySession,
       productDescription: { whatItIs: 'A coffee club for offices.' },
+      candidates: [named('nova', 'Nova', { reaction: 'loved' }), named('rift', 'Rift', { reaction: 'passed' })],
     });
     generateNameSuggestions.mockResolvedValue({
       suggestions: [{ name: 'Helio', rationale: 'sun', family: 'metaphor' }],
@@ -256,6 +269,10 @@ describe('NameSessionPage shortlist chrome', () => {
     expect(generateNameSuggestions.mock.calls[0][0].productDescription.whatItIs).toBe(
       'A coffee club for offices.',
     );
+    expect(generateNameSuggestions.mock.calls[0][0]).toMatchObject({
+      liked: ['Nova'],
+      disliked: ['Rift'],
+    });
     expect(addNameCandidates.mock.calls[0][1]).toEqual([
       { name: 'Helio', rationale: 'sun', family: 'metaphor' },
     ]);
@@ -558,18 +575,6 @@ describe('NameSessionPage Explore', () => {
   afterEach(() => {
     cleanup();
   });
-
-  function named(id: string, name: string, extra: Record<string, unknown> = {}) {
-    return {
-      id,
-      name,
-      status: 'active' as const,
-      sources: ['human' as const],
-      domainChecks: [],
-      googleQueryUrl: '',
-      ...extra,
-    };
-  }
 
   beforeEach(() => {
     updateNameSession.mockImplementation(async (_s, input) => ({

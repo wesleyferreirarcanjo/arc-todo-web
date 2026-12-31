@@ -193,6 +193,22 @@ describe('runNameSearch', () => {
     expect(onLateChecked).toHaveBeenCalledWith('competition', 'Name3', null);
   });
 
+  it('sends what the person liked and disliked, and lets that style lead', async () => {
+    await search({
+      total: 10,
+      existing: [
+        { name: 'Quittanza', favorited: true },
+        { name: 'Owedmoss', reaction: 'passed' },
+        { name: 'Unmarked' },
+      ],
+    });
+    const [request] = generateNameSuggestions.mock.calls[0];
+    expect(request).toMatchObject({ liked: ['Quittanza'], disliked: ['Owedmoss'] });
+    expect(request.refinement).toBe(searchRefinement(undefined, true));
+    expect(request.refinement).not.toContain('Blend');
+    expect(searchRefinement()).toContain('Blend');
+  });
+
   it('sends the rule for free names with every group', async () => {
     await search({ refinement: 'Use invented words only.' });
     const sent = generateNameSuggestions.mock.calls.map(([request]) => request.refinement);

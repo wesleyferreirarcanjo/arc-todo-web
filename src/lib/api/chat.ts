@@ -40,6 +40,9 @@ export interface NamingGenerateRequest {
   count?: number;
   avoid?: string[];
   refinement?: string;
+  /** With liked names, 70% of the answer follows them and 30% takes a risk. */
+  liked?: string[];
+  disliked?: string[];
 }
 
 export interface NamingSuggestion {

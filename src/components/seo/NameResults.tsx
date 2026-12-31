@@ -1,6 +1,7 @@
 import { Button, Icon, IconButton, Pressable } from 'arc-frontend/react';
-import { useState, type ReactNode } from 'react';
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
+import { isDisliked, isKept } from '../../lib/names/taste';
 import { LATE_ENDINGS, lateKey, type LateChecks } from '../../lib/seo/nameFacts';
 import { hubCountLabel } from '../../lib/ui/hubCount';
 import type { NameCandidate, OrganicStatus } from '../../types/name-session';
@@ -23,7 +24,7 @@ export const REFINEMENTS = [
   { label: 'Add more names', refinement: undefined },
 ];
 
-type Filter = 'all' | 'com' | 'com.br';
+type Filter = 'all' | 'com' | 'com.br' | 'disliked';
 
 export function availabilityOf(candidate: NameCandidate, tld: string) {
   return candidate.domainChecks?.find((check) => check.tld === tld)?.availability ?? 'unknown';
@@ -40,35 +41,55 @@ export function NameResults(props: {
   /** Absent for a search without a description: generation needs one (BR-NAME-09). */
   onRefine?(refinement?: string): void;
   onHeart(candidate: NameCandidate): void;
+  onDislike(candidate: NameCandidate): void;
   onOpen(candidateId: string): void;
   compareHref: string;
   /** The details panel, over the right side of the list. */
   details?: ReactNode;
 }) {
-  const { candidates, running } = props;
+  const { running } = props;
+  const candidates = props.candidates.filter((item) => !isDisliked(item));
+  const disliked = props.candidates.filter(isDisliked);
   const [chosen, setFilter] = useState<Filter>('all');
   // New names must show while they arrive.
-  const filter = running ? 'all' : chosen;
+  const filter =
+    running || (chosen === 'disliked' && !disliked.length) ? 'all' : chosen;
   const free = (tld: string) =>
     candidates.filter((item) => availabilityOf(item, tld) === 'available');
-  const visible = filter === 'all' ? candidates : free(filter);
-  const kept = candidates.filter((item) => item.favorited);
+  const visible =
+    filter === 'all' ? candidates : filter === 'disliked' ? disliked : free(filter);
+  const kept = candidates.filter(isKept);
   const chips: { id: Filter; label: string }[] = [
     { id: 'all', label: `All ${candidates.length}` },
     { id: 'com', label: `.com available ${free('com').length}` },
     { id: 'com.br', label: `.com.br available ${free('com.br').length}` },
+    ...(disliked.length
+      ? [{ id: 'disliked' as const, label: `Disliked ${disliked.length}` }]
+      : []),
   ];
+
+  // A disliked name leaves the list, so the focus goes to the name that takes its place.
+  const bodyRef = useRef<HTMLTableSectionElement>(null);
+  const leftAt = useRef<number | null>(null);
+  useLayoutEffect(() => {
+    const index = leftAt.current;
+    leftAt.current = null;
+    if (index === null) return;
+    const buttons = bodyRef.current?.querySelectorAll<HTMLElement>('.seo-dislike');
+    buttons?.[Math.min(index, buttons.length - 1)]?.focus();
+  }, [disliked.length]);
 
   return (
     <>
       <div className="seo-results">
         {props.details}
-        {!running && candidates.length > 0 && (
+        {!running && props.candidates.length > 0 && (
           <div className="seo-chips">
             <div className="seo-chip-row" role="group" aria-label="Filter names">
               {chips.map((chip) => (
                 <Button
                   key={chip.id}
+                  className={chip.id === 'disliked' ? 'seo-chip-disliked' : undefined}
                   pressed={filter === chip.id}
                   onClick={() => setFilter(chip.id)}
                 >
@@ -108,12 +129,12 @@ export function NameResults(props: {
                   ))}
                   <th scope="col">Competition</th>
                   <th scope="col">
-                    <span className="sr-only">Keep</span>
+                    <span className="sr-only">Like or dislike</span>
                   </th>
                 </tr>
               </thead>
-              <tbody>
-                {visible.map((item) => {
+              <tbody ref={bodyRef}>
+                {visible.map((item, index) => {
                   const competition =
                     item.organicCompetition?.status ??
                     (props.late?.has(lateKey('competition', item.id)) ? 'pending' : 'unknown');
@@ -169,7 +190,21 @@ export function NameResults(props: {
                           icon="heart"
                           label={`Keep ${item.name}`}
                           pressed={item.favorited === true}
-                          onClick={() => props.onHeart(item)}
+                          onClick={() => {
+                            if (isDisliked(item)) leftAt.current = index;
+                            props.onHeart(item);
+                          }}
+                        />
+                        <IconButton
+                          className="seo-dislike"
+                          variant="quiet"
+                          icon="close"
+                          label={`Dislike ${item.name}`}
+                          pressed={isDisliked(item)}
+                          onClick={() => {
+                            leftAt.current = index;
+                            props.onDislike(item);
+                          }}
                         />
                       </td>
                     </tr>
@@ -179,8 +214,10 @@ export function NameResults(props: {
             </table>
           </div>
         )}
-        {!running && candidates.length > 0 && visible.length === 0 && (
-          <p className="status-message">No names with .{filter} available.</p>
+        {!running && props.candidates.length > 0 && visible.length === 0 && (
+          <p className="status-message">
+            {candidates.length ? `No names with .${filter} available.` : 'No names left.'}
+          </p>
         )}
 
         {running && props.remaining > 0 && (
