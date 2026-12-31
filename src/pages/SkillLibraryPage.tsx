@@ -25,7 +25,10 @@ const modes: Record<LibraryMode, string> = {
 
 function modeLabel(entry: LibraryEntry) {
   const states = Object.keys(agents).map(key => entry.agentModes?.[key as LibraryAgent] ?? 'unverified');
-  return new Set(states).size > 1 ? 'Varies' : modes[states[0]];
+  const known = states.filter(mode => mode !== 'unverified' && mode !== 'missing');
+  if (new Set(known).size > 1) return 'Varies';
+  if (states.includes('unverified')) return 'Unverified';
+  return states.includes('missing') && known.length ? 'Varies' : modes[states[0]];
 }
 
 function ProjectPicker({ value, onSelect }: { value: string; onSelect: (id: string) => void }) {
@@ -247,6 +250,7 @@ function Catalog({ scope, position, Refresh }: {
         <Button variant="quiet" pressed={mine} onClick={() => !mine && setParams({ scope: 'mine' })}>Mine</Button>
         <Button variant="quiet" pressed={!mine} onClick={() => mine && setParams({ scope: 'project' })}>Project</Button>
         {!mine && <ProjectPicker value={scope.projectId ?? ''} onSelect={id => setParams({ scope: 'project', projectId: id })} />}
+        {!mine && <span>Only entries shared with this project</span>}
         {mine && Refresh && <Refresh onRefresh={reload} />}
         {page?.lastSuccessfulAt && <time dateTime={page.lastSuccessfulAt}>
           Last updated {new Date(page.lastSuccessfulAt).toLocaleString()}

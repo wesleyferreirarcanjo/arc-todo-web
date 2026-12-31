@@ -59,6 +59,7 @@ import { ProjectSeoPage } from './pages/ProjectSeoPage';
 import { ProjectProductPage } from './pages/ProjectProductPage';
 import { ProjectDocumentationPage } from './pages/ProjectDocumentationPage';
 import { SkillLibraryPage } from './pages/SkillLibraryPage';
+import { RefreshControl } from './components/skill-library/RefreshControl';
 import { SeoSitePage } from './pages/SeoSitePage';
 import { SeoSettingsPage } from './pages/SeoSettingsPage';
 import { ProjectQaInfoPage } from './pages/ProjectQaInfoPage';
@@ -143,7 +144,7 @@ export default function App() {
                   element={<ProjectDocumentationPage />}
                 />
                 <Route path="/workflows" element={<WorkflowsHubPage />} />
-                <Route path="/skill-library/:entryId?" element={<SkillLibraryPage />} />
+                <Route path="/skill-library/:entryId?" element={<SkillLibraryPage Refresh={RefreshControl} />} />
                 <Route
                   path="/organizations/:orgId/projects/:projectId/workflows"
                   element={

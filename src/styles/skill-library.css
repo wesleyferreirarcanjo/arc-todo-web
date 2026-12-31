@@ -35,6 +35,14 @@
   max-width: min(100%, 18rem);
 }
 
+.library-refresh-status:empty {
+  position: absolute;
+}
+
+.library-refresh-status > span {
+  display: inline-block;
+}
+
 .library-toolbar {
   gap: 1rem;
   --control-height: var(--touch-target);
@@ -287,6 +295,7 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  .library-refresh-status > span,
   .library-filters,
   .library-empty,
   .library-chips,
