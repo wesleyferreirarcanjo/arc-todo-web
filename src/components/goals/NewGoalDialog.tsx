@@ -2,7 +2,8 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Button, Dialog, Field, Segmented, Select, Toast } from 'arc-frontend/react';
 import { useGoalsLive } from '../../hooks/useGoalsLive';
-import { fetchSystems, patchGoal, saveGoals, type GoalSystem } from '../../lib/api/goalWindow';
+import { fetchGoalSystems, patchGoal, type GoalSystem } from '../../lib/api/goals';
+import { saveGoals } from '../../lib/api/goalWindow';
 import { getProjectColor } from '../../lib/color/entityColor';
 
 type NewKind = 'goal' | 'bug' | 'features';
@@ -65,7 +66,7 @@ export function NewGoalDialog({ open, onClose, projectId, systemId, onCreated }:
     setSystems([]);
     if (!open || !orgId || !target) return undefined;
     let cancelled = false;
-    fetchSystems(orgId, target)
+    fetchGoalSystems(orgId, target)
       .then((rows) => {
         if (!cancelled) setSystems(rows.filter((row) => !row.parentId));
       })

@@ -179,7 +179,7 @@ export function ProjectCard(props: Props) {
       <header className="goal-wall-head">
         <h2>
           {/* Its ::after covers the card, so a press anywhere opens the project. */}
-          <Pressable className="goal-wall-open" aria-label={`${row.name}. ${counts}`} onClick={onOpen}>
+          <Pressable className="goal-wall-open" data-project={row.projectId} aria-label={`${row.name}. ${counts}`} onClick={onOpen}>
             {row.name}
           </Pressable>
         </h2>

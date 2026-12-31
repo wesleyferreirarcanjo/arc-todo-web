@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { Button, ConfirmDialog, Field, Icon, IconButton } from 'arc-frontend/react';
-import type { Goal, Line } from '../../lib/api/goals';
-import { patchGoal, removeGoalLine, updateGoalLine } from '../../lib/api/goalWindow';
+import { patchGoal, type Goal, type Line } from '../../lib/api/goals';
+import { removeGoalLine, updateGoalLine } from '../../lib/api/goalWindow';
 
 function Proof({ line }: { line: Line }) {
   if (!line.done || !line.proof) return <small>Not yet</small>;

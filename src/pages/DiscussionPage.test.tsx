@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Discussion, DiscussionBlock } from '../lib/api/discussions';
 import { DiscussionPage } from './DiscussionPage';
 
-const api = vi.hoisted(() => ({ fetchDiscussion: vi.fn(), saveDiscussionAnswers: vi.fn(), findDiscussionPlace: vi.fn() }));
+const api = vi.hoisted(() => ({ fetchDiscussion: vi.fn(), saveDiscussionAnswers: vi.fn(), fetchDiscussionById: vi.fn() }));
 vi.mock('../lib/api/discussions', () => api);
 vi.mock('../lib/api/projects', () => ({ fetchProject: vi.fn().mockResolvedValue({ id: 'p', color: '#123456' }) }));
 vi.mock('../lib/api/design', () => ({
@@ -48,9 +48,9 @@ let server: Discussion;
 const sent = () => api.saveDiscussionAnswers.mock.calls.map((call) => call[2]);
 const wait = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
 
-async function open() {
+async function open(url = '/discuss/d1?org=o&project=p') {
   const view = render(
-    <MemoryRouter initialEntries={['/discuss/d1?org=o&project=p']}>
+    <MemoryRouter initialEntries={[url]}>
       <Routes><Route path="/discuss/:id" element={<DiscussionPage />} /></Routes>
     </MemoryRouter>,
   );
@@ -64,7 +64,7 @@ const radio = (group: string, name: RegExp) =>
 beforeEach(() => {
   vi.useFakeTimers();
   localStorage.clear();
-  server = { id: 'd1', project_id: 'p', title: 'The new Arc Todo', blocks, revision: 1, answers: {}, state: 'open', copy_text: 'The answers' };
+  server = { id: 'd1', organization_id: 'o', project_id: 'p', title: 'The new Arc Todo', blocks, revision: 1, answers: {}, state: 'open', copy_text: 'The answers' };
   api.fetchDiscussion.mockImplementation(async () => structuredClone(server));
   api.saveDiscussionAnswers.mockReset().mockImplementation(async (_place, _id, patch) => {
     for (const [key, value] of Object.entries(patch)) {
@@ -80,6 +80,17 @@ afterEach(() => {
 });
 
 describe('discussion page', () => {
+  it('finds the project of a bare address by the discussion id', async () => {
+    api.fetchDiscussion.mockClear();
+    api.fetchDiscussionById.mockImplementation(async () => structuredClone(server));
+    await open('/discuss/d1');
+    expect(api.fetchDiscussionById).toHaveBeenCalledExactlyOnceWith('d1');
+    expect(api.fetchDiscussion).not.toHaveBeenCalled();
+    fireEvent.click(radio('How many agents?', /^6/));
+    await wait(1000);
+    expect(api.saveDiscussionAnswers.mock.calls[0][0]).toEqual({ orgId: 'o', projectId: 'p' });
+  });
+
   it('shows every block, keeps unknown ones harmless and isolates the sketch', async () => {
     await open();
     expect(screen.getByRole('heading', { level: 1, name: 'The new Arc Todo' })).toBeInTheDocument();

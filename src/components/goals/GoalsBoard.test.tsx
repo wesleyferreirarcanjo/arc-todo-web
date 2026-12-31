@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { resetBoardGoals } from '../../hooks/useBoardGoals';
 import type { GoalsLive } from '../../hooks/useGoalsLive';
@@ -7,7 +7,7 @@ import { rowsOf } from '../../lib/goals/model';
 import type { GoalsRoute } from '../../lib/goals/route';
 import { GoalsBoard } from './GoalsBoard';
 
-const api = vi.hoisted(() => ({ fetchGoals: vi.fn(), fetchGoalSystems: vi.fn(), updateGoal: vi.fn() }));
+const api = vi.hoisted(() => ({ fetchGoals: vi.fn(), fetchGoalSystems: vi.fn(), patchGoal: vi.fn() }));
 vi.mock('../../lib/api/goals', () => api);
 const live = vi.hoisted(() => ({
   value: { goals: new Map(), runs: [], needs: 0, connected: true, projects: new Map() } as GoalsLive,
@@ -98,7 +98,7 @@ beforeEach(() => {
     next: null,
   });
   api.fetchGoalSystems.mockResolvedValue([{ id: 's1', name: 'Calendar' }, ...features]);
-  api.updateGoal.mockResolvedValue({});
+  api.patchGoal.mockResolvedValue({});
 });
 afterEach(() => {
   cleanup();
@@ -120,6 +120,22 @@ describe('GoalsBoard', () => {
     expect(screen.queryByText('Goal 3')).not.toBeInTheDocument();
     fireEvent.click(within(column('Backlog')).getByRole('button', { name: 'See all 1' }));
     expect(go).toHaveBeenCalledWith({ view: 'backlog' });
+  });
+
+  it('mounts the first screen of a column, then the rest', async () => {
+    const ten = Array.from({ length: 10 }, (_, i) => card(`${i + 10}`, { stage: 'discuss' }));
+    api.fetchGoals.mockResolvedValue({ items: ten, next: null });
+    const frames: FrameRequestCallback[] = [];
+    vi.spyOn(window, 'requestAnimationFrame').mockImplementation((callback) => frames.push(callback));
+    show();
+    await screen.findByText('Goal 10');
+    const cards = () => within(column('Discuss')).getAllByText(/^Goal \d+$/);
+    expect(cards()).toHaveLength(Math.ceil(window.innerHeight / 150));
+    act(() => {
+      while (frames.length) frames.shift()!(0);
+    });
+    expect(cards()).toHaveLength(10);
+    vi.mocked(window.requestAnimationFrame).mockRestore();
   });
 
   it('filters bugs and picks every ready goal that does not need the person', async () => {
@@ -148,13 +164,13 @@ describe('GoalsBoard', () => {
     await screen.findByText('Goal 4');
     fireEvent.click(screen.getByRole('button', { name: 'Move #pos-4' }));
     fireEvent.click(menuItem('Move to Done'));
-    expect(api.updateGoal).not.toHaveBeenCalled();
+    expect(api.patchGoal).not.toHaveBeenCalled();
     expect(screen.getByText('Move without proof?')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
 
     fireEvent.click(screen.getByRole('button', { name: 'Move #pos-4' }));
     fireEvent.click(menuItem('Move to Discuss'));
-    expect(api.updateGoal).toHaveBeenCalledWith('o1', 'p1', '4', { stage: 'discuss' });
+    expect(api.patchGoal).toHaveBeenCalledWith('o1', 'p1', '4', { stage: 'discuss' });
     expect(within(column('Discuss')).getByText('Goal 4')).toBeInTheDocument();
   });
 });

@@ -93,6 +93,21 @@ function useGoalProjects() {
   return { projects, error, reload, goals: live.goals };
 }
 
+/** The pressed card or path button leaves with its view: the keyboard goes where the person went. */
+function useProjectFocus(shown: string | null | undefined) {
+  const heading = useRef<HTMLHeadingElement>(null);
+  const before = useRef(shown);
+  useEffect(() => {
+    const from = before.current;
+    before.current = shown;
+    if (from === undefined || from === shown || document.activeElement !== document.body) return;
+    // No scroll on opening: the cards are still moving.
+    if (shown) heading.current?.focus({ preventScroll: true });
+    else document.querySelector<HTMLElement>(`.goal-wall [data-project="${from}"]`)?.focus();
+  }, [shown]);
+  return heading;
+}
+
 export function GoalsPage() {
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
@@ -118,6 +133,9 @@ export function GoalsPage() {
   useEffect(() => {
     if (project) armProject(project.projectId);
   }, [project]);
+
+  // Undefined until the list is read, so an address that names a project moves nothing.
+  const heading = useProjectFocus(projects ? (project?.projectId ?? null) : undefined);
 
   const go = useCallback<GoalsSlotProps['go']>(
     (patch, options) => {
@@ -148,7 +166,7 @@ export function GoalsPage() {
   return (
     <div className="page-shell goals-page">
       <header className="page-header page-header-with-actions">
-        <h1>{route.view !== 'projects' && projects ? <GoalsPath {...slot} /> : 'Goals'}</h1>
+        <h1 ref={heading} tabIndex={-1}>{route.view !== 'projects' && projects ? <GoalsPath {...slot} /> : 'Goals'}</h1>
         <div className="tasks-page-actions">
           <BoardLinks />
           {needs.length ? (

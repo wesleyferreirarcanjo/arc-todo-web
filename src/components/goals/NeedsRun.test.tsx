@@ -30,17 +30,17 @@ vi.mock('../../hooks/useGoalsLive', async () => {
   };
 });
 vi.mock('../../lib/api/goals', () => ({
+  patchGoal: fake.patch,
+  fetchGoalSystems: async () => [],
   fetchGoal: async (_o: string, _p: string, id: string) => structuredClone(fake.full.get(id)),
   fetchGoals: async () => ({ items: [...fake.full.values()], next: null }),
   answerNeed: fake.answer,
   undoNeed: fake.undo,
 }));
 vi.mock('../../lib/api/goalWindow', () => ({
-  patchGoal: fake.patch,
   saveGoals: vi.fn(),
   updateGoalLine: vi.fn(),
   removeGoalLine: vi.fn(),
-  fetchSystems: async () => [],
   fetchGoalDiscussion: async () => null,
 }));
 vi.mock('../../lib/api/projects', () => ({ fetchAssignableUsers: async () => [{ id: 'u', username: 'ana' }] }));

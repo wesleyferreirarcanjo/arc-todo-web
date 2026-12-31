@@ -1,28 +1,6 @@
 /** The calls of the goal window and of "New" (#arc-1319), beside `goals.ts`. */
 import { apiRequest } from './client';
-import type { GoalCard, GoalKind, GoalPlace, GoalSize, GoalStage } from './goals';
-
-/** What `PATCH` and `POST` take (#arc-1305). `lines` only adds. */
-export interface SaveGoal {
-  title?: string;
-  kind?: GoalKind;
-  systemId?: string;
-  place?: GoalPlace;
-  size?: GoalSize;
-  stage?: GoalStage;
-  /** False lets a stopped goal carry on. */
-  stopped?: boolean;
-  lines?: string[];
-  featureId?: string;
-  after?: string[];
-}
-
-/** A row of `GET …/systems`: a system, or with `parentId` a feature of one. */
-export interface GoalSystem {
-  id: string;
-  name: string;
-  parentId?: string | null;
-}
+import type { GoalCard, SaveGoal } from './goals';
 
 const projectPath = (orgId: string, projectId: string) =>
   `/organizations/${encodeURIComponent(orgId)}/projects/${encodeURIComponent(projectId)}`;
@@ -30,10 +8,6 @@ const goalPath = (orgId: string, projectId: string, goalId: string) =>
   `${projectPath(orgId, projectId)}/goals/${encodeURIComponent(goalId)}`;
 const linePath = (orgId: string, projectId: string, goalId: string, lineId: string) =>
   `${goalPath(orgId, projectId, goalId)}/lines/${encodeURIComponent(lineId)}`;
-
-export function patchGoal(orgId: string, projectId: string, goalId: string, patch: SaveGoal): Promise<unknown> {
-  return apiRequest(goalPath(orgId, projectId, goalId), { method: 'PATCH', body: patch });
-}
 
 /** All or nothing. */
 export function saveGoals(
@@ -52,10 +26,6 @@ export function updateGoalLine(
 
 export function removeGoalLine(orgId: string, projectId: string, goalId: string, lineId: string): Promise<unknown> {
   return apiRequest(linePath(orgId, projectId, goalId, lineId), { method: 'DELETE' });
-}
-
-export function fetchSystems(orgId: string, projectId: string): Promise<GoalSystem[]> {
-  return apiRequest(`${projectPath(orgId, projectId)}/systems`);
 }
 
 /** What the window needs of a discussion page (#arc-1334). */
