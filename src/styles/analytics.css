@@ -169,10 +169,22 @@
   gap: 1.5rem 1rem;
 }
 
+/* Old board on one row, goals on the next. */
+@media (min-width: 1024px) {
+  .analytics-flow.is-mixed {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 .analytics-list {
   margin: 0;
   padding: 0;
   list-style: none;
+}
+
+/* Its own number, apart from the stages: a goal that needs you is also in one of them. */
+.analytics-needs {
+  align-self: flex-start;
 }
 
 .analytics-list-value {

@@ -17,6 +17,7 @@ export interface PushPreferences {
   notifyComment: boolean;
   notifyStatusGate: boolean;
   notifyDueToday: boolean;
+  notifyNeedsYou: boolean;
   optedIn: boolean;
   optedInAt: string | null;
 }
@@ -25,6 +26,7 @@ export interface UpdatePushPreferencesInput {
   notifyComment?: boolean;
   notifyStatusGate?: boolean;
   notifyDueToday?: boolean;
+  notifyNeedsYou?: boolean;
   optedIn?: boolean;
 }
 

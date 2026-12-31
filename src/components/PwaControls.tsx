@@ -1,10 +1,10 @@
 import { usePwaInstall } from '../hooks/usePwaInstall';
 import { usePushNotifications } from '../hooks/usePushNotifications';
-import { NavRow } from 'arc-frontend/react';
+import { NavRow, Switch } from 'arc-frontend/react';
 
 export function PwaControls() {
   const { canInstall, install, isIos, isStandalone } = usePwaInstall();
-  const { optedIn, loading, enable, disable } = usePushNotifications();
+  const { optedIn, loading, enable, disable, needsYou, changeNeedsYou, error } = usePushNotifications();
 
   const showIosHint = isIos && !isStandalone;
 
@@ -34,6 +34,19 @@ export function PwaControls() {
         disabled={loading}
         onClick={() => void (optedIn ? disable() : enable())}
       />
+      {optedIn ? (
+        <Switch
+          className="sidebar-switch"
+          label="Needs you alerts"
+          checked={needsYou}
+          onChange={(event) => void changeNeedsYou(event.target.checked)}
+        />
+      ) : null}
+      {optedIn && error ? (
+        <p className="sidebar-switch" role="alert">
+          {error}
+        </p>
+      ) : null}
     </>
   );
 }

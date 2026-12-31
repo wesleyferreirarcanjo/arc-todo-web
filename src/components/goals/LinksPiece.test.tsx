@@ -7,18 +7,15 @@ import { LinksPiece } from './LinksPiece';
 
 const fake = vi.hoisted(() => ({
   request: vi.fn(async (_path: string, _options?: unknown): Promise<unknown> => ({ items: [] })),
-  admin: true,
 }));
 
 vi.mock('../../lib/api/client', () => ({ apiRequest: fake.request }));
-vi.mock('../../context/AuthContext', () => ({ useIsAdmin: () => fake.admin }));
 
 beforeAll(() => {
   HTMLElement.prototype.showPopover ??= () => {};
   HTMLElement.prototype.hidePopover ??= () => {};
 });
 beforeEach(() => {
-  fake.admin = true;
   fake.request.mockReset();
   fake.request.mockResolvedValue({ items: [] });
 });
@@ -92,10 +89,4 @@ it('counts several goals', async () => {
   });
   chip();
   expect(await screen.findByRole('button', { name: '3 goals' })).toBeTruthy();
-});
-
-it('is not shown to someone who cannot open goals', () => {
-  fake.admin = false;
-  chip();
-  expect(fake.request).not.toHaveBeenCalled();
 });

@@ -25,7 +25,8 @@ const map = {
 const revision = { workflowId: 'guest', revision: 4, draft: { journey: 'Guest checkout', screens: [], steps: [], edges: [] } };
 vi.mocked(apiRequest).mockImplementation(async (path: string) =>
   path.includes('/workflows/map') ? map
-    : path.includes('/revisions/') ? revision
+    : path.includes('/links?') ? { items: [] }
+      : path.includes('/revisions/') ? revision
       : { summaries: [summary], moduleCounts: [], nextCursor: null });
 
 const open = (search: string) => render(
@@ -68,7 +69,7 @@ it('loads a scoped map only for a historical revision', async () => {
   vi.mocked(apiRequest).mockClear();
   vi.mocked(apiRequest).mockImplementation(async (path: string) =>
     path.includes('/workflows/map') ? (path.includes('revision=2') ? { ...map, groups: [{ ...map.groups[0], revision: 2 }] } : map)
-      : path.includes('/revisions/') ? revision : { summaries: [summary], moduleCounts: [], nextCursor: null });
+      : path.includes('/links?') ? { items: [] } : path.includes('/revisions/') ? revision : { summaries: [summary], moduleCounts: [], nextCursor: null });
   open('?view=map&workflow=guest&revision=2');
   await waitFor(() => expect(vi.mocked(apiRequest).mock.calls.some(([path]) =>
     path.endsWith('/map?workflowId=guest&revision=2'))).toBe(true));

@@ -267,6 +267,12 @@
   flex-shrink: 0;
 }
 
+.sidebar-footer .sidebar-switch {
+  margin: 0;
+  padding: 0.5rem 0.75rem;
+  font-size: var(--type-meta);
+}
+
 .sidebar-footer::before {
   content: '';
   height: 1px;

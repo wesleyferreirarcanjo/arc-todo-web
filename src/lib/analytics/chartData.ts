@@ -1,6 +1,7 @@
 import type {
   AnalyticsByStatus,
   AnalyticsDwellByStatus,
+  AnalyticsGoals,
   AnalyticsTrendBucket,
 } from '../../types/analytics';
 
@@ -35,6 +36,24 @@ export function dwellChartRows(dwellByStatus: AnalyticsDwellByStatus) {
       sample: dwellByStatus.qa_test.sampleSize,
     },
     { name: 'Done', ms: dwellByStatus.done.averageMs ?? 0, sample: dwellByStatus.done.sampleSize },
+  ];
+}
+
+export function stageChartRows(byStage: AnalyticsGoals['byStage']) {
+  return [
+    { name: 'Backlog', count: byStage.backlog },
+    { name: 'Discuss', count: byStage.discuss },
+    { name: 'Ready', count: byStage.ready },
+    { name: 'Running', count: byStage.running },
+    { name: 'Done', count: byStage.done },
+  ];
+}
+
+export function stageDwellRows(dwell: AnalyticsGoals['dwell']) {
+  return [
+    { name: 'Backlog, Discuss, Ready', ms: dwell.notStarted.averageMs ?? 0 },
+    { name: 'Running', ms: dwell.running.averageMs ?? 0 },
+    { name: 'Done', ms: dwell.done.averageMs ?? 0 },
   ];
 }
 
