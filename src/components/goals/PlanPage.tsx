@@ -3,11 +3,11 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { Button, EmptyState, Icon, IconButton, Notice, Toast } from 'arc-frontend/react';
 import { useMediaQuery, SHELL_MOBILE_QUERY } from '../../hooks/useMediaQuery';
 import {
-  fetchGoal, fetchGoals, fetchGoalSystems, type Goal, type GoalCard, type GoalProjectSummary, type GoalSystem, type Need,
+  answerNeed, fetchGoal, fetchGoals, fetchGoalSystems, undoNeed, type Goal, type GoalCard, type GoalProjectSummary, type GoalSystem, type Need,
   type Rule,
 } from '../../lib/api/goals';
 import {
-  answerAll, answerNeed, createFeature, fetchPlanText, fetchRules, undoNeed,
+  answerAll, createFeature, fetchPlanText, fetchRules,
 } from '../../lib/api/plan';
 import { patchGoal, saveGoals } from '../../lib/api/goalWindow';
 import { forgetGoalSystems } from '../../hooks/useBoardGoals';
@@ -157,7 +157,7 @@ export function PlanPage({ project, systemId, go }: Props) {
     setPicked((now) => ({ ...now, [need.id]: optionId }));
     write(async () => {
       await takeBack(need.id);
-      await answerNeed(orgId, projectId, goalOf(need.id), need.id, optionId);
+      await answerNeed(orgId, projectId, goalOf(need.id), need.id, { optionId });
       answered.current.add(need.id);
     });
   };
