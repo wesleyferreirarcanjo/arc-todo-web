@@ -154,6 +154,7 @@ describe('Layout flat sidebar', () => {
     expect(within(nav).queryAllByRole('button')).toHaveLength(0);
     expect(navLinkLabels()).toEqual([
       'All tasks',
+      'Goals',
       'Organizations',
       'Diagrams',
       'Wireframes',

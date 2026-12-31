@@ -92,16 +92,27 @@
   padding: 0.5rem;
 }
 
-/* ===== Goal window and New (#arc-1319) ===== */
+/* Page frame (#arc-1317). */
+.goals-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
 
+/* Wall of projects (#arc-1317). */
+
+/* Board (#arc-1318). */
+
+/* Goal window (#arc-1319). */
 @media (min-width: 641px) {
-  .arc-dialog.task-details-modal.goal-window {
+  .task-details-modal.goal-window {
     width: min(100% - 64px, 68rem);
     height: min(90dvh, 54rem);
   }
 
   /* A backlog item has little to say. */
-  .arc-dialog.task-details-modal.goal-window.is-item {
+  .task-details-modal.goal-window.is-item {
     width: min(100% - 64px, 52rem);
     height: fit-content;
     min-height: 26rem;
@@ -266,7 +277,7 @@
   display: none;
 }
 
-.goal-window .arc-dialog-footer:has(> .goal-window-actions:empty):has(> .goal-window-note:empty) {
+.goal-window div:has(> .goal-window-actions:empty):has(> .goal-window-note:empty) {
   display: none;
 }
 
@@ -288,12 +299,12 @@
     border-left: 0;
   }
 
-  .goal-window .arc-btn[class],
-  .goal-window .arc-icon-btn {
+  .goal-window-actions > button,
+  .goal-window-arrow {
     min-height: 2.75rem;
   }
 
-  .goal-window .arc-icon-btn {
+  .goal-window-arrow {
     min-width: 2.75rem;
   }
 

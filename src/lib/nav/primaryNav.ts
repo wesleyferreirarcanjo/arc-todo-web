@@ -45,6 +45,12 @@ export const primaryNav: PrimaryNavEntry[] = [
     isolated: true,
   }),
   link({
+    to: '/goals',
+    label: 'Goals',
+    icon: 'tool-board',
+    adminOnly: true,
+  }),
+  link({
     to: '/organizations',
     label: 'Organizations',
     icon: 'organizations',

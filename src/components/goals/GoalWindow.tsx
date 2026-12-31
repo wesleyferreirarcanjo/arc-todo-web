@@ -230,8 +230,8 @@ export function GoalWindow({ goalId, list, onClose, onMove }: GoalWindowProps) {
       }
       header={
         <>
-          <IconButton icon="chevron-left" label="Previous goal" variant="quiet" disabled={list.length < 2} onClick={() => step(-1)} />
-          <IconButton icon="chevron-right" label="Next goal" variant="quiet" disabled={list.length < 2} onClick={() => step(1)} />
+          <IconButton icon="chevron-left" className="goal-window-arrow" label="Previous goal" variant="quiet" disabled={list.length < 2} onClick={() => step(-1)} />
+          <IconButton icon="chevron-right" className="goal-window-arrow" label="Next goal" variant="quiet" disabled={list.length < 2} onClick={() => step(1)} />
         </>
       }
       footer={
