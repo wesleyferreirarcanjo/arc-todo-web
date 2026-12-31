@@ -28,7 +28,8 @@ export interface BoardMobileStatusTabs {
 
 /** Labeled mode tabs in the same Bottom App Bar (Names session, not board status). */
 export interface MobileShellModeTabs {
-  items: { id: string; label: string; count?: number }[];
+  /** `guide` is the `data-guide` mark of one tab (the goals guide points at it). */
+  items: { id: string; label: string; count?: number; guide?: string }[];
   activeId: string;
   onChange: (id: string) => void;
   ariaLabel: string;

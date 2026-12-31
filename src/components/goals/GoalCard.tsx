@@ -77,7 +77,7 @@ export function GoalCard({ goal, where, color, picked, onPick, onOpen, onMove, d
         <div className="goal-card-head">
           {overlay ? null : <AgentChip goal={goal} />}
           {pickable ? (
-            <span className="goal-card-pick" onPointerDown={stop}>
+            <span className="goal-card-pick" data-guide="pick" onPointerDown={stop}>
               <Checkbox label={`Pick ${goal.title} to start`} hideLabel checked={!!picked} onChange={() => onPick(goal.id)} />
             </span>
           ) : null}

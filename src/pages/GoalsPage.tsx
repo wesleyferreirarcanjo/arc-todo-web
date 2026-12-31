@@ -5,19 +5,24 @@ import { Button, EmptyState, Notice, Segmented } from 'arc-frontend/react';
 import { AgentsButton } from '../components/goals/AgentsButton';
 import { BoardLinks } from '../components/goals/BoardLinks';
 import { BacklogView } from '../components/goals/BacklogView';
+import { ForYou } from '../components/goals/ForYou';
+import { GoalsGuide } from '../components/goals/GoalsGuide';
+import { PhoneTabs } from '../components/goals/PhoneTabs';
 import { GoalsBoard, GoalsPath } from '../components/goals/GoalsBoard';
 import { GoalWindowSlot } from '../components/goals/GoalWindowSlot';
 import { PlanView } from '../components/goals/PlanView';
-import { ProjectWall } from '../components/goals/ProjectWall';
+import { armProject, ProjectWall } from '../components/goals/ProjectWall';
 import { StartTray } from '../components/goals/StartTray';
 import type { GoalsSlotProps } from '../components/goals/slots';
 import { loadBoardGoals } from '../hooks/useBoardGoals';
 import { useGoalsLive } from '../hooks/useGoalsLive';
-import { fetchGoalsSummary, type GoalCard, type GoalProjectSummary } from '../lib/api/goals';
+import { SHELL_MOBILE_QUERY, useMediaQuery } from '../hooks/useMediaQuery';
+import { fetchGoalsSummary, type GoalCard, type GoalProjectSummary, type GoalStage } from '../lib/api/goals';
 import { userMessage, WEB_ERROR } from '../lib/errors/messages';
 import { orderNeeds } from '../lib/goals/needs';
 import { applyLive, goalRef, orderProjects } from '../lib/goals/model';
 import { readRoute, writeRoute, type GoalsRoute, type GoalsView } from '../lib/goals/route';
+import { getGoalsStage, setGoalsStage } from '../lib/storage/appStorage';
 
 /** The summary read once, then kept current by the live stream. */
 function useGoalProjects() {
@@ -94,6 +99,13 @@ export function GoalsPage() {
   const { projects, error, reload, goals } = useGoalProjects();
   const [creating, setCreating] = useState(false);
   const [starting, setStarting] = useState<string[]>([]);
+  const isPhone = useMediaQuery(SHELL_MOBILE_QUERY);
+  /** The phone shows one stage of a project at a time. The backlog is a view of its own. */
+  const [stage, setStageState] = useState<GoalStage>(() => (getGoalsStage() as GoalStage | null) ?? 'running');
+  const setStage = useCallback((next: GoalStage) => {
+    setGoalsStage(next);
+    setStageState(next);
+  }, []);
   const [run, setRun] = useState<GoalCard[] | null>(null);
 
   const asked = readRoute(params);
@@ -101,6 +113,11 @@ export function GoalsPage() {
   // An unknown project is the wall.
   const route: GoalsRoute =
     asked.project && projects && !project ? { ...asked, project: null, system: null, view: 'projects' } : asked;
+
+  // Also for a project opened by its address: going back shrinks its cards into its blocks.
+  useEffect(() => {
+    if (project) armProject(project.projectId);
+  }, [project]);
 
   const go = useCallback<GoalsSlotProps['go']>(
     (patch, options) => {
@@ -135,16 +152,18 @@ export function GoalsPage() {
         <div className="tasks-page-actions">
           <BoardLinks />
           {needs.length ? (
-            <Button
-              variant="primary"
-              icon="bell"
-              onClick={() => {
-                setRun(needs);
-                openGoal(needs[0]);
-              }}
-            >
-              Needs you {needs.length}
-            </Button>
+            <span data-guide="needs">
+              <Button
+                variant="primary"
+                icon="bell"
+                onClick={() => {
+                  setRun(needs);
+                  openGoal(needs[0]);
+                }}
+              >
+                Needs you {needs.length}
+              </Button>
+            </span>
           ) : null}
           <AgentsButton
             onOpen={(id) => {
@@ -156,6 +175,16 @@ export function GoalsPage() {
             <Button variant={needs.length ? 'secondary' : 'primary'} icon="plus" onClick={() => setCreating(true)}>
               New
             </Button>
+          ) : null}
+          {projects?.length ? (
+            <GoalsGuide
+              route={route}
+              go={go}
+              projects={projects}
+              setStage={setStage}
+              needs={needs.length}
+              picked={starting.length}
+            />
           ) : null}
         </div>
       </header>
@@ -182,31 +211,38 @@ export function GoalsPage() {
 
       {projects?.length ? (
         <>
+          {isPhone ? (
+            <PhoneTabs route={route} go={go} project={project} stage={stage} onStage={setStage} needs={needs.length} />
+          ) : null}
           {route.view === 'plan' ? null : (
-            <div className="goals-toolbar">
-              <Segmented
-                label="Goals view"
-                options={[
-                  { value: 'projects', label: 'Projects' },
-                  { value: 'board', label: 'Board' },
-                  { value: 'backlog', label: `Backlog ${backlog}` },
-                ]}
-                value={route.view}
-                onSelect={(view) =>
-                  go({
-                    view: view as GoalsView,
-                    system: null,
-                    goal: null,
-                    ...(view === 'projects' ? { project: null } : {}),
-                  })
-                }
-              />
+            <div className="goals-toolbar" hidden={isPhone}>
+              <span data-guide="views">
+                <Segmented
+                  label="Goals view"
+                  options={[
+                    { value: 'projects', label: 'Projects' },
+                    { value: 'board', label: 'Board' },
+                    { value: 'backlog', label: `Backlog ${backlog}` },
+                  ]}
+                  value={route.view}
+                  onSelect={(view) =>
+                    go({
+                      view: view as GoalsView,
+                      system: null,
+                      goal: null,
+                      ...(view === 'projects' ? { project: null } : {}),
+                    })
+                  }
+                />
+              </span>
             </div>
           )}
           {/* One group for the wall and the board, so a block can grow into its card. */}
           <LayoutGroup>
             {route.view === 'projects' ? <ProjectWall {...slot} /> : null}
-            {route.view === 'board' ? <GoalsBoard {...slot} /> : null}
+            {route.view === 'board' ? (
+              isPhone && !project ? <ForYou {...slot} /> : <GoalsBoard {...slot} stage={isPhone ? stage : undefined} />
+            ) : null}
           </LayoutGroup>
           {route.view === 'backlog' ? <BacklogView {...slot} /> : null}
           <PlanView {...slot} />
