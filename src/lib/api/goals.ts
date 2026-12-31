@@ -38,6 +38,8 @@ export interface Job {
   state: 'waiting' | 'working' | 'done';
   steps: string[];
   stepAt: number | null;
+  /** The run that holds the job now. */
+  runId?: string | null;
 }
 
 export interface Line {

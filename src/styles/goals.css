@@ -100,7 +100,363 @@
   gap: 0.75rem;
 }
 
-/* Wall of projects (#arc-1317). */
+/* Wall of projects (#arc-1317). The card, its lip and its lights are the task card's. */
+.goal-wall {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  container-type: inline-size;
+}
+
+.goal-wall-grid,
+.goal-wall-quiet,
+.goal-now-agents {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.goal-wall-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 21.5rem), 1fr));
+  grid-auto-flow: dense;
+  gap: 0.875rem;
+}
+
+.goal-wall-grid > li {
+  display: grid;
+  min-width: 0;
+}
+
+.task-card.goal-wall-card,
+.task-card.goal-wall-card:active {
+  isolation: isolate;
+  min-width: 0;
+  gap: 0.875rem;
+  padding: 1rem 1.125rem 1.125rem;
+  border-radius: var(--radius-blob-alt);
+  cursor: pointer;
+  transition: background-color var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+/* The lights stay behind the words. */
+.goal-wall-card > .task-card-scatter-lights {
+  z-index: -1;
+}
+
+.goal-wall-head {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  min-height: 1.75rem;
+}
+
+.goal-wall-head h2 {
+  overflow: hidden;
+  flex: 0 1 auto;
+  min-width: 0;
+  margin: 0;
+  font-size: var(--type-section);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.goal-wall-head .badge {
+  flex: none;
+  margin-left: auto;
+}
+
+.goal-wall-org {
+  overflow: hidden;
+  flex: 1;
+  color: var(--text-muted);
+  font-size: var(--type-meta);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The whole card opens the project; its buttons sit above that. */
+.goal-wall-card > .goal-wall-head,
+.goal-wall-card > .goal-wall-body {
+  position: static;
+}
+
+.goal-wall-open::after {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  border-radius: inherit;
+}
+
+/* A long name is cut here, so the badge stays. */
+.goal-wall-open {
+  display: block;
+  overflow: hidden;
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.goal-wall-open:focus-visible {
+  outline: none;
+}
+
+.goal-wall-card:has(.goal-wall-open:focus-visible) {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.goal-now button {
+  position: relative;
+  z-index: 2;
+  flex: none;
+}
+
+.goal-wall-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.875rem;
+}
+
+/* Two columns of cards fit from here. */
+@container (min-width: 44rem) {
+  .goal-wall-grid > .is-wide {
+    grid-column: span 2;
+  }
+
+  .is-wide .goal-wall-body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 1.5rem;
+  }
+}
+
+/* The small board */
+.goal-mini {
+  display: grid;
+  flex: 1;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0.375rem;
+}
+
+.goal-mini-column {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.goal-mini-stack {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-height: 7.5rem;
+  padding: 0.3rem;
+  border-radius: 0.5rem 0.2rem;
+  background: color-mix(in srgb, var(--bg-page) 55%, transparent);
+}
+
+.goal-mini-column[data-more] .goal-mini-stack {
+  -webkit-mask-image: linear-gradient(black 62%, transparent);
+  mask-image: linear-gradient(black 62%, transparent);
+}
+
+.goal-block {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  flex: none;
+  height: 0.8rem;
+  border-left: 2px solid color-mix(in srgb, var(--entity-accent) 75%, var(--border-strong));
+  border-radius: 0.1rem 0.3rem;
+  background: color-mix(in srgb, var(--entity-accent) 20%, var(--bg-control));
+}
+
+.goal-block[data-kind='running'] {
+  background: color-mix(in srgb, var(--entity-accent) 62%, var(--bg-control));
+}
+
+.goal-block[data-kind='need'] {
+  border-left-color: var(--arc-attention);
+  background: var(--arc-attention);
+}
+
+.goal-block[data-kind='done'] {
+  border-left-color: transparent;
+  background: color-mix(in srgb, var(--entity-accent) 13%, var(--bg-panel));
+}
+
+.goal-block-sweep {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent 20%, color-mix(in srgb, white 55%, transparent) 50%, transparent 80%);
+  transform: translateX(-100%);
+  animation: goal-block-sweep 0.9s var(--ease-out) 1;
+}
+
+@keyframes goal-block-sweep {
+  to {
+    transform: translateX(100%);
+  }
+}
+
+.goal-mini-count {
+  margin-top: 0.5rem;
+  padding-left: 0.3rem;
+  color: var(--text-primary);
+  font-size: var(--type-section);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+
+.goal-mini-count[data-zero] {
+  color: var(--text-muted);
+  font-weight: 400;
+}
+
+.goal-mini-stage {
+  overflow: hidden;
+  padding-left: 0.3rem;
+  color: var(--text-muted);
+  font-size: var(--type-meta);
+  text-overflow: ellipsis;
+}
+
+/* What happens now */
+.goal-now {
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+  min-width: 0;
+  font-size: var(--type-label);
+}
+
+.goal-now p {
+  min-width: 0;
+  margin: 0;
+  color: var(--text-primary);
+  line-height: 1.4;
+}
+
+.goal-now-need,
+.goal-now-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.goal-now-need {
+  padding-left: 0.625rem;
+  border-left: 2px solid var(--arc-attention);
+}
+
+.goal-now .goal-now-need p {
+  font-weight: 600;
+}
+
+.goal-now-agents {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.goal-now-agents li {
+  display: flex;
+  gap: 0.5rem;
+  min-width: 0;
+  color: var(--text-muted);
+}
+
+.goal-now-agents strong {
+  flex: none;
+  min-width: 4rem;
+  color: var(--text-soft);
+  font-weight: 600;
+}
+
+.goal-now-agents span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Quiet projects */
+.goal-wall-quiet {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 12.5rem), 1fr));
+  gap: 0.5rem;
+  margin-top: 0.625rem;
+}
+
+.goal-wall-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  width: 100%;
+  min-height: 3.25rem;
+  padding: 0.625rem 0.875rem;
+  border: 0;
+  border-left: 2px solid color-mix(in srgb, var(--entity-accent) 60%, var(--border-strong));
+  border-radius: var(--radius-control);
+  background: color-mix(in srgb, var(--bg-panel) 65%, transparent);
+  color: var(--text-muted);
+  font: inherit;
+  font-size: var(--type-meta);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--transition-fast);
+}
+
+.goal-wall-tile strong {
+  overflow: hidden;
+  color: var(--text-soft);
+  font-size: var(--type-label);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.goal-wall-tile:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .goal-wall-tile:hover {
+    background: var(--bg-control);
+  }
+
+  .task-card.goal-wall-card:hover {
+    background: color-mix(in srgb, var(--bg-control) 45%, var(--bg-panel));
+  }
+}
+
+@media (max-width: 1023px) {
+  .goal-mini-stack {
+    min-height: 5.5rem;
+  }
+
+  .goal-block {
+    height: 0.55rem;
+  }
+}
+
+/* A large screen has room for taller boards. */
+@media (min-width: 1800px) {
+  .goal-mini-stack {
+    min-height: 9.75rem;
+  }
+}
 
 /* Board (#arc-1318). */
 /* `overflow: hidden` around the page would stop the column names from staying at the top. */
@@ -392,3 +748,214 @@
 }
 
 /* Goal window (#arc-1319). */
+@media (min-width: 641px) {
+  .task-details-modal.goal-window {
+    width: min(100% - 64px, 68rem);
+    height: min(90dvh, 54rem);
+  }
+
+  /* A backlog item has little to say. */
+  .task-details-modal.goal-window.is-item {
+    width: min(100% - 64px, 52rem);
+    height: fit-content;
+    min-height: 26rem;
+  }
+}
+
+.goal-window-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 18rem);
+  gap: 0 1.5rem;
+}
+
+.goal-window-main,
+.goal-window-side {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  min-width: 0;
+}
+
+.goal-window-side {
+  padding-left: 1.5rem;
+  border-left: 1px solid var(--divider);
+}
+
+.goal-now {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding-bottom: 1.25rem;
+  border-bottom: 1px solid var(--divider);
+}
+
+.goal-now > .goal-tell,
+.goal-now > .goal-steps {
+  align-self: stretch;
+}
+
+.goal-now-eyebrow {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--type-meta);
+  font-weight: 600;
+}
+
+.goal-now-title {
+  margin: -0.4rem 0 0;
+  font-size: var(--type-body);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.goal-now .goal-tell input {
+  border: 1px solid var(--border-strong);
+}
+
+.goal-now .agent-run-status:empty {
+  display: none;
+}
+
+.goal-soft {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--type-label);
+}
+
+.goal-part {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  overflow-wrap: anywhere;
+}
+
+.goal-part h3 {
+  margin: 0;
+  font-size: var(--type-label);
+  font-weight: 600;
+}
+
+.goal-part p {
+  margin: 0;
+  max-width: 60ch;
+}
+
+.goal-part-head {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.goal-rows,
+.goal-plain {
+  display: grid;
+  gap: 0.6rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--type-label);
+}
+
+.goal-rows li {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  --arc-icon-size: 0.95rem;
+}
+
+.goal-rows svg {
+  flex: none;
+  margin-top: 0.15rem;
+  color: var(--text-muted);
+}
+
+.goal-rows li[data-done] svg {
+  color: var(--success-text);
+}
+
+.goal-rows li > span {
+  display: grid;
+  min-width: 0;
+}
+
+.goal-rows small {
+  color: var(--text-muted);
+  font-size: var(--type-meta);
+}
+
+.goal-line-edit {
+  display: flex;
+  flex: 1;
+  align-items: flex-end;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.goal-line-edit > :first-child {
+  flex: 1;
+  min-width: 0;
+}
+
+.goal-window-link {
+  font-size: var(--type-label);
+}
+
+.goal-window-note {
+  flex: 1;
+  margin: 0;
+  color: var(--danger-text);
+  font-size: var(--type-label);
+}
+
+.goal-window-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+
+.goal-window-hint:empty {
+  display: none;
+}
+
+.goal-window div:has(> .goal-window-actions:empty):has(> .goal-window-note:empty) {
+  display: none;
+}
+
+.goal-window-loading,
+.goal-new {
+  display: grid;
+  justify-items: stretch;
+  gap: 0.75rem;
+}
+
+@media (max-width: 640px) {
+  .goal-window-body {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.5rem;
+  }
+
+  .goal-window-side {
+    padding-left: 0;
+    border-left: 0;
+  }
+
+  .goal-window-actions > button,
+  .goal-window-arrow {
+    min-height: 2.75rem;
+  }
+
+  .goal-window-arrow {
+    min-width: 2.75rem;
+  }
+
+  .goal-window-actions {
+    justify-content: center;
+  }
+
+  .goal-window-note:empty {
+    display: none;
+  }
+}

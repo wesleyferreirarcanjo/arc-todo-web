@@ -2,6 +2,24 @@ export type QaEnvironment = {
   name: string;
   url: string;
   notes?: string;
+  /** Missing reads as `live`: only test addresses keep a password. */
+  kind?: 'test' | 'live';
+};
+
+export type QaFake = {
+  service: string;
+  url: string;
+  covers: string;
+  resetUrl?: string;
+};
+
+/** A saved test login. The password is never part of the profile. */
+export type QaLogin = {
+  id: string;
+  environment: string;
+  label: string;
+  username: string;
+  hasPassword?: boolean;
 };
 
 export type QaUser = {
@@ -16,6 +34,8 @@ export type ProjectQaInfo = {
   projectId: string;
   environments: QaEnvironment[];
   users: QaUser[];
+  fakes?: QaFake[];
+  logins?: QaLogin[];
   notes: string | null;
   updatedById: string | null;
   createdAt: string | null;
@@ -25,5 +45,6 @@ export type ProjectQaInfo = {
 export type UpdateProjectQaInfoInput = {
   environments?: QaEnvironment[];
   users?: QaUser[];
+  fakes?: QaFake[];
   notes?: string | null;
 };
