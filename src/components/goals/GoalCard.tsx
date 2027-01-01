@@ -2,7 +2,7 @@ import type { CSSProperties, SyntheticEvent } from 'react';
 import { useDraggable } from '@dnd-kit/core';
 import { motion } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
-import { Badge, Button, Checkbox, Icon, Menu, Pressable } from 'arc-frontend/react';
+import { Badge, Checkbox, Icon, Menu, Pressable, type IconProps } from 'arc-frontend/react';
 import type { GoalCard as Goal, GoalStage } from '../../lib/api/goals';
 import { BOARD_STAGES } from '../../lib/goals/model';
 import { useMotionTransition } from '../../lib/motion/useMotionTransition';
@@ -26,6 +26,26 @@ function statusText(goal: Goal): string | null {
   if (goal.stage === 'ready') return goal.waitsFor.length ? `Waits for ${goal.waitsFor.join(', ')}` : 'Ready to start';
   if (goal.stage === 'backlog' && goal.size) return SIZES[goal.size];
   return null;
+}
+
+interface CardActionProps {
+  icon: IconProps['name'];
+  tip: string;
+  label: string;
+  /** What the card waits for: the round button the QA checklist had. */
+  main?: boolean;
+  onClick: () => void;
+}
+
+/** An icon button of the card with its name in a tooltip, as on the old QA cards. */
+function CardAction({ icon, tip, label, main, onClick }: CardActionProps) {
+  return (
+    <Pressable className={`task-card-action-btn ${main ? 'task-card-qa-progress' : 'task-card-smart-copy-btn'}`}
+      aria-label={label} onClick={onClick}>
+      <Icon name={icon} className="task-card-action-icon" />
+      <span className="task-card-action-tooltip" role="tooltip">{tip}</span>
+    </Pressable>
+  );
 }
 
 export interface GoalCardProps {
@@ -117,23 +137,20 @@ export function GoalCard({ goal, where, color, picked, onPick, onOpen, onMove, d
         ) : null}
         {page || design || goal.need ? (
           <div className="goal-card-actions" onPointerDown={stop}>
-            {goal.need ? (
-              <Button variant="primary" size="sm" icon={goal.need.kind === 'decide' ? 'question' : 'eye'}
-                aria-label={`${goal.need.kind === 'decide' ? 'Decide' : 'Review'} ${goal.displayId}`} onClick={() => onOpen(goal)}>
-                {goal.need.kind === 'decide' ? 'Decide' : 'Review'}
-              </Button>
-            ) : null}
             {page ? (
-              <Button size="sm" icon="chat" aria-label={`Open the discussion of ${goal.displayId}`}
-                onClick={() => navigate(`/discuss/${encodeURIComponent(page)}`)}>
-                Discussion
-              </Button>
+              <CardAction icon="chat" tip="Discussion" label={`Open the discussion of ${goal.displayId}`}
+                onClick={() => navigate(`/discuss/${encodeURIComponent(page)}`)} />
             ) : null}
             {design ? (
-              <Button size="sm" icon="design" aria-label={`${design.toReview ? 'Review' : 'Open'} the design of ${goal.displayId}`}
-                onClick={() => navigate(design.url)}>
-                {design.toReview ? 'Review design' : 'Design'}
-              </Button>
+              <CardAction icon="design" tip={design.toReview ? 'Review design' : 'Design'}
+                label={`${design.toReview ? 'Review' : 'Open'} the design of ${goal.displayId}`}
+                onClick={() => navigate(design.url)} />
+            ) : null}
+            {goal.need ? (
+              <CardAction main icon={goal.need.kind === 'decide' ? 'question' : 'eye'}
+                tip={goal.need.kind === 'decide' ? 'Decide' : 'Review'}
+                label={`${goal.need.kind === 'decide' ? 'Decide' : 'Review'} ${goal.displayId}`}
+                onClick={() => onOpen(goal)} />
             ) : null}
           </div>
         ) : null}
