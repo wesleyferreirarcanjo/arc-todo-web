@@ -217,8 +217,12 @@
   }
 
   /* Beside the kinds while there is room. */
+  .news-filters {
+    gap: 0.5rem;
+  }
+
   .news-filters > :last-child {
-    flex: 1 1 6rem;
+    flex: 1 1 5rem;
     min-width: 0;
     max-width: max-content;
   }

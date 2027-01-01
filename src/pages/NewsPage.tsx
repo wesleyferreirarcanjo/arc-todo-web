@@ -3,6 +3,7 @@ import { useLocation } from 'react-router-dom';
 import { Button, EmptyState, Notice, Segmented, Select } from 'arc-frontend/react';
 import { NewsCard, TakenDownLine } from '../components/news/NewsCard';
 import { NoticeDialog } from '../components/news/NoticeDialog';
+import { SHELL_MOBILE_QUERY, useMediaQuery } from '../hooks/useMediaQuery';
 import { setNewsCount } from '../hooks/useNewsCount';
 import { useProjectStates } from '../hooks/useProjectStates';
 import {
@@ -35,6 +36,7 @@ export function NewsPage() {
 
 function NewsVisit() {
   const projects = useProjectStates();
+  const isPhone = useMediaQuery(SHELL_MOBILE_QUERY);
   const [filters, setFilters] = useState(NO_FILTERS);
   const [attempt, setAttempt] = useState(0);
   const [entries, setEntries] = useState<NewsEntry[] | null>(null);
@@ -212,7 +214,7 @@ function NewsVisit() {
           <Select
             aria-label="Project"
             options={[
-              { value: '', label: 'All projects' },
+              { value: '', label: isPhone ? 'Projects' : 'All projects' },
               ...(projects ?? []).map((row) => ({ value: row.projectId, label: row.name })),
             ]}
             value={filters.projectId}
