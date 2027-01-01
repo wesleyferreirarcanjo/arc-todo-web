@@ -52,6 +52,16 @@ export interface Job {
   touches?: string[];
   /** Display ids of the jobs it waits for that are not done. */
   waitsFor?: string[];
+  /** The texts of the card that was grouped into the module as this job. */
+  card?: {
+    objective: string;
+    limits: string[];
+    overview: string | null;
+    plan: string | null;
+    testSteps: string | null;
+    hasComments: boolean;
+    hasEvidence: boolean;
+  };
 }
 
 export interface Line {

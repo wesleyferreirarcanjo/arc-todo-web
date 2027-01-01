@@ -1,9 +1,10 @@
-import { useId } from 'react';
+import { useId, useRef } from 'react';
 import { motion } from 'framer-motion';
 import { Icon, type IconProps } from 'arc-frontend/react';
 import type { AgentRun } from '../../lib/api/agentRuns';
 import type { Job } from '../../lib/api/goals';
 import { useMotionTransition } from '../../lib/motion/useMotionTransition';
+import { StepCard } from './OldCard';
 
 const GROUPS: { state: Job['state']; label: string; icon: IconProps['name'] }[] = [
   { state: 'done', label: 'Finished', icon: 'check' },
@@ -29,11 +30,17 @@ export interface JobsListProps {
   /** How many agents the AI planned for the goal. */
   agents?: number | null;
   marked?: string;
+  orgId: string;
+  projectId: string;
 }
 
 /** The steps of a module: finished, working now and next. */
-export function JobsList({ jobs, runs, agents, marked }: JobsListProps) {
+export function JobsList({ jobs, runs, agents, marked, orgId, projectId }: JobsListProps) {
   const id = useId();
+  /** The opened cards. A step that changes group is drawn anew and stays open. */
+  const opened = useRef(new Set(marked ? [marked] : []));
+  /** The marked step is brought into view once, or it pulls the person back at every news. */
+  const shownMarked = useRef<string>(undefined);
   const { base, travel, reducedMotion } = useMotionTransition();
   if (!jobs.length) return null;
   return (
@@ -56,13 +63,34 @@ export function JobsList({ jobs, runs, agents, marked }: JobsListProps) {
                   transition={{ ...base, layout: travel }}
                   data-done={job.state === 'done' || undefined}
                   aria-current={job.id === marked || undefined}
-                  ref={job.id === marked ? (row: HTMLLIElement | null) => row?.scrollIntoView?.({ block: 'nearest' }) : undefined}
+                  ref={
+                    job.id === marked
+                      ? (row: HTMLLIElement | null) => {
+                          if (!row || shownMarked.current === job.id) return;
+                          shownMarked.current = job.id;
+                          row.scrollIntoView?.({ block: 'nearest' });
+                        }
+                      : undefined
+                  }
                 >
                   <Icon name={group.icon} />
-                  <span>
-                    {job.title}
-                    <small>{[detail(job, jobs, runs), job.displayId].filter(Boolean).join(' · ')}</small>
-                  </span>
+                  <div className="goal-step-body">
+                    <span>
+                      {job.title}
+                      <small>{[detail(job, jobs, runs), job.displayId].filter(Boolean).join(' · ')}</small>
+                    </span>
+                    {job.card ? (
+                      <StepCard
+                        at={{ orgId, projectId, taskId: job.id }}
+                        card={job.card}
+                        defaultOpen={opened.current.has(job.id)}
+                        onToggle={(open) => {
+                          if (open) opened.current.add(job.id);
+                          else opened.current.delete(job.id);
+                        }}
+                      />
+                    ) : null}
+                  </div>
                 </motion.li>
               ))}
             </ul>
