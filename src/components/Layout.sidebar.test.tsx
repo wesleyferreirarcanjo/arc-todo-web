@@ -49,6 +49,9 @@ vi.mock('../context/ChatContext', () => ({
   useChat: () => ({ setChatOpen: vi.fn() }),
 }));
 
+const news = vi.hoisted(() => ({ count: 0 }));
+vi.mock('../hooks/useNewsCount', () => ({ useNewsCount: () => news.count }));
+
 vi.mock('./ChatWidget', () => ({ ChatWidget: () => null }));
 vi.mock('./MobileBoardFab', () => ({ MobileBoardFab: () => null }));
 vi.mock('./PwaControls', () => ({ PwaControls: () => null }));
@@ -77,6 +80,7 @@ afterEach(() => {
   cleanup();
   authState.isAdmin = false;
   media.mobile = false;
+  news.count = 0;
   workspace.organizations = [];
   workspace.projects = [];
   workspace.currentOrgId = null;
@@ -253,6 +257,31 @@ describe('Layout flat sidebar', () => {
     await user.keyboard('{Escape}');
     expect(trigger).toHaveAttribute('aria-expanded', 'false');
     expect(trigger).toHaveFocus();
+  });
+});
+
+describe('Layout number of new News entries', () => {
+  it('shows the number and the dot beside News, and neither without news', () => {
+    news.count = 3;
+    renderLayout('/board');
+    const row = within(mainNav()).getByRole('link', { name: 'News, 3 new' });
+    expect(row).toHaveTextContent('News3');
+    expect(row.querySelector('.arc-dot')).not.toBeNull();
+
+    cleanup();
+    news.count = 0;
+    renderLayout('/board');
+    const plain = within(mainNav()).getByRole('link', { name: 'News' });
+    expect(plain).toHaveTextContent(/^News$/);
+    expect(plain.querySelector('.arc-dot')).toBeNull();
+  });
+
+  it('says the number on the phone menu button, and stops counting at 99', () => {
+    media.mobile = true;
+    news.count = 120;
+    renderLayout('/board');
+    expect(screen.getByRole('button', { name: 'Open menu, 120 new in News' })).toBeInTheDocument();
+    expect(screen.getByText('99+')).toHaveAttribute('aria-hidden', 'true');
   });
 });
 

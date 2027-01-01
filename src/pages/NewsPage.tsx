@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Button, EmptyState, Notice, Segmented, Select } from 'arc-frontend/react';
 import { NewsCard, TakenDownLine } from '../components/news/NewsCard';
+import { setNewsCount } from '../hooks/useNewsCount';
 import { useProjectStates } from '../hooks/useProjectStates';
 import {
   fetchNews,
@@ -66,7 +67,9 @@ export function NewsPage() {
       // Only a list without filters shows the newest entry of all.
       const newest = filters === NO_FILTERS ? answer.entries[0] : undefined;
       if (newest) {
-        markNewsSeen(newest.publishedAt).catch((error: unknown) => console.error('Could not save the News visit', error));
+        markNewsSeen(newest.publishedAt)
+          .then((left) => setNewsCount(left.count))
+          .catch((error: unknown) => console.error('Could not save the News visit', error));
       }
     };
     read()

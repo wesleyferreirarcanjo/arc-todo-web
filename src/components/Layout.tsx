@@ -24,6 +24,7 @@ import {
   useDocumentChrome,
 } from '../hooks/useDocumentChrome';
 import { SHELL_MOBILE_QUERY, useMediaQuery } from '../hooks/useMediaQuery';
+import { useNewsCount } from '../hooks/useNewsCount';
 import { useProjectStates } from '../hooks/useProjectStates';
 import { isBoardShellPath, isTightPagePath } from '../lib/board/boardShellPath';
 import {
@@ -125,6 +126,7 @@ function SidebarBody({
 }) {
   const sectionId = useId();
   const projectStates = useProjectStates();
+  const newsCount = useNewsCount();
   const entries = visibleNav(isAdmin, Boolean(projectStates?.some((row) => row.goalsSince)));
   const { currentProjectId, currentOrgId } = useWorkspace();
   const links = entries.filter((entry): entry is NavLinkEntry => entry.kind === 'link');
@@ -137,6 +139,9 @@ function SidebarBody({
       label={entry.label}
       selected={isLinkActive(entry, pathname)}
       onNavigate={onNavigate}
+      {...(entry.to === '/news' && newsCount > 0
+        ? { count: newsCount, attention: true, 'aria-label': `News, ${newsCount} new` }
+        : null)}
     />
   );
 
@@ -192,6 +197,7 @@ export function Layout({ tightPage = false }: { tightPage?: boolean }) {
   const { color: workspaceColor } = useWorkspaceAccent();
   const location = useLocation();
   const isMobileShell = useMediaQuery(SHELL_MOBILE_QUERY);
+  const newsCount = useNewsCount();
   const navigateRef = useRef<HTMLDialogElement>(null);
   const menuRef = useRef<HTMLButtonElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
@@ -302,15 +308,22 @@ export function Layout({ tightPage = false }: { tightPage?: boolean }) {
                 key={isBoardShell ? 'board-shell' : 'page-shell'}
               >
                 {isMobileShell ? (
-                  <IconButton
-                    ref={menuRef}
-                    icon="menu"
-                    label="Open menu"
-                    className="shell-menu-btn"
-                    aria-haspopup="dialog"
-                    aria-expanded={navigateOpen}
-                    onClick={openNavigate}
-                  />
+                  <>
+                    <IconButton
+                      ref={menuRef}
+                      icon="menu"
+                      label={newsCount > 0 ? `Open menu, ${newsCount} new in News` : 'Open menu'}
+                      className="shell-menu-btn"
+                      aria-haspopup="dialog"
+                      aria-expanded={navigateOpen}
+                      onClick={openNavigate}
+                    />
+                    {newsCount > 0 ? (
+                      <span className="shell-menu-count" aria-hidden="true">
+                        {newsCount > 99 ? '99+' : newsCount}
+                      </span>
+                    ) : null}
+                  </>
                 ) : null}
                 <OfflineBanner />
                 <main

@@ -406,6 +406,39 @@
   z-index: 2;
 }
 
+/* New entries in News, on the corner of the menu button. The tap goes to the button. */
+.shell-menu-count {
+  position: absolute;
+  top: 0.45rem;
+  right: 0.7rem;
+  z-index: 3;
+  min-width: 1.15rem;
+  padding: 0 0.3rem;
+  border-radius: 999px;
+  background: var(--arc-attention);
+  color: var(--arc-attention-ink);
+  font-size: var(--type-meta);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.15rem;
+  text-align: center;
+  pointer-events: none;
+  animation: shell-count-in var(--duration-overlay) var(--ease-out);
+}
+
+@keyframes shell-count-in {
+  from {
+    opacity: 0;
+    scale: 0.6;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shell-menu-count {
+    animation: none;
+  }
+}
+
 .page-shell,
 .tasks-page {
   display: flex;
