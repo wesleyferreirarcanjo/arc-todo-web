@@ -37,6 +37,7 @@ describe('goals model', () => {
     expect(p.needs.map((goal) => goal.id)).toEqual(['p0']);
     expect(p.ready).toBe(1);
     expect(q).toBe(before[1]);
+    expect(applyLive([p], [], new Set(['p0']))[0]).toMatchObject({ needs: [], blocks: [before[0].blocks[1]] });
     expect(applyLive([p], [card('p0', { place: 'dropped' })])[0]).toMatchObject({ needs: [], blocks: [before[0].blocks[1]] });
   });
 

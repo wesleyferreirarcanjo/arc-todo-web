@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { bulkGoals, restoreGoals, type Before, type BulkAction } from '../lib/api/backlog';
 import { fetchGoals, type GoalCard, type GoalProjectSummary } from '../lib/api/goals';
 import { saveGoals } from '../lib/api/goalWindow';
@@ -12,7 +12,8 @@ export type Undo = () => void;
 /** The backlog of one project, or of all: read once, then kept current by the live stream and the actions. */
 export function useBacklog(projects: GoalProjectSummary[], projectId: string | null) {
   const live = useGoalsLive();
-  const [items, setItems] = useState<GoalCard[] | null>(null);
+  const [all, setItems] = useState<GoalCard[] | null>(null);
+  const items = useMemo(() => all && all.filter((goal) => !live.gone?.has(goal.id)), [all, live.gone]);
   const [failed, setFailed] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);

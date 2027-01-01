@@ -74,12 +74,13 @@ function useGoalProjects() {
   const projects = useMemo(() => {
     if (!summary) return null;
     for (const [id, goal] of live.goals) seen.current.set(id, goal);
-    const rows = applyLive(summary, seen.current.values());
+    for (const id of live.gone ?? []) seen.current.delete(id);
+    const rows = applyLive(summary, seen.current.values(), live.gone);
     const known = new Set(order.current);
     order.current.push(...orderProjects(rows.filter((row) => !known.has(row.projectId))).map((row) => row.projectId));
     const byId = new Map(rows.map((row) => [row.projectId, row]));
     return order.current.flatMap((id) => byId.get(id) ?? []);
-  }, [summary, live.goals]);
+  }, [summary, live.goals, live.gone]);
 
   // A project made after the summary was read.
   useEffect(() => {

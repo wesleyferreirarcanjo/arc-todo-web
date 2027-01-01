@@ -21,6 +21,8 @@ export type GoalProject = Pick<GoalProjectSummary, 'projectId' | 'organizationId
 export interface GoalsLive {
   /** Running goals and goals that need the person, plus every goal the stream sent since. */
   goals: Map<string, GoalCard>;
+  /** Cards that are no card any more: they became steps of a module, or were taken back. */
+  gone?: ReadonlySet<string>;
   /** Agents at work now, on a goal or not. */
   runs: AgentRun[];
   /** Agents not heard of for a moment, and when they last were. */
@@ -40,6 +42,7 @@ const EMPTY: GoalsLive = { goals: new Map(), runs: [], needs: 0, connected: fals
 function createStore() {
   const listeners = new Set<() => void>();
   let goals = EMPTY.goals;
+  let gone: ReadonlySet<string> = new Set();
   let projects = EMPTY.projects;
   let runs = new Map<string, { run: AgentRun; seenAt: number }>();
   let snapshot = EMPTY;
@@ -59,6 +62,7 @@ function createStore() {
   const emit = () => {
     snapshot = {
       goals,
+      gone,
       projects,
       runs: [...runs.values()].filter((seen) => !isQuiet(seen)).map((seen) => seen.run),
       quiet: [...runs.values()].filter(isQuiet),
@@ -79,6 +83,8 @@ function createStore() {
     close();
     open = false;
     loaded = false;
+    // Every list is read again after this, and one of these may be a card again by then.
+    gone = new Set();
     window.dispatchEvent(new CustomEvent('arc-todo:api-unreachable'));
     emit();
     clearTimeout(retry);
@@ -110,7 +116,7 @@ function createStore() {
       });
       if (stale()) return;
 
-      const nextGoals = new Map(cards.map((card) => [card.id, card]));
+      const nextGoals = new Map(cards.filter((card) => !gone.has(card.id)).map((card) => [card.id, card]));
       for (const [id, card] of goals) {
         // The lists leave out a goal that is done, and the board's own copy may still say running.
         const rests = keep && !nextGoals.has(id) && card.stage !== 'running' && !card.need;
@@ -154,9 +160,16 @@ function createStore() {
           const card = data as GoalCard;
           touched.add(card.id);
           goals = new Map(goals).set(card.id, card);
+          if (gone.has(card.id)) gone = new Set([...gone].filter((id) => id !== card.id));
           emit();
           // A project made after the list was read.
           if (loaded && !projects.has(card.projectId)) void load(mine);
+        } else if (event === 'gone') {
+          const { id } = data as { id: string };
+          goals = new Map(goals);
+          goals.delete(id);
+          gone = new Set(gone).add(id);
+          emit();
         } else if (event === 'run') {
           const run = data as AgentRun;
           touched.add(run.id);
