@@ -83,6 +83,19 @@ describe('GoalCard', () => {
     expect(screen.queryByRole('button', { name: /discussion/ })).toBeNull();
   });
 
+  it('opens the design page from the card, until the goal is done', () => {
+    const design = { url: '/organizations/o/projects/p/design?page=d', toReview: true };
+    show({ stage: 'discuss', design });
+    fireEvent.click(screen.getByRole('button', { name: 'Review the design of #pos-1' }));
+    expect(screen.getByRole('status')).toHaveTextContent('/organizations/o/projects/p/design');
+    cleanup();
+    show({ stage: 'running', design: { ...design, toReview: false } });
+    expect(screen.getByRole('button', { name: 'Open the design of #pos-1' })).toHaveTextContent('Design');
+    cleanup();
+    show({ stage: 'done', design });
+    expect(screen.queryByRole('button', { name: /design/ })).toBeNull();
+  });
+
   it('opens the goal for a review only when the person is asked', () => {
     const onOpen = vi.fn();
     show({ stage: 'running', need: { id: 'n', kind: 'approve', question: 'q' } }, onOpen);

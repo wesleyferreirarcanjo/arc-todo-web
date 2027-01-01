@@ -57,6 +57,7 @@ export function GoalCard({ goal, where, color, picked, onPick, onOpen, onMove, d
   const done = goal.stage === 'done';
   const working = goal.stage === 'running' && !goal.need;
   const page = done ? undefined : goal.discussionId;
+  const design = done ? undefined : goal.design;
   const pickable = !!onPick && goal.stage === 'ready' && !goal.need && !goal.stopped;
 
   return (
@@ -114,7 +115,7 @@ export function GoalCard({ goal, where, color, picked, onPick, onOpen, onMove, d
             </motion.span>
           </p>
         ) : null}
-        {page || goal.need ? (
+        {page || design || goal.need ? (
           <div className="goal-card-actions" onPointerDown={stop}>
             {goal.need ? (
               <Button variant="primary" size="sm" icon={goal.need.kind === 'decide' ? 'question' : 'eye'}
@@ -126,6 +127,12 @@ export function GoalCard({ goal, where, color, picked, onPick, onOpen, onMove, d
               <Button size="sm" icon="chat" aria-label={`Open the discussion of ${goal.displayId}`}
                 onClick={() => navigate(`/discuss/${encodeURIComponent(page)}`)}>
                 Discussion
+              </Button>
+            ) : null}
+            {design ? (
+              <Button size="sm" icon="design" aria-label={`${design.toReview ? 'Review' : 'Open'} the design of ${goal.displayId}`}
+                onClick={() => navigate(design.url)}>
+                {design.toReview ? 'Review design' : 'Design'}
               </Button>
             ) : null}
           </div>

@@ -31,6 +31,8 @@ export interface GoalCard {
   canStart: boolean;
   /** Its discussion page, while that is open. */
   discussionId?: string;
+  /** The design page to open for it: one that waits for a review, else the newest. */
+  design?: { url: string; toReview: boolean };
 }
 
 export interface Job {
@@ -114,6 +116,8 @@ export interface GoalLink {
   url: string;
   /** Workflows only, once one has run. */
   result?: 'running' | 'failed' | 'passed' | 'blocked';
+  /** Design pages only. `waiting`: no person decided on the page as it is now. */
+  review?: 'waiting' | 'approved' | 'changes';
 }
 
 export type Goal = GoalCard & {

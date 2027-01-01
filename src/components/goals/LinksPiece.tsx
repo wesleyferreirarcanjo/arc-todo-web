@@ -1,4 +1,4 @@
-/** Everything made for a goal, in the goal window (#arc-1338). Design pages are drawn by `DesignPiece`. */
+/** Everything made for a goal, in the goal window (#arc-1338). */
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
@@ -30,6 +30,7 @@ const KINDS: Record<GoalLink['kind'], { name: string; icon: IconName }> = {
   discussion: { name: 'Discussion', icon: 'chat' },
 };
 
+const REVIEWS = { waiting: 'To review', approved: 'Approved', changes: 'Needs changes' };
 const RESULTS = { passed: 'Passed', failed: 'Failed', blocked: 'Blocked', running: 'Running' };
 
 interface Linkable {
@@ -107,7 +108,6 @@ export function LinksPiece({ goal, orgId, change }: LinksPieceProps) {
   const [found, setFound] = useState<Awaited<ReturnType<typeof fetchLinkable>> | null>(null);
   const [removed, setRemoved] = useState<Linkable | null>(null);
   const links = goal.links ?? [];
-  const rows = links.filter((link) => link.kind !== 'design');
   const { id, projectId } = goal;
 
   useEffect(() => {
@@ -141,12 +141,12 @@ export function LinksPiece({ goal, orgId, change }: LinksPieceProps) {
 
   return (
     <section className="goal-part goal-links">
-      {rows.length ? (
+      {links.length ? (
         <>
           <h3>Links</h3>
           <ul className="goal-link-rows">
             <AnimatePresence initial={false}>
-              {rows.map((link) => {
+              {links.map((link) => {
                 const { kind, refId, label } = link;
                 return (
                   <motion.li
@@ -162,6 +162,9 @@ export function LinksPiece({ goal, orgId, change }: LinksPieceProps) {
                         {label}
                         {kind === 'workflow' ? (
                           <small data-result={link.result}>{link.result ? RESULTS[link.result] : 'Not run'}</small>
+                        ) : null}
+                        {link.review ? (
+                          <small data-result={link.review === 'approved' ? 'passed' : undefined}>{REVIEWS[link.review]}</small>
                         ) : null}
                       </span>
                     </Link>

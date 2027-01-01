@@ -289,13 +289,13 @@ export function GoalWindow({ goalId, list, onClose, onMove, markedJob, onMap }: 
                 <Now goal={goal} orgId={shown.orgId} save={save} refresh={refresh} />
               </motion.div>
             </NowFooter.Provider>
+            <DesignPiece goal={goal} />
             {goal.objective ? (
               <section className="goal-part">
                 <h3>Objective</h3>
                 <p>{goal.objective}</p>
               </section>
             ) : null}
-            <DesignPiece goal={goal} orgId={shown.orgId} change={change} />
             <DoneWhen goal={goal} orgId={shown.orgId} change={change} />
             <OldCard goal={goal} orgId={shown.orgId} />
           </div>

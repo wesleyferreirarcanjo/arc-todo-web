@@ -1,5 +1,5 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, useLocation } from 'react-router-dom';
 import { afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest';
 import type { Goal, GoalLink } from '../../lib/api/goals';
 import { GoalChip } from './GoalChip';
@@ -64,40 +64,42 @@ it('removes a link at once and can put it back', async () => {
   });
 });
 
-const home: GoalLink = { kind: 'design', refId: 'd', label: 'Home', url: '/d' };
-const designs = (links: GoalLink[]) =>
-  render(
-    <MemoryRouter>
-      <DesignPiece goal={{ id: 'g', projectId: 'p', links } as Goal} orgId="o" change={change} />
-    </MemoryRouter>,
-  );
+const home: GoalLink = { kind: 'design', refId: 'd', label: 'Home', url: '/o/design?page=d', review: 'waiting' };
 
-it('leaves design pages to their own part', () => {
-  piece([home]);
-  expect(screen.queryByText('Home')).toBeNull();
-});
-
-it('draws the design of a goal with a link to open it', async () => {
-  fake.request.mockImplementation(async (path) => {
-    if (path.endsWith('/design/pages')) return [{ id: 'd', name: 'Home' }];
-    if (path.includes('/outline')) return { nodes: [{ id: 'b', name: 'Desktop', type: 'board', box: [0, 0, 1280, 800] }] };
-    return { image_base64: 'AAAA' };
-  });
-  designs([workflow, home]);
-  const image = await screen.findByRole('img', { name: 'Home: Desktop' });
-  expect(image.getAttribute('src')).toBe('data:image/png;base64,AAAA');
-  expect(screen.getByRole('link', { name: /Open in Design/ }).getAttribute('href')).toBe(
-    '/organizations/o/projects/p/design?page=d&board=b',
-  );
+it('lists a design page with its review, and can remove it', () => {
+  piece([home, { ...home, refId: 'e', label: 'Menu', review: 'approved' }]);
+  expect(screen.getByRole('link', { name: /Home.*To review/ }).getAttribute('href')).toBe('/o/design?page=d');
+  expect(screen.getByRole('link', { name: /Menu.*Approved/ })).toBeTruthy();
   fireEvent.click(screen.getByRole('button', { name: 'Remove link to Home' }));
   expect(fake.request).toHaveBeenLastCalledWith('/organizations/o/projects/p/goals/g/links?kind=design&ref_id=d', {
     method: 'DELETE',
   });
 });
 
-it('shows no design part for a goal without one', () => {
-  designs([workflow]);
-  expect(screen.queryByText('Design')).toBeNull();
+const Address = () => {
+  const { pathname, search } = useLocation();
+  return <output>{pathname + search}</output>;
+};
+const design = (links: GoalLink[], stage = 'running') =>
+  render(
+    <MemoryRouter>
+      <DesignPiece goal={{ id: 'g', stage, links } as Goal} />
+      <Address />
+    </MemoryRouter>,
+  );
+
+it('goes straight to the design page to review', () => {
+  design([workflow, home]);
+  fireEvent.click(screen.getByRole('button', { name: 'Review design' }));
+  expect(screen.getByRole('status').textContent).toBe('/o/design?page=d');
+});
+
+it('only opens a design that is decided, and shows nothing without one', () => {
+  design([{ ...home, review: 'approved' }]);
+  expect(screen.getByRole('button', { name: 'Open design' })).toBeTruthy();
+  cleanup();
+  design([workflow]);
+  expect(screen.queryByRole('button')).toBeNull();
 });
 
 const chip = () =>
