@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { Button, ConfirmDialog, Dialog, Field, Notice, Select, Switch } from 'arc-frontend/react';
 import { createNotice, takeDownNews, updateNews, type NewsEntry } from '../../lib/api/news';
 import { userMessage, WEB_ERROR } from '../../lib/errors/messages';
@@ -48,13 +48,13 @@ export function NoticeDialog({ open, entry, projects, projectId, onClose, onSave
     else onClose();
   }
 
-  function keepWriting() {
-    setAsking(false);
-    // After Escape several times a browser closes the window without asking, so it comes back.
-    if (windowRef.current?.open !== false) return;
+  // After Escape several times a browser closes the window without asking, so Keep writing brings it back.
+  // In an effect, because the question gives the focus back while it closes.
+  useLayoutEffect(() => {
+    if (!open || asking || windowRef.current?.open !== false) return;
     windowRef.current.showModal();
     titleRef.current?.focus();
-  }
+  }, [open, asking]);
 
   async function save() {
     setChecked(true);
@@ -95,7 +95,7 @@ export function NoticeDialog({ open, entry, projects, projectId, onClose, onSave
           setAsking(false);
           onClose();
         }}
-        onCancel={keepWriting}
+        onCancel={() => setAsking(false)}
       />
       <Dialog
         ref={windowRef}

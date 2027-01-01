@@ -140,7 +140,7 @@ it('comes back on Keep writing when the browser closed it without asking', async
     expect(dialog.open, again).toBe(false);
     await press('Keep writing');
     expect(dialog.open, again).toBe(true);
-    expect(dialog).toContainElement(document.activeElement as HTMLElement);
+    expect(title()).toHaveFocus();
     expect([title(), text()].map((field) => (field as HTMLInputElement).value)).toEqual(['Offline', 'On Sunday']);
   }
   expect(onClose).not.toHaveBeenCalled();
