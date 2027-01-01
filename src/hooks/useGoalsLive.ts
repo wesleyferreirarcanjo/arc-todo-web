@@ -85,6 +85,8 @@ function createStore() {
 
   const load = async (mine: number) => {
     touched = new Set();
+    // After a lost connection the old cards may be out of date.
+    const keep = loaded;
     const stale = () => closed || mine !== generation;
     try {
       const summary = await fetchGoalsSummary();
@@ -106,7 +108,11 @@ function createStore() {
       if (stale()) return;
 
       const nextGoals = new Map(cards.map((card) => [card.id, card]));
-      for (const [id, card] of goals) if (touched.has(id)) nextGoals.set(id, card);
+      for (const [id, card] of goals) {
+        // The lists leave out a goal that is done, and the board's own copy may still say running.
+        const rests = keep && !nextGoals.has(id) && card.stage !== 'running' && !card.need;
+        if (touched.has(id) || rests) nextGoals.set(id, card);
+      }
       goals = nextGoals;
       projects = new Map(summary.map((project) => [project.projectId, project]));
 

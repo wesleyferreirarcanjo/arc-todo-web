@@ -8,6 +8,7 @@ const fake = vi.hoisted(() => ({
   streams: 0,
   lists: 0,
   runs: [] as unknown[],
+  running: ['a', 'b'],
 }));
 
 const card = (id: string, extra: Partial<GoalCard> = {}) =>
@@ -17,7 +18,7 @@ vi.mock('../lib/api/goals', () => ({
   fetchGoalsSummary: async () => [{ projectId: 'p1', organizationId: 'o1', name: 'One', needs: [] }],
   fetchGoals: async () => {
     fake.lists += 1;
-    return { items: [card('a'), card('b')], next: null };
+    return { items: fake.running.map((id) => card(id)), next: null };
   },
   streamGoals: (onEvent: typeof fake.send, onEnd: typeof fake.end) => {
     fake.streams += 1;
@@ -63,6 +64,23 @@ it('replaces one goal, and connects again after 5 s reading the list once', asyn
   act(() => fake.send('heartbeat', null));
   expect(result.current.connected).toBe(true);
   window.removeEventListener('arc-todo:api-unreachable', unreachable);
+});
+
+it('keeps an approved goal as done when the answer makes it read the lists again', async () => {
+  const { result } = renderHook(() => useGoalsLive());
+  act(() => fake.send('heartbeat', null));
+  await flush();
+  fake.running = ['b'];
+  act(() => fake.send('goal', card('a', { stage: 'done' })));
+  act(() => fake.send('need', { goalId: 'a', needId: 'n', state: 'answered' }));
+  await flush();
+  expect(result.current.goals.get('a')?.stage).toBe('done');
+
+  // What happened while the connection was lost is not known, so nothing old is kept.
+  act(() => fake.end());
+  await act(() => vi.advanceTimersByTimeAsync(5_000));
+  expect(result.current.goals.has('a')).toBe(false);
+  fake.running = ['a', 'b'];
 });
 
 it('is not live after a long silence', async () => {
