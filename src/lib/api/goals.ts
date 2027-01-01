@@ -25,6 +25,10 @@ export interface GoalCard {
   stopped: boolean;
   need: { id: string; kind: NeedKind; question: string } | null;
   jobs: { done: number; total: number };
+  /** Only while it runs: the steps of the job at work, and when its agent was last heard. */
+  work?: { steps: { done: number; total: number } | null; heardAt: string | null };
+  /** Why a running goal is not done, when the agents cannot show it. */
+  reason?: string;
   lines: { done: number; total: number };
   /** Display ids not done yet. */
   waitsFor: string[];

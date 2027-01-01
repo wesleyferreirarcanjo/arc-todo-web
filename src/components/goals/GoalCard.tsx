@@ -8,7 +8,7 @@ import { BOARD_STAGES } from '../../lib/goals/model';
 import { useMotionTransition } from '../../lib/motion/useMotionTransition';
 import { EntityScatterLights } from '../EntityScatterLights';
 import { SubtaskProgressRing } from '../TaskCard';
-import { AgentChip, AgentStep } from './AgentChip';
+import { AgentLine } from './AgentLine';
 
 /** Clicks and drags on a control of the card must not reach the card. */
 const stop = (event: SyntheticEvent) => event.stopPropagation();
@@ -22,7 +22,6 @@ export const HAND_STAGES: GoalStage[] = ['backlog', 'discuss', 'ready'];
 function statusText(goal: Goal): string | null {
   if (goal.need) return goal.need.kind === 'decide' ? 'Needs your decision' : 'Needs your OK';
   if (goal.stage === 'done') return goal.lines.total ? `${goal.lines.done} of ${goal.lines.total} proved` : 'Done';
-  if (goal.stopped) return 'Stopped';
   if (goal.stage === 'ready') return goal.waitsFor.length ? `Waits for ${goal.waitsFor.join(', ')}` : 'Ready to start';
   if (goal.stage === 'backlog' && goal.size) return SIZES[goal.size];
   return null;
@@ -76,6 +75,7 @@ export function GoalCard({ goal, where, color, picked, onPick, onOpen, onMove, d
   const text = statusText(goal);
   const done = goal.stage === 'done';
   const working = goal.stage === 'running' && !goal.need;
+  const steps = working ? goal.work?.steps : null;
   const page = done ? undefined : goal.discussionId;
   const design = done ? undefined : goal.design;
   const pickable = !!onPick && goal.stage === 'ready' && !goal.need && !goal.stopped;
@@ -99,7 +99,6 @@ export function GoalCard({ goal, where, color, picked, onPick, onOpen, onMove, d
       <EntityScatterLights seed={goal.id} stage={done ? 'done' : 'todo'} />
       <div className="task-card-content">
         <div className="goal-card-head">
-          {overlay ? null : <AgentChip goal={goal} />}
           {pickable ? (
             <span className="goal-card-pick" data-guide="pick" onPointerDown={stop}>
               <Checkbox label={`Pick ${goal.title} to start`} hideLabel checked={!!picked} onChange={() => onPick(goal.id)} />
@@ -118,10 +117,8 @@ export function GoalCard({ goal, where, color, picked, onPick, onOpen, onMove, d
             Bug by {goal.foundBy === 'ai' ? 'AI' : 'you'}
           </span>
         ) : null}
-        {working && !goal.stopped ? (
-          <div className="goal-card-status">
-            <AgentStep goal={goal} />
-          </div>
+        {working ? (
+          <AgentLine goal={goal} />
         ) : text ? (
           <p className="goal-card-status">
             <motion.span key={text} initial={reducedMotion ? false : { opacity: 0 }} animate={{ opacity: 1 }} transition={fast}>
@@ -176,7 +173,16 @@ export function GoalCard({ goal, where, color, picked, onPick, onOpen, onMove, d
               />
             </span>
           ) : null}
-          {goal.jobs.total ? (
+          {steps && goal.jobs.total > 1 ? (
+            <span className="goal-card-jobs">{`${goal.jobs.done} of ${goal.jobs.total} jobs`}</span>
+          ) : null}
+          {steps ? (
+            <span className="subtask-progress-badge" role="img" title="Steps done"
+              aria-label={`${steps.done} of ${steps.total} steps done`}>
+              <SubtaskProgressRing done={steps.done} total={steps.total} />
+              {steps.done}/{steps.total}
+            </span>
+          ) : goal.jobs.total ? (
             <span className="subtask-progress-badge" aria-label={`${goal.jobs.done} of ${goal.jobs.total} jobs done`}>
               <SubtaskProgressRing done={goal.jobs.done} total={goal.jobs.total} />
               {goal.jobs.done}/{goal.jobs.total}

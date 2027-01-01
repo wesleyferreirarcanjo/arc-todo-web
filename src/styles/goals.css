@@ -1,31 +1,85 @@
 /* Goals board. Agents working live (#arc-1315). */
 
-.goal-agents {
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 0.25rem;
+.goal-agent-lines {
+  display: grid;
+  min-width: 0;
 }
 
-/* Blue, because amber means the card needs the person. */
-.goal-agent-chip {
-  background: var(--info-bg);
-  color: var(--info-text);
-}
-
-.goal-agent-step {
+.goal-agent-line {
   display: flex;
   align-items: center;
-  height: 1.6rem;
+  justify-self: start;
+  max-width: 100%;
+  min-height: 1.6rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: var(--type-meta);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.goal-agent-line:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
+}
+
+/* A long name gives way, never the time. */
+.goal-agent-line span {
+  flex: none;
+  white-space: pre;
+}
+
+.goal-agent-line .goal-agent-name {
+  flex: 0 1 auto;
+  overflow: hidden;
+  min-width: 0;
+  text-overflow: ellipsis;
+}
+
+/* Blue, because amber means the card needs the person. It lights up once with each news. */
+.goal-agent-dot {
+  flex: none;
+  width: 0.5rem;
+  height: 0.5rem;
+  margin-right: 0.4rem;
+  border: 2px solid var(--info-text);
+  border-radius: 50%;
+  background: var(--info-text);
+  animation: agent-run-fade var(--duration-overlay) var(--ease-out);
+}
+
+.goal-agent-dot[data-quiet] {
+  border-color: var(--text-muted);
+  background: none;
+}
+
+.goal-agent-gone {
+  color: var(--text-muted);
+  font-size: var(--type-meta);
+  animation: agent-run-fade var(--duration-overlay) var(--ease-out);
+}
+
+.goal-agent-gone p {
   margin: 0;
+}
+
+.goal-agent-gone p:first-child {
+  color: var(--text-primary);
+}
+
+.goal-card-jobs {
   color: var(--text-muted);
   font-size: var(--type-meta);
 }
 
-.goal-agent-step span {
-  overflow: hidden;
-  min-width: 0;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+@media (hover: hover) and (pointer: fine) {
+  .goal-agent-line:hover {
+    color: var(--text-primary);
+  }
 }
 
 .agent-run-pop.goal-agent-pop {
@@ -597,7 +651,7 @@
   min-width: 0;
 }
 
-/* The title stands beside the chip or the box in the top right. */
+/* The title stands beside the box in the top right. */
 .goal-card-head {
   display: flex;
   flex-wrap: wrap;
@@ -606,7 +660,7 @@
   overflow-wrap: anywhere;
 }
 
-.goal-card-head > :is(.goal-agents, .goal-card-pick) {
+.goal-card-head > .goal-card-pick {
   flex: none;
   order: 1;
   margin-left: auto;
@@ -648,7 +702,7 @@
   border-radius: var(--radius-md);
 }
 
-.goal-card :is(.goal-agents, .goal-card-pick, .goal-card-menu, .goal-card-actions) {
+.goal-card :is(.goal-agent-lines, .goal-card-pick, .goal-card-menu, .goal-card-actions) {
   position: relative;
   z-index: 2;
 }
@@ -721,10 +775,6 @@
 .goal-card-status > span:has(.goal-need-text),
 .goal-need-text {
   white-space: normal;
-}
-
-.goal-card-status .goal-agent-step {
-  min-width: 0;
 }
 
 .goal-card .task-context-badges {

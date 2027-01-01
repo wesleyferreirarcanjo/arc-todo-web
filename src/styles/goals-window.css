@@ -946,7 +946,7 @@ a.goal-chip:hover {
     margin: -0.5rem -0.5rem 0 0;
   }
 
-  .goals-page .goal-agent-chip {
-    min-width: 2.75rem;
+  .goals-page .goal-agent-line {
+    min-height: 2.75rem;
   }
 }

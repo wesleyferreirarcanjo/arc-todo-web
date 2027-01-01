@@ -25,6 +25,8 @@ export interface GoalsLive {
   runs: AgentRun[];
   /** Agents not heard of for a moment, and when they last were. */
   quiet?: { run: AgentRun; seenAt: number }[];
+  /** When each agent was last heard, by this browser's clock. */
+  seenAt?: Map<string, number>;
   /** Goals with an open need. */
   needs: number;
   /** False until the stream and the list are both in, and again as soon as either is lost. */
@@ -60,6 +62,7 @@ function createStore() {
       projects,
       runs: [...runs.values()].filter((seen) => !isQuiet(seen)).map((seen) => seen.run),
       quiet: [...runs.values()].filter(isQuiet),
+      seenAt: new Map([...runs].map(([id, seen]) => [id, seen.seenAt])),
       needs: [...goals.values()].filter((goal) => goal.need).length,
       connected: open && loaded,
     };
@@ -85,6 +88,8 @@ function createStore() {
 
   const load = async (mine: number) => {
     touched = new Set();
+    // After a lost connection the old cards may be out of date.
+    const keep = loaded;
     const stale = () => closed || mine !== generation;
     try {
       const summary = await fetchGoalsSummary();
@@ -106,7 +111,11 @@ function createStore() {
       if (stale()) return;
 
       const nextGoals = new Map(cards.map((card) => [card.id, card]));
-      for (const [id, card] of goals) if (touched.has(id)) nextGoals.set(id, card);
+      for (const [id, card] of goals) {
+        // The lists leave out a goal that is done, and the board's own copy may still say running.
+        const rests = keep && !nextGoals.has(id) && card.stage !== 'running' && !card.need;
+        if (touched.has(id) || rests) nextGoals.set(id, card);
+      }
       goals = nextGoals;
       projects = new Map(summary.map((project) => [project.projectId, project]));
 
