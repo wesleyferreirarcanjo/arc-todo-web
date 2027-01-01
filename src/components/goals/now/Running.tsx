@@ -15,8 +15,12 @@ export function Running({ goal, orgId, save }: NowProps) {
   const mine = here.filter((r) => r.is_mine);
   const stopping = mine.length > 0 && mine.every(isStopping);
 
+  // A goal brought over in the middle of work arrives stopped: its only notes are the import's.
+  const arrivedStopped = goal.notes.length > 0 && goal.notes.every((note) => note.agent === 'import');
   const title = goal.stopped
-    ? 'Stopped by you'
+    ? arrivedStopped
+      ? 'Stopped when it moved to Goals'
+      : 'Stopped by you'
     : run
       ? `${run.agent_name}: ${job?.title ?? run.step ?? 'working'}`
       : (job?.title ?? 'Next for a free agent');

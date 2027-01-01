@@ -189,3 +189,19 @@ it('saves a bug from one sentence and takes it back with Undo', async () => {
   await click(screen.getByRole('button', { name: 'Undo' }));
   expect(fake.patch).toHaveBeenCalledWith('o', 'p', 'new', { place: 'dropped' });
 });
+
+it('does not say the person stopped a goal that only arrived stopped from the old board', async () => {
+  const note = (agent: string) => ({ id: agent, kind: 'handoff', agent, body: { done: '', next: '' }, createdAt: '2026-01-01T00:00:00Z' });
+  const stopped = (n: number, agents: string[]) =>
+    fake.full.set(`g${n}`, { ...full(n), stopped: true, notes: agents.map(note) } as Goal);
+  stopped(1, ['import']);
+  stopped(2, ['import', 'claude-code']);
+  const { unmount } = render(<Page start="1" />);
+  await settle();
+  expect(within(now()).getByText('Stopped when it moved to Goals')).toBeInTheDocument();
+  expect(within(now()).queryByText('Stopped by you')).toBeNull();
+  unmount();
+  render(<Page start="2" />);
+  await settle();
+  expect(within(now()).getByText('Stopped by you')).toBeInTheDocument();
+});
