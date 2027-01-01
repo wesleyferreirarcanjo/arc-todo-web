@@ -187,6 +187,25 @@ describe('NewsPage', () => {
     expect(await card('Title 1')).toBeVisible();
   });
 
+  it('keeps the focus on Try again when News fails once more', async () => {
+    let fail = (_: Error): void => undefined;
+    news.fetchNews
+      .mockRejectedValueOnce(new Error('offline'))
+      .mockReturnValueOnce(new Promise((_, reject) => { fail = reject; }));
+    open();
+    await userEvent.click(await screen.findByRole('button', { name: 'Try again' }));
+    const retry = screen.getByRole('button', { name: 'Try again' });
+    expect(retry).toHaveFocus();
+    expect(retry).toHaveAttribute('aria-busy', 'true');
+    fail(new Error('offline'));
+    await waitFor(() => expect(retry).not.toHaveAttribute('aria-busy'));
+    expect(retry).toBeInTheDocument();
+    expect(retry).toHaveFocus();
+    await userEvent.click(retry);
+    await waitFor(async () => expect(await card('Title 1')).toHaveFocus());
+    expect(screen.queryByText('News did not load')).toBeNull();
+  });
+
   it('says what will show here when there is nothing yet', async () => {
     news.fetchNews.mockResolvedValue(answer([]));
     open();

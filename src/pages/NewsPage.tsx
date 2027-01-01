@@ -72,12 +72,13 @@ function NewsVisit() {
     shown.current += 1;
     setLoading(true);
     setLoadingMore(false);
-    setFailed(false);
     const read = async () => {
       const first = !since.current;
       // The number is read before the visit is saved, because saving clears it.
       const [answer, fresh] = await Promise.all([ask(), first ? readCount() : null]);
       if (!active) return;
+      // Only now, so Try again stays on screen and keeps the focus while it loads.
+      setFailed(false);
       setEntries(answer.entries);
       setMore(answer.more);
       if (!first) return;
@@ -225,7 +226,7 @@ function NewsVisit() {
 
       {problem ? <Notice tone="danger" title={problem} /> : null}
 
-      {!entries && loading ? (
+      {!entries && loading && !failed ? (
         <p className="status-message" role="status">
           Loading news...
         </p>

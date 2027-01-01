@@ -239,6 +239,7 @@
     right: 0.35rem;
   }
 
+  .news-filters label,
   .news-card-menu button {
     min-width: 2.75rem;
   }
