@@ -66,12 +66,44 @@ describe('GoalCard', () => {
     expect(screen.getByText(text)).toBeInTheDocument();
   });
 
-  it('shows the agent and its step on a running card', () => {
+  it('shows who works, then no news, then that nobody does', () => {
     live.value.projects = new Map([['p1', { projectId: 'p1', organizationId: 'o1', name: 'P', acronym: 'P', color: null }]]);
-    live.value.runs = [{ id: 'r', task_id: 'g1', agent_name: 'Claude 1', step: 'Turning it on', pending: 0 } as AgentRun];
+    const heard = (ms: number) => {
+      const run = { id: 'r', task_id: 'g1', agent_name: 'claude-code (two)', pending: 0 } as AgentRun;
+      live.value.runs = [run];
+      live.value.seenAt = new Map([['r', Date.now() - ms]]);
+    };
+    heard(25_000);
     show({ stage: 'running' });
-    expect(screen.getByRole('button', { name: 'Claude 1 is working on #pos-1' })).toBeInTheDocument();
-    expect(screen.getByText('Turning it on')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Claude (two) is working · 20 s ago' })).toBeInTheDocument();
+    cleanup();
+    heard(4 * 60_000);
+    show({ stage: 'running' });
+    expect(screen.getByRole('button', { name: 'No news from Claude (two) · 4 min' })).toBeInTheDocument();
+    cleanup();
+    live.value.runs = [];
+    show({ stage: 'running', work: { steps: null, heardAt: '2027-01-01T10:00:00Z' } });
+    expect(screen.getByText('Nobody is working on this')).toBeInTheDocument();
+    expect(screen.getByText(/^Last news /)).toBeInTheDocument();
+    cleanup();
+    show({ stage: 'running', reason: 'Waiting for a second check' });
+    expect(screen.queryByText('Nobody is working on this')).toBeNull();
+    cleanup();
+    live.value.connected = false;
+    show({ stage: 'running' });
+    expect(screen.queryByText('Nobody is working on this')).toBeNull();
+    live.value.connected = true;
+  });
+
+  it('counts the steps while it runs, and the jobs again when it needs the person', () => {
+    const over = { stage: 'running' as const, jobs: { done: 1, total: 3 }, work: { steps: { done: 2, total: 4 }, heardAt: null } };
+    show(over);
+    expect(screen.getByRole('img', { name: '2 of 4 steps done' })).toHaveTextContent('2/4');
+    expect(screen.getByText('1 of 3 jobs')).toBeInTheDocument();
+    cleanup();
+    show({ ...over, need: { id: 'n', kind: 'approve', question: 'q' } });
+    expect(screen.queryByRole('img', { name: /steps/ })).toBeNull();
+    expect(screen.getByText('1/3')).toBeInTheDocument();
   });
 
   it('opens the discussion page from the card, until the goal is done', () => {

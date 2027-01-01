@@ -72,7 +72,7 @@ export const GUIDE_STEPS: GuideStep[] = [
   {
     target: 'agent',
     title: 'The agent on a card',
-    text: 'Press its name to see the steps, tell it something or stop it.',
+    text: 'Press this line to see the steps, tell it something or stop it.',
     before: (world) => {
       world.setStage('running');
       board(world, has('running'));
