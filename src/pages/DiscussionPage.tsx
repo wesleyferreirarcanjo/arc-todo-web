@@ -16,7 +16,7 @@ import type { Active, AnswerProps } from '../components/discussion/blocks/types'
 import { ApiError } from '../lib/api/client';
 import { fetchDesign } from '../lib/api/design';
 import {
-  fetchDiscussion, findDiscussionPlace, saveDiscussionAnswers,
+  fetchDiscussion, fetchDiscussionById, saveDiscussionAnswers,
   type Answer, type AnswerInput, type AnswerPatch, type Discussion, type DiscussionBlock, type DiscussionPlace,
   type When,
 } from '../lib/api/discussions';
@@ -89,13 +89,13 @@ function useDiscussion(id: string, queryOrg: string | null, queryProject: string
     const mine = ++generation.current;
     try {
       let at = placeRef.current;
-      if (!at) {
-        at = queryOrg && queryProject ? { orgId: queryOrg, projectId: queryProject } : await findDiscussionPlace(id);
-        if (!at) throw new ApiError('This page was not found, or you cannot open its project.', 404);
+      if (!at && queryOrg && queryProject) at = { orgId: queryOrg, projectId: queryProject };
+      const next = at ? await fetchDiscussion(at, id) : await fetchDiscussionById(id);
+      if (!placeRef.current) {
+        at ??= { orgId: next.organization_id, projectId: next.project_id };
         placeRef.current = at;
         setPlace(at);
       }
-      const next = await fetchDiscussion(at, id);
       if (mine !== generation.current) return;
       show(next);
       // An unsent answer for a part the page no longer has would be refused with all the others.

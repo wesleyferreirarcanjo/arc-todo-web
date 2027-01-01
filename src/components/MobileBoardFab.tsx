@@ -71,7 +71,7 @@ export function MobileBoardFab() {
   const { setChatOpen } = useChat();
   const { theme, toggleTheme } = useTheme();
   const { canInstall, install, isIos, isStandalone } = usePwaInstall();
-  const { optedIn, enable, disable, loading: pushLoading } = usePushNotifications();
+  const { optedIn, enable, disable, loading: pushLoading, needsYou, changeNeedsYou } = usePushNotifications();
   const { actions, statusTabs, modeTabs } = useBoardMobileShell();
   const reducedMotion = useReducedMotion();
   const [menuOpen, setMenuOpen] = useState(false);
@@ -223,6 +223,17 @@ export function MobileBoardFab() {
         });
       },
     });
+    if (optedIn) {
+      items.push({
+        id: 'needs-you',
+        label: needsYou ? 'Turn needs you alerts off' : 'Turn needs you alerts on',
+        icon: <Icon name="bell" />,
+        onClick: () => {
+          setMenuOpen(false);
+          void changeNeedsYou(!needsYou);
+        },
+      });
+    }
     if (isAdmin) {
       items.push({
         id: 'settings',
@@ -235,6 +246,8 @@ export function MobileBoardFab() {
   }, [
     actions,
     canInstall,
+    changeNeedsYou,
+    needsYou,
     disable,
     enable,
     install,

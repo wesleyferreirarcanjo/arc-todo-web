@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useSyncExternalStore } from 'react';
 import {
   fetchGoals,
   fetchGoalSystems,
-  updateGoal,
+  patchGoal,
   type GoalCard,
   type GoalPlace,
   type GoalStage,
@@ -107,7 +107,7 @@ export function useBoardGoals() {
     const card: GoalCard = { ...goal, stage, place: place ?? goal.place };
     set({ moved: new Map(state.moved).set(goal.id, { card, seen: live.goals.get(goal.id) }) });
     try {
-      await updateGoal(orgId, goal.projectId, goal.id, { stage, ...(place ? { place } : {}) });
+      await patchGoal(orgId, goal.projectId, goal.id, { stage, ...(place ? { place } : {}) });
     } catch (error) {
       const moved = new Map(state.moved);
       moved.delete(goal.id);

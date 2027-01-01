@@ -1,6 +1,4 @@
 import { apiRequest } from './client';
-import { fetchOrganizations } from './organizations';
-import { fetchProjects } from './projects';
 
 /** Option of a `choice` or `compare` block, and of the shared QuestionBlock. */
 export interface DiscussionOption {
@@ -65,6 +63,7 @@ export type AnswerPatch = Record<string, AnswerInput | null>;
 
 export interface Discussion {
   id: string;
+  organization_id: string;
   project_id: string;
   title: string;
   blocks: DiscussionBlock[];
@@ -92,21 +91,7 @@ export function saveDiscussionAnswers(place: DiscussionPlace, id: string, patch:
   return apiRequest<unknown>(`${base(place)}/${id}/answers`, { method: 'PATCH', body: patch, keepalive });
 }
 
-/**
- * The page address is `/discuss/:id`, and the routes are per project, so without `?org=&project=`
- * the project is found by its list.
- * ponytail: asks every project once; a route by id alone would replace this.
- */
-export async function findDiscussionPlace(id: string): Promise<DiscussionPlace | null> {
-  for (const org of await fetchOrganizations()) {
-    const places = (await fetchProjects(org.id)).map((p) => ({ orgId: org.id, projectId: p.id }));
-    const found = await Promise.all(places.map((place) =>
-      apiRequest<{ id: string }[]>(base(place)).then(
-        (list) => (list.some((d) => d.id === id) ? place : null),
-        () => null,
-      )));
-    const place = found.find(Boolean);
-    if (place) return place;
-  }
-  return null;
+/** By id alone, for a page address without `?org=&project=`: the answer names both. */
+export function fetchDiscussionById(id: string) {
+  return apiRequest<Discussion>(`/discussions/${encodeURIComponent(id)}`);
 }

@@ -385,3 +385,45 @@ describe('AnalyticsPage copy', () => {
     expect(screen.queryByLabelText('From')).not.toBeInTheDocument();
   });
 });
+
+describe('AnalyticsPage and goals', () => {
+  afterEach(cleanup);
+
+  const goals = {
+    oldBoard: false,
+    byStage: { backlog: 4, discuss: 1, ready: 2, running: 3, done: 6 },
+    needsYou: 2,
+    dwell: { notStarted: emptyDwell, running: { averageMs: 3_600_000, sampleSize: 1 }, done: emptyDwell },
+    longestStay: { label: 'Running', averageMs: 3_600_000, sampleSize: 1 },
+  };
+
+  const show = async (value: AnalyticsSummary) => {
+    fetchOrganizations.mockResolvedValue([]);
+    fetchProjects.mockResolvedValue([]);
+    fetchAnalyticsSummary.mockResolvedValue(value);
+    fetchAnalyticsBugFlags.mockResolvedValue({ items: [] });
+    render(
+      <MemoryRouter initialEntries={['/analytics']}>
+        <AnalyticsPage />
+      </MemoryRouter>,
+    );
+    await screen.findByRole('heading', { name: 'Goals by stage' });
+  };
+
+  it('shows the five stages and needs you, with no status of the old board', async () => {
+    await show({ ...summary, goals });
+    const stages = within(screen.getByRole('list', { name: 'Goals in each stage now' })).getAllByRole('listitem');
+    expect(stages.map((row) => row.textContent)).toEqual(['Backlog4', 'Discuss1', 'Ready2', 'Running3', 'Done6']);
+    expect(screen.getByText('Needs you').parentElement?.textContent).toBe('Needs you2');
+    expect(screen.queryByText(/Dev Test|QA Test|To Do/)).not.toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Time in Running' })).toBeInTheDocument();
+  });
+
+  it('keeps the two kinds of project apart in one view', async () => {
+    await show({ ...summary, goals: { ...goals, oldBoard: true } });
+    expect(screen.getByRole('heading', { name: 'Tasks on the old board' })).toBeInTheDocument();
+    expect(screen.getByRole('list', { name: 'Tasks in each column now' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Time in Dev Test' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Time in Running' })).toBeInTheDocument();
+  });
+});

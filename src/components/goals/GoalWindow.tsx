@@ -10,8 +10,8 @@ import {
   type GoalCard,
   type GoalStage,
   type HandoffNote,
+  fetchGoalSystems, patchGoal, type GoalSystem, type SaveGoal,
 } from '../../lib/api/goals';
-import { fetchSystems, patchGoal, type GoalSystem, type SaveGoal } from '../../lib/api/goalWindow';
 import { getProjectColor } from '../../lib/color/entityColor';
 import { useMotionTransition } from '../../lib/motion/useMotionTransition';
 import { entityAccentStyle } from '../WorkspaceChrome';
@@ -158,7 +158,7 @@ export function GoalWindow({ goalId, list, onClose, onMove, markedJob }: GoalWin
   useEffect(() => {
     if (!orgId || !projectId) return undefined;
     let cancelled = false;
-    fetchSystems(orgId, projectId)
+    fetchGoalSystems(orgId, projectId)
       .then((rows) => {
         if (!cancelled) setSystems(rows);
       })

@@ -12,7 +12,7 @@ import type { GoalsSlotProps } from './slots';
 const api = vi.hoisted(() => ({
   fetchGoals: vi.fn(),
   fetchGoalSystems: vi.fn(),
-  updateGoal: vi.fn(),
+  patchGoal: vi.fn(),
   createGoalBatch: vi.fn(),
 }));
 vi.mock('../../lib/api/goals', () => api);

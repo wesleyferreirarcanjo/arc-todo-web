@@ -2,20 +2,20 @@ import { cleanup, render, screen, waitFor, within } from '@testing-library/react
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
-  answerNeed, fetchGoal, fetchGoals, fetchGoalSystems, undoNeed, type Goal, type GoalCard, type GoalProjectSummary,
+  answerNeed, fetchGoal, fetchGoals, fetchGoalSystems, patchGoal, undoNeed, type Goal, type GoalCard, type GoalProjectSummary,
 } from '../../lib/api/goals';
-import { patchGoal, saveGoals } from '../../lib/api/goalWindow';
+import { saveGoals } from '../../lib/api/goalWindow';
 import * as api from '../../lib/api/plan';
 import { PlanPage } from './PlanPage';
 
 vi.mock('../../lib/api/goals', () => ({
-  fetchGoal: vi.fn(), fetchGoals: vi.fn(), fetchGoalSystems: vi.fn(), answerNeed: vi.fn(), undoNeed: vi.fn(),
+  fetchGoal: vi.fn(), fetchGoals: vi.fn(), fetchGoalSystems: vi.fn(), answerNeed: vi.fn(), undoNeed: vi.fn(), patchGoal: vi.fn(),
 }));
 vi.mock('../../hooks/useBoardGoals', () => ({ forgetGoalSystems: vi.fn() }));
 vi.mock('../../lib/api/plan', () => ({
   createFeature: vi.fn(), fetchRules: vi.fn(), answerAll: vi.fn(), fetchPlanText: vi.fn(),
 }));
-vi.mock('../../lib/api/goalWindow', () => ({ patchGoal: vi.fn(), saveGoals: vi.fn() }));
+vi.mock('../../lib/api/goalWindow', () => ({ saveGoals: vi.fn() }));
 
 const project = { organizationId: 'o', projectId: 'p', name: 'Post', acronym: 'pos', blocks: [] } as unknown as GoalProjectSummary;
 

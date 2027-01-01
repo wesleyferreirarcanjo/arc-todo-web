@@ -1,4 +1,4 @@
-import { useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { DndContext, DragOverlay, PointerSensor, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core';
 import { motion } from 'framer-motion';
 import { Button, ConfirmDialog, Notice } from 'arc-frontend/react';
@@ -22,6 +22,21 @@ import { BugsOnly, StartAllReady, SystemTabs } from './SystemTabs';
 const MOST = 12;
 const MOST_BACKLOG = 5;
 const MOST_ROW_BACKLOG = 2;
+/** A card with its gap is taller than this, so more than a screen of them is never cut. */
+const CARD_HEIGHT = 150;
+
+/**
+ * A column's cards below the first screen mount two frames after the board, so opening a project
+ * has a shorter long frame. They do not travel from the wall: nobody sees where they end up.
+ */
+function useFirstScreen() {
+  const [whole, setWhole] = useState(false);
+  useEffect(() => {
+    let frame = requestAnimationFrame(() => (frame = requestAnimationFrame(() => setWhole(true))));
+    return () => cancelAnimationFrame(frame);
+  }, []);
+  return (cards: Goal[]) => (whole ? cards : cards.slice(0, Math.ceil(window.innerHeight / CARD_HEIGHT)));
+}
 
 export function GoalsBoard({
   route,
@@ -42,6 +57,7 @@ export function GoalsBoard({
   const [dragged, setDragged] = useState<Goal | null>(null);
   const [asking, setAsking] = useState<{ goal: Goal; stage: GoalStage } | null>(null);
   const [moveError, setMoveError] = useState<string | null>(null);
+  const screenful = useFirstScreen();
   const picked = new Set(pickedIds);
   const projectOf = (goal: Goal) => projects.find((row) => row.projectId === goal.projectId);
 
@@ -202,7 +218,7 @@ export function GoalsBoard({
               droppable={takes(stage)}
               action={headAction(stage)}
             >
-              {visible.map(card)}
+              {screenful(visible).map(card)}
               {list.length ? null : <p className="empty-column">No goals here</p>}
               {visible.length === list.length ? null : stage === 'backlog' ? (
                 backlogLink(`See all ${list.length}`)
@@ -292,7 +308,7 @@ export function GoalsBoard({
           featureRows()
         ) : (
           <>
-            {visible.map(card)}
+            {screenful(visible).map(card)}
             {list.length ? null : <p className="empty-column">No goals here</p>}
             {visible.length === list.length ? null : (
               <BoardColumnShowMore hiddenCount={list.length - visible.length} onShowMore={() => setWhole([...whole, stage])} />

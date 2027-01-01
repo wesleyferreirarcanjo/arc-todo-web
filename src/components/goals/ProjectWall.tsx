@@ -78,7 +78,7 @@ export function ProjectWall({ projects, go, openGoal, picked, onStart }: GoalsSl
           <ul className="goal-wall-quiet">
             {quiet.map((row) => (
               <li key={row.projectId}>
-                <Pressable className="goal-wall-tile" style={tint(row)} onClick={() => open(row)}>
+                <Pressable className="goal-wall-tile" data-project={row.projectId} style={tint(row)} onClick={() => open(row)}>
                   <strong>{row.name}</strong>
                   <span>{tileText(row)}</span>
                 </Pressable>
