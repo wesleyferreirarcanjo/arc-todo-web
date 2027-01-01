@@ -150,6 +150,7 @@
   color: var(--link-strong);
   font-size: var(--type-label);
   font-weight: 600;
+  text-decoration: none;
 }
 
 @media (hover: hover) {
