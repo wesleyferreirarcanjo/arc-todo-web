@@ -8,7 +8,10 @@ const NAMES: [string, string, string][] = [
   ['--title-font', '--font-display', 'Georgia, serif'], ['--text-font', '--font-body', 'system-ui, sans-serif'],
 ];
 
-/** Plain parts an AI can use without writing colors: .card .button .chip .row .stack .muted. */
+/**
+ * Plain parts an AI can use without writing colors: .card .button .chip .row .stack .muted.
+ * With less motion asked for, a scene shows its last picture at once.
+ */
 const PARTS = `*{box-sizing:border-box}
 body{margin:0;padding:16px;background:var(--page);color:var(--text);font:15px/1.45 var(--text-font)}
 h1,h2,h3,p{margin:0}h1,h2,h3{font-family:var(--title-font);line-height:1.2}
@@ -16,7 +19,8 @@ h1,h2,h3,p{margin:0}h1,h2,h3{font-family:var(--title-font);line-height:1.2}
 .button{display:inline-block;padding:10px 16px;border-radius:var(--radius);background:var(--accent);color:var(--on-accent);font-weight:600;text-align:center}
 .button.quiet{background:var(--control);color:var(--text)}
 .chip{display:inline-block;padding:3px 10px;border-radius:999px;background:var(--selected);color:var(--text);font-size:13px}
-.row{display:flex;align-items:center;gap:10px}.stack{display:grid;gap:10px}.muted{color:var(--muted);font-size:13px}`;
+.row{display:flex;align-items:center;gap:10px}.stack{display:grid;gap:10px}.muted{color:var(--muted);font-size:13px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-delay:0s!important;animation-iteration-count:1!important;animation-fill-mode:both!important;transition:none!important}}`;
 
 /** `read` gives the value of a token where the drawing sits. */
 export function sketchStyle(read: (token: string) => string, faces = ''): string {

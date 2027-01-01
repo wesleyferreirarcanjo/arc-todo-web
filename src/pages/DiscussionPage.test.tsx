@@ -103,6 +103,7 @@ describe('discussion page', () => {
     expect(sketch.getAttribute('srcdoc')).toContain("frame-src 'none'");
     expect(sketch).toHaveAttribute('sandbox', 'allow-scripts');
     expect(sketch.getAttribute('srcdoc')).toContain("default-src 'none'");
+    expect(screen.queryByRole('button', { name: /Play again/ })).toBeNull();
     expect(screen.getByRole('heading', { name: 'From the future' })).toBeInTheDocument();
     expect(screen.getByText('This part needs a newer version')).toBeInTheDocument();
     expect(screen.getByText('0 of 3', { exact: false })).toBeInTheDocument();
@@ -250,5 +251,30 @@ describe('discussion page', () => {
     expect(radio('Which page?', /^Message/)).not.toBeChecked();
     fireEvent.click(radio('Which page?', /^Message/));
     expect(radio('Which page?', /^Message/)).toBeChecked();
+  });
+
+  it('plays a scene when it comes into view, and again on request', async () => {
+    let arrive = () => {};
+    vi.stubGlobal('IntersectionObserver', class {
+      constructor(tell: (entries: { isIntersecting: boolean }[]) => void) { arrive = () => tell([{ isIntersecting: true }]); }
+      observe() {}
+      disconnect() {}
+    });
+    try {
+      server.blocks = [{ id: 'sk', kind: 'sketch', title: 'Ready', html: '<style>@keyframes in{from{opacity:0}}</style><p>Your bread</p>' }];
+      await open();
+      await wait(50);
+      const frame = () => screen.getByTitle('Ready') as HTMLIFrameElement;
+      expect(frame().srcdoc).toBe('');
+      act(() => arrive());
+      expect(frame().srcdoc).toContain('Your bread');
+      expect(frame().srcdoc).toContain('prefers-reduced-motion');
+      const first = frame();
+      fireEvent.click(screen.getByRole('button', { name: 'Play again: Ready' }));
+      expect(frame()).not.toBe(first);
+      expect(frame().srcdoc).toContain('Your bread');
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });
