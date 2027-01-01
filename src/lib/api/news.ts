@@ -45,6 +45,18 @@ export const fetchNewsCount = (): Promise<{ count: number }> => apiRequest('/new
 export const markNewsSeen = (until: string): Promise<{ count: number }> =>
   apiRequest('/news/seen', { method: 'POST', body: { until } });
 
+/** The same `id` again makes no second notice. */
+export const createNotice = (notice: {
+  id: string;
+  projectId: string;
+  title: string;
+  body: string;
+  important: boolean;
+}): Promise<NewsEntry> => apiRequest('/news', { method: 'POST', body: notice });
+
+export const updateNews = (id: string, text: { title: string; body: string }): Promise<NewsEntry> =>
+  apiRequest(`/news/${id}`, { method: 'PATCH', body: text });
+
 export const takeDownNews = (id: string): Promise<NewsEntry> => apiRequest(`/news/${id}/take-down`, { method: 'POST' });
 
 export const putBackNews = (id: string): Promise<NewsEntry> => apiRequest(`/news/${id}/put-back`, { method: 'POST' });

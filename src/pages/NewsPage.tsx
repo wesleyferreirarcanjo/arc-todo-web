@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Button, EmptyState, Notice, Segmented, Select } from 'arc-frontend/react';
 import { NewsCard, TakenDownLine } from '../components/news/NewsCard';
+import { NoticeDialog } from '../components/news/NoticeDialog';
 import { setNewsCount } from '../hooks/useNewsCount';
 import { useProjectStates } from '../hooks/useProjectStates';
 import {
@@ -30,6 +31,7 @@ export function NewsPage() {
   const [down, setDown] = useState<ReadonlySet<string>>(new Set());
   const [problem, setProblem] = useState<string | null>(null);
   const [count, setCount] = useState(0);
+  const [dialog, setDialog] = useState<{ open: boolean; turn: number; entry?: NewsEntry }>({ open: false, turn: 0 });
   /** Where the visit began: it keeps the New marks while the person reads. */
   const since = useRef<string | undefined>(undefined);
   /** The list on screen: an answer for another one is thrown away. */
@@ -136,6 +138,22 @@ export function NewsPage() {
     }
   }
 
+  const openDialog = (entry?: NewsEntry) => setDialog(({ turn }) => ({ open: true, turn: turn + 1, entry }));
+  const closeDialog = () => setDialog((now) => ({ ...now, open: false }));
+
+  function showSaved(saved: NewsEntry) {
+    closeDialog();
+    focusNext.current = saved.id;
+    if (dialog.entry) {
+      setEntries((now) => now && now.map((entry) => (entry.id === saved.id ? { ...saved, isNew: entry.isNew } : entry)));
+      return;
+    }
+    const hidden = filters.kind === 'change' || (filters.projectId && filters.projectId !== saved.projectId);
+    if (hidden) setFilters(NO_FILTERS);
+    else if (!entries || failed) setAttempt((n) => n + 1);
+    else setEntries([saved, ...entries.filter((entry) => entry.id !== saved.id)]);
+  }
+
   const filtered = filters.kind !== 'all' || filters.projectId !== '';
   const ready = entries && !failed;
 
@@ -146,6 +164,11 @@ export function NewsPage() {
           <h1>News</h1>
           {count > 0 ? <p className="news-count">{count} new since your last visit</p> : null}
         </div>
+        {projects?.length ? (
+          <Button variant="primary" icon="plus" onClick={() => openDialog()}>
+            Write a notice
+          </Button>
+        ) : null}
       </header>
 
       {ready && (entries.length > 0 || filtered) ? (
@@ -224,7 +247,11 @@ export function NewsPage() {
                     {down.has(entry.id) ? (
                       <TakenDownLine entry={entry} onUndo={() => void setTakenDown(entry, false)} />
                     ) : (
-                      <NewsCard entry={entry} onTakeDown={() => void setTakenDown(entry, true)} />
+                      <NewsCard
+                        entry={entry}
+                        onEdit={() => openDialog(entry)}
+                        onTakeDown={() => void setTakenDown(entry, true)}
+                      />
                     )}
                   </li>
                 ))}
@@ -240,6 +267,15 @@ export function NewsPage() {
           ) : null}
         </div>
       ) : null}
+      <NoticeDialog
+        key={dialog.turn}
+        open={dialog.open}
+        entry={dialog.entry}
+        projects={projects ?? []}
+        projectId={filters.projectId}
+        onClose={closeDialog}
+        onSaved={showSaved}
+      />
     </div>
   );
 }

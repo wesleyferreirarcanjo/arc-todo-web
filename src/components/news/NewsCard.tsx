@@ -5,7 +5,13 @@ import { entityAccentStyle } from '../WorkspaceChrome';
 
 export const KIND_LABEL = { change: 'Change', notice: 'Notice' } as const;
 
-export function NewsCard({ entry, onTakeDown }: { entry: NewsEntry; onTakeDown: () => void }) {
+interface NewsCardProps {
+  entry: NewsEntry;
+  onEdit: () => void;
+  onTakeDown: () => void;
+}
+
+export function NewsCard({ entry, onEdit, onTakeDown }: NewsCardProps) {
   return (
     <article
       className="news-card"
@@ -24,7 +30,10 @@ export function NewsCard({ entry, onTakeDown }: { entry: NewsEntry; onTakeDown: 
             className="news-card-menu"
             label={`More for ${entry.title}`}
             align="end"
-            items={[{ label: 'Take down', icon: 'archive', onSelect: onTakeDown }]}
+            items={[
+              { label: 'Edit', icon: 'pencil', onSelect: onEdit },
+              { label: 'Take down', icon: 'archive', onSelect: onTakeDown },
+            ]}
           />
         ) : null}
       </div>

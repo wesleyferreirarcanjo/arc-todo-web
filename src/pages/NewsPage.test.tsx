@@ -11,6 +11,8 @@ vi.mock('../lib/api/news', () => ({
   markNewsSeen: vi.fn(),
   takeDownNews: vi.fn(),
   putBackNews: vi.fn(),
+  createNotice: vi.fn(),
+  updateNews: vi.fn(),
 }));
 vi.mock('../hooks/useProjectStates', () => ({
   useProjectStates: () => [{ projectId: 'p1', name: 'Arc Todo' }, { projectId: 'p2', name: 'Post Infinito' }],
@@ -104,6 +106,35 @@ describe('NewsPage', () => {
     await takeDown('Title 1');
     expect(await screen.findByRole('alert')).toBeVisible();
     expect(await card('Title 1')).toBeVisible();
+  });
+
+  it('puts a new notice on top, also when the filter would hide it, and goes to it', async () => {
+    const made = entry('9', { kind: 'notice', title: 'Offline on Sunday' });
+    news.createNotice.mockResolvedValue(made);
+    open();
+    await card('Title 1');
+    await userEvent.click(screen.getByRole('radio', { name: 'Changes' }));
+    news.fetchNews.mockResolvedValue(answer([made, first]));
+    await userEvent.click(screen.getByRole('button', { name: 'Write a notice' }));
+    await userEvent.type(screen.getByLabelText('Title'), 'Offline on Sunday');
+    await userEvent.type(screen.getByLabelText('Text'), 'Text');
+    await userEvent.click(screen.getByRole('button', { name: 'Publish' }));
+    await waitFor(async () => expect(await card('Offline on Sunday')).toHaveFocus());
+    expect(screen.getAllByRole('article')[0]).toHaveAccessibleName('Offline on Sunday');
+    expect(screen.getByRole('radio', { name: 'All' })).toBeChecked();
+  });
+
+  it('keeps an edited entry where it stands', async () => {
+    const mine = entry('2', { kind: 'notice', canEdit: true });
+    news.fetchNews.mockResolvedValue(answer([first, mine]));
+    news.updateNews.mockResolvedValue({ ...mine, title: 'Title 2b' });
+    open();
+    await userEvent.click(within(await card('Title 2')).getByRole('button', { name: 'More for Title 2' }));
+    await userEvent.click(within(await card('Title 2')).getByText('Edit'));
+    await userEvent.type(screen.getByLabelText('Title'), 'b');
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(async () => expect(await card('Title 2b')).toHaveFocus());
+    expect(screen.getAllByRole('article')[1]).toHaveAccessibleName('Title 2b');
   });
 
   it('adds older entries under the list and goes to the first of them', async () => {
