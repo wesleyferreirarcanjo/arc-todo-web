@@ -630,6 +630,17 @@
   align-self: flex-start;
 }
 
+.goal-design .goal-part-head > :nth-child(2) {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--type-label);
+}
+
+/* The finish line stays near; taller boards scroll in their frame. */
+.goal-design .design-picture-frame {
+  max-height: min(26rem, 60vh);
+}
+
 .goal-chip-slot {
   display: inline-flex;
   flex: none;
@@ -703,13 +714,16 @@ a.goal-chip:hover {
 @media (pointer: coarse) {
   .goal-link-rows a,
   .goal-link-rows button,
+  .goal-design .goal-part-head > button,
+  .goal-design .text-link,
   .goal-link-add,
   .goal-chip,
   .goal-chip-list a {
     min-height: 2.75rem;
   }
 
-  .goal-link-rows button {
+  .goal-link-rows button,
+  .goal-design .goal-part-head > button {
     min-width: 2.75rem;
   }
 

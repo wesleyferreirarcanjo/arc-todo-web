@@ -15,6 +15,7 @@ import {
 import { getProjectColor } from '../../lib/color/entityColor';
 import { useMotionTransition } from '../../lib/motion/useMotionTransition';
 import { entityAccentStyle } from '../WorkspaceChrome';
+import { DesignPiece } from './DesignPiece';
 import { DoneWhen } from './DoneWhen';
 import { JobsList } from './JobsList';
 import { LinksPiece } from './LinksPiece';
@@ -294,6 +295,7 @@ export function GoalWindow({ goalId, list, onClose, onMove, markedJob, onMap }: 
                 <p>{goal.objective}</p>
               </section>
             ) : null}
+            <DesignPiece goal={goal} orgId={shown.orgId} change={change} />
             <DoneWhen goal={goal} orgId={shown.orgId} change={change} />
             <OldCard goal={goal} orgId={shown.orgId} />
           </div>

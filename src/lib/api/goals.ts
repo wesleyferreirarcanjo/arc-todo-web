@@ -103,12 +103,11 @@ export interface Rule {
   createdAt: string;
 }
 
-export type LinkKind = 'workflow' | 'wireframe' | 'diagram' | 'video' | 'document' | 'discussion';
+export type LinkKind = 'workflow' | 'wireframe' | 'diagram' | 'video' | 'document' | 'discussion' | 'design';
 
 /** Something made for a goal (#arc-1337). */
 export interface GoalLink {
-  /** `design` pages keep their own table: they cannot be added or removed here. */
-  kind: LinkKind | 'design';
+  kind: LinkKind;
   refId: string;
   label: string;
   /** Path inside the app. */

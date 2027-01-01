@@ -3,6 +3,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest';
 import type { Goal, GoalLink } from '../../lib/api/goals';
 import { GoalChip } from './GoalChip';
+import { DesignPiece } from './DesignPiece';
 import { LinksPiece } from './LinksPiece';
 
 const fake = vi.hoisted(() => ({
@@ -63,9 +64,40 @@ it('removes a link at once and can put it back', async () => {
   });
 });
 
-it('cannot remove a design page from here', () => {
-  piece([{ kind: 'design', refId: 'd', label: 'Home', url: '/d' }]);
-  expect(screen.queryByRole('button', { name: /Remove/ })).toBeNull();
+const home: GoalLink = { kind: 'design', refId: 'd', label: 'Home', url: '/d' };
+const designs = (links: GoalLink[]) =>
+  render(
+    <MemoryRouter>
+      <DesignPiece goal={{ id: 'g', projectId: 'p', links } as Goal} orgId="o" change={change} />
+    </MemoryRouter>,
+  );
+
+it('leaves design pages to their own part', () => {
+  piece([home]);
+  expect(screen.queryByText('Home')).toBeNull();
+});
+
+it('draws the design of a goal with a link to open it', async () => {
+  fake.request.mockImplementation(async (path) => {
+    if (path.endsWith('/design/pages')) return [{ id: 'd', name: 'Home' }];
+    if (path.includes('/outline')) return { nodes: [{ id: 'b', name: 'Desktop', type: 'board', box: [0, 0, 1280, 800] }] };
+    return { image_base64: 'AAAA' };
+  });
+  designs([workflow, home]);
+  const image = await screen.findByRole('img', { name: 'Home: Desktop' });
+  expect(image.getAttribute('src')).toBe('data:image/png;base64,AAAA');
+  expect(screen.getByRole('link', { name: /Open in Design/ }).getAttribute('href')).toBe(
+    '/organizations/o/projects/p/design?page=d&board=b',
+  );
+  fireEvent.click(screen.getByRole('button', { name: 'Remove link to Home' }));
+  expect(fake.request).toHaveBeenLastCalledWith('/organizations/o/projects/p/goals/g/links?kind=design&ref_id=d', {
+    method: 'DELETE',
+  });
+});
+
+it('shows no design part for a goal without one', () => {
+  designs([workflow]);
+  expect(screen.queryByText('Design')).toBeNull();
 });
 
 const chip = () =>

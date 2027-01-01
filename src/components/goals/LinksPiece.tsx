@@ -1,9 +1,10 @@
-/** Everything made for a goal, in the goal window (#arc-1338). */
+/** Everything made for a goal, in the goal window (#arc-1338). Design pages are drawn by `DesignPiece`. */
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Button, Icon, IconButton, Palette, Toast } from 'arc-frontend/react';
 import type { IconName } from 'arc-frontend/icons';
+import { fetchDesign, fetchDesignPages } from '../../lib/api/design';
 import { fetchProjectDiagrams } from '../../lib/api/diagrams';
 import { contents } from '../../lib/api/documentation';
 import { apiRequest } from '../../lib/api/client';
@@ -61,12 +62,22 @@ async function allGuides(orgId: string, projectId: string): Promise<Linkable[]> 
   return found.flat();
 }
 
+/** A project without a design has no pages to ask for. */
+async function allDesignPages(orgId: string, projectId: string): Promise<Linkable[]> {
+  if (!(await fetchDesign(orgId, projectId))) return [];
+  const pages = await fetchDesignPages(orgId, projectId);
+  return pages
+    .filter((page) => page.kind === 'screen')
+    .map((page) => ({ kind: 'design', refId: page.id, label: page.name }));
+}
+
 const titled = (kind: LinkKind, rows: Promise<{ id: string; title: string }[]>): Promise<Linkable[]> =>
   rows.then((list) => list.map((row) => ({ kind, refId: row.id, label: row.title })));
 
 /** What exists in the project. One tool that fails does not hide the others. */
 async function fetchLinkable(orgId: string, projectId: string) {
   const answers = await Promise.allSettled([
+    allDesignPages(orgId, projectId),
     allWorkflows(projectId),
     titled('wireframe', fetchProjectWireframes(orgId, projectId)),
     titled('diagram', fetchProjectDiagrams(orgId, projectId)),
@@ -96,6 +107,7 @@ export function LinksPiece({ goal, orgId, change }: LinksPieceProps) {
   const [found, setFound] = useState<Awaited<ReturnType<typeof fetchLinkable>> | null>(null);
   const [removed, setRemoved] = useState<Linkable | null>(null);
   const links = goal.links ?? [];
+  const rows = links.filter((link) => link.kind !== 'design');
   const { id, projectId } = goal;
 
   useEffect(() => {
@@ -129,12 +141,12 @@ export function LinksPiece({ goal, orgId, change }: LinksPieceProps) {
 
   return (
     <section className="goal-part goal-links">
-      {links.length ? (
+      {rows.length ? (
         <>
           <h3>Links</h3>
           <ul className="goal-link-rows">
             <AnimatePresence initial={false}>
-              {links.map((link) => {
+              {rows.map((link) => {
                 const { kind, refId, label } = link;
                 return (
                   <motion.li
@@ -153,15 +165,13 @@ export function LinksPiece({ goal, orgId, change }: LinksPieceProps) {
                         ) : null}
                       </span>
                     </Link>
-                    {kind === 'design' ? null : (
-                      <IconButton
-                        icon="close"
-                        size="sm"
-                        variant="quiet"
-                        label={`Remove link to ${label}`}
-                        onClick={() => void remove({ kind, refId, label })}
-                      />
-                    )}
+                    <IconButton
+                      icon="close"
+                      size="sm"
+                      variant="quiet"
+                      label={`Remove link to ${label}`}
+                      onClick={() => void remove({ kind, refId, label })}
+                    />
                   </motion.li>
                 );
               })}
