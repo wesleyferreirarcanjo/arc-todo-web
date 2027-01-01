@@ -56,7 +56,12 @@ export interface StepsValue {
 export interface AnswerInput {
   value?: string | StepsValue;
   comment?: string;
+  /** The person does not understand this part. */
+  unclear?: boolean;
 }
+
+/** Key of the wish for the whole page, kept as a comment next to the answers. */
+export const PAGE_KEY = '$page';
 
 export interface Answer extends AnswerInput {
   revision?: number;

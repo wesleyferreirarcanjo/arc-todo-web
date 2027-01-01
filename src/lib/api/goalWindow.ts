@@ -32,7 +32,7 @@ export function removeGoalLine(orgId: string, projectId: string, goalId: string,
 export interface GoalDiscussion {
   id: string;
   blocks: { id: string; kind: string; question?: string; title?: string }[];
-  answers: Record<string, { stale?: boolean }>;
+  answers: Record<string, { value?: unknown; stale?: boolean; unclear?: boolean }>;
   copy_text: string;
 }
 

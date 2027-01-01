@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Discussion, DiscussionBlock } from '../lib/api/discussions';
 import { DiscussionPage } from './DiscussionPage';
 
-const api = vi.hoisted(() => ({ fetchDiscussion: vi.fn(), saveDiscussionAnswers: vi.fn(), fetchDiscussionById: vi.fn() }));
+const api = vi.hoisted(() => ({ PAGE_KEY: '$page', fetchDiscussion: vi.fn(), saveDiscussionAnswers: vi.fn(), fetchDiscussionById: vi.fn() }));
 vi.mock('../lib/api/discussions', () => api);
 vi.mock('../lib/api/projects', () => ({ fetchProject: vi.fn().mockResolvedValue({ id: 'p', name: 'Post Infinito', color: '#123456' }) }));
 const design = vi.hoisted(() => ({
@@ -251,6 +251,32 @@ describe('discussion page', () => {
     expect(radio('Which page?', /^Message/)).not.toBeChecked();
     fireEvent.click(radio('Which page?', /^Message/));
     expect(radio('Which page?', /^Message/)).toBeChecked();
+  });
+
+  it('keeps what is not clear, without deciding it', async () => {
+    await open();
+    fireEvent.click(screen.getByRole('button', { name: 'Not clear: Mock' }));
+    fireEvent.change(screen.getByLabelText('What is not clear? (optional)'), { target: { value: 'Who is hi?' } });
+    await wait(600);
+    expect(sent().at(-1)).toEqual({ sk: { comment: 'Who is hi?', unclear: true } });
+    fireEvent.click(screen.getByRole('button', { name: 'Not clear: Mock' }));
+    await wait(600);
+    expect(sent().at(-1)).toEqual({ sk: null });
+
+    const question = 'How many agents?';
+    const id = blocks.find((b) => 'question' in b && b.question === question)!.id;
+    fireEvent.click(screen.getByRole('button', { name: `Not clear: ${question}` }));
+    fireEvent.click(screen.getByRole('button', { name: /^Accept all/ }));
+    await wait(600);
+    expect(server.answers[id]).toEqual({ unclear: true });
+    fireEvent.click(radio(question, /^6/));
+    await wait(600);
+    expect(server.answers[id]).toMatchObject({ value: expect.any(String), unclear: true });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Improve this page' }));
+    fireEvent.change(screen.getByLabelText('What would make it better?'), { target: { value: 'Show a real day' } });
+    await wait(600);
+    expect(sent().at(-1)).toEqual({ $page: { comment: 'Show a real day' } });
   });
 
   it('plays a scene when it comes into view, and again on request', async () => {

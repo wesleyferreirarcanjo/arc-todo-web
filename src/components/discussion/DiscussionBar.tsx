@@ -1,6 +1,6 @@
-import { Button } from 'arc-frontend/react';
+import { Button, IconButton } from 'arc-frontend/react';
 
-export function DiscussionBar({ decided, canAccept, canUndo, copied, readOnly, onAccept, onUndo, onPreview, onCopy }: {
+export function DiscussionBar({ decided, canAccept, canUndo, copied, readOnly, onAccept, onUndo, onImprove, onPreview, onCopy }: {
   /** One entry per question, true when it has a choice. */
   decided: boolean[];
   canAccept: boolean;
@@ -9,6 +9,7 @@ export function DiscussionBar({ decided, canAccept, canUndo, copied, readOnly, o
   readOnly?: boolean;
   onAccept: () => void;
   onUndo: () => void;
+  onImprove: () => void;
   onPreview: () => void;
   onCopy: () => void;
 }) {
@@ -32,6 +33,7 @@ export function DiscussionBar({ decided, canAccept, canUndo, copied, readOnly, o
           </Button>
         ))}
         </>}
+        {!readOnly && <IconButton icon="sparkles" variant="secondary" label="Improve this page" aria-haspopup="dialog" onClick={onImprove} />}
         <Button icon="eye" aria-haspopup="dialog" onClick={onPreview}>
           <span className="discussion-wide">Preview</span>
         </Button>

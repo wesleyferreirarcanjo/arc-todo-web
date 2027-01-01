@@ -96,6 +96,8 @@ main.discussion-wrap { padding-block: 2rem 3rem; }
 
 .comment-field { width: 100%; margin-top: 0.75rem; animation: discussion-in var(--duration-overlay) var(--ease-out); }
 .question > .comment-add { margin-top: 0.5rem; }
+.not-clear { margin-top: 0.5rem; }
+.not-clear[data-on='true'] > button { background: var(--warning-bg); color: var(--warning-text); }
 
 /* Steps: the plan as one list. */
 .steps { margin: 0; padding: 0; border: 1px solid var(--divider); border-radius: var(--radius-md); background: var(--bg-panel); list-style: none; }

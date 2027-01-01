@@ -27,7 +27,10 @@ export function Discuss({ goal, orgId, save }: NowProps) {
   }, [orgId, goal.projectId, goal.id]);
 
   const questions = page?.blocks.filter((b) => b.kind === 'choice' || b.kind === 'compare') ?? [];
-  const open = questions.filter((q) => !page?.answers[q.id] || page.answers[q.id].stale);
+  const open = questions.filter((q) => {
+    const answer = page?.answers[q.id];
+    return answer?.value === undefined || answer.stale || answer.unclear;
+  });
   const left = open.length;
   const title = !questions.length ? 'Talk it through' : left ? `${left} to answer` : 'All answered';
 

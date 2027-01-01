@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
-import { Button, ConfirmDialog, Dialog, Icon, Notice, PageHeading, Textarea } from 'arc-frontend/react';
+import { Button, ConfirmDialog, Dialog, Field, Icon, Notice, PageHeading, Textarea } from 'arc-frontend/react';
 import { DiscussionBar } from '../components/discussion/DiscussionBar';
+import { NotClear } from '../components/discussion/NotClear';
 import { Choice } from '../components/discussion/blocks/Choice';
 import { Flow } from '../components/discussion/blocks/Flow';
 import { Lanes } from '../components/discussion/blocks/Lanes';
@@ -15,7 +16,7 @@ import type { Active, AnswerProps } from '../components/discussion/blocks/types'
 import { ApiError } from '../lib/api/client';
 import { fetchDesign, fetchDesignLook, type DesignLook } from '../lib/api/design';
 import {
-  fetchDiscussion, fetchDiscussionById, saveDiscussionAnswers,
+  fetchDiscussion, fetchDiscussionById, PAGE_KEY, saveDiscussionAnswers,
   type Answer, type AnswerInput, type AnswerPatch, type Discussion, type DiscussionBlock, type DiscussionPlace,
   type When,
 } from '../lib/api/discussions';
@@ -99,7 +100,7 @@ function useDiscussion(id: string, queryOrg: string | null, queryProject: string
       if (mine !== generation.current) return;
       show(next);
       // An unsent answer for a part the page no longer has would be refused with all the others.
-      const ids = new Set(next.blocks.map((b) => b.id));
+      const ids = new Set([PAGE_KEY, ...next.blocks.map((b) => b.id)]);
       const kept = Object.entries(pendingRef.current).filter(([blockId]) => ids.has(blockId));
       if (kept.length !== Object.keys(pendingRef.current).length) keep(Object.fromEntries(kept));
       setError(null);
@@ -134,7 +135,7 @@ function useDiscussion(id: string, queryOrg: string | null, queryProject: string
   }, [send]);
 
   const answer = useCallback((blockId: string, next: AnswerInput | null) => {
-    keep({ ...pendingRef.current, [blockId]: next && { value: next.value, comment: next.comment } });
+    keep({ ...pendingRef.current, [blockId]: next && { value: next.value, comment: next.comment, unclear: next.unclear } });
     clearTimeout(timer.current);
     timer.current = setTimeout(() => void flush(), SAVE_DELAY);
   }, [flush, keep]);
@@ -221,6 +222,10 @@ function useProjectLook(place: DiscussionPlace | null) {
 type Question = Extract<DiscussionBlock, { kind: 'choice' | 'compare' }>;
 const isQuestion = (b: DiscussionBlock): b is Question => b.kind === 'choice' || b.kind === 'compare';
 
+/** What a part is called where its "Not clear" button is read aloud. */
+const nameOf = (b: DiscussionBlock) =>
+  (isQuestion(b) && b.question) || b.title || (b.kind === 'text' ? b.text.slice(0, 60) : 'This part');
+
 /** Every `when` of a drawing, one entry for each part that has it. */
 function conditions(block: DiscussionBlock): When[] {
   const parts: { when?: When }[] = block.kind === 'flow' ? [...block.nodes, ...block.edges]
@@ -292,6 +297,7 @@ function DiscussionView({ id, org, project }: { id: string; org: string | null; 
   const [copied, setCopied] = useState(false);
   const [filled, setFilled] = useState<{ id: string; value: string }[]>([]);
   const [clearing, setClearing] = useState(false);
+  const [improving, setImproving] = useState(false);
   const textRef = useRef<HTMLTextAreaElement>(null);
   const title = discussion?.title;
 
@@ -330,8 +336,22 @@ function DiscussionView({ id, org, project }: { id: string; org: string | null; 
   const lead = first?.kind === 'text' && !first.title ? first : undefined;
   const body = lead ? discussion.blocks.slice(1) : discussion.blocks;
   const choiceOf = (blockId: string) => discussion.answers[blockId]?.value;
-  const open = questions.filter((q) => !choiceOf(q.id) && q.options.some((o) => o.recommended));
+  const open = questions.filter((q) => !choiceOf(q.id) && !discussion.answers[q.id]?.unclear && q.options.some((o) => o.recommended));
   const undoable = filled.filter((f) => choiceOf(f.id) === f.value);
+
+  /** A choice, an order or a text of one part. What the person marked as not clear stays. */
+  function edit(blockId: string, next: AnswerInput | null) {
+    const { unclear, comment } = discussion!.answers[blockId] ?? {};
+    answer(blockId, unclear ? { ...(next && { comment }), ...next, unclear } : next);
+  }
+
+  function mark(blockId: string, change: AnswerInput) {
+    const { value, comment, unclear } = { ...discussion!.answers[blockId], ...change };
+    const block = discussion!.blocks.find((b) => b.id === blockId)!;
+    // Words about what was not clear go with the mark, except on a question, where they are its comment.
+    const words = unclear || isQuestion(block) ? comment : undefined;
+    answer(blockId, value || words || unclear ? { value, comment: words, unclear: unclear || undefined } : null);
+  }
 
   function acceptAll() {
     const next = open.map((q) => ({ id: q.id, value: q.options.find((o) => o.recommended)!.id }));
@@ -342,7 +362,7 @@ function DiscussionView({ id, org, project }: { id: string; org: string | null; 
   function undoAll() {
     undoable.forEach((f) => {
       const comment = discussion!.answers[f.id]?.comment;
-      answer(f.id, comment ? { comment } : null);
+      edit(f.id, comment ? { comment } : null);
     });
     setFilled([]);
   }
@@ -353,6 +373,7 @@ function DiscussionView({ id, org, project }: { id: string; org: string | null; 
       await navigator.clipboard.writeText(latest()?.copy_text ?? '');
       setCopied(true);
     } catch {
+      setImproving(false);
       setPreview({ blocked: true });
     }
   }
@@ -383,7 +404,11 @@ function DiscussionView({ id, org, project }: { id: string; org: string | null; 
         {body.map((block) => (
           <section key={block.id} className="discussion-block discussion-in" data-kind={block.kind}>
             <Block block={block} discussion={discussion} place={place} readOnly={readOnly}
-              answer={discussion.answers[block.id]} onAnswer={(next) => answer(block.id, next)} />
+              answer={discussion.answers[block.id]} onAnswer={(next) => edit(block.id, next)} />
+            {!readOnly && block.kind !== 'note' && (
+              <NotClear about={nameOf(block)} answer={discussion.answers[block.id]} ownComment={isQuestion(block)}
+                onMark={(unclear) => mark(block.id, { unclear })} onComment={(comment) => mark(block.id, { comment })} />
+            )}
           </section>
         ))}
         {!readOnly && Object.keys(discussion.answers).length > 0 && (
@@ -399,6 +424,7 @@ function DiscussionView({ id, org, project }: { id: string; org: string | null; 
         readOnly={readOnly}
         onAccept={acceptAll}
         onUndo={undoAll}
+        onImprove={() => setImproving(true)}
         onPreview={() => { setPreview({ blocked: false }); void flush(); }}
         onCopy={() => void copy()}
       />
@@ -418,6 +444,23 @@ function DiscussionView({ id, org, project }: { id: string; org: string | null; 
         <Textarea ref={textRef} className="discussion-copy-text" readOnly rows={16} value={text} aria-label="What will be copied" />
         {preview?.blocked && <p role="status">Text selected. Press Ctrl+C to copy.</p>}
         {unsent && <p role="status">Your latest answers are not in this text yet.</p>}
+      </Dialog>
+
+      <Dialog
+        open={improving}
+        onClose={() => setImproving(false)}
+        title="Improve this page"
+        accentColor={color}
+        footer={
+          <>
+            <Button onClick={() => setImproving(false)}>Close</Button>
+            <Button variant="primary" onClick={() => void copy()}>{copied ? 'Copied' : 'Copy for the AI'}</Button>
+          </>
+        }
+      >
+        <Field as="textarea" label="What would make it better?" rows={4} placeholder="Show a real day, with a drawing of each step"
+          value={discussion.answers[PAGE_KEY]?.comment ?? ''}
+          onChange={(e) => answer(PAGE_KEY, e.target.value ? { comment: e.target.value } : null)} />
       </Dialog>
 
       <ConfirmDialog
