@@ -300,7 +300,7 @@ export function GoalWindow({ goalId, list, onClose, onMove, markedJob, onMap }: 
             <OldCard goal={goal} orgId={shown.orgId} />
           </div>
           <div className="goal-window-side">
-            <JobsList jobs={goal.jobs} runs={runs} marked={markedJob} />
+            <JobsList jobs={goal.jobs} runs={runs} agents={goal.agents} marked={markedJob} />
             {goal.limits.length ? (
               <section className="goal-part">
                 <h3>Limits</h3>

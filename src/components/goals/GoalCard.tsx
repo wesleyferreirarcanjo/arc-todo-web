@@ -75,7 +75,6 @@ export function GoalCard({ goal, where, color, picked, onPick, onOpen, onMove, d
   const text = statusText(goal);
   const done = goal.stage === 'done';
   const working = goal.stage === 'running' && !goal.need;
-  const steps = working ? goal.work?.steps : null;
   const page = done ? undefined : goal.discussionId;
   const design = done ? undefined : goal.design;
   const pickable = !!onPick && goal.stage === 'ready' && !goal.need && !goal.stopped;
@@ -173,19 +172,10 @@ export function GoalCard({ goal, where, color, picked, onPick, onOpen, onMove, d
               />
             </span>
           ) : null}
-          {steps && goal.jobs.total > 1 ? (
-            <span className="goal-card-jobs">{`${goal.jobs.done} of ${goal.jobs.total} jobs`}</span>
-          ) : null}
-          {steps ? (
-            <span className="subtask-progress-badge" role="img" title="Steps done"
-              aria-label={`${steps.done} of ${steps.total} steps done`}>
-              <SubtaskProgressRing done={steps.done} total={steps.total} />
-              {steps.done}/{steps.total}
-            </span>
-          ) : goal.jobs.total ? (
-            <span className="subtask-progress-badge" aria-label={`${goal.jobs.done} of ${goal.jobs.total} jobs done`}>
+          {goal.jobs.total ? (
+            <span className="subtask-progress-badge">
               <SubtaskProgressRing done={goal.jobs.done} total={goal.jobs.total} />
-              {goal.jobs.done}/{goal.jobs.total}
+              {`${goal.jobs.done} of ${goal.jobs.total} ${goal.jobs.total === 1 ? 'step' : 'steps'}`}
             </span>
           ) : null}
         </div>

@@ -100,10 +100,11 @@ it('copies exactly the API text, remembers the choice, and waits until a goal ru
   const view = render(<Page />);
   await press(await screen.findByRole('button', { name: 'Pick all' }));
   await press(within(tray()).getByRole('radio', { name: 'Codex' }));
-  await press(within(tray()).getByRole('radio', { name: '2' }));
+  expect(within(tray()).queryByRole('radiogroup', { name: /agents/i })).toBeNull();
+  expect(within(tray()).queryByText(/agents/i)).toBeNull();
   await press(within(tray()).getByRole('button', { name: 'Copy to start' }));
 
-  expect(api.createGoalBatch).toHaveBeenCalledWith('o1', 'p1', { goal_ids: ['1', '2'], tool: 'codex', agents: 2 });
+  expect(api.createGoalBatch).toHaveBeenCalledWith('o1', 'p1', { goal_ids: ['1', '2'], tool: 'codex' });
   expect(clipboard.copy).toHaveBeenCalledWith('/goal text of p1\nsecond line');
   expect(tray().textContent).toContain('Waiting for the AI in post-infinito');
   expect(screen.queryByRole('checkbox', { checked: true })).toBeNull();
@@ -115,7 +116,7 @@ it('copies exactly the API text, remembers the choice, and waits until a goal ru
   await press(await screen.findByRole('button', { name: 'Copy again' }));
   expect(clipboard.copy).toHaveBeenCalledTimes(2);
   expect(api.createGoalBatch).toHaveBeenCalledTimes(1);
-  expect(JSON.parse(localStorage.getItem('arc_todo_goals_start:p1')!)).toEqual({ tool: 'codex', agents: 2 });
+  expect(JSON.parse(localStorage.getItem('arc_todo_goals_start:p1')!)).toEqual({ tool: 'codex' });
 
   cleanup();
   resetBoardGoals();
@@ -139,10 +140,20 @@ it('asks once for each project and shows the text when the browser refuses to co
   );
   expect(chips()).toEqual(['#pos-1', '#pos-5']);
   await press(within(tray()).getByRole('button', { name: 'Copy to start in fotoentrega' }));
-  expect(api.createGoalBatch.mock.calls.map((call) => [call[1], call[2].goal_ids, call[2].agents])).toEqual([
-    ['p1', ['1'], 1],
-    ['p2', ['5'], 1],
+  expect(api.createGoalBatch.mock.calls.map((call) => [call[1], call[2].goal_ids])).toEqual([
+    ['p1', ['1']],
+    ['p2', ['5']],
   ]);
+});
+
+it('keeps the AI of an older stored choice and drops its number of agents', async () => {
+  localStorage.setItem('arc_todo_goals_start:p1', JSON.stringify({ tool: 'codex', agents: 3 }));
+  serve([card('1'), card('2')]);
+  render(<Page />);
+  await press(await screen.findByRole('button', { name: 'Pick all' }));
+  expect(within(tray()).getByRole('radio', { name: 'Codex' })).toBeChecked();
+  await press(within(tray()).getByRole('button', { name: 'Copy to start' }));
+  expect(api.createGoalBatch).toHaveBeenCalledWith('o1', 'p1', { goal_ids: ['1', '2'], tool: 'codex' });
 });
 
 it('starts one goal from the Ready part of the goal window', async () => {
@@ -156,7 +167,7 @@ it('starts one goal from the Ready part of the goal window', async () => {
   );
   await press(screen.getByRole('radio', { name: 'Other' }));
   await press(screen.getByRole('button', { name: 'Copy to start' }));
-  expect(api.createGoalBatch).toHaveBeenCalledWith('o1', 'p1', { goal_ids: ['1'], tool: 'other', agents: 1 });
+  expect(api.createGoalBatch).toHaveBeenCalledWith('o1', 'p1', { goal_ids: ['1'], tool: 'other' });
   expect(screen.getByText('Waiting for the AI in post-infinito')).toBeTruthy();
   expect(screen.getByRole('button', { name: 'Copy again' })).toBeTruthy();
 });

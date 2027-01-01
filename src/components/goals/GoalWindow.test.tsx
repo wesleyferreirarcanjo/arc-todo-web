@@ -205,3 +205,13 @@ it('does not say the person stopped a goal that only arrived stopped from the ol
   await settle();
   expect(within(now()).getByText('Stopped by you')).toBeInTheDocument();
 });
+
+it('lists the steps of the module with the planned agents', async () => {
+  fake.full.set('g1', { ...full(1), agents: 3 });
+  render(<Page start="1" />);
+  await settle();
+  const window = dialog('Goal 1');
+  expect(within(window).getByRole('heading', { name: 'Steps' })).toBeInTheDocument();
+  expect(within(window).getByText('3 agents planned')).toBeInTheDocument();
+  expect(within(window).getByRole('list', { name: 'Working now' })).toHaveTextContent('Check the phone');
+});

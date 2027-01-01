@@ -1,7 +1,7 @@
 /** The goals picked to start and the batches waiting for the AI, at the bottom of the page (#arc-1330). */
 import { useCallback, useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Button, Dialog, IconButton, Segmented } from 'arc-frontend/react';
+import { Button, Dialog, IconButton } from 'arc-frontend/react';
 import { useBoardGoals } from '../../hooks/useBoardGoals';
 import { BOARD_MOBILE_QUERY, useMediaQuery } from '../../hooks/useMediaQuery';
 import type { GoalCard, GoalProjectSummary } from '../../lib/api/goals';
@@ -18,8 +18,6 @@ import {
 import { useMotionTransition } from '../../lib/motion/useMotionTransition';
 import { AiChoice, StartTextByHand } from './now/ReadyStart';
 import type { StartTraySlotProps } from './slots';
-
-const AGENTS = ['1', '2', '3'].map((n) => ({ value: n, label: n }));
 
 /** One project's picked goals, or one batch already copied. */
 interface Line {
@@ -73,7 +71,6 @@ function StartLine({ project, goals, batch, many, refused, onRefused, onCopied, 
       Clear
     </Button>
   ) : null;
-  const agents = !batch && goals.length > 1;
 
   return (
     <div className="goals-tray-line" role="group" aria-label={project.name}>
@@ -119,19 +116,8 @@ function StartLine({ project, goals, batch, many, refused, onRefused, onCopied, 
           {batch ? 'Copy again' : 'Copy to start'}
         </Button>
       </div>
-      {!batch && (agents || clear) ? (
+      {!batch && clear ? (
         <div className="goals-tray-row">
-          {agents ? (
-            <span className="goals-tray-agents">
-              Agents (3 recommended)
-              <Segmented
-                label="How many agents"
-                options={AGENTS}
-                value={String(choice.agents)}
-                onSelect={(value) => setChoice({ agents: Number(value) })}
-              />
-            </span>
-          ) : null}
           <span className="goals-tray-end">{clear}</span>
         </div>
       ) : null}

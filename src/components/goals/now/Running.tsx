@@ -7,7 +7,7 @@ export function Running({ goal, orgId, save }: NowProps) {
   const { runs } = useGoalsLive();
   const { status, isStopping, tell, stop } = useRunMessages(orgId, goal.projectId);
   const here = runs.filter((run) => run.task_id === goal.id);
-  // ponytail: the steps and the field belong to the first agent; the jobs list names the others.
+  // ponytail: the parts and the field belong to the first agent; the list of steps names the others.
   const run = here[0];
   const working = goal.jobs.filter((job) => job.state === 'working');
   const job = working.find((j) => j.runId === run?.id) ?? working[0];

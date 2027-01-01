@@ -42,7 +42,7 @@ const SECTIONS: { icon: IconName; title: string; lines: [string, string][] }[] =
     ],
   },
 ];
-const TIPS = ['Press a card to open the whole goal.', 'Press an agent name to see its steps or stop it.', 'The path at the top takes you back.'];
+const TIPS = ['Press a card to open the whole goal.', 'Press an agent name to see what it does, or stop it.', 'The path at the top takes you back.'];
 
 /** How long a step waits for its button before it is skipped. */
 const WAIT_MS = 1500;

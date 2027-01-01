@@ -60,7 +60,8 @@ describe('GoalCard', () => {
     ['an approval', { stage: 'running', need: { id: 'n', kind: 'approve', question: 'q' } }, 'Needs your OK'],
     ['a bug found by the AI', { kind: 'bug', foundBy: 'ai' }, 'Bug by AI'],
     ['a bug found by the person', { kind: 'bug', foundBy: 'person' }, 'Bug by you'],
-    ['the jobs done', { jobs: { done: 1, total: 2 } }, '1/2'],
+    ['the steps done', { jobs: { done: 2, total: 6 } }, '2 of 6 steps'],
+    ['a single step', { jobs: { done: 0, total: 1 } }, '0 of 1 step'],
   ])('shows %s', (_name, over, text) => {
     show(over);
     expect(screen.getByText(text)).toBeInTheDocument();
@@ -96,15 +97,11 @@ describe('GoalCard', () => {
     live.value.connected = true;
   });
 
-  it('counts the steps while it runs, and the jobs again when it needs the person', () => {
-    const over = { stage: 'running' as const, jobs: { done: 1, total: 3 }, work: { steps: { done: 2, total: 4 }, heardAt: null } };
-    show(over);
-    expect(screen.getByRole('img', { name: '2 of 4 steps done' })).toHaveTextContent('2/4');
-    expect(screen.getByText('1 of 3 jobs')).toBeInTheDocument();
-    cleanup();
-    show({ ...over, need: { id: 'n', kind: 'approve', question: 'q' } });
-    expect(screen.queryByRole('img', { name: /steps/ })).toBeNull();
-    expect(screen.getByText('1/3')).toBeInTheDocument();
+  it('counts the finished steps of the module, also while one runs', () => {
+    show({ stage: 'running', jobs: { done: 1, total: 3 }, work: { steps: { done: 2, total: 4 }, heardAt: null } });
+    expect(screen.getByText('1 of 3 steps')).toBeInTheDocument();
+    // The small parts inside the step at work are not counted on the card.
+    expect(screen.queryByText(/2\/4|2 of 4/)).toBeNull();
   });
 
   it('opens the discussion page from the card, until the goal is done', () => {

@@ -48,6 +48,10 @@ export interface Job {
   stepAt: number | null;
   /** The run that holds the job now. */
   runId?: string | null;
+  /** The parts of the app it changes. */
+  touches?: string[];
+  /** Display ids of the jobs it waits for that are not done. */
+  waitsFor?: string[];
 }
 
 export interface Line {
@@ -124,7 +128,13 @@ export interface GoalLink {
   review?: 'waiting' | 'approved' | 'changes';
 }
 
+/** Model and effort the helpers of each AI tool use. */
+export type AgentModels = Partial<Record<'claude_code' | 'codex', { model: string; effort: string }>>;
+
 export type Goal = GoalCard & {
+  /** How many agents the AI planned when it made the goal. */
+  agents?: number | null;
+  agentModels?: AgentModels;
   links: GoalLink[];
   objective: string;
   limits: string[];
@@ -258,7 +268,7 @@ export interface GoalBatch {
 export function createGoalBatch(
   orgId: string,
   projectId: string,
-  body: { goal_ids: string[]; tool: StartTool; agents: number },
+  body: { goal_ids: string[]; tool: StartTool },
 ): Promise<GoalBatch> {
   return apiRequest(`${projectPath(orgId, projectId)}/goals/batches`, { method: 'POST', body });
 }

@@ -42,7 +42,7 @@
 }
 
 .goal-now > .goal-tell,
-.goal-now > .goal-steps {
+.goal-now > .goal-substeps {
   align-self: stretch;
 }
 
@@ -96,6 +96,17 @@
   display: flex;
   align-items: center;
   gap: 0.75rem;
+}
+
+.goal-step-group {
+  display: grid;
+  gap: 0.4rem;
+}
+
+.goal-step-group > p {
+  color: var(--text-muted);
+  font-size: var(--type-meta);
+  font-weight: 600;
 }
 
 .goal-rows,
@@ -506,15 +517,6 @@
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem;
-}
-
-.goals-tray-agents {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem;
-  color: var(--text-muted);
-  font-size: var(--type-meta);
 }
 
 .goals-tray-copy,
