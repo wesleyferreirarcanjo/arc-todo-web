@@ -68,8 +68,8 @@ describe('GoalCard', () => {
 
   it('shows who works, then no news, then that nobody does', () => {
     live.value.projects = new Map([['p1', { projectId: 'p1', organizationId: 'o1', name: 'P', acronym: 'P', color: null }]]);
-    const heard = (ms: number) => {
-      const run = { id: 'r', task_id: 'g1', agent_name: 'claude-code (two)', pending: 0 } as AgentRun;
+    const heard = (ms: number, job_id: string | null = 'j') => {
+      const run = { id: 'r', task_id: 'g1', agent_name: 'claude-code (two)', job_id, pending: 0 } as AgentRun;
       live.value.runs = [run];
       live.value.seenAt = new Map([['r', Date.now() - ms]]);
     };
@@ -81,7 +81,8 @@ describe('GoalCard', () => {
     show({ stage: 'running' });
     expect(screen.getByRole('button', { name: 'No news from Claude (two) · 4 min' })).toBeInTheDocument();
     cleanup();
-    live.value.runs = [];
+    // It only read the goal.
+    heard(0, null);
     show({ stage: 'running', work: { steps: null, heardAt: '2027-01-01T10:00:00Z' } });
     expect(screen.getByText('Nobody is working on this')).toBeInTheDocument();
     expect(screen.getByText(/^Last news /)).toBeInTheDocument();

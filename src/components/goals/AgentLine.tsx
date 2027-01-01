@@ -47,9 +47,10 @@ export function AgentLine({ goal }: { goal: GoalCard }) {
   const { runs, quiet = [], seenAt, projects, connected } = useGoalsLive();
   const [now, setNow] = useState(Date.now);
   const orgId = projects.get(goal.projectId)?.organizationId;
+  // An agent that only read the goal holds no job of it and does not work on it.
   // A stopped goal keeps the line until the agent has heard the stop.
   const agents = [...runs, ...quiet.map((seen) => seen.run)].filter(
-    (run) => run.task_id === goal.id && !(goal.stopped && run.pending === 0),
+    (run) => run.task_id === goal.id && run.job_id && !(goal.stopped && run.pending === 0),
   );
   const any = agents.length > 0;
 
