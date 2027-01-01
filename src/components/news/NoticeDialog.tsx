@@ -31,6 +31,7 @@ export function NoticeDialog({ open, entry, projects, projectId, onClose, onSave
   const [asking, setAsking] = useState(false);
   /** Sent with every try, so a second press never makes a second notice. */
   const id = useRef(crypto.randomUUID());
+  const windowRef = useRef<HTMLDialogElement>(null);
   const titleRef = useRef<HTMLInputElement>(null);
   const bodyRef = useRef<HTMLTextAreaElement>(null);
 
@@ -45,6 +46,14 @@ export function NoticeDialog({ open, entry, projects, projectId, onClose, onSave
   function close() {
     if (title !== (entry?.title ?? '') || body !== (entry?.body ?? '')) setAsking(true);
     else onClose();
+  }
+
+  function keepWriting() {
+    setAsking(false);
+    // After Escape several times a browser closes the window without asking, so it comes back.
+    if (windowRef.current?.open !== false) return;
+    windowRef.current.showModal();
+    titleRef.current?.focus();
   }
 
   async function save() {
@@ -86,9 +95,10 @@ export function NoticeDialog({ open, entry, projects, projectId, onClose, onSave
           setAsking(false);
           onClose();
         }}
-        onCancel={() => setAsking(false)}
+        onCancel={keepWriting}
       />
       <Dialog
+        ref={windowRef}
         open={open}
         onClose={close}
         dismissible={!saving}

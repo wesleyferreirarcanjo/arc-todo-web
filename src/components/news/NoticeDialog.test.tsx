@@ -1,4 +1,4 @@
-import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
@@ -127,6 +127,23 @@ it('asks before typed text is lost, and closes at once without any', async () =>
   await press('Cancel');
   await press('Discard');
   expect(onClose).toHaveBeenCalledOnce();
+});
+
+it('comes back on Keep writing when the browser closed it without asking', async () => {
+  open();
+  await write();
+  const dialog = screen.getByRole<HTMLDialogElement>('dialog', { name: 'Write a notice' });
+  for (const again of ['first', 'second']) {
+    // What a browser does on repeated Escape.
+    act(() => dialog.close());
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Keep writing' })).toBeVisible());
+    expect(dialog.open, again).toBe(false);
+    await press('Keep writing');
+    expect(dialog.open, again).toBe(true);
+    expect(dialog).toContainElement(document.activeElement as HTMLElement);
+    expect([title(), text()].map((field) => (field as HTMLInputElement).value)).toEqual(['Offline', 'On Sunday']);
+  }
+  expect(onClose).not.toHaveBeenCalled();
 });
 
 it('edits title and text only, and a change may have no text', async () => {
