@@ -1,16 +1,17 @@
 import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { useState } from 'react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import * as api from '../../lib/api/news';
 import { NoticeDialog } from './NoticeDialog';
 
-vi.mock('../../lib/api/news', () => ({ createNotice: vi.fn(), updateNews: vi.fn() }));
+vi.mock('../../lib/api/news', () => ({ createNotice: vi.fn(), takeDownNews: vi.fn(), updateNews: vi.fn() }));
 
 const news = vi.mocked(api);
 const onClose = vi.fn();
 const onSaved = vi.fn();
 const change = { id: 'c1', kind: 'change', title: 'A change', body: 'Why' } as api.NewsEntry;
-const made = { id: 'n1', kind: 'notice', title: 'Offline', body: 'On Sunday' } as api.NewsEntry;
+const made = { id: 'n1', kind: 'notice', title: 'Offline', body: 'On Sunday', projectId: 'p1', important: false } as api.NewsEntry;
 
 const open = (entry?: api.NewsEntry) =>
   render(
@@ -80,6 +81,34 @@ it('keeps the text after a failure and sends the same id again', async () => {
   const [one, two] = news.createNotice.mock.calls;
   expect(two[0].id).toBe(one[0].id);
   expect(news.updateNews).not.toHaveBeenCalled();
+});
+
+it('follows a choice changed after a lost answer', async () => {
+  news.createNotice.mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce(made).mockResolvedValueOnce({ ...made, id: 'n2', important: true });
+  open();
+  await write();
+  await press('Publish');
+  await screen.findByRole('alert');
+  await userEvent.click(screen.getByRole('switch'));
+  await press('Publish');
+  await waitFor(() => expect(onSaved).toHaveBeenCalledWith(expect.objectContaining({ id: 'n2', important: true })));
+  expect(news.takeDownNews).toHaveBeenCalledExactlyOnceWith('n1');
+  const ids = news.createNotice.mock.calls.map(([sent]) => sent.id);
+  expect(ids[1]).toBe(ids[0]);
+  expect(ids[2]).not.toBe(ids[0]);
+});
+
+it('gives the focus back to its button after Discard', async () => {
+  function Page() {
+    const [isOpen, setOpen] = useState(false);
+    return <><button onClick={() => setOpen(true)}>Write</button><NoticeDialog open={isOpen} projects={[]} onClose={() => setOpen(false)} onSaved={onSaved} /></>;
+  }
+  render(<Page />);
+  await press('Write');
+  await userEvent.type(title(), 'Offline');
+  await press('Cancel');
+  await press('Discard');
+  expect(screen.getByRole('button', { name: 'Write' })).toHaveFocus();
 });
 
 it('asks before typed text is lost, and closes at once without any', async () => {

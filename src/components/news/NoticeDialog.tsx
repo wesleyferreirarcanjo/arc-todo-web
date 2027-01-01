@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { Button, ConfirmDialog, Dialog, Field, Notice, Select, Switch } from 'arc-frontend/react';
-import { createNotice, updateNews, type NewsEntry } from '../../lib/api/news';
+import { createNotice, takeDownNews, updateNews, type NewsEntry } from '../../lib/api/news';
 import { userMessage, WEB_ERROR } from '../../lib/errors/messages';
 import { KIND_LABEL } from './NewsCard';
 
@@ -30,7 +30,7 @@ export function NoticeDialog({ open, entry, projects, projectId, onClose, onSave
   const [problem, setProblem] = useState<string | null>(null);
   const [asking, setAsking] = useState(false);
   /** Sent with every try, so a second press never makes a second notice. */
-  const [id] = useState(() => crypto.randomUUID());
+  const id = useRef(crypto.randomUUID());
   const titleRef = useRef<HTMLInputElement>(null);
   const bodyRef = useRef<HTMLTextAreaElement>(null);
 
@@ -54,9 +54,15 @@ export function NoticeDialog({ open, entry, projects, projectId, onClose, onSave
     setSaving(true);
     setProblem(null);
     const text = { title: title.trim(), body: body.trim() };
+    const publish = () => createNotice({ id: id.current, projectId: project, important, ...text });
     try {
-      let saved = await (entry ? updateNews(entry.id, text) : createNotice({ id, projectId: project, important, ...text }));
-      // The first try arrived and only its answer was lost: what was typed since then still counts.
+      let saved = await (entry ? updateNews(entry.id, text) : publish());
+      // The first try arrived and only its answer was lost: what was changed since then still counts.
+      if (!entry && (saved.projectId !== project || saved.important !== important)) {
+        await takeDownNews(saved.id);
+        id.current = crypto.randomUUID();
+        saved = await publish();
+      }
       if (saved.title !== text.title || saved.body !== text.body) saved = await updateNews(saved.id, text);
       onSaved(saved);
     } catch (error) {
@@ -68,6 +74,20 @@ export function NoticeDialog({ open, entry, projects, projectId, onClose, onSave
 
   return (
     <>
+      {/* Before the window, so that on Discard it gives the focus back first and the window last. */}
+      <ConfirmDialog
+        open={asking}
+        title={entry ? 'Discard your changes?' : 'Discard this notice?'}
+        description="What you typed is lost."
+        confirmLabel="Discard"
+        cancelLabel="Keep writing"
+        danger
+        onConfirm={() => {
+          setAsking(false);
+          onClose();
+        }}
+        onCancel={() => setAsking(false)}
+      />
       <Dialog
         open={open}
         onClose={close}
@@ -124,19 +144,6 @@ export function NoticeDialog({ open, entry, projects, projectId, onClose, onSave
           {problem ? <Notice tone="danger" title={problem} /> : null}
         </div>
       </Dialog>
-      <ConfirmDialog
-        open={asking}
-        title={entry ? 'Discard your changes?' : 'Discard this notice?'}
-        description="What you typed is lost."
-        confirmLabel="Discard"
-        cancelLabel="Keep writing"
-        danger
-        onConfirm={() => {
-          setAsking(false);
-          onClose();
-        }}
-        onCancel={() => setAsking(false)}
-      />
     </>
   );
 }

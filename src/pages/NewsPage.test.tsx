@@ -1,11 +1,12 @@
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter } from 'react-router-dom';
+import { Link, MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as api from '../lib/api/news';
 import { NewsPage } from './NewsPage';
 
-vi.mock('../lib/api/news', () => ({
+vi.mock('../lib/api/news', async (original) => ({
+  placeOf: (await original<typeof import('../lib/api/news')>()).placeOf,
   fetchNews: vi.fn(),
   fetchNewsCount: vi.fn(),
   markNewsSeen: vi.fn(),
@@ -100,6 +101,36 @@ describe('NewsPage', () => {
     expect(screen.getAllByRole('article')[0]).toHaveAccessibleName('Title 1');
   });
 
+  it('keeps the line with Undo through another choice', async () => {
+    open();
+    await takeDown('Title 1');
+    await screen.findByText('Change taken down');
+    news.fetchNews.mockResolvedValue(answer([notice]));
+    await userEvent.click(screen.getByRole('radio', { name: 'Notices' }));
+    await waitFor(() => expect(screen.queryByText('Change taken down')).toBeNull());
+    news.fetchNews.mockResolvedValue(answer([notice, old]));
+    await userEvent.click(screen.getByRole('radio', { name: 'All' }));
+    await screen.findByText('Change taken down');
+    await userEvent.click(screen.getByRole('button', { name: /^Undo/ }));
+    expect(await card('Title 1')).toHaveFocus();
+  });
+
+  it('shows the list when only the number fails', async () => {
+    news.fetchNewsCount.mockRejectedValue(new Error('offline'));
+    open();
+    expect(await card('Title 1')).toBeVisible();
+    expect(news.markNewsSeen).toHaveBeenCalledOnce();
+  });
+
+  it('reads again when News is pressed while it is open', async () => {
+    render(<MemoryRouter initialEntries={['/news']}><Link to="/news">Menu</Link><NewsPage /></MemoryRouter>);
+    await card('Title 1');
+    news.fetchNews.mockResolvedValue(answer([entry('9'), first]));
+    await userEvent.click(screen.getByRole('link', { name: 'Menu' }));
+    expect(await card('Title 9')).toBeVisible();
+    expect(news.markNewsSeen).toHaveBeenCalledTimes(2);
+  });
+
   it('puts the card back when it cannot be taken down', async () => {
     news.takeDownNews.mockRejectedValue(new Error('offline'));
     open();
@@ -142,7 +173,7 @@ describe('NewsPage', () => {
     open();
     await userEvent.click(await screen.findByRole('button', { name: 'Show older' }));
     await waitFor(async () => expect(await card('Title 3')).toHaveFocus());
-    expect(news.fetchNews).toHaveBeenLastCalledWith(expect.objectContaining({ before: '1', since: SINCE }));
+    expect(news.fetchNews).toHaveBeenLastCalledWith(expect.objectContaining({ before: `${first.publishedAt}_1`, since: SINCE }));
     expect(screen.queryByRole('button', { name: 'Show older' })).toBeNull();
   });
 

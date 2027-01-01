@@ -30,10 +30,13 @@ export interface NewsPageAnswer {
 export interface NewsQuery {
   projectId?: string;
   kind?: NewsKind;
-  /** The last entry already shown. */
+  /** The place of the last entry already shown, see `placeOf`. */
   before?: string;
   since?: string;
 }
+
+/** Where an entry stood when it was read: it may move to the top or go away before the next page. */
+export const placeOf = (entry: NewsEntry) => `${entry.publishedAt}_${entry.id}`;
 
 export function fetchNews(query: NewsQuery = {}): Promise<NewsPageAnswer> {
   const given = Object.entries(query).filter((pair): pair is [string, string] => Boolean(pair[1]));

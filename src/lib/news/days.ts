@@ -26,3 +26,17 @@ export function byDay(entries: NewsEntry[], now: Date): { day: string; entries: 
   }
   return days;
 }
+
+/**
+ * The list with entries it no longer has, each in its place by date. An entry older than the
+ * last one shown waits for its page, unless the list is complete.
+ */
+export function withTakenDown(entries: NewsEntry[], missing: NewsEntry[], complete: boolean): NewsEntry[] {
+  const last = entries[entries.length - 1];
+  const added = missing.filter(
+    (entry) =>
+      !entries.some((old) => old.id === entry.id) && (complete || !last || entry.publishedAt >= last.publishedAt),
+  );
+  if (!added.length) return entries;
+  return [...entries, ...added].sort((a, b) => b.publishedAt.localeCompare(a.publishedAt) || b.id.localeCompare(a.id));
+}
