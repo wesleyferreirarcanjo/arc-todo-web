@@ -168,6 +168,34 @@ describe('BacklogView', () => {
     await waitFor(() => expect(handle()).toHaveFocus());
   });
 
+  const group = { id: 't1', projectId: 'p1', kind: 'group' as const, goalIds: ['g1', 'g2'], ask: 'One module?', why: 'Same screen' };
+
+  it('makes the first card the module of a group, and Undo sends the rows back whole', async () => {
+    vi.mocked(fetchTips).mockResolvedValue([group]);
+    // Fields this client does not know, as the API may answer them.
+    const rows = [{ ...before('g1'), finishLines: ['a'] }, { ...before('g2'), parentId: null, afterIds: ['g1'] }];
+    vi.mocked(answerTip).mockResolvedValue({ changed: rows });
+    await open([goal(1), goal(2)]);
+    await userEvent.click(await screen.findByRole('button', { name: 'Go through them', hidden: true }));
+    const items = screen.getByRole('list', { name: 'Items', hidden: true });
+    expect(within(items).getAllByRole('listitem', { hidden: true })[0]).toHaveTextContent('The module');
+    expect(within(items).getAllByRole('listitem', { hidden: true })[1]).not.toHaveTextContent('The module');
+    await userEvent.click(screen.getByRole('button', { name: 'Make one module', hidden: true }));
+    expect(await screen.findByText('Made one module. No more tips')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Undo', hidden: true }));
+    await waitFor(() => expect(restoreGoals).toHaveBeenCalledWith('o1', 'p1', rows));
+  });
+
+  it('shows the new title of a group as the module and the cards as its steps', async () => {
+    vi.mocked(fetchTips).mockResolvedValue([{ ...group, parts: ['Whole news page'] }]);
+    await open([goal(1), goal(2)]);
+    await userEvent.click(await screen.findByRole('button', { name: 'Go through them', hidden: true }));
+    expect(screen.getByRole('list', { name: 'The module', hidden: true })).toHaveTextContent('Whole news page');
+    const steps = screen.getByRole('list', { name: 'Its steps', hidden: true });
+    expect(within(steps).getAllByRole('listitem', { hidden: true })).toHaveLength(2);
+    expect(steps).not.toHaveTextContent('The module');
+  });
+
   it('goes through the tips; a left one is sent only after its Undo is gone', async () => {
     const tip = (id: string, ask: string) => ({ id, projectId: 'p1', kind: 'drop' as const, goalIds: ['g1'], ask, why: 'Old' });
     vi.mocked(fetchTips).mockResolvedValue([tip('t1', 'Drop this one?'), tip('t2', 'Still drop it?')]);

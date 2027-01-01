@@ -2,7 +2,7 @@
 import { apiRequest } from './client';
 import type { GoalPlace, GoalSize, GoalStage } from './goals';
 
-/** A goal as it was before a bulk change; `restore` sends it back. */
+/** A goal as it was before a bulk change; `restore` sends it back whole, with fields this client does not know. */
 export interface Before {
   id: string;
   stage: GoalStage;
@@ -18,10 +18,11 @@ export type BulkAction = { place: GoalPlace } | { size: GoalSize } | { before: s
 export interface GoalTip {
   id: string;
   projectId: string;
-  kind: 'same' | 'done' | 'split' | 'drop' | 'first';
+  kind: 'same' | 'done' | 'split' | 'drop' | 'first' | 'group';
   goalIds: string[];
   ask: string;
   why: string;
+  /** `group`: one title makes a new module; without it the first goal is the module. */
   parts?: (string | { title: string })[] | null;
 }
 

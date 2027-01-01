@@ -27,6 +27,7 @@ import { ExtensionLabPage } from './pages/ExtensionLabPage';
 import { MobileEvidenceUploadPage } from './pages/MobileEvidenceUploadPage';
 import { LoginPage } from './pages/LoginPage';
 import { McpToolsSettingsPage } from './pages/McpToolsSettingsPage';
+import { AgentModelsSettingsPage } from './pages/AgentModelsSettingsPage';
 import { StorageSettingsPage } from './pages/StorageSettingsPage';
 import { OrganizationActivityPage } from './pages/OrganizationActivityPage';
 import { OrganizationProjectsPage } from './pages/OrganizationProjectsPage';
@@ -182,6 +183,7 @@ export default function App() {
                   path="/download/extension-lab"
                   element={<ExtensionLabPage />}
                 />
+                <Route path="/settings/agent-models" element={<AgentModelsSettingsPage />} />
                 <Route element={<AdminRoute />}>
                   <Route path="/analytics" element={<AnalyticsPage />} />
                   <Route path="/metrics" element={<MetricsPage />} />

@@ -12,6 +12,7 @@ const YES: Record<GoalTip['kind'], string> = {
   split: 'Split it',
   drop: 'Drop it',
   first: 'Move to top',
+  group: 'Make one module',
 };
 const SAID: Record<GoalTip['kind'], string> = {
   same: 'Joined',
@@ -19,6 +20,7 @@ const SAID: Record<GoalTip['kind'], string> = {
   split: 'Split',
   drop: 'Dropped',
   first: 'Moved to the top',
+  group: 'Made one module',
 };
 
 export interface TipUndo {
@@ -60,6 +62,19 @@ export function BacklogTips({ tips, goals: given, systems, project, onAccept, on
   const goals = tip.goalIds.flatMap((id) => seen.current.find((goal) => goal.id === id) ?? []);
   const own = project(tip.projectId);
   const idOf = (goal: GoalCard) => goal.displayId.replace(/^#/, '');
+  const parts = tip.parts?.map((part) => (typeof part === 'string' ? part : part.title)) ?? [];
+  /** A group with a title makes that module; without one the first item is the module. */
+  const newModule = tip.kind === 'group' ? parts[0] : undefined;
+  const mark = tip.kind === 'same' ? 'Stays' : tip.kind === 'group' && !newModule ? 'The module' : null;
+  const titles = (label: string, list: string[]) => (
+    <ul aria-label={label}>
+      {list.map((title) => (
+        <li key={title}>
+          <span className="backlog-tip-title">{title}</span>
+        </li>
+      ))}
+    </ul>
+  );
 
   async function answer(yes: boolean) {
     flush();
@@ -149,7 +164,14 @@ export function BacklogTips({ tips, goals: given, systems, project, onAccept, on
           {tip.why}
           {tip.kind === 'same' && goals[0] ? ` ${idOf(goals[0])} stays.` : ''}
         </p>
-        <ul aria-label="Items">
+        {newModule ? (
+          <>
+            <h3>The module</h3>
+            {titles('The module', [newModule])}
+            <h3>Its steps</h3>
+          </>
+        ) : null}
+        <ul aria-label={newModule ? 'Its steps' : 'Items'}>
           {goals.map((goal, i) => (
             <li key={goal.id}>
               <span className="backlog-id">{idOf(goal)}</span>
@@ -159,23 +181,14 @@ export function BacklogTips({ tips, goals: given, systems, project, onAccept, on
                   {[whereText(goal, 'project', systems), PLACE[placeOf(goal)]].filter(Boolean).join(' · ')}
                 </small>
               </span>
-              {tip.kind === 'same' && i === 0 ? <span className="backlog-soft">Stays</span> : null}
+              {mark && i === 0 ? <span className="backlog-soft">{mark}</span> : null}
             </li>
           ))}
         </ul>
-        {tip.parts?.length ? (
+        {tip.kind !== 'group' && parts.length ? (
           <>
             <h3>It becomes</h3>
-            <ul aria-label="Parts">
-              {tip.parts.map((part) => {
-                const title = typeof part === 'string' ? part : part.title;
-                return (
-                  <li key={title}>
-                    <span className="backlog-tip-title">{title}</span>
-                  </li>
-                );
-              })}
-            </ul>
+            {titles('Parts', parts)}
           </>
         ) : null}
       </motion.div>

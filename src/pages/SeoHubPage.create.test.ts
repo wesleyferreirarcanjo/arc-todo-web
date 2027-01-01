@@ -45,8 +45,9 @@ describe('SEO hub, workspace, and settings (#arc-392)', () => {
     expect(app).toContain('path="/settings/seo"');
     expect(app).toContain('<AdminRoute />');
     expect(layout).toContain("to: '/settings/seo'");
-    // Settings links render only through the admin-gated flyout.
-    expect(layout).toMatch(/isAdmin \? \(\s*<SettingsFlyout/);
+    // A member's Settings menu keeps only the links marked for everyone; SEO is not one.
+    expect(layout).toContain("SETTINGS_LINKS.filter((item) => isAdmin || 'everyone' in item)");
+    expect(layout).toContain("to: '/settings/seo', label: 'SEO' }");
     expect(settings).toContain('Max pages per audit');
     expect(settings).not.toContain('password');
     expect(settings).not.toContain('DataForSEO');

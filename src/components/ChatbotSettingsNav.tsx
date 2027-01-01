@@ -2,6 +2,7 @@ import { matchPath, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { Select } from 'arc-frontend/react';
 
 const settingsTabs = [
+  { to: '/settings/agent-models', label: 'Agent models', end: false },
   { to: '/settings/chatbot', label: 'Chatbot', end: true },
   { to: '/settings/chatbot/testing', label: 'Testing', end: false },
   { to: '/settings/mcp-tools', label: 'MCP Tools', end: false },
