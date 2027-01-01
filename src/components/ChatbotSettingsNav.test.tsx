@@ -7,7 +7,7 @@ import { SettingsPageShell } from './SettingsPageShell';
 
 afterEach(cleanup);
 
-const LABELS = ['Chatbot', 'Testing', 'MCP Tools', 'Storage', 'SEO'] as const;
+const LABELS = ['Agent models', 'Chatbot', 'Testing', 'MCP Tools', 'Storage', 'SEO'] as const;
 
 function CurrentPath() {
   return <output data-testid="path">{useLocation().pathname}</output>;
@@ -25,7 +25,7 @@ function renderNav(path: string) {
 }
 
 describe('ChatbotSettingsNav', () => {
-  it('renders five Settings chips and marks the active route with aria-current', () => {
+  it('renders six Settings chips and marks the active route with aria-current', () => {
     renderNav('/settings/mcp-tools');
 
     const nav = screen.getByRole('navigation', { name: 'Settings' });

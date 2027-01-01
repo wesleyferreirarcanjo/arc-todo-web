@@ -187,7 +187,7 @@ describe('Layout flat sidebar', () => {
     );
   });
 
-  it('hides Operate, Users and Settings from a project member', () => {
+  it('hides Operate and Users from a project member, and keeps only Agent models in Settings', async () => {
     renderLayout('/board');
     const nav = mainNav();
     expect(within(nav).getByRole('group', { name: 'Make' })).toBeInTheDocument();
@@ -196,7 +196,11 @@ describe('Layout flat sidebar', () => {
     for (const label of ADMIN_ONLY) {
       expect(screen.queryByRole('link', { name: label })).not.toBeInTheDocument();
     }
-    expect(screen.queryByRole('button', { name: 'Settings' })).not.toBeInTheDocument();
+    const trigger = screen.getByRole('button', { name: 'Settings' });
+    await userEvent.click(trigger);
+    const menu = within(document.getElementById(trigger.getAttribute('aria-controls')!)!);
+    const links = menu.getAllByRole('link', { hidden: true });
+    expect(links.map((link) => link.getAttribute('href'))).toEqual(['/settings/agent-models']);
   });
 
   it('marks only the current destination with aria-current', () => {

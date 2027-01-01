@@ -49,7 +49,9 @@ function RouteRow({ to, onNavigate, ...row }: NavRowProps & { to: string; onNavi
   );
 }
 
+/** Agent models is each person's own choice; the other settings are for administrators. */
 const SETTINGS_LINKS = [
+  { category: 'AI', to: '/settings/agent-models', label: 'Agent models', everyone: true },
   { category: 'AI', to: '/settings/chatbot', label: 'Chatbot' },
   { category: 'AI', to: '/settings/chatbot/testing', label: 'Testing' },
   { category: 'AI', to: '/settings/mcp-tools', label: 'MCP Tools' },
@@ -57,7 +59,16 @@ const SETTINGS_LINKS = [
   { category: 'System', to: '/settings/seo', label: 'SEO' },
 ] as const;
 
-function SettingsFlyout({ pathname, onNavigate }: { pathname: string; onNavigate?: () => void }) {
+function SettingsFlyout({
+  pathname,
+  isAdmin,
+  onNavigate,
+}: {
+  pathname: string;
+  isAdmin: boolean;
+  onNavigate?: () => void;
+}) {
+  const shown = SETTINGS_LINKS.filter((item) => isAdmin || 'everyone' in item);
   const [open, setOpen] = useState(false);
   const triggerRef = useRef<HTMLElement>(null);
   const menuId = useId();
@@ -92,10 +103,10 @@ function SettingsFlyout({ pathname, onNavigate }: { pathname: string; onNavigate
           align="end"
           onClose={() => setOpen(false)}
         >
-          {(['AI', 'System'] as const).map((category) => (
+          {[...new Set(shown.map((item) => item.category))].map((category) => (
             <div key={category}>
               <GroupLabel text={category} />
-              {SETTINGS_LINKS.filter((item) => item.category === category).map((item) => (
+              {shown.filter((item) => item.category === category).map((item) => (
                 <RouteRow
                   key={item.to}
                   to={item.to}
@@ -170,9 +181,7 @@ function SidebarBody({
       </nav>
 
       <div className="sidebar-footer">
-        {isAdmin ? (
-          <SettingsFlyout pathname={pathname} onNavigate={onNavigate} />
-        ) : null}
+        <SettingsFlyout pathname={pathname} isAdmin={isAdmin} onNavigate={onNavigate} />
         <ThemeToggle />
         <PwaControls />
         <NavRow icon="logout" label="Logout" tone="danger" onClick={logout} />

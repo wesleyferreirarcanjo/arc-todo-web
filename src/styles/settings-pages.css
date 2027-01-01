@@ -429,3 +429,57 @@
   margin-top: auto;
   padding-top: 0.5rem;
 }
+
+/* Agent models (#arc-1395): on its settings page and in the project dialog. */
+.agent-models {
+  display: grid;
+  gap: 1.5rem;
+  width: 100%;
+  max-width: 41rem;
+}
+
+.agent-models-tool {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.agent-models-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(12rem, 100%), 1fr));
+  gap: 0.75rem;
+  padding-inline: 0.25rem;
+}
+
+.agent-models-typed {
+  display: grid;
+  gap: 0.5rem;
+  padding-inline: 0.25rem;
+}
+
+.agent-models-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.agent-models-tool > div > button {
+  justify-self: start;
+}
+
+/* Below the project form: these save at once, without its Save. */
+.project-agent-models {
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--divider);
+}
+
+.project-agent-models > h3 {
+  margin: 0 0 0.75rem;
+  font-size: var(--type-body);
+}
+
+@media (max-width: 1023px) {
+  .agent-models button {
+    min-height: 2.75rem;
+  }
+}
