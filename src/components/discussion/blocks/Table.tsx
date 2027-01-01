@@ -2,7 +2,7 @@ import type { BlockOf } from './types';
 
 export function Table({ block }: { block: BlockOf<'table'> }) {
   return (
-    <div className="discussion-scroll" tabIndex={0} role="group" aria-label={block.title ?? 'Table'}>
+    <div className="discussion-scroll discussion-surface" tabIndex={0} role="group" aria-label={block.title ?? 'Table'}>
       <table className="discussion-table">
         <thead><tr>{block.columns.map((c, i) => <th key={i} scope="col">{c}</th>)}</tr></thead>
         <tbody>

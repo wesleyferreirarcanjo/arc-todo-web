@@ -343,52 +343,12 @@
 }
 
 /* The question is the piece's title already. */
-.goal-decide .question {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
-  gap: 0.5rem;
-  padding: 0;
-  background: none;
-  border: 0;
-}
-
-.goal-decide .question legend,
-.goal-decide .question input {
+.goal-decide .question legend {
   position: absolute;
   width: 1px;
   height: 1px;
   overflow: hidden;
   clip-path: inset(50%);
-  opacity: 0;
-}
-
-.goal-decide .question-option {
-  margin: 0;
-  transition: border-color var(--transition-fast), background-color var(--transition-fast);
-}
-
-.goal-decide .question-pill {
-  display: table;
-  margin: 0.35rem 0 0;
-}
-
-.goal-decide .question-option ul {
-  padding: 0;
-  list-style: none;
-}
-
-.goal-decide .question-good li::before,
-.goal-decide .question-bad li::before {
-  content: 'Good: ';
-  font-weight: 700;
-}
-
-.goal-decide .question-bad li::before {
-  content: 'Bad: ';
-}
-
-.goal-decide .question-option li::marker {
-  content: '';
 }
 
 /* Focused by script so the next question is read out; it is not a control. */

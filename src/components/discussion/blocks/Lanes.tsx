@@ -16,7 +16,7 @@ export function Lanes({ block, active }: { block: BlockOf<'lanes'>; active: Acti
   const summary = (block.summary ?? []).filter((line) => shows(line, active));
 
   return (
-    <div className="dlanes-pane">
+    <div className="dlanes-pane discussion-surface">
       {block.summary && (
         <div className="dlanes-summary" role="status">
           {summary.map((line) => <p key={line.text}>{line.text}</p>)}

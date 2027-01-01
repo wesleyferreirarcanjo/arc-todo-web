@@ -1,5 +1,6 @@
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { useState } from 'react';
+import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { resetBoardGoals } from '../../hooks/useBoardGoals';
 import type { GoalsLive } from '../../hooks/useGoalsLive';
@@ -46,10 +47,10 @@ function Page({ system = null, one = true }: { system?: string | null; one?: boo
     onStart: setPicked,
   };
   return (
-    <>
+    <MemoryRouter>
       <GoalsBoard {...slot} />
       <StartTray {...slot} goalIds={picked} onClose={() => setPicked([])} />
-    </>
+    </MemoryRouter>
   );
 }
 

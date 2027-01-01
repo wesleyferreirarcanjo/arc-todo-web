@@ -92,16 +92,16 @@ export function ProjectList({ projects, canManage = false, onUpdated }: ProjectL
     }
   }
 
-  async function backToOldBoard(project: Project) {
+  async function changeBoard(project: Project, goals: boolean) {
     setLeaveBusy(true);
     setLeaveError(null);
     try {
-      await switchGoals({ organizationId: orgId!, projectId: project.id }, false);
+      await switchGoals({ organizationId: orgId!, projectId: project.id }, goals);
       await Promise.all([onUpdated?.(), loadProjectStates(true)]);
       setLeaving(null);
       handleCancelEdit();
     } catch (err) {
-      console.error('Could not go back to the old board', err);
+      console.error('Could not change the board of the project', err);
       setLeaveError(userMessage(err, WEB_ERROR.SAVE, { thing: 'this project' }));
       setLeaving(null);
     } finally {
@@ -275,9 +275,13 @@ export function ProjectList({ projects, canManage = false, onUpdated }: ProjectL
             />
 
             {leaveError && <Notice tone="danger" title={leaveError} />}
-            {editing.goalsSince && (
+            {editing.goalsSince ? (
               <Button icon="tool-board" disabled={saving} onClick={() => setLeaving(editing)}>
                 Go back to the old board
+              </Button>
+            ) : (
+              <Button icon="tool-board" disabled={saving || leaveBusy} onClick={() => void changeBoard(editing, true)}>
+                Use goals in this project
               </Button>
             )}
 
@@ -306,7 +310,7 @@ export function ProjectList({ projects, canManage = false, onUpdated }: ProjectL
         confirmLabel="Go back"
         busy={leaveBusy}
         onConfirm={() => {
-          if (leaving) void backToOldBoard(leaving);
+          if (leaving) void changeBoard(leaving, false);
         }}
         onCancel={() => setLeaving(null)}
       />

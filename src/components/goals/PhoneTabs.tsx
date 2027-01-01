@@ -35,7 +35,7 @@ export function PhoneTabs({ route, go, project, stage, onStage, needs }: Props) 
         ],
     // Across projects the board is "For you".
     activeId:
-      route.view === 'backlog' ? 'backlog' : project ? stage : route.view === 'board' ? 'you' : route.view,
+      route.view === 'backlog' ? 'backlog' : route.view === 'map' ? 'map' : project ? stage : route.view === 'board' ? 'you' : route.view,
     onChange: (id) => {
       window.scrollTo({ top: 0 });
       if (id === 'backlog') go({ view: 'backlog', goal: null });

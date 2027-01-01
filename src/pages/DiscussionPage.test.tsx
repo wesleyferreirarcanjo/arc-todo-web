@@ -6,10 +6,12 @@ import { DiscussionPage } from './DiscussionPage';
 
 const api = vi.hoisted(() => ({ fetchDiscussion: vi.fn(), saveDiscussionAnswers: vi.fn(), fetchDiscussionById: vi.fn() }));
 vi.mock('../lib/api/discussions', () => api);
-vi.mock('../lib/api/projects', () => ({ fetchProject: vi.fn().mockResolvedValue({ id: 'p', color: '#123456' }) }));
-vi.mock('../lib/api/design', () => ({
-  fetchDesign: vi.fn().mockResolvedValue(null), fetchDesignPage: vi.fn(), fetchDesignAssetUrl: vi.fn(),
+vi.mock('../lib/api/projects', () => ({ fetchProject: vi.fn().mockResolvedValue({ id: 'p', name: 'Post Infinito', color: '#123456' }) }));
+const design = vi.hoisted(() => ({
+  fetchDesign: vi.fn().mockResolvedValue(null), fetchDesignLook: vi.fn().mockResolvedValue(null), fetchDesignPage: vi.fn(), fetchDesignAssetUrl: vi.fn(),
+  fetchDesignBoards: vi.fn(), fetchDesignPageName: vi.fn(), fetchDesignBoardImage: vi.fn(),
 }));
+vi.mock('../lib/api/design', () => design);
 vi.mock('../lib/api/todos', () => ({ downloadTaskEvidence: vi.fn() }));
 
 const lanes: DiscussionBlock = {
@@ -110,10 +112,10 @@ describe('discussion page', () => {
     await open();
     fireEvent.click(radio('How many agents?', /^6/));
     fireEvent.click(radio('One plan or many?', /^Each/));
-    expect(screen.getByRole('button', { name: 'Run goals' })).toHaveAttribute('aria-expanded', 'true');
-    fireEvent.click(screen.getByRole('button', { name: 'Run goals' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Test kit' }));
-    fireEvent.click(screen.getByRole('radio', { name: 'Not now' }));
+    fireEvent.click(radio('Your reaction: Test kit', /^Not now/));
+    expect(screen.queryByRole('textbox', { name: 'Comment' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Add comment: Test kit' }));
+    expect(screen.getByRole('textbox', { name: 'Comment' })).toHaveFocus();
     fireEvent.change(screen.getByRole('textbox', { name: 'Comment' }), { target: { value: 'later' } });
     fireEvent.click(screen.getByRole('button', { name: 'Move earlier: Test kit' }));
     expect(screen.getByText('Test kit is now step 1 of 2')).toBeInTheDocument();
@@ -214,5 +216,39 @@ describe('discussion page', () => {
     expect(text.value).toBe('The answers');
     expect(text.selectionEnd - text.selectionStart).toBe(text.value.length);
     expect(screen.getByText('Text selected. Press Ctrl+C to copy.')).toBeInTheDocument();
+  });
+
+  it('wears the look of the project and shows its drawn designs', async () => {
+    design.fetchDesignLook.mockResolvedValueOnce({ background: '#FFFFFF', surface: '#F5F7FA', text: '#06111F', accent: '#0866D6', radius: 10 });
+    design.fetchDesignPageName.mockResolvedValue('Checkout');
+    design.fetchDesignBoards.mockResolvedValue([{ id: 'w', name: 'Wide', width: 1280 }, { id: 'n', name: 'Phone', width: 390 }]);
+    design.fetchDesignBoardImage.mockImplementation(async (_o: string, _p: string, _d: string, board: string) => `data:image/png;base64,${board}`);
+    server.blocks = [{ id: 'pic', kind: 'picture', title: 'New checkout', design_page_id: 'd1', design_board_id: 'n' }];
+    await open();
+    await wait(0);
+    const root = document.querySelector<HTMLElement>('[data-theme]')!;
+    expect(root.style.getPropertyValue('--bg-page')).toBe('#FFFFFF');
+    expect(root.style.getPropertyValue('--radius-control')).toBe('10px');
+    expect(screen.getByRole('img', { name: 'Checkout: Phone' })).toHaveAttribute('src', 'data:image/png;base64,n');
+    expect(screen.getByRole('link', { name: /Open in Design/ })).toHaveAttribute('href', '/organizations/o/projects/p/design?page=d1&board=n');
+  });
+
+  it('draws each option and keeps the choice on the whole option', async () => {
+    design.fetchDesignBoards.mockResolvedValue([{ id: 'w', name: 'Wide', width: 1280 }, { id: 'n', name: 'Phone', width: 390 }]);
+    design.fetchDesignBoardImage.mockImplementation(async (_o: string, _p: string, _d: string, board: string) => `data:image/png;base64,${board}`);
+    server.blocks = [{ id: 'q', kind: 'choice', question: 'Which page?', options: [
+      { id: 'a', label: 'Steps', html: '<h2>Your order</h2>' }, { id: 'b', label: 'Message', design_page_id: 'd1' },
+    ] }];
+    await open();
+    await wait(50);
+    const frame = screen.getByTitle('Steps') as HTMLIFrameElement;
+    expect(frame.getAttribute('sandbox')).toBe('allow-scripts');
+    expect(frame.srcdoc).toContain('Your order');
+    expect(document.querySelector('.option-picture img')).toHaveAttribute('src', 'data:image/png;base64,n');
+    fireEvent.click(screen.getByRole('button', { name: 'See larger: Message' }));
+    expect(screen.getByRole('dialog', { name: 'Message' })).toBeInTheDocument();
+    expect(radio('Which page?', /^Message/)).not.toBeChecked();
+    fireEvent.click(radio('Which page?', /^Message/));
+    expect(radio('Which page?', /^Message/)).toBeChecked();
   });
 });

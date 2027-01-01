@@ -2,7 +2,7 @@
 import { useCallback, useContext, useEffect, useRef, useState, type ComponentType } from 'react';
 import { motion } from 'framer-motion';
 import { Button, Dialog, IconButton, Notice, Skeleton } from 'arc-frontend/react';
-import { useGoalsLive } from '../../hooks/useGoalsLive';
+import { useGoalsLive, type GoalProject } from '../../hooks/useGoalsLive';
 import {
   fetchGoal,
   fetchGoals,
@@ -78,9 +78,11 @@ export interface GoalWindowProps {
   onMove: (goalId: string) => void;
   /** A job an old link pointed at. */
   markedJob?: string;
+  /** Shows the goal on the map of its project. */
+  onMap?: (goal: GoalCard, project: GoalProject) => void;
 }
 
-export function GoalWindow({ goalId, list, onClose, onMove, markedJob }: GoalWindowProps) {
+export function GoalWindow({ goalId, list, onClose, onMove, markedJob, onMap }: GoalWindowProps) {
   const { goals, runs, projects } = useGoalsLive();
   const { base, reducedMotion } = useMotionTransition();
   const [loaded, setLoaded] = useState<Loaded | null>(null);
@@ -237,6 +239,11 @@ export function GoalWindow({ goalId, list, onClose, onMove, markedJob }: GoalWin
       header={
         <>
           {needs?.position}
+          {goal && project && onMap && !needs?.position ? (
+            <Button size="sm" variant="quiet" icon="workflows" onClick={() => onMap(goal as unknown as GoalCard, project)}>
+              Map
+            </Button>
+          ) : null}
           <IconButton icon="chevron-left" className="goal-window-arrow" label="Previous goal" variant="quiet" disabled={list.length < 2} onClick={() => step(-1)} />
           <IconButton icon="chevron-right" className="goal-window-arrow" label="Next goal" variant="quiet" disabled={list.length < 2} onClick={() => step(1)} />
         </>

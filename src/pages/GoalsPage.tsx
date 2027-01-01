@@ -6,6 +6,7 @@ import { AgentsButton } from '../components/goals/AgentsButton';
 import { BoardLinks } from '../components/goals/BoardLinks';
 import { BacklogView } from '../components/goals/BacklogView';
 import { ForYou } from '../components/goals/ForYou';
+import { GoalsMap } from '../components/goals/GoalsMap';
 import { GoalsGuide } from '../components/goals/GoalsGuide';
 import { PhoneTabs } from '../components/goals/PhoneTabs';
 import { GoalsBoard, GoalsPath } from '../components/goals/GoalsBoard';
@@ -188,6 +189,10 @@ export function GoalsPage() {
               const goal = goals.get(id);
               if (goal) openGoal(goal);
             }}
+            onProject={(id) => {
+              const row = projects?.find((entry) => entry.projectId === id);
+              if (row) go({ project: row.acronym, system: null, view: 'board', goal: null });
+            }}
           />
           {projects?.length ? (
             <Button variant={needs.length ? 'secondary' : 'primary'} icon="plus" onClick={() => setCreating(true)}>
@@ -240,6 +245,7 @@ export function GoalsPage() {
                   options={[
                     { value: 'projects', label: 'Projects' },
                     { value: 'board', label: 'Board' },
+                    ...(project ? [{ value: 'map', label: 'Map' }] : []),
                     { value: 'backlog', label: `Backlog ${backlog}` },
                   ]}
                   value={route.view}
@@ -262,6 +268,7 @@ export function GoalsPage() {
               isPhone && !project ? <ForYou {...slot} /> : <GoalsBoard {...slot} stage={isPhone ? stage : undefined} />
             ) : null}
           </LayoutGroup>
+          {route.view === 'map' ? <GoalsMap key={project?.projectId} {...slot} /> : null}
           {route.view === 'backlog' ? <BacklogView {...slot} /> : null}
           <PlanView {...slot} />
           <GoalWindowSlot

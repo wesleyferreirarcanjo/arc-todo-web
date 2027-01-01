@@ -38,7 +38,8 @@ export function ProjectWall({ projects, go, openGoal, picked, onStart }: GoalsSl
     armProject(id);
     setArmed(id);
   };
-  for (const row of projects) if (!isQuiet(row)) active.current.add(row.projectId);
+  const busy = new Set(runs.map((run) => run.project_id));
+  for (const row of projects) if (!isQuiet(row) || busy.has(row.projectId)) active.current.add(row.projectId);
   const cards = projects.filter((row) => active.current.has(row.projectId));
   const quiet = projects.filter((row) => !active.current.has(row.projectId));
   const open = (row: GoalProjectSummary) => go({ project: row.acronym, system: null, view: 'board' });

@@ -16,7 +16,6 @@ import { MetricsPage } from './pages/MetricsPage';
 import { CloudPage } from './pages/CloudPage';
 import { LogsPage } from './pages/LogsPage';
 import { BoardRoute } from './pages/BoardRoute';
-import { GoalMovePage } from './pages/GoalMovePage';
 import { GoalsPage } from './pages/GoalsPage';
 import { ChatbotSettingsPage } from './pages/ChatbotSettingsPage';
 import { ChatbotTestingPage } from './pages/ChatbotTestingPage';
@@ -182,7 +181,6 @@ export default function App() {
                   element={<ExtensionLabPage />}
                 />
                 <Route element={<AdminRoute />}>
-                  <Route path="/goals/move" element={<GoalMovePage />} />
                   <Route path="/analytics" element={<AnalyticsPage />} />
                   <Route path="/metrics" element={<MetricsPage />} />
                   <Route path="/cloud" element={<CloudPage />} />

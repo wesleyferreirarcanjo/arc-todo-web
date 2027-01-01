@@ -1,7 +1,8 @@
 import type { CSSProperties, SyntheticEvent } from 'react';
 import { useDraggable } from '@dnd-kit/core';
 import { motion } from 'framer-motion';
-import { Badge, Checkbox, Icon, Menu, Pressable } from 'arc-frontend/react';
+import { useNavigate } from 'react-router-dom';
+import { Badge, Button, Checkbox, Icon, Menu, Pressable } from 'arc-frontend/react';
 import type { GoalCard as Goal, GoalStage } from '../../lib/api/goals';
 import { BOARD_STAGES } from '../../lib/goals/model';
 import { useMotionTransition } from '../../lib/motion/useMotionTransition';
@@ -44,6 +45,7 @@ export interface GoalCardProps {
 }
 
 export function GoalCard({ goal, where, color, picked, onPick, onOpen, onMove, draggable, fadeIn, overlay }: GoalCardProps) {
+  const navigate = useNavigate();
   const { base, fast, travel, reducedMotion } = useMotionTransition();
   const movable = !overlay && !!draggable && !!onMove && HAND_STAGES.includes(goal.stage);
   const { setNodeRef, setActivatorNodeRef, listeners, isDragging } = useDraggable({
@@ -54,6 +56,7 @@ export function GoalCard({ goal, where, color, picked, onPick, onOpen, onMove, d
   const text = statusText(goal);
   const done = goal.stage === 'done';
   const working = goal.stage === 'running' && !goal.need;
+  const page = done ? undefined : goal.discussionId;
   const pickable = !!onPick && goal.stage === 'ready' && !goal.need && !goal.stopped;
 
   return (
@@ -110,6 +113,22 @@ export function GoalCard({ goal, where, color, picked, onPick, onOpen, onMove, d
               )}
             </motion.span>
           </p>
+        ) : null}
+        {page || goal.need ? (
+          <div className="goal-card-actions" onPointerDown={stop}>
+            {goal.need ? (
+              <Button variant="primary" size="sm" icon={goal.need.kind === 'decide' ? 'question' : 'eye'}
+                aria-label={`${goal.need.kind === 'decide' ? 'Decide' : 'Review'} ${goal.displayId}`} onClick={() => onOpen(goal)}>
+                {goal.need.kind === 'decide' ? 'Decide' : 'Review'}
+              </Button>
+            ) : null}
+            {page ? (
+              <Button size="sm" icon="chat" aria-label={`Open the discussion of ${goal.displayId}`}
+                onClick={() => navigate(`/discuss/${encodeURIComponent(page)}`)}>
+                Discussion
+              </Button>
+            ) : null}
+          </div>
         ) : null}
       </div>
       <div className="task-context-badges">

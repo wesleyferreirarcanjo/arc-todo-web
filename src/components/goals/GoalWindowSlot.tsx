@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useGoalsLive } from '../../hooks/useGoalsLive';
 import { fetchGoals } from '../../lib/api/goals';
 import { goalRef } from '../../lib/goals/model';
+import { findOnMap } from './GoalsMap';
 import { GoalWindow } from './GoalWindow';
 import { NeedsRun } from './NeedsRun';
 import { NewGoalDialog } from './NewGoalDialog';
@@ -63,7 +64,11 @@ export function GoalWindowSlot({ route, go, projects, project, creating, onCreat
         onClose={close}
         onMove={move}
       >
-        <GoalWindow goalId={open} list={open && arrows.includes(open) ? arrows : []} markedJob={route.job} onClose={close} onMove={move} />
+        <GoalWindow goalId={open} list={open && arrows.includes(open) ? arrows : []} markedJob={route.job} onClose={close} onMove={move}
+          onMap={route.view === 'map' ? undefined : (goal, on) => {
+            findOnMap(goal.id);
+            go({ project: on.acronym, system: null, view: 'map', goal: null, job: undefined });
+          }} />
       </NeedsRun>
       <NewGoalDialog
         open={creating}

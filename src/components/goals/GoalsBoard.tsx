@@ -349,6 +349,11 @@ export function GoalsBoard({
             />
           </div>
         ) : null}
+        {only && project ? (
+          <Button size="sm" icon="workflows" onClick={() => go({ view: 'map', system: null })}>
+            Map
+          </Button>
+        ) : null}
         {systemRow ? (
           <span data-guide="plan">
             <Button size="sm" icon="plan" onClick={() => go({ view: 'plan', system: systemRow.id })}>

@@ -1,4 +1,5 @@
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { resetBoardGoals } from '../../hooks/useBoardGoals';
 import type { GoalsLive } from '../../hooks/useGoalsLive';
@@ -84,6 +85,7 @@ function show(route: Partial<GoalsRoute> = {}) {
       picked={[]}
       onStart={onStart}
     />,
+    { wrapper: MemoryRouter },
   );
 }
 

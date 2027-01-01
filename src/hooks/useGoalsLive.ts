@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react';
-import { fetchAgentRuns, type AgentRun } from '../lib/api/agentRuns';
+import { fetchRecentRuns, type AgentRun } from '../lib/api/agentRuns';
 import {
   fetchGoals,
   fetchGoalsSummary,
@@ -13,13 +13,18 @@ export const GOALS_RECONNECT_MS = 5_000;
 /** The API sends a heartbeat every 15 s: this much silence means the connection is dead. */
 const SILENT_MS = 45_000;
 const TICK_MS = 1_000;
+/** Between two calls an agent may think or edit for minutes: this long it is listed as quiet. */
+const RECENT_MS = 10 * 60_000;
 
 export type GoalProject = Pick<GoalProjectSummary, 'projectId' | 'organizationId' | 'name' | 'acronym' | 'color'>;
 
 export interface GoalsLive {
   /** Running goals and goals that need the person, plus every goal the stream sent since. */
   goals: Map<string, GoalCard>;
+  /** Agents at work now, on a goal or not. */
   runs: AgentRun[];
+  /** Agents not heard of for a moment, and when they last were. */
+  quiet?: { run: AgentRun; seenAt: number }[];
   /** Goals with an open need. */
   needs: number;
   /** False until the stream and the list are both in, and again as soon as either is lost. */
@@ -46,11 +51,15 @@ function createStore() {
   /** Ids the stream changed while the list was being read: the list is older than they are. */
   let touched = new Set<string>();
 
+  const isQuiet = (seen: { seenAt: number }) => Date.now() - seen.seenAt > AGENT_RUN_ACTIVE_MS;
+  let quiet = 0;
+
   const emit = () => {
     snapshot = {
       goals,
       projects,
-      runs: [...runs.values()].map((seen) => seen.run),
+      runs: [...runs.values()].filter((seen) => !isQuiet(seen)).map((seen) => seen.run),
+      quiet: [...runs.values()].filter(isQuiet),
       needs: [...goals.values()].filter((goal) => goal.need).length,
       connected: open && loaded,
     };
@@ -58,8 +67,8 @@ function createStore() {
   };
 
   const setRun = (run: AgentRun, seenAt: number) => {
-    if (run.state === 'done') runs.delete(run.id);
-    else runs.set(run.id, { run, seenAt });
+    // A finished job leaves its agent free, not gone.
+    runs.set(run.id, { run: run.state === 'done' ? { ...run, task_id: null, job_id: null, step: null } : run, seenAt });
   };
 
   const lost = () => {
@@ -90,19 +99,10 @@ function createStore() {
         cards.push(...page.items);
         cursor = page.next;
       } while (cursor);
-      // ponytail: one agent-runs read per project with a running goal; a run list on the
-      // goals API would make this one call.
-      const busy = summary.filter((project) =>
-        cards.some((card) => card.stage === 'running' && card.projectId === project.projectId),
-      );
-      const lists = await Promise.all(
-        busy.map((project) =>
-          fetchAgentRuns(project.organizationId, project.projectId).catch((error: unknown) => {
-            console.error('Could not load working agents', error);
-            return { runs: [] as AgentRun[] };
-          }),
-        ),
-      );
+      const recent = await fetchRecentRuns().catch((error: unknown) => {
+        console.error('Could not load working agents', error);
+        return { runs: [] as AgentRun[] };
+      });
       if (stale()) return;
 
       const nextGoals = new Map(cards.map((card) => [card.id, card]));
@@ -112,9 +112,9 @@ function createStore() {
 
       for (const id of runs.keys()) if (!touched.has(id)) runs.delete(id);
       const now = Date.now();
-      for (const run of lists.flatMap((list) => list.runs)) {
+      for (const run of recent.runs) {
         const seenAt = Math.min(now, Date.parse(run.last_seen_at) || now);
-        if (!touched.has(run.id) && now - seenAt <= AGENT_RUN_ACTIVE_MS) setRun(run, seenAt);
+        if (!touched.has(run.id) && now - seenAt <= RECENT_MS) setRun(run, seenAt);
       }
 
       loaded = true;
@@ -170,11 +170,13 @@ function createStore() {
       lost();
       return;
     }
-    let pruned = false;
+    let changed = false;
     for (const [id, seen] of runs) {
-      if (now - seen.seenAt > AGENT_RUN_ACTIVE_MS) pruned = runs.delete(id);
+      if (now - seen.seenAt > RECENT_MS) changed = runs.delete(id);
     }
-    if (pruned) emit();
+    const before = quiet;
+    quiet = [...runs.values()].filter(isQuiet).length;
+    if (changed || quiet !== before) emit();
   }, TICK_MS);
   connect();
 

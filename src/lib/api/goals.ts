@@ -29,6 +29,8 @@ export interface GoalCard {
   /** Display ids not done yet. */
   waitsFor: string[];
   canStart: boolean;
+  /** Its discussion page, while that is open. */
+  discussionId?: string;
 }
 
 export interface Job {

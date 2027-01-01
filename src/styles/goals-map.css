@@ -1,0 +1,42 @@
+/* Map view of a project's goals. */
+.gmap { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: start; gap: 1rem; }
+.gmap > div { width: 100%; min-width: 0; }
+.gmap-areas { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+.gmap-area { min-width: 0; border: 1px solid var(--divider); border-radius: var(--radius-md); background: var(--bg-shell); }
+.gmap-area > header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem 0.75rem; padding: 0.875rem 1.125rem 0; }
+.gmap-area h2 { font-family: var(--font-body); font-size: var(--type-card); font-weight: 700; }
+.gmap-area > header span { color: var(--text-muted); font-size: var(--type-label); font-variant-numeric: tabular-nums; }
+.gmap-scroll { overflow-x: auto; scrollbar-width: thin; }
+.gmap-scene { position: relative; display: grid; gap: 1rem; min-width: min-content; padding: 0.75rem 1.125rem 1.125rem; }
+.gmap-scene > svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.gmap-scene path { fill: none; stroke: var(--text-muted); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.gmap-row { display: grid; justify-items: start; gap: 0.5rem; }
+.gmap-row + .gmap-row { padding-top: 0.875rem; border-top: 1px solid var(--divider); }
+.gmap-row h3 { display: flex; align-items: center; gap: 0.5rem; color: var(--text-soft); font-family: var(--font-body); font-size: var(--type-label); font-weight: 600; }
+.gmap-steps { display: grid; grid-template-columns: repeat(var(--gmap-steps), 14.5rem); gap: 2.75rem; }
+.gmap-steps > div { display: grid; align-content: start; gap: 0.5rem; }
+.gmap-loose { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 14.5rem), 1fr)); gap: 0.5rem; width: 100%; }
+
+.gmap .gmap-node { position: relative; display: flex; flex-direction: column; align-items: stretch; gap: 0.25rem; width: 100%; min-width: 0; min-height: 4.25rem; padding: 0.5rem 0.75rem 0.625rem; border: 1px solid var(--divider); border-radius: var(--radius-control); background: var(--bg-panel); color: var(--text-primary); font: inherit; text-align: left; cursor: pointer; transition: background-color var(--duration-micro) var(--ease-out), border-color var(--duration-micro) var(--ease-out); }
+.gmap-node small { display: flex; justify-content: space-between; gap: 0.5rem; color: var(--text-muted); font-size: var(--type-meta); }
+.gmap-node strong { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font-size: var(--type-label); font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; }
+.gmap-node > .gmap-need { align-self: flex-start; }
+.gmap-node .gmap-agent { overflow: hidden; display: block; color: var(--info-text); text-overflow: ellipsis; white-space: nowrap; }
+.gmap .gmap-node[data-stage='running'] { border-color: var(--link); }
+.gmap .gmap-node[data-stage='done'] { background: transparent; }
+.gmap .gmap-node[data-stage='done'] strong { color: var(--text-muted); font-weight: 500; }
+.gmap .gmap-node[data-need='true'] { border-color: var(--warning-text); }
+.gmap .gmap-node[data-found] { box-shadow: 0 0 0 3px var(--ring); }
+.gmap-node:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
+@media (hover: hover) and (pointer: fine) { .gmap .gmap-node:hover { background: var(--bg-control); } }
+
+.gmap-pages { --wf-gutter: 16px; display: flex; height: max(32rem, calc(100dvh - 15rem)); min-width: 0; color: var(--text); font: 600 var(--type-body)/1.5 var(--font-body); }
+
+@media (max-width: 1023px) {
+  .gmap-scene { min-width: 0; }
+  .gmap-scene > svg { display: none; }
+  .gmap-steps { grid-template-columns: minmax(0, 1fr); gap: 0.5rem; width: 100%; }
+  .gmap-steps > div:empty { display: none; }
+  .gmap-pages { height: auto; }
+}
+@media (prefers-reduced-motion: reduce) { .gmap .gmap-node { transition: none; } }

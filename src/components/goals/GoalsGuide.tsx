@@ -13,6 +13,7 @@ const SECTIONS: { icon: IconName; title: string; lines: [string, string][] }[] =
       ['Projects', 'every project as a card, with its board seen from far away.'],
       ['A project', 'its goals, from Backlog to Done.'],
       ['A system', 'one row for each feature.'],
+      ['The map', 'what comes before what, and the pages of the app.'],
     ],
   },
   {

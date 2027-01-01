@@ -8,6 +8,10 @@ export interface DiscussionOption {
   recommended?: boolean;
   good?: string[];
   bad?: string[];
+  /** What the option looks like: a page of the design, or a small drawing. */
+  design_page_id?: string;
+  design_board_id?: string;
+  html?: string;
 }
 
 export interface DiscussionStep {
@@ -38,7 +42,7 @@ export type DiscussionBlock =
   | (Base<'flow'> & { nodes: FlowNode[]; edges: FlowEdge[] })
   | (Base<'lanes'> & { lanes: Lane[]; summary?: SummaryLine[] })
   | (Base<'table'> & { columns: string[]; rows: string[][] })
-  | (Base<'picture'> & { evidence_id?: string; design_page_id?: string })
+  | (Base<'picture'> & { evidence_id?: string; design_page_id?: string; design_board_id?: string })
   | (Base<'sketch'> & { html: string })
   | Base<'note'>;
 

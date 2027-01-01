@@ -46,6 +46,52 @@ export function fetchDesign(
   return apiRequest<Design | null>(basePath(orgId, projectId));
 }
 
+/** The colors and corners a design uses most. */
+export interface DesignLook {
+  background: string;
+  surface: string | null;
+  text: string | null;
+  accent: string | null;
+  radius: number | null;
+  card_radius?: number | null;
+  line?: string | null;
+  title_font?: string | null;
+  text_font?: string | null;
+}
+
+/** Null for a project without a design. */
+export function fetchDesignLook(orgId: string, projectId: string): Promise<DesignLook | null> {
+  return apiRequest<DesignLook | null>(`${basePath(orgId, projectId)}/look`);
+}
+
+export interface DesignBoardRef { id: string; name: string; width: number }
+
+/** The boards of one page, without their layers. */
+export async function fetchDesignBoards(orgId: string, projectId: string, pageId: string): Promise<DesignBoardRef[]> {
+  const { nodes } = await apiRequest<{ nodes: { id: string; name: string; type: string; box: number[] }[] }>(
+    `${basePath(orgId, projectId)}/pages/${encodeURIComponent(pageId)}/outline?depth=0`,
+  );
+  return nodes
+    .filter((node) => node.type === 'board' || node.type === 'instance')
+    .map((node) => ({ id: node.id, name: node.name, width: node.box[2] }));
+}
+
+export async function fetchDesignPageName(orgId: string, projectId: string, pageId: string): Promise<string> {
+  const page = (await fetchDesignPages(orgId, projectId)).find((row) => row.id === pageId);
+  if (!page) throw new Error('This design page no longer exists');
+  return page.name;
+}
+
+/** One board as a picture, drawn by the API. */
+export async function fetchDesignBoardImage(orgId: string, projectId: string, pageId: string, boardId: string): Promise<string> {
+  const { image_base64 } = await apiRequest<{ image_base64?: string }>(
+    `${basePath(orgId, projectId)}/pages/${encodeURIComponent(pageId)}/inspect`,
+    { method: 'POST', body: { board_id: boardId } },
+  );
+  if (!image_base64) throw new Error('The board has no picture');
+  return `data:image/png;base64,${image_base64}`;
+}
+
 export function upsertDesign(
   orgId: string,
   projectId: string,

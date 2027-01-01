@@ -3,6 +3,7 @@ import { apiRequest, streamSse } from './client';
 /** An MCP agent working in a project (BR-AGENT-01). */
 export interface AgentRun {
   id: string;
+  project_id?: string;
   agent_name: string;
   owner_name: string;
   /** The viewer's own account runs this agent: only then may they Stop or Redirect it. */
@@ -27,6 +28,11 @@ const base = (orgId: string, projectId: string) =>
 
 export function fetchAgentRuns(orgId: string, projectId: string): Promise<{ runs: AgentRun[] }> {
   return apiRequest(base(orgId, projectId));
+}
+
+/** Agents seen in the last ten minutes in every project the person can read, on a goal or not. */
+export function fetchRecentRuns(): Promise<{ runs: AgentRun[] }> {
+  return apiRequest('/agent-runs');
 }
 
 export function sendAgentRunMessage(

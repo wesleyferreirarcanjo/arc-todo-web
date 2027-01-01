@@ -1,4 +1,5 @@
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { MemoryRouter, useLocation } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { GoalsLive } from '../../hooks/useGoalsLive';
 import type { AgentRun } from '../../lib/api/agentRuns';
@@ -33,8 +34,14 @@ const goal = (over: Partial<Goal>): Goal => ({
   ...over,
 });
 
-const show = (over: Partial<Goal>) =>
-  render(<GoalCard goal={goal(over)} where={null} color="#f00" onPick={vi.fn()} onOpen={vi.fn()} />);
+const Address = () => <output>{useLocation().pathname}</output>;
+const show = (over: Partial<Goal>, onOpen = vi.fn()) =>
+  render(
+    <MemoryRouter>
+      <GoalCard goal={goal(over)} where={null} color="#f00" onPick={vi.fn()} onOpen={onOpen} />
+      <Address />
+    </MemoryRouter>,
+  );
 
 afterEach(() => {
   cleanup();
@@ -65,6 +72,25 @@ describe('GoalCard', () => {
     show({ stage: 'running' });
     expect(screen.getByRole('button', { name: 'Claude 1 is working on #pos-1' })).toBeInTheDocument();
     expect(screen.getByText('Turning it on')).toBeInTheDocument();
+  });
+
+  it('opens the discussion page from the card, until the goal is done', () => {
+    show({ stage: 'discuss', discussionId: 'd1' });
+    fireEvent.click(screen.getByRole('button', { name: 'Open the discussion of #pos-1' }));
+    expect(screen.getByRole('status')).toHaveTextContent('/discuss/d1');
+    cleanup();
+    show({ stage: 'done', discussionId: 'd1' });
+    expect(screen.queryByRole('button', { name: /discussion/ })).toBeNull();
+  });
+
+  it('opens the goal for a review only when the person is asked', () => {
+    const onOpen = vi.fn();
+    show({ stage: 'running', need: { id: 'n', kind: 'approve', question: 'q' } }, onOpen);
+    fireEvent.click(screen.getByRole('button', { name: 'Review #pos-1' }));
+    expect(onOpen).toHaveBeenCalledOnce();
+    cleanup();
+    show({ stage: 'running' });
+    expect(screen.queryByRole('button', { name: /Review/ })).toBeNull();
   });
 
   it('offers the box only on a ready card that does not need the person', () => {

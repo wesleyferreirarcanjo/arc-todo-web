@@ -7,6 +7,7 @@ const fake = vi.hoisted(() => ({
   end: () => undefined as void,
   streams: 0,
   lists: 0,
+  runs: [] as unknown[],
 }));
 
 const card = (id: string, extra: Partial<GoalCard> = {}) =>
@@ -25,7 +26,7 @@ vi.mock('../lib/api/goals', () => ({
     return () => undefined;
   },
 }));
-vi.mock('../lib/api/agentRuns', () => ({ fetchAgentRuns: async () => ({ runs: [] }) }));
+vi.mock('../lib/api/agentRuns', () => ({ fetchRecentRuns: async () => ({ runs: fake.runs }) }));
 
 const { useGoalsLive } = await import('./useGoalsLive');
 
@@ -70,4 +71,26 @@ it('is not live after a long silence', async () => {
   await flush();
   await act(() => vi.advanceTimersByTimeAsync(46_000));
   expect(result.current.connected).toBe(false);
+});
+
+it('lists an agent without a goal, then as quiet, then no more', async () => {
+  const run = (id: string, over = {}) => ({ id, project_id: 'p1', agent_name: id, task_id: null, last_seen_at: new Date().toISOString(), ...over });
+  fake.runs = [run('loose')];
+  const { result } = renderHook(() => useGoalsLive());
+  act(() => fake.send('heartbeat', null));
+  await flush();
+  act(() => fake.send('run', run('free', { task_id: 'a', state: 'done' })));
+  // An agent that finished its job is still there, on no goal.
+  expect(result.current.runs.map((r) => [r.id, r.task_id])).toEqual([['loose', null], ['free', null]]);
+  const beat = async (seconds: number) => {
+    for (let at = 0; at < seconds; at += 30) {
+      await act(() => vi.advanceTimersByTimeAsync(30_000));
+      act(() => fake.send('heartbeat', null));
+    }
+  };
+  await beat(120);
+  expect([result.current.runs.length, result.current.quiet?.length]).toEqual([0, 2]);
+  await beat(540);
+  expect(result.current.quiet).toEqual([]);
+  fake.runs = [];
 });

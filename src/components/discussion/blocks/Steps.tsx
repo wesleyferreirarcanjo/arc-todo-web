@@ -1,18 +1,20 @@
 import { useEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
-import { Button, Icon, IconButton, Pressable, Radio, Textarea } from 'arc-frontend/react';
+import { Badge, IconButton, Segmented } from 'arc-frontend/react';
 import { useMotionTransition } from '../../../lib/motion/useMotionTransition';
 import type { StepsValue } from '../../../lib/api/discussions';
+import { CommentField } from '../../goals/CommentField';
 import type { AnswerProps, BlockOf } from './types';
 
-const REACTIONS = {
-  good: ['Good', 'check'], change: ['Change it', 'pencil'], later: ['Not now', 'pause'],
-} as const;
-type Reaction = keyof typeof REACTIONS;
+const REACTIONS = [
+  { value: 'good', label: 'Good', icon: 'check' },
+  { value: 'change', label: 'Change it', icon: 'pencil' },
+  { value: 'later', label: 'Not now', icon: 'pause' },
+] as const;
+type Reaction = (typeof REACTIONS)[number]['value'];
 
 export function Steps({ block, answer, onAnswer, readOnly }: AnswerProps & { block: BlockOf<'steps'> }) {
   const { base } = useMotionTransition();
-  const [open, setOpen] = useState(() => block.steps.slice(0, 1).map((s) => s.id));
   const [moved, setMoved] = useState('');
   const pressed = useRef<HTMLButtonElement | null>(null);
   const stored = typeof answer?.value === 'object' ? answer.value : undefined;
@@ -54,63 +56,33 @@ export function Steps({ block, answer, onAnswer, readOnly }: AnswerProps & { blo
   return (
     <>
       {block.title && <h2>{block.title}</h2>}
-      {answer?.stale && <p className="question-mark">Changed, look again</p>}
+      {answer?.stale && <Badge tone="warning" className="question-stale">Changed, look again</Badge>}
       <ol className="steps">
         {order.map((id, index) => {
           const step = byId.get(id)!;
-          const isOpen = open.includes(id);
           const reaction = value.reactions[id];
           return (
-            <motion.li key={id} layout="position" transition={base} className="steps-item" data-open={isOpen}>
+            <motion.li key={id} layout="position" transition={base} className="steps-item" data-reaction={reaction}>
               <span className="steps-number" aria-hidden="true">{index + 1}</span>
-              <div className="steps-card">
-                <div className="steps-row">
-                  <h3>
-                    <Pressable className="steps-head" aria-expanded={isOpen}
-                      onClick={() => setOpen((ids) => (isOpen ? ids.filter((o) => o !== id) : [...ids, id]))}>
-                      <span className="steps-chevron"><Icon name="chevron-right" /></span>
-                      <span>
-                        {step.title}
-                        <span className="steps-marks">
-                          {step.built && <span className="question-pill">Built</span>}
-                          {reaction && (
-                            <span className="question-pill" data-reaction={reaction}>
-                              <Icon name={REACTIONS[reaction][1]} />{REACTIONS[reaction][0]}
-                            </span>
-                          )}
-                          {value.comments[id]?.trim() && <span className="question-pill">Comment</span>}
-                        </span>
-                      </span>
-                    </Pressable>
-                  </h3>
-                  <IconButton icon="arrow-up" label={`Move earlier: ${step.title}`}
-                    aria-disabled={index === 0 || readOnly} onClick={(e) => move(index, -1, e.currentTarget)} />
-                  <IconButton icon="arrow-down" label={`Move later: ${step.title}`}
-                    aria-disabled={index === order.length - 1 || readOnly} onClick={(e) => move(index, 1, e.currentTarget)} />
-                </div>
-                {isOpen && (
-                  <div className="steps-body discussion-in">
-                    {(step.what || step.gets) && (
-                      <dl className="steps-facts">
-                        {step.what && <div><dt>What you get</dt><dd>{step.what}</dd></div>}
-                        {step.gets && <div><dt>What gets built</dt><dd>{step.gets}</dd></div>}
-                      </dl>
-                    )}
-                    <fieldset className="steps-reaction" disabled={readOnly}>
-                      <legend>Your reaction</legend>
-                      {(Object.keys(REACTIONS) as Reaction[]).map((r) => (
-                        <span key={r} className="steps-chip" data-on={reaction === r}>
-                          <Radio label={REACTIONS[r][0]} name={`${block.id}-${id}`} checked={reaction === r}
-                            onChange={() => react(id, r)} />
-                        </span>
-                      ))}
-                      {reaction && <Button variant="quiet" onClick={() => react(id)}>Remove reaction</Button>}
-                    </fieldset>
-                    <label className="question-comment">
-                      Comment
-                      <Textarea rows={2} disabled={readOnly} value={value.comments[id] ?? ''}
-                        onChange={(e) => save({ comments: { ...value.comments, [id]: e.target.value } })} />
-                    </label>
+              <div className="steps-body">
+                <h3>{step.title}{step.built && <Badge tone="success">Built</Badge>}</h3>
+                {step.what && <p>{step.what}</p>}
+                {step.gets && <p className="steps-gets">{step.gets}</p>}
+              </div>
+              <div className="steps-answer">
+                <Segmented label={`Your reaction: ${step.title}`} options={[...REACTIONS]} value={reaction ?? ''}
+                  disabled={readOnly} onSelect={(next) => react(id, next as Reaction)} />
+                {reaction && !readOnly && (
+                  <IconButton icon="close" size="sm" label={`Remove reaction: ${step.title}`} onClick={() => react(id)} />
+                )}
+                <CommentField about={step.title} value={value.comments[id] ?? ''} disabled={readOnly}
+                  onChange={(comment) => save({ comments: { ...value.comments, [id]: comment } })} />
+                {!readOnly && order.length > 1 && (
+                  <div className="steps-move">
+                    <IconButton icon="arrow-up" size="sm" label={`Move earlier: ${step.title}`}
+                      aria-disabled={index === 0} onClick={(e) => move(index, -1, e.currentTarget)} />
+                    <IconButton icon="arrow-down" size="sm" label={`Move later: ${step.title}`}
+                      aria-disabled={index === order.length - 1} onClick={(e) => move(index, 1, e.currentTarget)} />
                   </div>
                 )}
               </div>

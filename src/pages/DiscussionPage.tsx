@@ -1,9 +1,8 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
-import { Button, ConfirmDialog, Dialog, Icon, Notice, Textarea } from 'arc-frontend/react';
+import { Button, ConfirmDialog, Dialog, Icon, Notice, PageHeading, Textarea } from 'arc-frontend/react';
 import { DiscussionBar } from '../components/discussion/DiscussionBar';
 import { Choice } from '../components/discussion/blocks/Choice';
-import { Compare } from '../components/discussion/blocks/Compare';
 import { Flow } from '../components/discussion/blocks/Flow';
 import { Lanes } from '../components/discussion/blocks/Lanes';
 import { Note } from '../components/discussion/blocks/Note';
@@ -14,7 +13,7 @@ import { Table } from '../components/discussion/blocks/Table';
 import { Text } from '../components/discussion/blocks/Text';
 import type { Active, AnswerProps } from '../components/discussion/blocks/types';
 import { ApiError } from '../lib/api/client';
-import { fetchDesign } from '../lib/api/design';
+import { fetchDesign, fetchDesignLook, type DesignLook } from '../lib/api/design';
 import {
   fetchDiscussion, fetchDiscussionById, saveDiscussionAnswers,
   type Answer, type AnswerInput, type AnswerPatch, type Discussion, type DiscussionBlock, type DiscussionPlace,
@@ -23,7 +22,8 @@ import {
 import { fetchProject } from '../lib/api/projects';
 import { getProjectColor } from '../lib/color/entityColor';
 import { useDesignFonts } from '../lib/design/fonts';
-import { designFamily } from '../lib/design/nodeDefaults';
+import { designFamily, fontStack } from '../lib/design/nodeDefaults';
+import { pageLook } from '../lib/discussions/look';
 import { userMessage, WEB_ERROR } from '../lib/errors/messages';
 import type { DesignFont } from '../types/design';
 import { GoalChip } from '../components/goals/GoalChip';
@@ -166,34 +166,60 @@ function useDiscussion(id: string, queryOrg: string | null, queryProject: string
   return { place, discussion, error, unsent, answer, flush, reload, latest: () => serverRef.current };
 }
 
-/** The project's color and, when its design has them, its fonts. Layout and controls stay Arc Todo's. */
+const lookKey = (projectId: string) => `arc-todo-look:${projectId}`;
+
+interface Look { name: string; color?: string; design: DesignLook | null }
+
+/** The look read last time, so the page does not change colors while it opens. */
+function keptLook(projectId?: string): Look | null {
+  try {
+    return projectId ? (JSON.parse(localStorage.getItem(lookKey(projectId)) ?? 'null') as Look | null) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** The page looks like the project it is about: colors, corners and fonts of its design. */
 function useProjectLook(place: DiscussionPlace | null) {
-  const [color, setColor] = useState<string>();
+  const [read, setRead] = useState<Look | null>(null);
   const [fonts, setFonts] = useState<DesignFont[]>([]);
   useEffect(() => {
-    if (!place) return;
-    fetchProject(place.orgId, place.projectId).then((p) => setColor(getProjectColor(p)), () => {});
-    fetchDesign(place.orgId, place.projectId).then((d) => setFonts(d?.fonts ?? []), () => {});
+    if (!place) return undefined;
+    let stopped = false;
+    const { orgId, projectId } = place;
+    Promise.all([fetchProject(orgId, projectId), fetchDesignLook(orgId, projectId).catch(() => null)]).then(([project, design]) => {
+      if (stopped) return;
+      const next = { name: project.name, color: getProjectColor(project), design };
+      setRead(next);
+      try {
+        localStorage.setItem(lookKey(projectId), JSON.stringify(next));
+      } catch {
+        // Storage is blocked: the look is read again next time.
+      }
+    }, () => {});
+    fetchDesign(orgId, projectId).then((d) => { if (!stopped) setFonts(d?.fonts ?? []); }, () => {});
+    return () => { stopped = true; };
   }, [place]);
   const ready = useDesignFonts(place?.orgId, place?.projectId, fonts);
-  const style: Record<string, string> = {};
-  if (color) {
-    style['--accent'] = color;
-    style['--gradient-accent'] = color;
-  }
+  const look = read ?? keptLook(place?.projectId);
+  const mine = document.documentElement.dataset.theme === 'light' ? 'light' : 'dark';
+  const { theme, tokens } = pageLook(look?.design ?? null, look?.color, mine);
+  const style: Record<string, string> = { ...tokens };
   // ponytail: a design does not say which family is for titles; the first is, the second is for text.
   const families = [...new Set(fonts.map((f) => f.family))];
-  if (ready && families.length) {
+  const design = look?.design;
+  if (design?.title_font && design.text_font) {
+    style['--font-display'] = fontStack(design.title_font);
+    style['--font-body'] = fontStack(design.text_font);
+  } else if (ready && families.length) {
     style['--font-display'] = `"${designFamily(families[0])}", Newsreader, Georgia, serif`;
     style['--font-body'] = `"${designFamily(families[1] ?? families[0])}", Figtree, system-ui, sans-serif`;
   }
-  return { color, style: style as CSSProperties };
+  return { name: look?.name, color: look?.color, theme, style: style as CSSProperties };
 }
 
 type Question = Extract<DiscussionBlock, { kind: 'choice' | 'compare' }>;
 const isQuestion = (b: DiscussionBlock): b is Question => b.kind === 'choice' || b.kind === 'compare';
-
-const isDrawing = (b: DiscussionBlock) => b.kind === 'flow' || b.kind === 'lanes';
 
 /** Every `when` of a drawing, one entry for each part that has it. */
 function conditions(block: DiscussionBlock): When[] {
@@ -211,36 +237,6 @@ function activeOptions(discussion: Discussion): Active {
   }));
 }
 
-interface Group { kind: 'single' | 'cards' | 'split' | 'pane'; blocks: DiscussionBlock[] }
-
-/** Questions sit two to a row; a drawing that follows only the question before it stands beside it. */
-function groups(blocks: DiscussionBlock[]): Group[] {
-  const out: Group[] = [];
-  for (let i = 0; i < blocks.length; i += 1) {
-    const block = blocks[i];
-    if (!isQuestion(block)) {
-      const before = out[out.length - 1];
-      const followed = isDrawing(block) ? conditions(block).flatMap(Object.keys) : [];
-      if (before?.kind === 'cards' && followed.length && followed.every((key) => before.blocks.some((b) => b.id === key))) {
-        before.kind = 'pane';
-        before.blocks.push(block);
-      } else out.push({ kind: 'single', blocks: [block] });
-      continue;
-    }
-    const next = blocks[i + 1];
-    const keys = next && isDrawing(next) ? conditions(next).flatMap(Object.keys) : [];
-    if (keys.length && keys.every((key) => key === block.id)) {
-      out.push({ kind: 'split', blocks: [block, next] });
-      i += 1;
-      continue;
-    }
-    const last = out[out.length - 1];
-    if (last?.kind === 'cards' && !block.title) last.blocks.push(block);
-    else out.push({ kind: 'cards', blocks: [block] });
-  }
-  return out;
-}
-
 function Block({ block, discussion, place, ...answering }: {
   block: DiscussionBlock; discussion: Discussion; place: DiscussionPlace;
 } & AnswerProps) {
@@ -248,8 +244,11 @@ function Block({ block, discussion, place, ...answering }: {
   switch (block.kind) {
     case 'text': return <>{title}<Text block={block} /></>;
     case 'steps': return <Steps block={block} {...answering} />;
-    case 'choice': return <Choice block={block} {...answering} />;
-    case 'compare': return <Compare block={block} {...answering} />;
+    case 'choice':
+    case 'compare': {
+      const heading = block.title !== block.question && block.question ? title : null;
+      return <>{heading}<Choice block={block} place={place} {...answering} /></>;
+    }
     case 'flow':
     case 'lanes': {
       const active = activeOptions(discussion);
@@ -287,7 +286,7 @@ export function DiscussionPage() {
 
 function DiscussionView({ id, org, project }: { id: string; org: string | null; project: string | null }) {
   const { place, discussion, error, unsent, answer, flush, reload, latest } = useDiscussion(id, org, project);
-  const { color, style } = useProjectLook(place);
+  const { name, color, theme, style } = useProjectLook(place);
   /** Null while closed; `blocked` when the browser refused to copy. */
   const [preview, setPreview] = useState<{ blocked: boolean } | null>(null);
   const [copied, setCopied] = useState(false);
@@ -326,7 +325,7 @@ function DiscussionView({ id, org, project }: { id: string; org: string | null; 
 
   const readOnly = discussion.state === 'closed';
   const questions = discussion.blocks.filter(isQuestion);
-  // A first paragraph without a title introduces the page, so it sits in the header.
+  // A first paragraph without a title introduces the page, so it sits under the page title.
   const first = discussion.blocks[0];
   const lead = first?.kind === 'text' && !first.title ? first : undefined;
   const body = lead ? discussion.blocks.slice(1) : discussion.blocks;
@@ -359,46 +358,36 @@ function DiscussionView({ id, org, project }: { id: string; org: string | null; 
   }
 
   return (
-    <div className="discussion" style={style}>
+    <div className="discussion" data-theme={theme} style={style}>
       <a className="discussion-skip" href="#discussion-main">Skip to the discussion</a>
       <header className="discussion-head arc-frame">
         <div className="discussion-wrap">
-          <Link to="/board" className="discussion-brand"><Icon name="brand" />Arc Todo</Link>
-          <div className="goal-chip-row">
-            <p className="discussion-kicker">Discussion</p>
-            <GoalChip orgId={place.orgId} projectId={place.projectId} kind="discussion" refId={id} />
-          </div>
-          <h1>{discussion.title}</h1>
-          {lead && <Text block={lead} />}
+          <Link to="/board" className="discussion-brand" aria-label={name ? `${name}, back to Arc Todo` : undefined}>
+            {name ? <span className="discussion-mark" aria-hidden="true">{name[0]}</span> : <Icon name="brand" />}{name ?? 'Arc Todo'}
+          </Link>
+          <GoalChip orgId={place.orgId} projectId={place.projectId} kind="discussion" refId={id} />
         </div>
       </header>
 
       <main id="discussion-main" className="discussion-wrap">
+        <div className="discussion-title">
+          <PageHeading title={discussion.title} />
+          {lead && <Text block={lead} />}
+        </div>
         {readOnly && <Notice title="This discussion is closed. Answers cannot change." />}
         {unsent && (
           <Notice tone="attention" title={unsent === 'offline'
             ? 'You are offline. Your answers are kept on this device and sent later.'
             : 'Your latest answers were not saved. Arc Todo will try again.'} />
         )}
-        {groups(body).map((group) => {
-          const [head] = group.blocks;
-          const heading = isQuestion(head) && head.title !== head.question ? head.title : undefined;
-          return (
-            <section key={head.id} className="discussion-block discussion-in" data-group={group.kind}>
-              {heading && <h2>{heading}</h2>}
-              <div className="discussion-row">
-                {group.blocks.map((block) => (
-                  <div key={block.id} className="discussion-part" data-kind={block.kind}>
-                    <Block block={block} discussion={discussion} place={place} readOnly={readOnly}
-                      answer={discussion.answers[block.id]} onAnswer={(next) => answer(block.id, next)} />
-                  </div>
-                ))}
-              </div>
-            </section>
-          );
-        })}
+        {body.map((block) => (
+          <section key={block.id} className="discussion-block discussion-in" data-kind={block.kind}>
+            <Block block={block} discussion={discussion} place={place} readOnly={readOnly}
+              answer={discussion.answers[block.id]} onAnswer={(next) => answer(block.id, next)} />
+          </section>
+        ))}
         {!readOnly && Object.keys(discussion.answers).length > 0 && (
-          <Button variant="quiet" onClick={() => setClearing(true)}>Clear my answers</Button>
+          <Button className="discussion-clear" variant="quiet" size="sm" onClick={() => setClearing(true)}>Clear my answers</Button>
         )}
       </main>
 

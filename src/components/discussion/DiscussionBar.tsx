@@ -36,7 +36,7 @@ export function DiscussionBar({ decided, canAccept, canUndo, copied, readOnly, o
           <span className="discussion-wide">Preview</span>
         </Button>
         <Button variant="primary" icon={copied ? 'check' : undefined} onClick={onCopy}>
-          {copied ? 'Copied' : 'Copy for the AI'}
+          {copied ? 'Copied' : <span>Copy<span className="discussion-wide"> for the AI</span></span>}
         </Button>
       </div>
     </div>

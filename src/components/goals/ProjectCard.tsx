@@ -34,12 +34,13 @@ interface Props {
   armed: boolean;
 }
 
-/** The agents on running goals of this project that do not wait for the person. */
-function agentsOf({ row, goals, runs }: Props): { run: AgentRun; goal: GoalCard }[] {
+/** The agents at work in this project: on a running goal that does not wait for the person, or on no goal. */
+function agentsOf({ row, goals, runs }: Props): { run: AgentRun; goal?: GoalCard }[] {
   return runs.flatMap((run) => {
     const goal = run.task_id ? goals.get(run.task_id) : undefined;
-    const on = goal?.projectId === row.projectId && goal.stage === 'running' && !goal.need && !goal.stopped;
-    return goal && on ? [{ run, goal }] : [];
+    if (!goal) return run.project_id === row.projectId ? [{ run }] : [];
+    const on = goal.projectId === row.projectId && goal.stage === 'running' && !goal.need && !goal.stopped;
+    return on ? [{ run, goal }] : [];
   });
 }
 
@@ -54,7 +55,7 @@ function MiniBoard({ row, working, armed }: { row: GoalProjectSummary; working: 
           <div key={stage.id} className="goal-mini-column" data-more={list.length > BLOCKS || undefined}>
             <div className="goal-mini-stack">
               {list.slice(0, BLOCKS).map((block) => {
-                const run = working.find((line) => line.goal.id === block.id)?.run;
+                const run = working.find((line) => line.goal?.id === block.id)?.run;
                 return (
                   <motion.span
                     // A new key mounts the block again: framer-motion reads `layoutId` only then.
@@ -123,12 +124,12 @@ function Now(props: Props & { working: ReturnType<typeof agentsOf> }) {
             <li key={run.id}>
               <strong>{run.agent_name}</strong>
               <motion.span
-                key={run.step ?? goal.title}
+                key={run.step ?? goal?.title ?? 'none'}
                 initial={reducedMotion ? false : { opacity: 0 }}
                 animate={{ opacity: 1 }}
                 transition={fast}
               >
-                {run.step ?? goal.title}
+                {run.step ?? goal?.title ?? 'Working without a goal'}
               </motion.span>
             </li>
           ))}
