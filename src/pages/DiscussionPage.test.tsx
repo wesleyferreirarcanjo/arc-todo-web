@@ -303,4 +303,32 @@ describe('discussion page', () => {
       vi.unstubAllGlobals();
     }
   });
+
+  it('goes back and forward between pages and keeps each one\'s answers', async () => {
+    vi.stubGlobal('scrollTo', vi.fn());
+    const pages = [{ id: 'd1', title: 'The new Arc Todo' }];
+    const second: Discussion = { ...server, id: 'd2', title: 'Details', answers: {}, pages };
+    server.pages = pages;
+    api.fetchDiscussion.mockImplementation(async (_place, id) => structuredClone(id === 'd2' ? second : server));
+    await open();
+    expect(screen.queryByText(/Page 1 of/)).toBeNull();
+    fireEvent.click(radio('How many agents?', /^6/));
+    await wait(600);
+
+    // The AI writes the next page while this one is open.
+    pages.push({ id: 'd2', title: 'Details' });
+    await wait(5000);
+    fireEvent.click(screen.getByRole('link', { name: 'Open it' }));
+    await wait(0);
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Details');
+    expect(screen.getAllByText('Page 2 of 2')).toHaveLength(2);
+    expect(document.activeElement).toBe(screen.getByRole('main'));
+    expect((radio('How many agents?', /^6/) as HTMLInputElement).checked).toBe(false);
+
+    fireEvent.click(screen.getAllByRole('link', { name: 'Back to The new Arc Todo' })[0]);
+    await wait(0);
+    expect((radio('How many agents?', /^6/) as HTMLInputElement).checked).toBe(true);
+    expect(api.fetchDiscussion.mock.lastCall?.[0]).toEqual({ orgId: 'o', projectId: 'p' });
+    vi.unstubAllGlobals();
+  });
 });

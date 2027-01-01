@@ -70,6 +70,12 @@ export interface Answer extends AnswerInput {
 
 export type AnswerPatch = Record<string, AnswerInput | null>;
 
+/** One page of a discussion that goes on over several. */
+export interface DiscussionPageRef {
+  id: string;
+  title: string;
+}
+
 export interface Discussion {
   id: string;
   organization_id: string;
@@ -82,6 +88,8 @@ export interface Discussion {
   /** The text to paste into any AI, written by the API. */
   copy_text: string;
   task_ids?: string[];
+  /** Every page of the discussion, first to last, this one included. */
+  pages?: DiscussionPageRef[];
 }
 
 export interface DiscussionPlace {

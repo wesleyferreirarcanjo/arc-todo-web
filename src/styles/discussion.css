@@ -25,6 +25,20 @@ main.discussion-wrap { padding-block: 2rem 3rem; }
 .discussion-block:is([data-kind='choice'], [data-kind='compare']) + .discussion-block:is([data-kind='flow'], [data-kind='lanes']):not(:has(h2)) { padding-top: 1rem; }
 .discussion-block[data-kind='note'] textarea { width: 100%; }
 .discussion-clear { margin-top: 1.5rem; }
+main.discussion-wrap:focus { outline: none; }
+
+/* Back and forward between the pages of one discussion. */
+.discussion-turn { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 0.5rem; }
+.discussion-title:not(:first-child) { margin-top: 1rem; }
+.discussion-block ~ .discussion-turn { margin-top: 2.5rem; padding-top: 0.75rem; border-top: 1px solid var(--divider); }
+.discussion-turn a { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 2.75rem; padding-inline: 0.75rem; margin-inline: -0.75rem; border-radius: var(--radius-control); color: var(--link); font-weight: 600; text-decoration: none; transition: background-color var(--duration-micro) var(--ease-out); --arc-icon-size: 16px; }
+.discussion-turn a:focus-visible { outline: 3px solid var(--ring); }
+.discussion-turn > :last-child { justify-self: end; }
+.discussion-turn > :first-child { justify-self: start; }
+.discussion-turn-at { color: var(--text-muted); font-size: var(--type-label); font-variant-numeric: tabular-nums; }
+@media (hover: hover) and (pointer: fine) { .discussion-turn a:hover { background: var(--bg-control); } }
+.discussion-arrived { margin-top: 1.5rem; }
+.discussion-arrived a { display: inline-flex; align-items: center; min-height: 2.75rem; color: var(--link); font-weight: 600; }
 
 .discussion-text { display: grid; gap: 0.75rem; max-width: 65ch; color: var(--text-soft); font-size: var(--type-card); line-height: 1.55; }
 .discussion-text p { margin: 0; }

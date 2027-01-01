@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
-import { Link, useParams, useSearchParams } from 'react-router-dom';
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom';
 import { Button, ConfirmDialog, Dialog, Field, Icon, Notice, PageHeading, Textarea } from 'arc-frontend/react';
 import { DiscussionBar } from '../components/discussion/DiscussionBar';
 import { NotClear } from '../components/discussion/NotClear';
+import { PageTurn } from '../components/discussion/PageTurn';
 import { Choice } from '../components/discussion/blocks/Choice';
 import { Flow } from '../components/discussion/blocks/Flow';
 import { Lanes } from '../components/discussion/blocks/Lanes';
@@ -66,6 +67,8 @@ function useDiscussion(id: string, queryOrg: string | null, queryProject: string
   const [server, setServer] = useState<Discussion | null>(null);
   const [pending, setPending] = useState<AnswerPatch>(() => readPending(id));
   const [error, setError] = useState<string | null>(null);
+  /** A next page was written while this one is open. */
+  const [arrived, setArrived] = useState(false);
   const [unsent, setUnsent] = useState<'offline' | 'refused' | null>(null);
   const pendingRef = useRef(pending);
   const serverRef = useRef(server);
@@ -98,6 +101,7 @@ function useDiscussion(id: string, queryOrg: string | null, queryProject: string
         setPlace(at);
       }
       if (mine !== generation.current) return;
+      if (serverRef.current && (next.pages?.length ?? 1) > (serverRef.current.pages?.length ?? 1)) setArrived(true);
       show(next);
       // An unsent answer for a part the page no longer has would be refused with all the others.
       const ids = new Set([PAGE_KEY, ...next.blocks.map((b) => b.id)]);
@@ -164,7 +168,7 @@ function useDiscussion(id: string, queryOrg: string | null, queryProject: string
   }, [flush, reload, send]);
 
   const discussion = server && { ...server, answers: overlay(server.answers, pending) };
-  return { place, discussion, error, unsent, answer, flush, reload, latest: () => serverRef.current };
+  return { place, discussion, error, arrived, unsent, answer, flush, reload, latest: () => serverRef.current };
 }
 
 const lookKey = (projectId: string) => `arc-todo-look:${projectId}`;
@@ -290,8 +294,9 @@ export function DiscussionPage() {
 }
 
 function DiscussionView({ id, org, project }: { id: string; org: string | null; project: string | null }) {
-  const { place, discussion, error, unsent, answer, flush, reload, latest } = useDiscussion(id, org, project);
-  const { name, color, theme, style } = useProjectLook(place);
+  const { place, discussion, error, arrived, unsent, answer, flush, reload, latest } = useDiscussion(id, org, project);
+  const asked = useMemo(() => (org && project ? { orgId: org, projectId: project } : null), [org, project]);
+  const { name, color, theme, style } = useProjectLook(asked ?? place);
   /** Null while closed; `blocked` when the browser refused to copy. */
   const [preview, setPreview] = useState<{ blocked: boolean } | null>(null);
   const [copied, setCopied] = useState(false);
@@ -299,12 +304,23 @@ function DiscussionView({ id, org, project }: { id: string; org: string | null; 
   const [clearing, setClearing] = useState(false);
   const [improving, setImproving] = useState(false);
   const textRef = useRef<HTMLTextAreaElement>(null);
+  const mainRef = useRef<HTMLElement>(null);
+  const { state, search } = useLocation();
+  const turned = !!(state as { turned?: boolean } | null)?.turned;
+  const loaded = !!discussion;
   const title = discussion?.title;
 
   useEffect(() => {
     document.title = `${title ?? 'Discussion'} · Arc Todo`;
     return () => { document.title = 'Arc Todo'; };
   }, [title]);
+
+  // Turning a page starts at its top, also for the keyboard and a screen reader.
+  useEffect(() => {
+    if (!turned || !loaded) return;
+    window.scrollTo(0, 0);
+    mainRef.current?.focus({ preventScroll: true });
+  }, [turned, loaded]);
 
   useEffect(() => {
     if (!copied) return undefined;
@@ -319,17 +335,18 @@ function DiscussionView({ id, org, project }: { id: string; org: string | null; 
 
   if (!discussion || !place) {
     return (
-      <main className="discussion discussion-wrap">
+      <div className="discussion" data-theme={theme} style={style}><main className="discussion-wrap">
         {error ? (
           <Notice tone="danger" title={error} actions={<Button onClick={() => void reload()}>Try again</Button>} />
         ) : (
           <p className="status-message" aria-busy="true">Loading discussion...</p>
         )}
-      </main>
+      </main></div>
     );
   }
 
   const readOnly = discussion.state === 'closed';
+  const newest = discussion.pages?.[discussion.pages.length - 1];
   const questions = discussion.blocks.filter(isQuestion);
   // A first paragraph without a title introduces the page, so it sits under the page title.
   const first = discussion.blocks[0];
@@ -390,7 +407,8 @@ function DiscussionView({ id, org, project }: { id: string; org: string | null; 
         </div>
       </header>
 
-      <main id="discussion-main" className="discussion-wrap">
+      <main id="discussion-main" ref={mainRef} tabIndex={-1} className="discussion-wrap">
+        <PageTurn id={id} pages={discussion.pages} label="Pages of this discussion" />
         <div className="discussion-title">
           <PageHeading title={discussion.title} />
           {lead && <Text block={lead} />}
@@ -414,6 +432,12 @@ function DiscussionView({ id, org, project }: { id: string; org: string | null; 
         {!readOnly && Object.keys(discussion.answers).length > 0 && (
           <Button className="discussion-clear" variant="quiet" size="sm" onClick={() => setClearing(true)}>Clear my answers</Button>
         )}
+        {arrived && newest && newest.id !== id && (
+          <div className="discussion-arrived discussion-in">
+            <Notice icon="check" title="The next page is ready" actions={<Link to={{ pathname: `/discuss/${newest.id}`, search }} state={{ turned: true }}>Open it</Link>} />
+          </div>
+        )}
+        <PageTurn id={id} pages={discussion.pages} label="Pages of this discussion, end of page" />
       </main>
 
       <DiscussionBar
