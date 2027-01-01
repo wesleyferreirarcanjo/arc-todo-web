@@ -156,6 +156,7 @@ describe('Layout flat sidebar', () => {
       'All tasks',
       'Goals',
       'Organizations',
+      'News',
       'Diagrams',
       'Wireframes',
       'Design',

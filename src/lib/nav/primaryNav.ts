@@ -60,6 +60,7 @@ export const primaryNav: PrimaryNavEntry[] = [
       pathname === '/organizations' ||
       (pathname.startsWith('/organizations/') && !PROJECT_MAKE_HUB.test(pathname)),
   }),
+  link({ to: '/news', label: 'News', icon: 'news' }),
   {
     kind: 'group',
     id: 'make',

@@ -129,6 +129,7 @@ describe('MobileBoardFab Navigate labels', () => {
     expect(screen.getAllByRole('menuitem').map((item) => item.textContent?.trim())).toEqual([
       'Back',
       'Organizations',
+      'News',
       'Make',
       'Devices',
     ]);
@@ -173,6 +174,7 @@ describe('MobileBoardFab Navigate labels', () => {
       'Back',
       'Goals',
       'Organizations',
+      'News',
       'Make',
       'Devices',
       'Operate',
