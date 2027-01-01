@@ -75,13 +75,15 @@ interface FoldProps<T> {
    * ponytail: kept until the window shows another goal; refetch on the live event if old cards still change.
    */
   load?: () => Promise<T>;
+  defaultOpen?: boolean;
+  onToggle?: (open: boolean) => void;
   children: (data: T) => ReactNode;
 }
 
-function Fold<T>({ title, count, aside, className, load, children }: FoldProps<T>) {
+function Fold<T>({ title, count, aside, className, load, defaultOpen = false, onToggle, children }: FoldProps<T>) {
   const { base } = useMotionTransition();
   const id = useId();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(defaultOpen);
   const [data, setData] = useState<T>();
   const [failed, setFailed] = useState(false);
   const reading = useRef(false);
@@ -111,6 +113,7 @@ function Fold<T>({ title, count, aside, className, load, children }: FoldProps<T
         onClick={() => {
           if (!open && data === undefined) read();
           setOpen(!open);
+          onToggle?.(!open);
         }}
       >
         <Icon name={open ? 'chevron-down' : 'chevron-right'} />
@@ -456,13 +459,7 @@ function CardFolds({ at, card }: { at: At; card: Card }) {
       />
       {evidence.length ? (
         <Fold title="Pictures and videos" count={evidence.length}>
-          {() => (
-            <ul className="goal-old-media">
-              {evidence.map((item) => (
-                <Media key={item.id} at={at} item={item} />
-              ))}
-            </ul>
-          )}
+          {() => <MediaList at={at} evidence={evidence} />}
         </Fold>
       ) : null}
       {logs.length ? (
@@ -486,6 +483,56 @@ function CardFolds({ at, card }: { at: At; card: Card }) {
         )}
       </Fold>
     </>
+  );
+}
+
+function MediaList({ at, evidence }: { at: At; evidence: TaskEvidence[] }) {
+  return (
+    <ul className="goal-old-media">
+      {evidence.map((item) => (
+        <Media key={item.id} at={at} item={item} />
+      ))}
+    </ul>
+  );
+}
+
+export interface StepCardProps {
+  at: At;
+  card: NonNullable<Job['card']>;
+  defaultOpen: boolean;
+  onToggle: (open: boolean) => void;
+}
+
+/** "From the card": what a card held before it was grouped into a module as one of its steps. */
+export function StepCard({ at, card, defaultOpen, onToggle }: StepCardProps) {
+  const texts: [string, string | null][] = [
+    ['Objective', card.objective],
+    ['Limits', card.limits.map((limit) => `- ${limit}`).join('\n')],
+    ['Overview', card.overview],
+    ['Plan', card.plan],
+    ['Test steps', card.testSteps],
+  ];
+  return (
+    <Fold title="From the card" className="goal-step-card" defaultOpen={defaultOpen} onToggle={onToggle}>
+      {() => (
+        <>
+          {texts.map(([name, text]) =>
+            text?.trim() ? (
+              <div key={name}>
+                <h4>{name}</h4>
+                <MarkdownContent variant="full" content={text} />
+              </div>
+            ) : null,
+          )}
+          {card.hasComments ? <CommentsFold at={at} /> : null}
+          {card.hasEvidence ? (
+            <Fold title="Pictures and videos" load={() => fetchTaskEvidence(at.orgId, at.projectId, at.taskId)}>
+              {(evidence) => <MediaList at={at} evidence={evidence} />}
+            </Fold>
+          ) : null}
+        </>
+      )}
+    </Fold>
   );
 }
 

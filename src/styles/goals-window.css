@@ -42,7 +42,7 @@
 }
 
 .goal-now > .goal-tell,
-.goal-now > .goal-steps {
+.goal-now > .goal-substeps {
   align-self: stretch;
 }
 
@@ -98,6 +98,17 @@
   gap: 0.75rem;
 }
 
+.goal-step-group {
+  display: grid;
+  gap: 0.4rem;
+}
+
+.goal-step-group > p {
+  color: var(--text-muted);
+  font-size: var(--type-meta);
+  font-weight: 600;
+}
+
 .goal-rows,
 .goal-plain {
   display: grid;
@@ -108,33 +119,46 @@
   font-size: var(--type-label);
 }
 
-.goal-rows li {
+.goal-rows > li {
   display: flex;
   align-items: flex-start;
   gap: 0.5rem;
   --arc-icon-size: 0.95rem;
 }
 
-.goal-rows svg {
+.goal-rows > li > svg {
   flex: none;
   margin-top: 0.15rem;
   color: var(--text-muted);
 }
 
-.goal-rows li[aria-current] {
+.goal-rows > li[aria-current] {
   margin-inline: -0.5rem;
   padding: 0.35rem 0.5rem;
   border-radius: var(--radius-md);
   background: color-mix(in srgb, var(--accent) 16%, transparent);
 }
 
-.goal-rows li[data-done] svg {
+.goal-rows > li[data-done] > svg {
   color: var(--success-text);
 }
 
-.goal-rows li > span {
+.goal-rows > li > span,
+.goal-step-body > span {
   display: grid;
   min-width: 0;
+}
+
+.goal-step-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.goal-step-card h4 {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--type-meta);
+  font-weight: 600;
 }
 
 .goal-rows small {
@@ -271,7 +295,7 @@
 }
 
 .goal-old-bug strong,
-.goal-rows li[data-state='bug'] svg {
+.goal-rows > li[data-state='bug'] > svg {
   color: var(--danger-text);
 }
 
@@ -506,15 +530,6 @@
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem;
-}
-
-.goals-tray-agents {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem;
-  color: var(--text-muted);
-  font-size: var(--type-meta);
 }
 
 .goals-tray-copy,

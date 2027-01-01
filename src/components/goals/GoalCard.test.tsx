@@ -60,7 +60,8 @@ describe('GoalCard', () => {
     ['an approval', { stage: 'running', need: { id: 'n', kind: 'approve', question: 'q' } }, 'Needs your OK'],
     ['a bug found by the AI', { kind: 'bug', foundBy: 'ai' }, 'Bug by AI'],
     ['a bug found by the person', { kind: 'bug', foundBy: 'person' }, 'Bug by you'],
-    ['the jobs done', { jobs: { done: 1, total: 2 } }, '1/2'],
+    ['the steps done', { jobs: { done: 2, total: 6 } }, '2 of 6 steps'],
+    ['a single step', { jobs: { done: 0, total: 1 } }, '0 of 1 step'],
   ])('shows %s', (_name, over, text) => {
     show(over);
     expect(screen.getByText(text)).toBeInTheDocument();
@@ -96,15 +97,30 @@ describe('GoalCard', () => {
     live.value.connected = true;
   });
 
-  it('counts the steps while it runs, and the jobs again when it needs the person', () => {
-    const over = { stage: 'running' as const, jobs: { done: 1, total: 3 }, work: { steps: { done: 2, total: 4 }, heardAt: null } };
-    show(over);
-    expect(screen.getByRole('img', { name: '2 of 4 steps done' })).toHaveTextContent('2/4');
-    expect(screen.getByText('1 of 3 jobs')).toBeInTheDocument();
+  it('shows three agents, the longest without news first, and opens the goal for the rest', () => {
+    live.value.projects = new Map([['p1', { projectId: 'p1', organizationId: 'o1', name: 'P', acronym: 'P', color: null }]]);
+    const ages = [10_000, 30_000, 4 * 60_000, 50_000, 20_000];
+    live.value.runs = ages.map((_, i) => ({ id: `r${i}`, task_id: 'g1', agent_name: `A${i}`, job_id: 'j', pending: 0 }) as AgentRun);
+    live.value.seenAt = new Map(ages.map((ms, i) => [`r${i}`, Date.now() - ms]));
+    const onOpen = vi.fn();
+    show({ stage: 'running' }, onOpen);
+    const lines = screen.getAllByRole('button').filter((button) => button.classList.contains('goal-agent-line'));
+    expect(lines.map((line) => line.textContent)).toEqual([
+      'No news from A2 · 4 min', 'A3 is working · 50 s ago', 'A1 is working · 30 s ago', 'and 2 more',
+    ]);
+    fireEvent.click(screen.getByRole('button', { name: 'and 2 more agents on #pos-1' }));
+    expect(onOpen).toHaveBeenCalledOnce();
     cleanup();
-    show({ ...over, need: { id: 'n', kind: 'approve', question: 'q' } });
-    expect(screen.queryByRole('img', { name: /steps/ })).toBeNull();
-    expect(screen.getByText('1/3')).toBeInTheDocument();
+    live.value.runs = live.value.runs.slice(0, 3);
+    show({ stage: 'running' });
+    expect(screen.queryByText(/more$/)).toBeNull();
+  });
+
+  it('counts the finished steps of the module, also while one runs', () => {
+    show({ stage: 'running', jobs: { done: 1, total: 3 }, work: { steps: { done: 2, total: 4 }, heardAt: null } });
+    expect(screen.getByText('1 of 3 steps')).toBeInTheDocument();
+    // The small parts inside the step at work are not counted on the card.
+    expect(screen.queryByText(/2\/4|2 of 4/)).toBeNull();
   });
 
   it('opens the discussion page from the card, until the goal is done', () => {

@@ -11,6 +11,7 @@ import { projectTasksHref } from '../lib/board/boardShellPath';
 import { getProjectColor } from '../lib/color/entityColor';
 import { UNASSIGNED_VALUE } from '../lib/users/assigneeDisplay';
 import type { Project, UpdateProjectInput } from '../types/project';
+import { AgentModelFields } from './AgentModelFields';
 import { ColorField } from './ColorField';
 import { assigneeOptions } from './ProjectForm';
 import { focusAfterDelete } from '../lib/ui/focusAfterDelete';
@@ -301,6 +302,16 @@ export function ProjectList({ projects, canManage = false, onUpdated }: ProjectL
               </Button>
             </div>
           </form>
+        )}
+        {editing && (
+          <div className="project-agent-models">
+            <h3>Agent models</h3>
+            <AgentModelFields
+              key={editing.id}
+              project={{ organizationId: orgId, projectId: editing.id }}
+              heading="h3"
+            />
+          </div>
         )}
       </Dialog>
       <ConfirmDialog

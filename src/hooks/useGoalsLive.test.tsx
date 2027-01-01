@@ -66,6 +66,16 @@ it('replaces one goal, and connects again after 5 s reading the list once', asyn
   window.removeEventListener('arc-todo:api-unreachable', unreachable);
 });
 
+it('drops a card that became a step, and takes it back after Undo', async () => {
+  const { result } = renderHook(() => useGoalsLive());
+  act(() => fake.send('heartbeat', null));
+  await flush();
+  act(() => fake.send('gone', { id: 'a' }));
+  expect([result.current.goals.has('a'), result.current.gone?.has('a')]).toEqual([false, true]);
+  act(() => fake.send('goal', card('a')));
+  expect([result.current.goals.has('a'), result.current.gone?.has('a')]).toEqual([true, false]);
+});
+
 it('keeps an approved goal as done when the answer makes it read the lists again', async () => {
   const { result } = renderHook(() => useGoalsLive());
   act(() => fake.send('heartbeat', null));

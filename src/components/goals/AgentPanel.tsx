@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useId, useState, type FormEvent } from 'react';
 import { Button, Field, Icon, IconButton } from 'arc-frontend/react';
 import { sendAgentRunMessage, type AgentRun } from '../../lib/api/agentRuns';
 import { fetchGoal, type GoalCard, type Job } from '../../lib/api/goals';
@@ -45,21 +45,25 @@ export function useRunMessages(orgId: string, projectId: string) {
   return { status, isStopping, tell, stop };
 }
 
-/** The steps of a job, with the one the agent is on marked. */
+/** The small parts inside one step of a module, with the one the agent is on marked. */
 export function GoalSteps({ steps, at }: { steps: string[]; at: number }) {
+  const label = useId();
   return (
-    <ol className="goal-steps">
-      {steps.map((step, i) => (
-        <li
-          key={`${i}-${step}`}
-          data-state={i < at ? 'done' : i === at ? 'now' : 'next'}
-          aria-current={i === at ? 'step' : undefined}
-        >
-          <Icon name={i < at ? 'check' : i === at ? 'play' : 'clock'} />
-          <span>{step}</span>
-        </li>
-      ))}
-    </ol>
+    <div className="goal-substeps">
+      <p id={label}>Inside this step</p>
+      <ol className="goal-steps" aria-labelledby={label}>
+        {steps.map((step, i) => (
+          <li
+            key={`${i}-${step}`}
+            data-state={i < at ? 'done' : i === at ? 'now' : 'next'}
+            aria-current={i === at ? 'step' : undefined}
+          >
+            <Icon name={i < at ? 'check' : i === at ? 'play' : 'clock'} />
+            <span>{step}</span>
+          </li>
+        ))}
+      </ol>
+    </div>
   );
 }
 
@@ -100,15 +104,20 @@ export function AgentPanel({ goal, run, orgId }: { goal: GoalCard; run: AgentRun
     fetchGoal(orgId, goal.projectId, goal.id)
       .then(({ jobs }) => {
         if (cancelled) return;
-        // ponytail: a job does not name its run, so parallel agents are told apart by the step text.
+        // ponytail: an API that does not name the run tells parallel agents apart by the text alone.
         const working = jobs.filter((j) => j.state === 'working');
-        setJob(working.find((j) => j.steps.includes(run.step ?? '')) ?? working[0] ?? null);
+        setJob(
+          working.find((j) => j.runId === run.id) ??
+            working.find((j) => j.steps.includes(run.step ?? '')) ??
+            working[0] ??
+            null,
+        );
       })
-      .catch((error: unknown) => console.error('Could not load the job of the agent', error));
+      .catch((error: unknown) => console.error('Could not load the step of the agent', error));
     return () => {
       cancelled = true;
     };
-  }, [orgId, goal, run.step, run.state]);
+  }, [orgId, goal, run.id, run.step, run.state]);
 
   const found = job ? job.steps.indexOf(run.step ?? '') : -1;
   const at = found >= 0 ? found : (job?.stepAt ?? -1);

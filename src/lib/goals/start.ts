@@ -13,7 +13,6 @@ export interface WaitingBatch {
 
 export interface StartChoice {
   tool: StartTool;
-  agents: number;
 }
 
 const BATCHES_KEY = 'arc_todo_goals_batches';
@@ -59,7 +58,7 @@ export function useStartChoice(projectId: string): [StartChoice, (patch: Partial
   const key = `${CHOICE_KEY}:${projectId}`;
   const raw = useSyncExternalStore(subscribe, () => localStorage.getItem(key));
   const saved = raw ? (read(key) as Partial<StartChoice> | null) : null;
-  const choice: StartChoice = { tool: saved?.tool ?? 'claude_code', agents: saved?.agents ?? 3 };
+  const choice: StartChoice = { tool: saved?.tool ?? 'claude_code' };
   return [choice, (patch) => write(key, { ...choice, ...patch })];
 }
 
@@ -84,7 +83,6 @@ export async function startBatch(
   const { id, text } = await createGoalBatch(orgId, projectId, {
     goal_ids: goalIds,
     tool: choice.tool,
-    agents: goalIds.length === 1 ? 1 : choice.agents,
   });
   const batch: WaitingBatch = { id, projectId, goalIds, text };
   // A goal waits in one batch only: the newest.

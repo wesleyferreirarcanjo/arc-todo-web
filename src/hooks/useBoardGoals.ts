@@ -98,8 +98,9 @@ export function useBoardGoals() {
     const all = new Map(stored.goals);
     for (const [id, goal] of live.goals) all.set(id, goal);
     for (const [id, moved] of stored.moved) if (live.goals.get(id) === moved.seen) all.set(id, moved.card);
+    for (const id of live.gone ?? []) all.delete(id);
     return [...all.values()];
-  }, [stored.goals, stored.moved, live.goals]);
+  }, [stored.goals, stored.moved, live.goals, live.gone]);
 
   /** Moves a card at once and takes it back when the API refuses. */
   const move = async (goal: GoalCard, orgId: string, stage: GoalStage) => {

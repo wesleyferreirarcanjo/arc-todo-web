@@ -445,7 +445,7 @@ export function AnalyticsPage() {
                 metric={summary.growth.moves}
                 info={
                   <>
-                    <p>{goals ? 'Times a task, goal or job changed state.' : 'Times a task changed status.'}</p>
+                    <p>{goals ? 'Times a task, goal or step changed state.' : 'Times a task changed status.'}</p>
                     <p>{formatGrowthCopy(summary.growth.moves, summary.period.previousLabel)}</p>
                   </>
                 }
@@ -608,7 +608,7 @@ export function AnalyticsPage() {
                 <article className="analytics-flow-list">
                   <PanelHead
                     title="Goals by stage"
-                    info="Goals on the wall right now, without their jobs. A goal that needs you also counts in its stage."
+                    info="Goals on the wall right now, without their steps. A goal that needs you also counts in its stage."
                     caption={<AnalyticsClockChip clock="now" />}
                   />
                   <div className="analytics-needs stat-tile">

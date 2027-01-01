@@ -23,11 +23,24 @@ function upsert<T extends { id: string }>(list: T[], id: string, next: T | null)
   return next ? list.map((item, i) => (i === at ? next : item)) : list.filter((_, i) => i !== at);
 }
 
-/** The summary with the goals the live stream sent since it was read. */
-export function applyLive(rows: GoalProjectSummary[], goals: Iterable<GoalCard>): GoalProjectSummary[] {
+/** The summary with the goals the live stream sent since it was read, without those it took away. */
+export function applyLive(
+  rows: GoalProjectSummary[],
+  goals: Iterable<GoalCard>,
+  gone: ReadonlySet<string> = new Set(),
+): GoalProjectSummary[] {
   const byProject = new Map<string, GoalCard[]>();
   for (const goal of goals) byProject.set(goal.projectId, [...(byProject.get(goal.projectId) ?? []), goal]);
-  return rows.map((row) => {
+  return rows.map((given) => {
+    const left = given.blocks.filter((block) => gone.has(block.id));
+    const row = left.length
+      ? {
+          ...given,
+          blocks: given.blocks.filter((block) => !gone.has(block.id)),
+          needs: given.needs.filter((goal) => !gone.has(goal.id)),
+          ready: Math.max(0, given.ready - left.filter((block) => block.stage === 'ready').length),
+        }
+      : given;
     const changed = byProject.get(row.projectId);
     if (!changed) return row;
     let { blocks, needs, ready } = row;

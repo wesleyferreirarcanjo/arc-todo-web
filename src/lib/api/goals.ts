@@ -1,4 +1,5 @@
 /** Shared goal types of the web and the goal calls (#arc-1305, #arc-1313). */
+import type { AgentModelSettings } from './agentModels';
 import { apiRequest, streamSse } from './client';
 
 export type GoalStage = 'backlog' | 'discuss' | 'ready' | 'running' | 'done';
@@ -48,6 +49,20 @@ export interface Job {
   stepAt: number | null;
   /** The run that holds the job now. */
   runId?: string | null;
+  /** The parts of the app it changes. */
+  touches?: string[];
+  /** Display ids of the jobs it waits for that are not done. */
+  waitsFor?: string[];
+  /** The texts of the card that was grouped into the module as this job. */
+  card?: {
+    objective: string;
+    limits: string[];
+    overview: string | null;
+    plan: string | null;
+    testSteps: string | null;
+    hasComments: boolean;
+    hasEvidence: boolean;
+  };
 }
 
 export interface Line {
@@ -125,6 +140,9 @@ export interface GoalLink {
 }
 
 export type Goal = GoalCard & {
+  /** How many agents the AI planned when it made the goal. */
+  agents?: number | null;
+  agentModels?: AgentModelSettings['effective'];
   links: GoalLink[];
   objective: string;
   limits: string[];
@@ -258,7 +276,7 @@ export interface GoalBatch {
 export function createGoalBatch(
   orgId: string,
   projectId: string,
-  body: { goal_ids: string[]; tool: StartTool; agents: number },
+  body: { goal_ids: string[]; tool: StartTool },
 ): Promise<GoalBatch> {
   return apiRequest(`${projectPath(orgId, projectId)}/goals/batches`, { method: 'POST', body });
 }
