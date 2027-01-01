@@ -1,4 +1,5 @@
 /** Shared goal types of the web and the goal calls (#arc-1305, #arc-1313). */
+import type { AgentModelSettings } from './agentModels';
 import { apiRequest, streamSse } from './client';
 
 export type GoalStage = 'backlog' | 'discuss' | 'ready' | 'running' | 'done';
@@ -138,13 +139,10 @@ export interface GoalLink {
   review?: 'waiting' | 'approved' | 'changes';
 }
 
-/** Model and effort the helpers of each AI tool use. */
-export type AgentModels = Partial<Record<'claude_code' | 'codex', { model: string; effort: string }>>;
-
 export type Goal = GoalCard & {
   /** How many agents the AI planned when it made the goal. */
   agents?: number | null;
-  agentModels?: AgentModels;
+  agentModels?: AgentModelSettings['effective'];
   links: GoalLink[];
   objective: string;
   limits: string[];
