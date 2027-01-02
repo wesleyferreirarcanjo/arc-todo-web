@@ -154,6 +154,7 @@ describe('MobileBoardFab Navigate labels', () => {
     await user.click(screen.getByRole('menuitem', { name: 'Devices' }));
     expect(screen.getAllByRole('menuitem').map((item) => item.textContent?.trim())).toEqual([
       'Back',
+      'Computer chats',
       'Devices',
       'Download',
     ]);
@@ -183,6 +184,7 @@ describe('MobileBoardFab Navigate labels', () => {
     await user.click(screen.getByRole('menuitem', { name: 'Devices' }));
     expect(screen.getAllByRole('menuitem').map((item) => item.textContent?.trim())).toEqual([
       'Back',
+      'Computer chats',
       'Devices',
       'Download',
     ]);
