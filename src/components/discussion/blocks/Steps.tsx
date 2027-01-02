@@ -17,7 +17,7 @@ export function Steps({ block, answer, onAnswer, readOnly }: AnswerProps & { blo
   const { base } = useMotionTransition();
   const [moved, setMoved] = useState('');
   const pressed = useRef<HTMLButtonElement | null>(null);
-  const stored = typeof answer?.value === 'object' ? answer.value : undefined;
+  const stored = typeof answer?.value === 'object' && !Array.isArray(answer.value) ? answer.value : undefined;
   const value: StepsValue = { order: [], reactions: {}, comments: {}, ...stored };
   const byId = new Map(block.steps.map((s) => [s.id, s]));
   // A newer page may add or drop steps: keep the person's order, append the new ones.

@@ -22,7 +22,7 @@ main.discussion-wrap { padding-block: 2rem 3rem; }
 .discussion h2 { margin: 0 0 0.75rem; }
 .discussion-block { padding-top: 2.5rem; }
 /* A drawing that follows a question belongs to it. */
-.discussion-block:is([data-kind='choice'], [data-kind='compare']) + .discussion-block:is([data-kind='flow'], [data-kind='lanes']):not(:has(h2)) { padding-top: 1rem; }
+.discussion-block:is([data-kind='choice'], [data-kind='compare'], [data-kind='several'], [data-kind='amount']) + .discussion-block:is([data-kind='flow'], [data-kind='lanes']):not(:has(h2)) { padding-top: 1rem; }
 .discussion-block[data-kind='note'] textarea { width: 100%; }
 .discussion-clear { margin-top: 1.5rem; }
 main.discussion-wrap:focus { outline: none; }
@@ -73,12 +73,12 @@ main.discussion-wrap:focus { outline: none; }
 
 .question-line { display: flex; align-items: center; gap: 0.25rem 0.75rem; }
 :is([data-layout='columns'], [data-layout='pictures']) .question-line { flex-wrap: wrap; }
-:is([data-layout='columns'], [data-layout='pictures']) .question-radio { flex: 1 1 60%; }
+:is([data-layout='columns'], [data-layout='pictures']) :is(.question-radio, .question-check) { flex: 1 1 60%; }
 :is([data-layout='columns'], [data-layout='pictures']) .question-recommended { order: 1; width: 100%; margin-bottom: 0.5rem; }
-.question-radio { flex: 1 1 auto; min-width: 0; font-weight: 600; }
+:is(.question-radio, .question-check) { flex: 1 1 auto; min-width: 0; font-weight: 600; }
 /* The whole option answers, not only its words. */
-.question-radio::after { content: ''; position: absolute; inset: 0; }
-.question-radio > :last-child > :nth-child(2) { color: var(--text-soft); font-size: var(--type-label); font-weight: 400; }
+:is(.question-radio, .question-check)::after { content: ''; position: absolute; inset: 0; }
+:is(.question-radio, .question-check) > :last-child > :nth-child(2) { color: var(--text-soft); font-size: var(--type-label); font-weight: 400; }
 /* The option itself shows that it is chosen, so the round mark is only there for the keyboard and screen readers. */
 .question-radio > :first-child { position: absolute; opacity: 0; }
 .question-mark { display: grid; flex: none; place-items: center; width: 1.5rem; height: 1.5rem; margin-left: auto; border-radius: var(--radius-pill); background: var(--link); color: var(--bg-panel); opacity: 0; transform: scale(0.6); transition: opacity var(--duration-micro) var(--ease-out), transform var(--duration-micro) var(--ease-out); --arc-icon-size: 15px; }
@@ -86,6 +86,8 @@ main.discussion-wrap:focus { outline: none; }
 [data-layout='inline'] .question-mark { display: none; }
 .question-recommended { flex: none; color: var(--link); font-size: var(--type-label); font-weight: 600; }
 .question-more { display: grid; gap: 0.5rem; }
+/* "None of these" closes the list, under all the others. */
+.question-options > .question-none { grid-column: 1 / -1; flex-basis: 100%; padding-block: 0.125rem; }
 
 /* What the option looks like, edge to edge above its words. */
 .option-picture { position: relative; height: 15rem; margin: -0.625rem -1rem 0.5rem; overflow: hidden; border-radius: var(--radius-md) var(--radius-md) 0 0; background: var(--bg-page); border: 1px solid var(--divider); }
@@ -114,6 +116,24 @@ main.discussion-wrap:focus { outline: none; }
 .question > .comment-add { margin-top: 0.5rem; }
 .not-clear { margin-top: 0.5rem; }
 .not-clear[data-on='true'] > button { background: var(--warning-bg); color: var(--warning-text); }
+
+/* Amount: a slider with its number, and what it leads to. */
+.amount-box { display: grid; gap: 0.75rem; padding: 1rem; border-radius: var(--radius-md); background: var(--bg-panel); box-shadow: inset 0 0 0 1px var(--divider); transition: background-color var(--duration-micro) var(--ease-out), box-shadow var(--duration-micro) var(--ease-out); }
+.amount-box[data-answered='true'] { background: var(--bg-selected); box-shadow: inset 0 0 0 2px var(--link); }
+.amount-pick { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 0.5rem 1rem; }
+.amount-pick input[type='number'] { width: 6rem; flex: none; padding-inline-end: 12px; font-variant-numeric: tabular-nums; }
+/* The unit is words, not a small button: it stands after the number, not over it. */
+.amount-number input + span { position: static; min-width: 0; margin-inline-start: 0.5rem; }
+.amount-number { max-width: 16rem; }
+.amount-pick > .amount-slider { height: var(--control-height); }
+.amount-results { display: grid; gap: 0.5rem; }
+.amount-result { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 1rem; color: var(--text-soft); font-size: var(--type-body); }
+.amount-result strong { margin-left: auto; color: var(--text-primary); font-size: var(--type-brand); font-variant-numeric: tabular-nums; }
+.amount-use { justify-self: start; animation: discussion-in var(--duration-overlay) var(--ease-out); }
+@media (pointer: coarse) {
+  .amount-pick > .amount-slider { height: var(--touch-target, 2.75rem); }
+  .amount-use { min-height: var(--touch-target, 2.75rem); }
+}
 
 /* Steps: the plan as one list. */
 .steps { margin: 0; padding: 0; border: 1px solid var(--divider); border-radius: var(--radius-md); background: var(--bg-panel); list-style: none; }
@@ -185,6 +205,7 @@ main.discussion-wrap:focus { outline: none; }
   .discussion-block { padding-top: 2rem; }
   main.discussion-wrap { padding-top: 1.25rem; }
   .steps-item { padding: 0.875rem; }
+  .amount-pick { grid-template-columns: minmax(0, 1fr); }
   .steps-answer { grid-column: 1 / -1; }
   .steps-answer fieldset { flex: 1 1 auto; }
   .steps-answer fieldset svg { display: none; }
