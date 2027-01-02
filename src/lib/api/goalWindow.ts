@@ -1,5 +1,6 @@
 /** The calls of the goal window and of "New" (#arc-1319), beside `goals.ts`. */
 import { apiRequest } from './client';
+import type { Discussion } from './discussions';
 import type { GoalCard, SaveGoal } from './goals';
 
 const projectPath = (orgId: string, projectId: string) =>
@@ -29,12 +30,7 @@ export function removeGoalLine(orgId: string, projectId: string, goalId: string,
 }
 
 /** What the window needs of a discussion page (#arc-1334). */
-export interface GoalDiscussion {
-  id: string;
-  blocks: { id: string; kind: string; question?: string; title?: string }[];
-  answers: Record<string, { value?: unknown; stale?: boolean; unclear?: boolean }>;
-  copy_text: string;
-}
+export type GoalDiscussion = Pick<Discussion, 'id' | 'blocks' | 'answers' | 'copy_text'>;
 
 /** The newest open discussion that names this goal, or null. */
 export async function fetchGoalDiscussion(
