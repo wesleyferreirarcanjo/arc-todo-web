@@ -50,6 +50,7 @@ export const primaryNav: PrimaryNavEntry[] = [
     icon: 'tool-board',
     adminOnly: true,
   }),
+  link({ to: '/ideas', label: 'Ideas', icon: 'idea' }),
   link({
     to: '/organizations',
     label: 'Organizations',

@@ -36,10 +36,11 @@ export function readCoverage(projectId: string, mapId: string, signal: AbortSign
   return apiRequest<MapCoverage>(path(projectId) + '?mapId=' + encodeURIComponent(mapId), { signal });
 }
 
-/** A module without features first, as its flows are not known; then lowest share; nothing to test last. */
+/** A module without features first, as its flows are not known; then lowest share, one with a flow nobody tests before one that failed; nothing to test last. */
 export function orderModules(modules: CoverageModule[]) {
   const share = (m: CoverageModule) => m.total ? m.covered / m.total : m.features.length ? 2 : -1;
-  return [...modules].sort((a, b) => share(a) - share(b) || a.title.localeCompare(b.title));
+  const untested = (m: CoverageModule) => Number(m.features.some(f => f.flows.some(flow => flow.state === 'missing')));
+  return [...modules].sort((a, b) => share(a) - share(b) || untested(b) - untested(a) || a.title.localeCompare(b.title));
 }
 
 const STATE_ORDER: FlowState[] = ['failed', 'blocked', 'running', 'none', 'missing', 'passed', 'skipped'];

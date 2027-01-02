@@ -4,7 +4,9 @@
 .discussion-in { animation: discussion-in var(--duration-overlay) var(--ease-out); }
 
 .discussion { min-height: 100vh; background: var(--bg-page); color: var(--text-primary); font-family: var(--font-body); overflow-wrap: break-word; }
-html:has(.discussion) { scroll-padding-bottom: 6rem; }
+html:has(.discussion:not(.discussion-inline)) { scroll-padding-bottom: 6rem; }
+/* Parts of a discussion inside a normal page. */
+.discussion-inline { min-height: 0; background: none; }
 .discussion-wrap { width: min(48rem, 100% - 2rem); margin-inline: auto; }
 main.discussion-wrap { padding-block: 2rem 3rem; }
 .discussion-skip { position: absolute; left: -999px; }
@@ -187,6 +189,20 @@ main.discussion-wrap:focus { outline: none; }
 .design-picture-frame img { display: block; width: 100%; height: auto; margin-inline: auto; }
 .discussion-sketch { display: block; width: 100%; height: 26rem; border: 1px solid var(--divider); border-radius: var(--radius-md); background: var(--bg-page); }
 .discussion-copy-text { width: 100%; font-family: ui-monospace, Consolas, monospace; font-size: var(--type-label); }
+
+/* The drawing of an idea: large on its page, small and still on its card. */
+.main-drawing { display: grid; grid-template-columns: minmax(0, 1fr); align-content: center; }
+.discussion-inline.main-drawing { background: var(--bg-panel); }
+.main-drawing[data-size='large'] { min-height: 20rem; padding: 1rem; border-radius: var(--radius-blob); }
+.main-drawing[data-size='small'] { height: 10.5rem; overflow: hidden; pointer-events: none; }
+.main-drawing .option-picture { height: 20rem; margin: 0; border-radius: var(--radius-md); }
+.main-drawing[data-size='small'] .option-picture { height: 10.5rem; border: 0; border-radius: 0; background: none; }
+.main-drawing[data-size='small'] .option-picture > img { object-position: center; }
+.main-drawing-none { display: grid; place-items: center; justify-self: center; width: min(100% - 2rem, 16rem); min-height: 5.25rem; border: 1px dashed var(--link); border-radius: var(--radius-blob); color: var(--text-muted); font-size: var(--type-label); text-align: center; }
+.main-drawing-fit { position: relative; height: 10.5rem; overflow: hidden; }
+/* What is still too large fades out at the bottom. */
+.main-drawing-fit[data-cut='true'] { mask-image: linear-gradient(to bottom, var(--text-primary) 70%, transparent); }
+.main-drawing-stage { position: absolute; left: 50%; transform-origin: 50% 0; }
 
 /* Bar. */
 .discussion-bar { position: sticky; bottom: 0; z-index: 2; padding: 0.6rem 0 calc(0.6rem + env(safe-area-inset-bottom)); background: var(--frame-bg); color: var(--frame-text-strong); border-top: 1px solid var(--frame-divider); }

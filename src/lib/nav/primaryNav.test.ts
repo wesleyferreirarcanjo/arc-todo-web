@@ -57,13 +57,13 @@ describe('Goals in the place of the board', () => {
     visibleNav(isAdmin, hasGoals).flatMap((entry) => (entry.kind === 'link' ? [entry.to] : []));
 
   it('keeps the board until a project of the person is on goals', () => {
-    expect(links(false, false)).toEqual(['/board', '/organizations', '/news']);
-    expect(links(true, false)).toEqual(['/board', '/goals', '/organizations', '/news']);
+    expect(links(false, false)).toEqual(['/board', '/ideas', '/organizations', '/news']);
+    expect(links(true, false)).toEqual(['/board', '/goals', '/ideas', '/organizations', '/news']);
   });
 
   it('then shows Goals instead, also to a person who is not an admin', () => {
-    expect(links(false, true)).toEqual(['/goals', '/organizations', '/news']);
-    expect(links(true, true)).toEqual(['/goals', '/organizations', '/news']);
+    expect(links(false, true)).toEqual(['/goals', '/ideas', '/organizations', '/news']);
+    expect(links(true, true)).toEqual(['/goals', '/ideas', '/organizations', '/news']);
   });
 });
 

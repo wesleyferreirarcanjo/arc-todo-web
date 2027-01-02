@@ -211,6 +211,7 @@ describe('discussion page', () => {
     Object.assign(navigator, { clipboard: { writeText: vi.fn().mockRejectedValue(new Error('no')) } });
     await open();
     expect(screen.getByText('Changed, look again')).toBeInTheDocument();
+    expect(screen.getByText(/^0 of \d+/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Copy for the AI' }));
     await wait(0);
     const text = screen.getByRole('textbox', { name: 'What will be copied' }) as HTMLTextAreaElement;

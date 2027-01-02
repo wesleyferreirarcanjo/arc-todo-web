@@ -75,6 +75,8 @@ export interface AnswerInput {
 export const PAGE_KEY = '$page';
 
 export interface Answer extends AnswerInput {
+  /** When the choice was last changed. Older answers have none. */
+  at?: string;
   revision?: number;
   stale?: boolean;
 }
