@@ -30,7 +30,7 @@ describe('runState', () => {
   });
 
   it('says when it stopped or was last heard', () => {
-    const time = (at: number) => new Date(at).toLocaleTimeString(undefined, { timeStyle: 'short' });
+    const time = (at: number) => new Date(at).toLocaleTimeString(undefined, { timeStyle: 'short' }).replace(/\s/g, '\u00a0');
     expect(stateWords('stopped', run({ ended_at: new Date(ago(240)).toISOString() }), ago(300), NOW)).toBe(`stopped ${time(ago(240))}`);
     expect(stateWords('lost', run(), ago(240), NOW)).toBe(`lost contact ${time(ago(240))}`);
     expect(stateWords('quiet', run(), ago(250), NOW)).toBe('no news for 4 min');

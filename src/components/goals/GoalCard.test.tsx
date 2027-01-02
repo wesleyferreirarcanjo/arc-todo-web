@@ -104,7 +104,7 @@ describe('GoalCard', () => {
     live.value.seenAt = new Map(overs.map((over, i) => [`r${i}`, Date.now() - (over.silent ?? 10_000)]));
   };
   const six = (...overs: (Partial<AgentRun> & { silent?: number })[]) => Array.from({ length: 6 }, (_, i) => overs[i] ?? {});
-  const time = (ms: number) => new Date(ms).toLocaleTimeString(undefined, { timeStyle: 'short' });
+  const time = (ms: number) => new Date(ms).toLocaleTimeString(undefined, { timeStyle: 'short' }).replace(/\s/g, '\u00a0');
   const line = () => screen.getByRole('button', { name: /^Agents on/ });
   const says = () => [...line().querySelectorAll('.goal-agent-row')].map((row) => row.textContent);
   const running = { stage: 'running' as const, jobs: { done: 1, total: 7 } };

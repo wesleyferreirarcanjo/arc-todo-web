@@ -31,6 +31,7 @@ export function stateWords(state: RunState, run: AgentRun, seenAt: number, now: 
   if (state === 'working' || state === 'stopping') return state;
   if (state === 'quiet') return `no news for ${Math.floor((now - seenAt) / 60_000)} min`;
   const at = new Date((state === 'stopped' && run.ended_at) || seenAt);
-  const time = at.toLocaleTimeString(undefined, { timeStyle: 'short' });
+  // The line never breaks before AM or PM.
+  const time = at.toLocaleTimeString(undefined, { timeStyle: 'short' }).replace(/\s/g, '\u00a0');
   return `${state === 'stopped' ? 'stopped' : 'lost contact'} ${time}`;
 }
