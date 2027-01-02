@@ -86,6 +86,7 @@
 
 .chat-head {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.75rem;
   padding: 1rem 1.25rem;
@@ -93,8 +94,12 @@
 }
 
 .chat-head > div {
-  flex: 1;
+  flex: 1 1 8rem;
   min-width: 0;
+}
+
+.chat-mode[aria-disabled='true'] {
+  opacity: 0.55;
 }
 
 .chat-head :is(h1, h2) {
@@ -238,6 +243,41 @@ p.chat-work,
   color: var(--danger);
 }
 
+/* Above the composer: the exact action, in full, with its own scroll. */
+.chat-ask-exact {
+  max-height: min(12rem, 22dvh);
+  margin: 0.5rem 0 0;
+  padding: 0.5rem 0.75rem;
+  overflow: auto;
+  border-radius: var(--radius-sm);
+  /* A shade at an edge where the text goes on: a cover of its own colour moves with the text. */
+  --shade: color-mix(in srgb, var(--text) 32%, transparent);
+  background:
+    linear-gradient(var(--bg-work) 40%, transparent) top / 100% 2.5rem no-repeat local,
+    linear-gradient(transparent, var(--bg-work) 60%) bottom / 100% 2.5rem no-repeat local,
+    linear-gradient(var(--shade), transparent) top / 100% 1rem no-repeat scroll,
+    linear-gradient(transparent, var(--shade)) bottom / 100% 1rem no-repeat scroll,
+    var(--bg-work);
+  color: var(--text);
+  font-family: var(--font-mono, monospace);
+  font-size: var(--type-label);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  /* Text is read in the order it runs. */
+  direction: ltr;
+  unicode-bidi: bidi-override;
+}
+
+.chat-ask-where,
+.chat-ask-warning {
+  margin: 0.5rem 0 0;
+  font-size: var(--type-meta);
+}
+
+.chat-ask-warning {
+  font-weight: 600;
+}
+
 .chat-start {
   margin: 2rem 0 0;
   color: var(--text-muted);
@@ -333,9 +373,14 @@ p.chat-work,
   }
 
   .chat-view.is-full button,
+  .chat-view.is-full .chat-mode label,
   .chat-work > summary {
     min-width: var(--touch-target);
     min-height: var(--touch-target);
+  }
+
+  .chat-view.is-full .chat-ask button {
+    flex: 1 1 0;
   }
 }
 

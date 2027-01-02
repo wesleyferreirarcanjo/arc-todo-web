@@ -4,7 +4,9 @@ import { Button, Composer, EmptyState, IconButton, Notice, Skeleton } from 'arc-
 import type { ChatsStore, ComputerChats, Pc, Visit } from '../../hooks/useComputerChats';
 import type { Chat } from '../../lib/api/computerChats';
 import { aiName } from '../../lib/computerChats/transcript';
+import { ModeChoice } from './ModeChoice';
 import { OpenedAtPc, PcNotice } from './parts';
+import { QuestionCard } from './QuestionCard';
 import { TurnView, WorkLine } from './Turns';
 
 /** This close to the end still counts as the end. */
@@ -39,6 +41,22 @@ function useAnnouncement(state: string | null, words: Record<string, string>) {
   });
   // Nothing may sound at work while the connection is gone.
   return state === 'connecting' ? '' : said;
+}
+
+/** Said when a question that was on screen is answered at the PC. */
+function useAnsweredAtPc(data: ComputerChats, loaded: boolean, pcName: string) {
+  const [said, setSaid] = useState('');
+  const waiting = useRef(new Set<string>());
+  useEffect(() => {
+    if (!loaded) return;
+    const { turns, open } = data.transcript;
+    const atPc = turns.some((turn) => turn.asked.some((item) => item.by === 'pc' && waiting.current.has(item.requestId)));
+    const another = open.some((item) => !waiting.current.has(item.requestId));
+    waiting.current = new Set(open.map((item) => item.requestId));
+    if (atPc) setSaid(`Answered on ${pcName}`);
+    else if (another) setSaid('');
+  }, [data.transcript, loaded, pcName]);
+  return said;
 }
 
 interface ConversationProps {
@@ -138,6 +156,13 @@ export function Conversation({ store, data, pc, chatId, projectName, visit, full
   /** What only the PC can do with a chat that was opened there. */
   const onlyThere = ready && (readOnly || (atPc && chat.state === 'waiting')) ? (closed ? 'Closed at the PC' : 'Answer at the PC') : null;
 
+  const answered = useAnsweredAtPc(data, loaded, pc?.name ?? '');
+  const open = loaded && ready ? data.transcript.open : [];
+  /** The oldest first: the next one shows when this one is over. */
+  const question = open[0];
+  const answer = box.answer;
+  const over = answer && !data.transcript.open.some((item) => item.requestId === answer.requestId);
+
   const canSend = Boolean(
     ready && chat && chat.canSend !== false && !working && !box.sending && box.draft.trim(),
   );
@@ -172,6 +197,14 @@ export function Conversation({ store, data, pc, chatId, projectName, visit, full
               Stop
             </Button>
           </KeepFocus>
+        ) : null}
+        {pc && chat?.canFull === true && chat.canSend ? (
+          <ModeChoice
+            mode={chat.mode}
+            who={who}
+            disabled={!ready || Boolean(box.changingMode)}
+            onMode={(mode) => void store.setMode(pc.id, chatId, mode)}
+          />
         ) : null}
       </header>
 
@@ -252,8 +285,24 @@ export function Conversation({ store, data, pc, chatId, projectName, visit, full
 
           <div className="chat-foot">
             <div className="chat-column">
-              {/* #arc-1435: the card of a permission question goes here, above the composer. */}
+              {question && pc && chat ? (
+                <KeepFocus key={question.requestId} to={composer}>
+                  <QuestionCard
+                    question={question}
+                    waiting={open.length}
+                    who={who}
+                    pcName={pc.name}
+                    project={projectName(chat.project)}
+                    answer={answer?.requestId === question.requestId ? answer : undefined}
+                    onAnswer={(requestId, optionId) => void store.answer(pc.id, chatId, requestId, optionId)}
+                  />
+                </KeepFocus>
+              ) : null}
               {pc && !ready ? <PcNotice pc={pc} inChat /> : null}
+              {/* The question ended before the answer got there. */}
+              {loaded && over && answer.problem && !answer.problem.noAnswer && pc && (ready || pc.state === 'connecting') ? (
+                <Notice className="chats-notice" tone="danger" title={answer.problem.message} />
+              ) : null}
               {box.problem && pc && (ready || pc.state === 'connecting') ? (
                 <KeepFocus to={composer}>
                   <Notice
@@ -266,6 +315,7 @@ export function Conversation({ store, data, pc, chatId, projectName, visit, full
                           onClick={() => {
                             composer.current?.focus();
                             if (box.problem?.of === 'stop') void store.stopAnswer(pc.id, chatId);
+                            else if (box.problem?.mode) void store.setMode(pc.id, chatId, box.problem.mode);
                             else send(box.pending?.text);
                           }}
                         >
@@ -297,6 +347,9 @@ export function Conversation({ store, data, pc, chatId, projectName, visit, full
       )}
       <p className="arc-visually-hidden" role="status">
         {said}
+      </p>
+      <p className="arc-visually-hidden" role="status">
+        {answered}
       </p>
     </section>
   );
