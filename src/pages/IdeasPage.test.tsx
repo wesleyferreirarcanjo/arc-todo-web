@@ -7,7 +7,7 @@ import { streamGoals } from '../lib/api/goals';
 import * as api from '../lib/api/ideas';
 import { IdeasPage } from './IdeasPage';
 
-vi.mock('../lib/api/ideas', () => ({ fetchIdeas: vi.fn(), deleteIdea: vi.fn(), restoreIdea: vi.fn() }));
+vi.mock('../lib/api/ideas', () => ({ fetchIdeas: vi.fn(), deleteIdea: vi.fn(), restoreIdea: vi.fn(), fetchTalkText: vi.fn() }));
 vi.mock('../lib/api/goals', () => ({
   streamGoals: vi.fn(),
   fetchGoalsSummary: () => Promise.resolve([]),
@@ -16,6 +16,7 @@ vi.mock('../lib/api/goals', () => ({
 vi.mock('../lib/api/agentRuns', () => ({ fetchRecentRuns: () => Promise.resolve({ runs: [] }) }));
 vi.mock('../hooks/useProjectStates', () => ({
   useProjectStates: () => [{ projectId: 'p1', name: 'Arc Todo' }, { projectId: 'p2', name: 'Post Infinito' }],
+  loadProjectStates: () => Promise.resolve([]),
 }));
 
 const ideas = vi.mocked(api);
@@ -96,6 +97,21 @@ describe('IdeasPage', () => {
     open();
     expect(await screen.findByText('No ideas yet')).toBeVisible();
     expect(screen.queryByRole('combobox', { name: 'Project' })).toBeNull();
+  });
+
+  it('opens the talk window from the header with the project of the filter', async () => {
+    open('/ideas?project=p2');
+    await userEvent.click(await screen.findByRole('button', { name: 'Talk about an idea' }));
+    const window_ = within(screen.getByRole('dialog', { name: 'Talk about an idea' }));
+    expect(window_.getByRole('combobox', { name: 'Project' })).toHaveTextContent('Post Infinito');
+  });
+
+  it('has one button for it when there is no idea, in the empty state', async () => {
+    ideas.fetchIdeas.mockResolvedValue({ items: [] });
+    open();
+    await screen.findByText('No ideas yet');
+    await userEvent.click(screen.getByRole('button', { name: 'Talk about an idea' }));
+    expect(screen.getByRole('dialog', { name: 'Talk about an idea' })).toBeVisible();
   });
 
   it('says that it did not load, and tries again', async () => {

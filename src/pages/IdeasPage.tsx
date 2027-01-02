@@ -3,6 +3,7 @@ import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { Button, EmptyState, Select } from 'arc-frontend/react';
 import { DeletedLine, type DeletedIdea } from '../components/ideas/DeletedLine';
 import { IdeaCard } from '../components/ideas/IdeaCard';
+import { TalkWindow } from '../components/ideas/TalkWindow';
 import { useIdeaChanges } from '../hooks/useGoalsLive';
 import { useProjectStates } from '../hooks/useProjectStates';
 import { fetchIdeas, type IdeaCard as Idea } from '../lib/api/ideas';
@@ -19,6 +20,7 @@ export function IdeasPage() {
   const [ideas, setIdeas] = useState<Idea[] | null>(null);
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
+  const [talking, setTalking] = useState(false);
   const arrived = (location.state as { deleted?: DeletedIdea } | null)?.deleted;
   const [deleted, setDeleted] = useState(arrived ?? null);
   /** The card that takes the focus once it is drawn: an Undo took its button away. */
@@ -91,6 +93,14 @@ export function IdeasPage() {
   const waiting = shown.filter((idea) => idea.counts.questions > 0).length;
   const projectName = projects?.find((row) => row.projectId === projectId)?.name;
 
+  // With no idea at all, the empty state holds the one button.
+  const none = ideas?.length === 0 && !projectId;
+  const talk = (variant?: 'primary') => (
+    <Button variant={variant} icon={variant && 'chat'} onClick={() => setTalking(true)}>
+      Talk about an idea
+    </Button>
+  );
+
   return (
     <div className="page-shell ideas-page">
       <header className="page-header page-header-with-actions">
@@ -103,7 +113,7 @@ export function IdeasPage() {
             </p>
           ) : null}
         </div>
-        {/* #arc-1447: the main button "Talk about an idea" goes here. */}
+        {none ? null : talk('primary')}
       </header>
 
       {ideas && (ideas.length > 0 || projectId) ? (
@@ -153,11 +163,11 @@ export function IdeasPage() {
             action={<Button onClick={() => setParams({})}>All projects</Button>}
           />
         ) : (
-          // #arc-1447: its action is "Talk about an idea".
           <EmptyState
             className="ideas-message"
             title="No ideas yet"
             body="Tell your AI about something cool. The idea shows here."
+            action={talk()}
           />
         )
       ) : null}
@@ -171,6 +181,8 @@ export function IdeasPage() {
           ))}
         </ul>
       ) : null}
+
+      <TalkWindow open={talking} onClose={() => setTalking(false)} projectId={projectId || undefined} />
     </div>
   );
 }
