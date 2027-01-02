@@ -60,10 +60,12 @@ export function SketchFrame({ html, title, className, fit = false, still = false
     window.addEventListener('message', hear);
     return () => window.removeEventListener('message', hear);
   }, [fit]);
+  const doc = seen && style ? `${policy("frame-src 'none'; ")}<style>html,body,iframe{margin:0;border:0;width:100%;height:100%;display:block}</style><script>addEventListener('message',(e)=>parent.postMessage(e.data,'*'))</script><iframe sandbox="allow-scripts" title="Sketch content" srcdoc="${attribute(policy('') + style + (fit ? SKETCH_FIT : SKETCH_TELL) + (still ? SKETCH_STILL : '') + html)}"></iframe>` : '';
   return (
     <>
-      <iframe key={plays} ref={frame} className={className} title={title} sandbox="allow-scripts" style={{ height }}
-        srcDoc={seen && style ? `${policy("frame-src 'none'; ")}<style>html,body,iframe{margin:0;border:0;width:100%;height:100%;display:block}</style><script>addEventListener('message',(e)=>parent.postMessage(e.data,'*'))</script><iframe sandbox="allow-scripts" title="Sketch content" srcdoc="${attribute(policy('') + style + (fit ? SKETCH_FIT : SKETCH_TELL) + (still ? SKETCH_STILL : '') + html)}"></iframe>` : ''} />
+      {/* A new frame for each content: one that changes its content adds a step to the Back button. */}
+      <iframe key={`${plays} ${doc}`} ref={frame} className={className} title={title} sandbox="allow-scripts" style={{ height }}
+        srcDoc={doc} />
       {moves && !still && (
         <IconButton className="sketch-again" size="sm" icon="play" variant="secondary" label={`Play again: ${title}`} onClick={() => setPlays((n) => n + 1)} />
       )}
