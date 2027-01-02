@@ -30,7 +30,6 @@ const Answer = memo(function Answer({ message, ai }: { message: Message; ai: str
 
 const count = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
-/** The one line about what the AI does: replaced while it works, never added to. */
 interface WorkLineProps {
   steps: Step[];
   asked?: Asked[];
@@ -39,6 +38,7 @@ interface WorkLineProps {
   waiting?: string;
 }
 
+/** The one line about what the AI does: replaced while it works, never added to. */
 export function WorkLine({ steps, asked = [], pcName = '', working, waiting }: WorkLineProps) {
   const over = asked.filter((item) => item.outcome);
   // A step that failed only because it was not allowed is already told by its question.
