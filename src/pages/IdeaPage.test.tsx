@@ -184,8 +184,7 @@ describe('IdeaPage', () => {
     ideas.fetchIdea.mockResolvedValue(idea({ comment_waits: true }));
     ideas.fetchTalkText.mockResolvedValue({ text: 'answer me' });
     open();
-    await userEvent.click(await screen.findByRole('button', { name: 'Show the whole talk' }));
-    await press('Ask the AI to answer');
+    await userEvent.click(await screen.findByRole('button', { name: 'Ask the AI to answer' }));
     await userEvent.click(screen.getByRole('button', { name: 'Copy the text', hidden: true }));
     expect(ideas.fetchTalkText).toHaveBeenCalledWith({ orgId: 'o1', projectId: 'p1' }, { tool: 'claude_code', idea_id: 'i1', go_on: true });
   });

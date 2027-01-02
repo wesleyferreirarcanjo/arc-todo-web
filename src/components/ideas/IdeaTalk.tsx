@@ -46,12 +46,14 @@ export function IdeaTalk({ idea, open, fixed, onToggle }: TalkProps) {
           </ol>
         </div>
       </div>
-      {second && (open || !turns.length) && (
+      {second && (
         <>
-          <div className="idea-ask">
-            {idea.comment_waits && <Button onClick={() => ask('answer')}>Ask the AI to answer</Button>}
-            <Button variant="quiet" onClick={() => ask('doubt')}>Ask a second AI</Button>
-          </div>
+          {(idea.comment_waits || open || !turns.length) && (
+            <div className="idea-ask">
+              {idea.comment_waits && <Button onClick={() => ask('answer')}>Ask the AI to answer</Button>}
+              {(open || !turns.length) && <Button variant="quiet" onClick={() => ask('doubt')}>Ask a second AI</Button>}
+            </div>
+          )}
           <TalkWindow open={asking !== null} onClose={() => setAsking(null)} answer={asked === 'answer'}
             idea={{ id: idea.id, title: idea.title, orgId: idea.organization_id, projectId: idea.project_id }} />
         </>

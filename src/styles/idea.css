@@ -3,7 +3,7 @@
 .idea-head {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
   gap: 0.75rem 1.5rem;
 }
@@ -40,6 +40,11 @@
   align-items: center;
   justify-content: flex-end;
   gap: 0.5rem;
+}
+
+/* Beside the title, also when a long description follows it. */
+.idea-head .idea-actions {
+  padding-top: 1.25rem;
 }
 
 .idea-enter {

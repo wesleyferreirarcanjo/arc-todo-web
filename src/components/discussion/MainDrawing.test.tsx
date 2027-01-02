@@ -28,6 +28,11 @@ describe('MainDrawing', () => {
     expect(picture()).toBe('grid');
   });
 
+  it('follows a newer answer from another tab once the press is saved', () => {
+    draw({ answers: { look: { value: 'grid', at: '2027-01-02T10:00:00.000Z' }, time: { value: 'late', at: '2027-01-02T09:00:00.000Z' } }, pressed: 'time' });
+    expect(picture()).toBe('grid');
+  });
+
   it('follows the newest answer after a reload', () => {
     draw({ answers: { look: { value: 'grid', at: '2027-01-02T10:00:00.000Z' }, time: { value: 'late', at: '2027-01-02T09:00:00.000Z' } } });
     expect(picture()).toBe('grid');

@@ -15,7 +15,7 @@ interface Props {
   blocks: DiscussionBlock[];
   answers: Record<string, Answer>;
   place: DiscussionPlace;
-  /** The question the person pressed last. Left out after a reload: then the newest answer decides. */
+  /** The question the person pressed last, which has no saved time yet. Otherwise the newest answer decides. */
   pressed?: string;
   /** The still picture of a card. */
   small?: boolean;
@@ -78,7 +78,8 @@ function drawingOf({ blocks, answers, place, pressed, small }: Props): { key: st
   const visible = visibleBlocks(blocks, answers);
   const questions = visible.filter(isQuestion);
   const at = (q: Question) => answers[q.id]?.at ?? '';
-  const last = pressed ?? questions.filter(at).sort((a, b) => at(b).localeCompare(at(a)))[0]?.id;
+  // A press counts until it is saved; then the times decide, so a newer answer from another tab shows here too.
+  const last = pressed && !answers[pressed]?.at ? pressed : questions.filter(at).sort((a, b) => at(b).localeCompare(at(a)))[0]?.id;
   // Answers from before they carried a time: the last one on the page.
   const asked = last ? questions.filter((q) => q.id === last) : [...questions].reverse();
   const option = asked.map((q) => chosenPicture(q, answers)).find(Boolean);
