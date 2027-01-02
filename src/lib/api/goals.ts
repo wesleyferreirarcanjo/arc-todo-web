@@ -54,6 +54,8 @@ export interface Job {
   touches?: string[];
   /** Display ids of the jobs it waits for that are not done. */
   waitsFor?: string[];
+  /** Only while it waits for a written rule another goal is changing. */
+  ruleWait?: { rule: string; goal: string };
   /** The texts of the card that was grouped into the module as this job. */
   card?: {
     objective: string;
@@ -125,6 +127,18 @@ export interface Rule {
   createdAt: string;
 }
 
+/** A change to the project's written rules that an agent of the goal found. */
+export interface Learned {
+  id: string;
+  op: 'add' | 'change' | 'remove';
+  rule: string | null;
+  /** The old text, for change and remove. */
+  before: string | null;
+  /** The new text; for remove, why it goes. */
+  text: string;
+  state: 'unchecked' | 'checked' | 'refused';
+}
+
 export type LinkKind = 'workflow' | 'wireframe' | 'diagram' | 'video' | 'document' | 'discussion' | 'design';
 
 /** Something made for a goal (#arc-1337). */
@@ -152,6 +166,9 @@ export type Goal = GoalCard & {
   needs: Need[];
   notes: Note[];
   rules: Rule[];
+  /** `owner` is `person`, `lead` or the number of a step. An older API sends none of these two. */
+  agreement?: { text: string; owner: string }[];
+  learned?: Learned[];
   old: {
     overview: string | null;
     plan: string | null;

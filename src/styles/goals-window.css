@@ -103,7 +103,8 @@
   gap: 0.4rem;
 }
 
-.goal-step-group > p {
+.goal-step-group > :is(p, h4) {
+  margin: 0;
   color: var(--text-muted);
   font-size: var(--type-meta);
   font-weight: 600;
@@ -164,6 +165,57 @@
 .goal-rows small {
   color: var(--text-muted);
   font-size: var(--type-meta);
+}
+
+.goal-rows-more {
+  justify-self: start;
+  align-self: flex-start;
+}
+
+/* What a goal changes in the written rules (#okf-15). */
+.goal-rule {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 0.25rem 0.75rem;
+  min-width: 0;
+}
+
+.goal-rule > span {
+  display: grid;
+  min-width: 0;
+}
+
+.goal-rule-change {
+  display: grid;
+  flex: 1 1 100%;
+  grid-template-columns: repeat(auto-fit, minmax(min(14rem, 100%), 1fr));
+  gap: 0.5rem 1.5rem;
+  margin: 0;
+}
+
+.goal-rule-change dt {
+  color: var(--text-muted);
+  font-size: var(--type-meta);
+}
+
+.goal-rule-change dd {
+  margin: 0;
+}
+
+.goal-rule-change > :first-child dd {
+  color: var(--text-muted);
+}
+
+.goal-rules > .goal-step-group + .goal-step-group {
+  margin-top: 0.75rem;
+}
+
+/* Before and Now of two rules would read as one. */
+.goal-rules li + li:has(.goal-rule-change) {
+  padding-top: 0.6rem;
+  border-top: 1px solid var(--divider);
 }
 
 .goal-line-edit {
@@ -720,6 +772,7 @@ a.goal-chip:hover {
   .goal-link-rows a,
   .goal-link-rows button,
   .goal-link-add,
+  .goal-rows-more,
   .goal-design,
   .goal-chip,
   .goal-chip-list a {

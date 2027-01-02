@@ -24,6 +24,7 @@ import { LinksPiece } from './LinksPiece';
 import { NowFooter, NowPiece, registeredNow, type NowKind, type NowProps } from './NowPiece';
 import { NeedsContext } from './needsContext';
 import { OldCard } from './OldCard';
+import { AgreedPiece, RulesPiece } from './RulesPiece';
 import { BacklogItem } from './now/BacklogItem';
 import { Discuss } from './now/Discuss';
 import { Done } from './now/Done';
@@ -317,6 +318,8 @@ export function GoalWindow({ goalId, list, onClose, onMove, markedJob, onMap }: 
                 <p>{goal.objective}</p>
               </section>
             ) : null}
+            <AgreedPiece goal={goal} />
+            <RulesPiece goal={goal} />
             <DoneWhen goal={goal} orgId={shown.orgId} change={change} />
             <OldCard goal={goal} orgId={shown.orgId} />
           </div>

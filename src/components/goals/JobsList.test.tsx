@@ -95,3 +95,8 @@ it('says nothing about agents or waiting when the API does not send them', () =>
   expect(screen.queryByText(/planned|Waits for/)).toBeNull();
   expect(rows('Next')).toEqual(['API#arc-1']);
 });
+
+it('says which goal is changing the rule a step needs', () => {
+  render(<Steps runs={[]} jobs={[step(1, 'Receipt', 'waiting', { ruleWait: { rule: 'BR-PAY-3', goal: '#arc-9' } })]} />);
+  expect(rows('Next')).toEqual(['ReceiptWaits: #arc-9 is changing BR-PAY-3 · #arc-1']);
+});
