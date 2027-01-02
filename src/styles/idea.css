@@ -1,0 +1,391 @@
+/* The page of one idea. One column on a phone, two on a laptop, three on a very wide screen. */
+
+.idea-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1.5rem;
+}
+
+.idea-title {
+  flex: 1 1 24rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.idea-back {
+  display: inline-flex;
+  color: var(--link);
+  font-size: var(--type-label);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.idea-from,
+.idea-made-from {
+  margin: 0.25rem 0 0;
+  color: var(--text-muted);
+  font-size: var(--type-body);
+}
+
+.idea-made-from a {
+  margin-right: 0.75rem;
+  color: var(--link);
+}
+
+.idea-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+
+.idea-enter {
+  text-decoration: none;
+  animation: idea-in var(--duration-overlay) var(--ease-out);
+}
+
+.idea-problem {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--danger-text);
+  font-size: var(--type-label);
+}
+
+.idea-quiet {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--type-label);
+}
+
+.idea-working {
+  margin: 0;
+}
+
+.idea-columns,
+.idea-main,
+.idea-side,
+.idea-stage,
+.idea-discuss,
+.idea-questions {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 1.5rem;
+  min-width: 0;
+}
+
+.idea-stage {
+  gap: 1rem;
+}
+
+.idea-columns h2 {
+  margin: 0;
+  color: var(--text-primary);
+  font-family: var(--font-body);
+  font-size: var(--type-section);
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.idea-stage > fieldset {
+  align-self: flex-start;
+}
+
+/* A drawing in a frame paints the page color, so its area takes another one. */
+.idea-drawing .main-drawing:has(.option-picture, .discussion-sketch, .main-drawing-none) {
+  --bg-page: var(--bg-control);
+  background: var(--bg-control);
+}
+
+.idea-drawing .discussion-sketch {
+  border: 0;
+}
+
+.idea-drawing .option-picture,
+.idea-made .option-picture {
+  height: 20rem;
+  margin: 0;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: none;
+}
+
+.idea-made {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 1rem;
+  min-height: 20rem;
+  padding: 1rem;
+  border-radius: var(--radius-blob);
+  background: var(--bg-control);
+  text-align: center;
+}
+
+.idea-made figure {
+  width: 100%;
+  margin: 0;
+}
+
+.idea-made p {
+  margin: 0;
+}
+
+.idea-made textarea {
+  width: min(100%, 32rem);
+}
+
+.idea-points {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: 1rem;
+}
+
+.idea-point {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 1rem;
+  border-radius: var(--radius-blob);
+  background: var(--bg-panel);
+  font-size: var(--type-body);
+  overflow-wrap: anywhere;
+}
+
+.idea-columns .idea-point h2 {
+  font-size: var(--type-body);
+}
+
+.idea-columns .idea-point[data-kind='for'] h2 {
+  color: var(--success-text);
+}
+
+.idea-columns .idea-point[data-kind='against'] h2 {
+  color: var(--danger-text);
+}
+
+.idea-columns .idea-point[data-kind='open'] h2 {
+  color: var(--warning-text);
+}
+
+.idea-point ul,
+.idea-findings ul,
+.idea-talk ol {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.idea-questions {
+  gap: 1rem;
+}
+
+/* The drawing above shows what an option looks like. */
+.idea-questions .question-options .option-picture {
+  display: none;
+}
+
+.idea-questions .discussion-block {
+  padding: 0;
+  font-family: inherit;
+}
+
+.idea-questions .discussion-block :is(h2, legend) {
+  font-family: var(--font-body);
+  font-size: var(--type-body);
+  font-weight: 700;
+}
+
+.idea-pages {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1.25rem;
+  margin: 0;
+}
+
+.idea-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 1.75rem;
+  color: var(--link);
+  font-size: var(--type-label);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.idea-talk > :is(button, h2) {
+  align-self: flex-start;
+}
+
+.idea-talk {
+  display: flex;
+  flex-direction: column;
+}
+
+.idea-talk-fold {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  visibility: hidden;
+  transition: grid-template-rows var(--duration-overlay) var(--ease-out), opacity var(--duration-overlay) var(--ease-out),
+    visibility var(--duration-overlay);
+}
+
+.idea-talk-fold[data-open='true'] {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  visibility: visible;
+}
+
+.idea-talk-fold > div {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.idea-talk ol {
+  gap: 1.25rem;
+  padding-top: 1rem;
+  font-size: var(--type-body);
+}
+
+.idea-talk li {
+  animation: idea-in var(--duration-overlay) var(--ease-out);
+  overflow-wrap: anywhere;
+}
+
+.idea-talk li b {
+  color: var(--text-secondary);
+  font-size: var(--type-label);
+}
+
+.idea-talk li p {
+  margin: 0.25rem 0 0;
+  white-space: pre-wrap;
+}
+
+.idea-findings ul {
+  gap: 1.25rem;
+  margin-top: 1rem;
+  font-size: var(--type-body);
+}
+
+.idea-findings li {
+  animation: idea-in var(--duration-overlay) var(--ease-out);
+  overflow-wrap: anywhere;
+}
+
+.idea-findings li p {
+  margin: 0;
+}
+
+.idea-findings > p {
+  margin-top: 0.75rem;
+}
+
+.idea-guess {
+  color: var(--warning-text);
+  font-size: var(--type-label);
+}
+
+.idea-add {
+  display: grid;
+  justify-items: start;
+  gap: 0.75rem;
+}
+
+.idea-add > :first-child {
+  width: 100%;
+}
+
+.idea-combine {
+  display: grid;
+  gap: 1rem;
+}
+
+@media (min-width: 1280px) {
+  .idea-columns {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 22rem;
+    align-items: start;
+    gap: 1.5rem 2.5rem;
+  }
+}
+
+/* Very wide: the drawing, the questions with the talk, and what was found stand side by side. */
+@media (min-width: 1800px) {
+  .idea-columns {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr) 22rem;
+    grid-template-rows: auto 1fr;
+    grid-template-areas:
+      'stage discuss found'
+      'stage add found';
+  }
+
+  .idea-main,
+  .idea-side {
+    display: contents;
+  }
+
+  .idea-stage {
+    grid-area: stage;
+  }
+
+  .idea-discuss {
+    grid-area: discuss;
+  }
+
+  .idea-findings {
+    grid-area: found;
+  }
+
+  .idea-add {
+    grid-area: add;
+  }
+}
+
+/* The phone: full-size targets, the actions at the end, and room for the bar of the app. */
+@media (max-width: 1023px) {
+  .idea-page {
+    padding-bottom: 5rem;
+  }
+
+  /* The Menu button of the app owns the top right corner. */
+  .idea-back {
+    min-height: 2.75rem;
+    align-items: center;
+  }
+
+  .idea-title {
+    flex-basis: 100%;
+  }
+
+  .idea-actions {
+    justify-content: flex-start;
+  }
+
+  .idea-actions > :first-child:not(:only-child) {
+    margin-right: 100%;
+  }
+
+  .idea-page :is(button, a[data-variant], .idea-link, .idea-made-from a, .idea-stage label) {
+    min-height: 2.75rem;
+  }
+
+  .idea-made-from a {
+    display: inline-flex;
+    align-items: center;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .idea-page *,
+  .idea-page {
+    animation: none !important;
+    transition: none !important;
+  }
+}

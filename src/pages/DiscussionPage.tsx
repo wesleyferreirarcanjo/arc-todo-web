@@ -6,6 +6,7 @@ import { NotClear } from '../components/discussion/NotClear';
 import { PageTurn } from '../components/discussion/PageTurn';
 import { Block, nameOf } from '../components/discussion/DiscussionBlocks';
 import { useDiscussion } from '../components/discussion/useDiscussion';
+import { useMoreQuestions } from '../components/discussion/useMoreQuestions';
 import { Text } from '../components/discussion/blocks/Text';
 import { fetchDesign, fetchDesignLook, type DesignLook } from '../lib/api/design';
 import { PAGE_KEY, type AnswerInput, type DiscussionPlace } from '../lib/api/discussions';
@@ -78,6 +79,7 @@ export function DiscussionPage() {
 
 function DiscussionView({ id, org, project }: { id: string; org: string | null; project: string | null }) {
   const { place, discussion, error, arrived, unsent, answer, flush, reload, latest } = useDiscussion(id, org, project);
+  const more = useMoreQuestions(discussion);
   const asked = useMemo(() => (org && project ? { orgId: org, projectId: project } : null), [org, project]);
   const { name, color, theme, style } = useProjectLook(asked ?? place);
   /** Null while closed; `blocked` when the browser refused to copy. */
@@ -86,9 +88,6 @@ function DiscussionView({ id, org, project }: { id: string; org: string | null; 
   const [filled, setFilled] = useState<ReturnType<typeof acceptAll>>([]);
   const [clearing, setClearing] = useState(false);
   const [improving, setImproving] = useState(false);
-  /** What a screen reader hears when an answer brings questions. `at` makes the same words count again. */
-  const [more, setMore] = useState({ text: '', at: 0 });
-  const seen = useRef<{ all: string[]; shown: string[] }>(undefined);
   const textRef = useRef<HTMLTextAreaElement>(null);
   const mainRef = useRef<HTMLElement>(null);
   const { state, search } = useLocation();
@@ -121,21 +120,6 @@ function DiscussionView({ id, org, project }: { id: string; org: string | null; 
 
   const visible = discussion ? visibleBlocks(discussion.blocks, discussion.answers) : [];
   const questions = visible.filter(isQuestion);
-  const shownKey = discussion ? questions.map((q) => q.id).join() : undefined;
-  useEffect(() => {
-    if (!discussion) return;
-    const before = seen.current;
-    const shown = questions.map((q) => q.id);
-    seen.current = { all: discussion.blocks.map((b) => b.id), shown };
-    if (!before) return;
-    // A question a newer version adds did not appear because of an answer.
-    const added = shown.filter((q) => before.all.includes(q) && !before.shown.includes(q)).length;
-    if (added) setMore((m) => ({ text: `${added} more question${added > 1 ? 's' : ''}`, at: m.at + 1 }));
-    else if (before.shown.some((q) => !shown.includes(q))) setMore((m) => ({ ...m, text: '' }));
-    // Only a change of what is shown speaks, not each read of the page.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [shownKey]);
-
   if (!discussion || !place) {
     return (
       <div className="discussion" data-theme={theme} style={style}><main className="discussion-wrap">
