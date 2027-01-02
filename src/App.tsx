@@ -18,6 +18,7 @@ import { LogsPage } from './pages/LogsPage';
 import { BoardRoute } from './pages/BoardRoute';
 import { GoalsPage } from './pages/GoalsPage';
 import { NewsPage } from './pages/NewsPage';
+import { ComputerChatsPage } from './pages/ComputerChatsPage';
 import { ChatbotSettingsPage } from './pages/ChatbotSettingsPage';
 import { ChatbotTestingPage } from './pages/ChatbotTestingPage';
 import { DiagramsHubPage } from './pages/DiagramsHubPage';
@@ -142,6 +143,7 @@ export default function App() {
                 <Route path="/board" element={<BoardRoute />} />
                 <Route path="/goals" element={<GoalsPage />} />
                 <Route path="/news" element={<NewsPage />} />
+                <Route path="/computer-chats/:machineId?/:chatId?" element={<ComputerChatsPage />} />
                 <Route path="/diagrams" element={<DiagramsHubPage />} />
                 <Route path="/wireframes" element={<WireframesHubPage />} />
                 <Route path="/organizations/:orgId/projects/:projectId/design/audit" element={<ProjectDesignAuditPage />} />

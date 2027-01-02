@@ -137,6 +137,7 @@ export const primaryNav: PrimaryNavEntry[] = [
     label: 'Devices',
     icon: 'devices',
     children: [
+      link({ to: '/computer-chats', label: 'Computer chats', icon: 'chat' }),
       link({ to: '/devices', label: 'Devices', icon: 'devices' }),
       link({ to: '/download', label: 'Download', icon: 'download' }),
     ],
