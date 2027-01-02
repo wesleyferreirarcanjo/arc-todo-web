@@ -325,6 +325,40 @@ describe('Computer chats', () => {
     expect(box()).toHaveValue('Hello');
   });
 
+  it('marks a chat opened at the PC and only shows one that the AI lets nobody answer', async () => {
+    const { container } = await openChat({ origin: 'pc', canSend: false, state: 'working' });
+    const row = container.querySelector<HTMLElement>('[data-chat="c1"]')!;
+    expect(within(row).getByText('Opened at the PC')).toBeInTheDocument();
+    expect(within(row).getByText('Working')).toBeInTheDocument();
+    await events({ seq: 1, type: 'message', messageId: 'm', text: 'Go' }, { seq: 2, type: 'state', state: 'failed', reason: 'Claude could not answer.' });
+    expect(screen.getByText('Answer at the PC')).toBeInTheDocument();
+    expect(screen.queryByRole('textbox', { name: 'Message' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Stop|Send/ })).toBeNull();
+  });
+
+  it('answers a Codex chat opened at the PC, and keeps the text when it was closed there', async () => {
+    const user = userEvent.setup();
+    const at = { ai: 'codex', origin: 'pc' } as const;
+    await openChat({ ...at, state: 'waiting' });
+    expect(screen.getByText('Answer at the PC')).toBeInTheDocument();
+    await push('p1', 'chat', chat('c1', { ...at, lastSeq: 0 }));
+    expect(screen.queryByText('Answer at the PC')).toBeNull();
+    const said = 'This chat was closed at the PC. Your message was not sent.';
+    post = () => Promise.reject(new ApiError(said, 409, 'ERR-ARC-CTRL-34'));
+    await user.type(box(), 'Go on{Enter}');
+    await push('p1', 'chat', chat('c1', { ...at, canSend: false, reason: 'Closed at the PC.' }));
+    expect(screen.getByText(said)).toBeInTheDocument();
+    expect(box()).toHaveValue('Go on');
+    expect(box()).toHaveAttribute('readonly');
+    expect(posts('/messages')).toHaveLength(1);
+  });
+
+  it('has no message box for a chat that was closed at the PC', async () => {
+    await openChat({ ai: 'codex', origin: 'pc', canSend: false, reason: 'Closed at the PC.' });
+    expect(screen.getByText('Closed at the PC')).toBeInTheDocument();
+    expect(screen.queryByRole('textbox', { name: 'Message' })).toBeNull();
+  });
+
   it('draws no raw HTML and no picture from an answer', async () => {
     const { container } = await openChat();
     await events({ seq: 1, type: 'text', messageId: 'a', text: '<b id="raw">x</b> ![pic](https://example.com/a.png)' });

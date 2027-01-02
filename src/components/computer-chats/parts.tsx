@@ -34,6 +34,9 @@ export function PcNotice({ pc, inChat }: { pc: Pc; inChat?: boolean }) {
   );
 }
 
+/** On a chat the person started at the PC itself. */
+export const OpenedAtPc = () => <Badge>Opened at the PC</Badge>;
+
 export function StatusMark({ status }: { status: Status | null }) {
   if (!status) return null;
   if (status.kind === 'failed') return <Badge className="chats-failed" tone="danger">{status.label}</Badge>;

@@ -244,6 +244,15 @@ p.chat-work,
   text-align: center;
 }
 
+/* In place of the message box. */
+.chat-there {
+  margin: 0;
+  padding-block: 0.75rem;
+  color: var(--text-soft);
+  text-align: center;
+  animation: chats-in var(--duration-micro) var(--ease-out);
+}
+
 @keyframes chats-in {
   from {
     opacity: 0;

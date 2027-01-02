@@ -4,7 +4,7 @@ import { Button, Composer, EmptyState, IconButton, Notice, Skeleton } from 'arc-
 import type { ChatsStore, ComputerChats, Pc, Visit } from '../../hooks/useComputerChats';
 import type { Chat } from '../../lib/api/computerChats';
 import { aiName } from '../../lib/computerChats/transcript';
-import { PcNotice } from './parts';
+import { OpenedAtPc, PcNotice } from './parts';
 import { TurnView, WorkLine } from './Turns';
 
 /** This close to the end still counts as the end. */
@@ -132,6 +132,12 @@ export function Conversation({ store, data, pc, chatId, projectName, visit, full
     outdated: `Update Arc Windows on ${pc?.name}`,
   });
 
+  const atPc = chat?.origin === 'pc';
+  const readOnly = atPc && !chat.canSend;
+  const closed = atPc && chat.reason === 'Closed at the PC.';
+  /** What only the PC can do with a chat that was opened there. */
+  const onlyThere = ready && (readOnly || (atPc && chat.state === 'waiting')) ? (closed ? 'Closed at the PC' : 'Answer at the PC') : null;
+
   const canSend = Boolean(
     ready && chat && chat.canSend !== false && !working && !box.sending && box.draft.trim(),
   );
@@ -152,7 +158,8 @@ export function Conversation({ store, data, pc, chatId, projectName, visit, full
           <Title>{chat ? chat.name || 'New chat' : 'Chat'}</Title>
           {pc ? <p>{chat ? `${pc.name} · ${projectName(chat.project)} · ${aiName(chat.ai)}` : pc.name}</p> : null}
         </div>
-        {working && pc ? (
+        {atPc ? <OpenedAtPc /> : null}
+        {working && pc && !atPc ? (
           <KeepFocus to={composer}>
             <Button
               icon="stop"
@@ -211,13 +218,13 @@ export function Conversation({ store, data, pc, chatId, projectName, visit, full
                           pcName={pc?.name ?? ''}
                           working={last && working}
                           waiting={chat?.state === 'waiting' ? `${who} needs you` : undefined}
-                          onAgain={last && ready && lastOwn ? () => send(lastOwn.text) : undefined}
+                          onAgain={last && ready && lastOwn && !readOnly ? () => send(lastOwn.text) : undefined}
                           againBusy={box.sending}
                         />
                       );
                     })}
                     {working && !turns.length ? <WorkLine steps={[]} working /> : null}
-                    {ready && chat && loaded && !turns.length && !working ? (
+                    {ready && chat && !readOnly && loaded && !turns.length && !working ? (
                       <p className="chat-start">
                         What should {aiName(chat.ai)} do in {projectName(chat.project)}?
                       </p>
@@ -269,17 +276,21 @@ export function Conversation({ store, data, pc, chatId, projectName, visit, full
                   />
                 </KeepFocus>
               ) : null}
-              <Composer
-                ref={composer}
-                label="Message"
-                placeholder={ai ? `Message ${aiName(ai)}` : 'Message'}
-                value={box.draft}
-                onValue={(text) => store.setDraft(chatId, text)}
-                onSend={() => send()}
-                canSend={canSend}
-                readOnly={box.sending}
-                send={box.sending ? <IconButton icon="send" label="Send" variant="primary" busy /> : undefined}
-              />
+              {onlyThere && !box.problem ? <p className="chat-there">{onlyThere}</p> : null}
+              {/* A text that was not sent stays, to be copied. */}
+              {readOnly && !box.draft ? null : (
+                <Composer
+                  ref={composer}
+                  label="Message"
+                  placeholder={ai ? `Message ${aiName(ai)}` : 'Message'}
+                  value={box.draft}
+                  onValue={(text) => store.setDraft(chatId, text)}
+                  onSend={() => send()}
+                  canSend={canSend}
+                  readOnly={box.sending || readOnly}
+                  send={box.sending ? <IconButton icon="send" label="Send" variant="primary" busy /> : undefined}
+                />
+              )}
             </div>
           </div>
         </>
