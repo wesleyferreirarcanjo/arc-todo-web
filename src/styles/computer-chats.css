@@ -49,6 +49,10 @@
   font-size: var(--type-meta);
 }
 
+.chats-row[data-selected] .chats-status {
+  color: var(--text-soft);
+}
+
 .chats-failed {
   margin-inline-start: auto;
 }
