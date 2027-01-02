@@ -33,7 +33,7 @@ function chosenPicture(question: Question, answers: Record<string, Answer>) {
     .find(Boolean);
 }
 
-const isDrawing = (b: DiscussionBlock) =>
+export const isDrawing = (b: DiscussionBlock) =>
   b.kind === 'sketch' || b.kind === 'flow' || b.kind === 'lanes' || b.kind === 'picture';
 
 /** A tall flow or board is cut at the bottom before it gets smaller than this. */
