@@ -4,8 +4,8 @@ import { fetchDesignBoardImage, fetchDesignBoards } from '../../../lib/api/desig
 import type { DiscussionOption, DiscussionPlace } from '../../../lib/api/discussions';
 import { SketchFrame } from './Sketch';
 
-/** What an option looks like, above its words. Choosing stays a press anywhere on the option. */
-export function OptionPicture({ option, place }: { option: DiscussionOption; place: DiscussionPlace }) {
+/** What an option looks like, above its words. Choosing stays a press anywhere on the option. `still`: nothing to press. */
+export function OptionPicture({ option, place, still }: { option: DiscussionOption; place: DiscussionPlace; still?: boolean }) {
   const [image, setImage] = useState('');
   const [failed, setFailed] = useState(false);
   const [large, setLarge] = useState(false);
@@ -28,16 +28,20 @@ export function OptionPicture({ option, place }: { option: DiscussionOption; pla
     return () => { stopped = true; };
   }, [orgId, projectId, page, board]);
 
-  if (html) return <div className="option-picture"><SketchFrame fit className="option-sketch" title={label} html={html} /></div>;
+  if (html) return <div className="option-picture"><SketchFrame fit still={still} className="option-sketch" title={label} html={html} /></div>;
   if (failed) return <div className="option-picture"><p className="discussion-quiet">This picture could not be loaded.</p></div>;
   if (!image) return <div className="option-picture"><Skeleton height="100%" /></div>;
   return (
     <div className="option-picture">
       <img className="discussion-in" src={image} alt="" />
-      <Button className="option-larger" size="sm" icon="expand" aria-label={`See larger: ${label}`} onClick={() => setLarge(true)} />
-      <Dialog open={large} onClose={() => setLarge(false)} title={label}>
-        <img className="option-large" src={image} alt={label} />
-      </Dialog>
+      {!still && (
+        <>
+          <Button className="option-larger" size="sm" icon="expand" aria-label={`See larger: ${label}`} onClick={() => setLarge(true)} />
+          <Dialog open={large} onClose={() => setLarge(false)} title={label}>
+            <img className="option-large" src={image} alt={label} />
+          </Dialog>
+        </>
+      )}
     </div>
   );
 }
