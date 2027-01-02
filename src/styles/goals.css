@@ -806,6 +806,18 @@
   }
 }
 
+/* Says whether the discussion beside it waits for the person. */
+.goal-card-answers {
+  animation: goal-chip-in var(--transition-base);
+  --arc-icon-size: 0.8rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .goal-card-answers {
+    animation: none;
+  }
+}
+
 .goal-card-pick {
   display: flex;
   align-items: center;
