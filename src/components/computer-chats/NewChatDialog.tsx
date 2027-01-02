@@ -45,15 +45,14 @@ export function NewChatDialog({ open, pcs, last, projectName, onClose, onRead, o
   const ai = pick(ready, wanted.ai);
   /** The PC whose AIs are on screen. */
   const shown = open && pc && usable(pc) ? pc.id : undefined;
-  const missing = signedOut.length > 0;
 
   useEffect(() => {
     if (shown) onRead(shown);
   }, [shown, onRead]);
 
-  // The person may be back from signing in.
+  // The person may be back from signing in or out.
   useEffect(() => {
-    if (!shown || !missing) return;
+    if (!shown) return;
     const back = () => {
       if (document.visibilityState === 'visible') onRead(shown);
     };
@@ -63,7 +62,7 @@ export function NewChatDialog({ open, pcs, last, projectName, onClose, onRead, o
       window.removeEventListener('focus', back);
       document.removeEventListener('visibilitychange', back);
     };
-  }, [shown, missing, onRead]);
+  }, [shown, onRead]);
 
   const choose = (part: Choice) => {
     setError(null);

@@ -485,10 +485,11 @@ describe('New chat with a signed out AI', () => {
     expect(offered()).toEqual(['Claude', 'Codex']);
     expect(screen.queryByText(/is not signed in/)).toBeNull();
     expect(screen.getByRole('combobox', { name: /Project/ })).toHaveTextContent('WEB');
-    // The line is gone: coming back reads nothing more.
-    const after = reads();
+    // Signed out since: coming back sees that too.
+    lists.p1 = { ...lists.p1, signedOut: ['codex'] };
     await act(async () => void window.dispatchEvent(new Event('focus')));
-    expect(reads()).toBe(after);
+    expect(offered()).toEqual(['Claude']);
+    expect(screen.getByText(line('Codex'))).toBeInTheDocument();
   });
 
   it('reads the list of another PC when it is chosen', async () => {
