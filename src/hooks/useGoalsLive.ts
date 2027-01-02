@@ -90,6 +90,11 @@ function createStore() {
     // A frame without news (a message, an end) does not count as hearing from the agent.
     if (old && run.last_seen_at && old.run.last_seen_at === run.last_seen_at) seenAt = old.seenAt;
     if (run.state === 'done' && run.job_id) drop(run.job_id, run.id);
+    // An agent that finished its job and then ended is only history.
+    if (run.end_kind && (run.state === 'done' || !run.job_id)) {
+      runs.delete(run.id);
+      return;
+    }
     // A finished job leaves its agent free, not gone.
     runs.set(run.id, { run: run.state === 'done' ? { ...run, task_id: null, job_id: null, step: null } : run, seenAt });
   };
@@ -210,7 +215,7 @@ function createStore() {
       return;
     }
     for (const [id, seen] of runs) {
-      if (now - seen.seenAt > RECENT_MS && !isOver(stateOf(seen))) runs.delete(id);
+      if (now - seen.seenAt > RECENT_MS && !(seen.run.job_id && isOver(stateOf(seen)))) runs.delete(id);
     }
     if (signature() !== states) emit();
   }, TICK_MS);

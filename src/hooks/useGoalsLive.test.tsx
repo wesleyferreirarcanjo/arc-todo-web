@@ -149,3 +149,15 @@ it('keeps a lost or stopped agent while the API lists it, until another holds it
   expect(result.current.runs.map((r) => r.id)).toEqual([]);
   fake.runs = [];
 });
+
+it('forgets an agent that ends after it finished its job', async () => {
+  const run = (over = {}) =>
+    ({ id: 'helper', project_id: 'p1', task_id: 'a', job_id: null, state: 'done', agent_name: 'h', last_seen_at: new Date().toISOString(), ...over });
+  const { result } = renderHook(() => useGoalsLive());
+  act(() => fake.send('heartbeat', null));
+  await flush();
+  act(() => fake.send('run', run()));
+  expect(result.current.runs).toHaveLength(1);
+  act(() => fake.send('run', run({ end_kind: 'ended' })));
+  expect([result.current.runs, result.current.quiet]).toEqual([[], []]);
+});

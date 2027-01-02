@@ -47,10 +47,26 @@
   display: flex;
   flex-wrap: wrap;
   min-width: 0;
+  overflow: hidden;
 }
 
 .goal-agent-text > span {
   white-space: pre;
+}
+
+/* The dot hangs outside the text, so it is cut away when the state starts its own line. */
+.goal-agent-state {
+  margin-left: -0.7em;
+}
+
+.goal-agent-state > span {
+  display: inline-block;
+  width: 0.7em;
+  text-align: center;
+}
+
+.goal-agent-text:has(.goal-agent-state) .goal-agent-name {
+  margin-right: 0.7em;
 }
 
 .goal-agent-name {
@@ -90,6 +106,7 @@
 .goal-agent-shape[data-state='lost'] {
   width: 0.625rem;
   height: 0.625rem;
+  margin-left: -0.125rem;
   border-right-color: transparent;
   border-left-color: transparent;
 }

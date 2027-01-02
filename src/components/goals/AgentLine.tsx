@@ -84,7 +84,7 @@ export function AgentLine({ goal }: { goal: GoalCard }) {
       const state = runState(run, heard, at, isStopping(run));
       return { run, seenAt: heard, state, words: stateWords(state, run, heard, at) };
     });
-    const line = ({ run, state, words }: Agent) => ({ key: run.id, state, name: agentName(run), rest: ` · ${words}` });
+    const line = ({ run, state, words }: Agent) => ({ key: run.id, state, name: agentName(run), rest: words });
     let lines: { key: string; state?: RunState; name: string; rest?: string }[];
     if (agents.length === 1) lines = [line(agents[0])];
     else {
@@ -108,7 +108,7 @@ export function AgentLine({ goal }: { goal: GoalCard }) {
           ref={trigger}
           className="goal-agent-line"
           aria-expanded={open}
-          aria-label={`Agents on ${goal.displayId}: ${lines.map((l) => `${l.name}${l.rest ?? ''}`).join(', ')}`}
+          aria-label={`Agents on ${goal.displayId}: ${lines.map((l) => [l.name, l.rest].filter(Boolean).join(' · ')).join(', ')}`}
           onClick={() => setOpen(!open)}
         >
           <AnimatePresence initial={false}>
@@ -117,7 +117,7 @@ export function AgentLine({ goal }: { goal: GoalCard }) {
                 {l.state ? <AgentShape state={l.state} /> : <i className="goal-agent-shape" aria-hidden="true" />}
                 <span className="goal-agent-text">
                   <span className="goal-agent-name">{l.name}</span>
-                  {l.rest ? <span>{l.rest}</span> : null}
+                  {l.rest ? <span className="goal-agent-state"><span> · </span>{l.rest}</span> : null}
                 </span>
               </motion.span>
             ))}
