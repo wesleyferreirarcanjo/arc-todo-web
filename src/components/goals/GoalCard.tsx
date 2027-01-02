@@ -117,7 +117,7 @@ export function GoalCard({ goal, where, color, picked, onPick, onOpen, onMove, d
           </span>
         ) : null}
         {working ? (
-          <AgentLine goal={goal} onOpen={() => onOpen(goal)} />
+          <AgentLine goal={goal} />
         ) : text ? (
           <p className="goal-card-status">
             <motion.span key={text} initial={reducedMotion ? false : { opacity: 0 }} animate={{ opacity: 1 }} transition={fast}>

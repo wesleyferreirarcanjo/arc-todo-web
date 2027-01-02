@@ -82,9 +82,10 @@ it('lists every agent, on a goal or not, and since when it is quiet', () => {
   fake.quiet = [{ run: { id: 'c', agent_name: 'Cursor', task_id: null, project_id: 'p' }, seenAt: Date.now() - 4 * 60_000 }];
   const onProject = vi.fn();
   render(<AgentsButton onOpen={vi.fn()} onProject={onProject} />);
-  fireEvent.click(screen.getByRole('button', { name: '3 agents' }));
+  fireEvent.click(screen.getByRole('button', { name: '2 agents' }));
   expect(screen.getByText('#exa-1: Testing')).toBeTruthy();
-  expect(screen.getByText('Last seen 4 min ago')).toBeTruthy();
+  expect(screen.getByText('no news for 4 min')).toBeTruthy();
+  expect(screen.getAllByText('working')).toHaveLength(2);
   fireEvent.click(screen.getByText('Working without a goal'));
   expect(onProject).toHaveBeenCalledWith('p');
 });

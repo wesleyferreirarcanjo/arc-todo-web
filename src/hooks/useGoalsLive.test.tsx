@@ -122,3 +122,42 @@ it('lists an agent without a goal, then as quiet, then no more', async () => {
   expect(result.current.quiet).toEqual([]);
   fake.runs = [];
 });
+
+it('keeps a lost or stopped agent while the API lists it, until another holds its job', async () => {
+  const old = new Date(Date.now() - 20 * 60_000).toISOString();
+  const run = (id: string, over = {}) =>
+    ({ id, project_id: 'p1', task_id: 'a', job_id: `job-${id}`, agent_name: id, last_seen_at: old, ...over });
+  fake.runs = [run('ended', { end_kind: 'ended' }), run('silent', { signal: true }), run('forgotten')];
+  const { result } = renderHook(() => useGoalsLive());
+  act(() => fake.send('heartbeat', null));
+  await flush();
+  const ids = () => [...result.current.runs, ...(result.current.quiet ?? []).map((seen) => seen.run)].map((r) => r.id).sort();
+  expect(ids()).toEqual(['ended', 'silent']);
+
+  // A heartbeat after "stopped" brings it back; a frame without news does not.
+  act(() => fake.send('run', run('ended', { end_kind: null, last_seen_at: new Date().toISOString() })));
+  act(() => fake.send('run', run('silent', { signal: true, pending: 1 })));
+  expect(result.current.runs.map((r) => r.id)).toEqual(['ended']);
+
+  act(() => fake.send('run', run('new', { job_id: 'job-silent', signal: true, last_seen_at: new Date().toISOString() })));
+  expect(ids()).toEqual(['ended', 'new']);
+  // Silence alone moves an agent out of the working ones, without any event.
+  for (let at = 0; at < 6; at += 1) {
+    await act(() => vi.advanceTimersByTimeAsync(30_000));
+    act(() => fake.send('heartbeat', null));
+  }
+  expect(result.current.runs.map((r) => r.id)).toEqual([]);
+  fake.runs = [];
+});
+
+it('forgets an agent that ends after it finished its job', async () => {
+  const run = (over = {}) =>
+    ({ id: 'helper', project_id: 'p1', task_id: 'a', job_id: null, state: 'done', agent_name: 'h', last_seen_at: new Date().toISOString(), ...over });
+  const { result } = renderHook(() => useGoalsLive());
+  act(() => fake.send('heartbeat', null));
+  await flush();
+  act(() => fake.send('run', run()));
+  expect(result.current.runs).toHaveLength(1);
+  act(() => fake.send('run', run({ end_kind: 'ended' })));
+  expect([result.current.runs, result.current.quiet]).toEqual([[], []]);
+});

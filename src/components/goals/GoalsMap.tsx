@@ -4,6 +4,7 @@ import { motion } from 'framer-motion';
 import { Badge, Button, EmptyState, Notice, Pressable, Segmented } from 'arc-frontend/react';
 import { loadBoardGoals, useBoardGoals, useGoalSystems } from '../../hooks/useBoardGoals';
 import { useGoalsLive } from '../../hooks/useGoalsLive';
+import { agentName } from '../../lib/goals/runState';
 import type { GoalCard } from '../../lib/api/goals';
 import { mapOf, type MapArea } from '../../lib/goals/map';
 import { BOARD_STAGES, onBoard } from '../../lib/goals/model';
@@ -148,7 +149,7 @@ export function GoalsMap({ project, openGoal }: GoalsSlotProps) {
   }, [ready, found]);
 
   if (!project) return null;
-  const agents = new Map(runs.flatMap((run) => (run.task_id ? [[run.task_id, `${run.agent_name}${run.step ? `: ${run.step}` : ''}`] as const] : [])));
+  const agents = new Map(runs.flatMap((run) => (run.task_id ? [[run.task_id, `${agentName(run)}${run.step ? `: ${run.step}` : ''}`] as const] : [])));
 
   return (
     <div className="gmap">

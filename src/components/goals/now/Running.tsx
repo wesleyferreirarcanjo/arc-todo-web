@@ -1,12 +1,19 @@
 import { Button } from 'arc-frontend/react';
 import { useGoalsLive } from '../../../hooks/useGoalsLive';
+import { useNow } from '../../../hooks/useNow';
+import { agentName, isOver, runState, stateWords } from '../../../lib/goals/runState';
 import { GoalSteps, TellForm, useRunMessages } from '../AgentPanel';
 import { NowPiece, type NowProps } from '../NowPiece';
 
 export function Running({ goal, orgId, save }: NowProps) {
-  const { runs } = useGoalsLive();
+  const { runs, quiet = [], seenAt } = useGoalsLive();
   const { status, isStopping, tell, stop } = useRunMessages(orgId, goal.projectId);
-  const here = runs.filter((run) => run.task_id === goal.id);
+  const listed = [...runs, ...quiet.map((seen) => seen.run)].filter((run) => run.task_id === goal.id);
+  const now = useNow(listed.length > 0);
+  const heardAt = (id: string, last: string) => seenAt?.get(id) ?? Date.parse(last);
+  const stateOf = (r: (typeof listed)[number]) => runState(r, heardAt(r.id, r.last_seen_at), now);
+  // A stopped or lost agent takes no message and no Stop.
+  const here = listed.filter((r) => !isOver(stateOf(r)));
   // ponytail: the parts and the field belong to the first agent; the list of steps names the others.
   const run = here[0];
   const working = goal.jobs.filter((job) => job.state === 'working');
@@ -22,7 +29,10 @@ export function Running({ goal, orgId, save }: NowProps) {
       ? 'Stopped when it moved to Goals'
       : 'Stopped by you'
     : run
-      ? `${run.agent_name}: ${job?.title ?? run.step ?? 'working'}`
+      ? [
+          `${agentName(run)}: ${job && job.title !== agentName(run) ? job.title : (run.step ?? 'working')}`,
+          ...(stateOf(run) === 'quiet' ? [stateWords('quiet', run, heardAt(run.id, run.last_seen_at), now)] : []),
+        ].join(' · ')
       : (job?.title ?? 'Next for a free agent');
 
   return (

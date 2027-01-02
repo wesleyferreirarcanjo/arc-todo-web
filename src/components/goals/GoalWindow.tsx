@@ -84,7 +84,8 @@ export interface GoalWindowProps {
 }
 
 export function GoalWindow({ goalId, list, onClose, onMove, markedJob, onMap }: GoalWindowProps) {
-  const { goals, runs, projects } = useGoalsLive();
+  const { goals, runs, quiet = [], seenAt, projects } = useGoalsLive();
+  const agents = [...runs, ...quiet.map((seen) => seen.run)];
   const { base, reducedMotion } = useMotionTransition();
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [failed, setFailed] = useState('');
@@ -102,9 +103,9 @@ export function GoalWindow({ goalId, list, onClose, onMove, markedJob, onMap }: 
   if (goalId && live) places.current.set(goalId, { id: live.id, projectId: live.projectId });
   const known = goalId ? places.current.get(goalId) : undefined;
   const orgOfKnown = known ? projects.get(known.projectId)?.organizationId : undefined;
-  const runsNow = runs
+  const runsNow = agents
     .filter((r) => r.task_id === known?.id)
-    .map((r) => `${r.id}:${r.state}:${r.step}`)
+    .map((r) => `${r.id}:${r.state}:${r.step}:${r.end_kind}`)
     .join('|');
 
   useEffect(() => {
@@ -300,7 +301,7 @@ export function GoalWindow({ goalId, list, onClose, onMove, markedJob, onMap }: 
             <OldCard goal={goal} orgId={shown.orgId} />
           </div>
           <div className="goal-window-side">
-            <JobsList jobs={goal.jobs} runs={runs} agents={goal.agents} marked={markedJob}
+            <JobsList jobs={goal.jobs} runs={agents} seenAt={seenAt} agents={goal.agents} marked={markedJob}
               orgId={shown.orgId} projectId={goal.projectId} />
             {goal.limits.length ? (
               <section className="goal-part">

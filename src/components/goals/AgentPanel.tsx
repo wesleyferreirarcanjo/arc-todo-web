@@ -1,18 +1,35 @@
-import { useEffect, useId, useState, type FormEvent } from 'react';
+import { useEffect, useId, useState, useSyncExternalStore, type FormEvent } from 'react';
 import { Button, Field, Icon, IconButton } from 'arc-frontend/react';
 import { sendAgentRunMessage, type AgentRun } from '../../lib/api/agentRuns';
 import { fetchGoal, type GoalCard, type Job } from '../../lib/api/goals';
+import { agentName } from '../../lib/goals/runState';
 
 const TELL_MAX = 500;
 
 /** Runs asked to stop, with what they had received then. It outlives the popover. */
 const stopping = new Map<string, string | null>();
+const listeners = new Set<() => void>();
+let asked = 0;
+
+const changed = () => {
+  asked += 1;
+  listeners.forEach((listener) => listener());
+};
+const subscribe = (listener: () => void) => {
+  listeners.add(listener);
+  return () => void listeners.delete(listener);
+};
+
+/** The API says who is stopping, on every open page; a press here counts before it answers. */
+export function useStopping() {
+  useSyncExternalStore(subscribe, () => asked);
+  return (run: AgentRun) => !!run.stopping || (stopping.has(run.id) && stopping.get(run.id) === run.last_delivered_at);
+}
 
 /** Stop and Send for the agents of one project, with the words that say how it went. */
 export function useRunMessages(orgId: string, projectId: string) {
   const [status, setStatus] = useState('');
-  const [, render] = useState(0);
-  const isStopping = (run: AgentRun) => stopping.has(run.id) && stopping.get(run.id) === run.last_delivered_at;
+  const isStopping = useStopping();
 
   async function deliver(run: AgentRun, kind: 'stop' | 'redirect', body?: string): Promise<boolean> {
     setStatus('');
@@ -35,10 +52,10 @@ export function useRunMessages(orgId: string, projectId: string) {
   async function stop(run: AgentRun) {
     if (isStopping(run)) return;
     stopping.set(run.id, run.last_delivered_at);
-    render((n) => n + 1);
+    changed();
     if (!(await deliver(run, 'stop'))) {
       stopping.delete(run.id);
-      render((n) => n + 1);
+      changed();
     }
   }
 
@@ -95,7 +112,15 @@ export function TellForm({ onSend }: { onSend: (text: string) => Promise<boolean
   );
 }
 
-export function AgentPanel({ goal, run, orgId }: { goal: GoalCard; run: AgentRun; orgId: string }) {
+interface PanelProps {
+  goal: GoalCard;
+  run: AgentRun;
+  orgId: string;
+  /** It stopped or was lost: nothing can be sent to it. */
+  over?: boolean;
+}
+
+export function AgentPanel({ goal, run, orgId, over }: PanelProps) {
   const [job, setJob] = useState<Job | null>(null);
   const { status, isStopping, tell, stop } = useRunMessages(orgId, goal.projectId);
 
@@ -124,14 +149,14 @@ export function AgentPanel({ goal, run, orgId }: { goal: GoalCard; run: AgentRun
 
   return (
     <>
-      <p className="agent-run-name">{run.agent_name}</p>
-      {job ? <p className="agent-run-meta">{job.title}</p> : null}
+      <p className="agent-run-name">{agentName(run)}</p>
+      {job && job.title !== agentName(run) ? <p className="agent-run-meta">{job.title}</p> : null}
       {job && job.steps.length ? (
         <GoalSteps steps={job.steps} at={at} />
       ) : run.step ? (
         <p>{run.step}</p>
       ) : null}
-      {run.is_mine ? (
+      {over ? null : run.is_mine ? (
         <>
           <TellForm onSend={(body) => tell(run, body)} />
           <Button
