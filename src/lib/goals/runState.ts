@@ -13,7 +13,7 @@ const NAMES: [RegExp, string][] = [[/^claude[- ]code\b/i, 'Claude'], [/^codex\b/
 /** `seenAt` is when the agent was last heard, by this browser's clock. */
 export function runState(run: AgentRun, seenAt: number, now: number, stopping = !!run.stopping): RunState {
   const silent = now - seenAt;
-  if (run.end_kind === 'ended') return 'stopped';
+  if (run.stopped || run.end_kind === 'ended') return 'stopped';
   if (run.end_kind === 'lost' || (run.signal && silent >= LOST_MS)) return 'lost';
   if (stopping) return 'stopping';
   return !run.signal && silent >= QUIET_MS ? 'quiet' : 'working';
@@ -30,7 +30,7 @@ export function agentName(run: AgentRun): string {
 export function stateWords(state: RunState, run: AgentRun, seenAt: number, now: number): string {
   if (state === 'working' || state === 'stopping') return state;
   if (state === 'quiet') return `no news for ${Math.floor((now - seenAt) / 60_000)} min`;
-  const at = new Date((state === 'stopped' && run.ended_at) || seenAt);
+  const at = new Date((state === 'stopped' && ((run.stopped && run.last_delivered_at) || run.ended_at)) || seenAt);
   // The line never breaks before AM or PM.
   const time = at.toLocaleTimeString(undefined, { timeStyle: 'short' }).replace(/\s/g, '\u00a0');
   return `${state === 'stopped' ? 'stopped' : 'lost contact'} ${time}`;

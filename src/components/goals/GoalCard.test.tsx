@@ -140,6 +140,19 @@ describe('GoalCard', () => {
     expect(says()).toEqual(['4 working · 1 finished', `A0 · lost contact ${time(heard)}`, 'A1 · stopping']);
   });
 
+  it('keeps the others on a goal where one agent was stopped, until all have heard it', () => {
+    const at = Date.now() - 60_000;
+    const heard = { stopped: true, last_delivered_at: new Date(at).toISOString() };
+    team(six(heard, ...Array.from({ length: 5 }, () => ({ stopped: false }))));
+    show({ ...running, stopped: true });
+    expect(says()).toEqual(['5 working · 1 finished', `A0 · stopped ${time(at)}`]);
+    cleanup();
+    team([heard, heard]);
+    show({ ...running, stopped: true });
+    expect(screen.queryByRole('button', { name: /^Agents on/ })).toBeNull();
+    expect(screen.getByText('Stopped')).toBeInTheDocument();
+  });
+
   it('says no news for an agent that sends no signs', () => {
     team(six({ signal: false, silent: 4 * 60_000 }));
     show(running);

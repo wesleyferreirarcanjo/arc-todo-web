@@ -69,11 +69,10 @@ export function AgentLine({ goal }: { goal: GoalCard }) {
   const [open, setOpen] = useState(false);
   const orgId = projects.get(goal.projectId)?.organizationId;
   // An agent that only read the goal holds no job of it and does not work on it.
-  // A stopped goal keeps the line until the agent has heard the stop.
-  const listed = [...runs, ...quiet.map((seen) => seen.run)].filter(
-    (run) => run.task_id === goal.id && run.job_id && !(goal.stopped && run.pending === 0),
-  );
-  const any = listed.length > 0;
+  const listed = [...runs, ...quiet.map((seen) => seen.run)].filter((run) => run.task_id === goal.id && run.job_id);
+  // A Stop is heard by one agent at a time: a stopped goal keeps the line while any other one goes on.
+  const going = (run: AgentRun) => !(run.stopped ?? run.pending === 0) && !run.end_kind;
+  const any = goal.stopped ? listed.some(going) : listed.length > 0;
   const now = useNow(any);
 
   if (orgId && any) {

@@ -10,6 +10,7 @@ describe('runState', () => {
   it.each<[string, Partial<AgentRun>, number, string]>([
     ['ended', { end_kind: 'ended', signal: true }, 0, 'stopped'],
     ['ended and silent', { end_kind: 'ended', signal: true }, 600, 'stopped'],
+    ['heard the Stop and still sends signs', { stopped: true, signal: true }, 0, 'stopped'],
     ['lost by the API', { end_kind: 'lost' }, 0, 'lost'],
     ['a signal, silent for 3 minutes', { signal: true }, 180, 'lost'],
     ['a signal, silent for less', { signal: true }, 179, 'working'],

@@ -28,6 +28,8 @@ export interface AgentRun {
   end_kind?: 'ended' | 'lost' | null;
   /** A Stop was sent and the agent has not heard it yet. */
   stopping?: boolean;
+  /** It heard the Stop. An older API does not say. */
+  stopped?: boolean;
 }
 
 export type AgentRunMessageKind = 'stop' | 'redirect';
