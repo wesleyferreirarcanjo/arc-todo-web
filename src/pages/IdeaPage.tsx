@@ -152,10 +152,10 @@ function IdeaView({ idea, version, put, leaving }: ViewProps) {
   const bare = researching && !blocks.length && !points.for.length && !points.against.length && !points.open.length;
   /** Who researched: the last AI that builds the idea, not the one that doubts it. */
   const builder = [...idea.turns].reverse().find((t) => t.author_kind === 'ai' && t.role !== 'doubts')?.author_name
-    ?? idea.working_agent;
+    ?? idea.findings.find((f) => f.agent)?.agent ?? idea.working_agent;
 
-  const from = idea.working_agent
-    ? `${idea.project_name}, from your talk with ${idea.working_agent} ${researching ? 'now' : dayOf(idea.working_at ?? idea.created_at)}`
+  const from = builder
+    ? `${idea.project_name}, from your talk with ${builder} ${researching ? 'now' : dayOf(idea.working_at ?? idea.created_at)}`
     : `${idea.project_name}, ${dayOf(idea.created_at)}`;
   const actions = <IdeaActions idea={idea} bare={bare} put={put} leaving={leaving} />;
 
@@ -166,6 +166,7 @@ function IdeaView({ idea, version, put, leaving }: ViewProps) {
           <Link className="idea-back" to="/ideas">Ideas</Link>
           <h1>{idea.title}</h1>
           <p className="idea-from">{from}</p>
+          {idea.summary && <p className="idea-summary">{idea.summary}</p>}
           {idea.originals.length > 0 && (
             <p className="idea-made-from">
               Made from {idea.originals.map((one) => <Link key={one.id} to={`/ideas/${one.id}`}>{one.title}</Link>)}

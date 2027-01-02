@@ -227,9 +227,21 @@
   flex-direction: column;
 }
 
-.idea-second {
-  align-self: flex-start;
+.idea-ask {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
   margin-top: 1rem;
+}
+
+.idea-summary {
+  max-width: 70ch;
+  margin: 0.75rem 0 0;
+  color: var(--text-secondary);
+  font-size: var(--type-body);
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 .idea-turns-fold {

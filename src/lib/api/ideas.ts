@@ -24,6 +24,8 @@ export interface IdeaCard {
   counts: { for: number; against: number; open: number; sources: number; questions: number };
   /** In a list, only the blocks the card draws. */
   page: { id: string; blocks: DiscussionBlock[]; answers: Record<string, Answer> };
+  /** A person wrote last: no AI has answered yet. */
+  comment_waits: boolean;
   working_agent: string | null;
   /** The last write of an AI. */
   working_at: string | null;
@@ -36,6 +38,8 @@ export interface IdeaFinding {
   text: string;
   source_label: string | null;
   source_url: string | null;
+  /** The AI that wrote it. */
+  agent: string | null;
   /** No source: the AI's own guess. */
   guess: boolean;
 }
@@ -118,8 +122,8 @@ export const restoreIdea = (place: DiscussionPlace, id: string): Promise<Idea> =
 export const combineIdeas = (place: DiscussionPlace, ids: string[], title: string): Promise<Idea> =>
   apiRequest(`${base(place)}/combine`, { method: 'POST', body: { idea_ids: ids, title } });
 
-/** The text to paste into an AI tool, written by the API. With `idea_id`, for a second AI that doubts it. */
+/** The text to paste into an AI tool, written by the API. With `idea_id`, for a second AI that doubts it, or with `go_on` for the AI that answers the person. */
 export const fetchTalkText = (
   place: DiscussionPlace,
-  body: { tool: StartTool; theme?: string; idea_id?: string },
+  body: { tool: StartTool; theme?: string; idea_id?: string; go_on?: boolean },
 ): Promise<{ text: string }> => apiRequest(`${base(place)}/talk-text`, { method: 'POST', body });

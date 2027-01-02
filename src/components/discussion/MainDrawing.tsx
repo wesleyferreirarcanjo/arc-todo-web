@@ -15,7 +15,7 @@ interface Props {
   blocks: DiscussionBlock[];
   answers: Record<string, Answer>;
   place: DiscussionPlace;
-  /** The question the person pressed last. Left out after a reload. */
+  /** The question the person pressed last. Left out after a reload: then the newest answer decides. */
   pressed?: string;
   /** The still picture of a card. */
   small?: boolean;
@@ -77,8 +77,10 @@ function Fit({ width, children }: { width: number; children: ReactNode }) {
 function drawingOf({ blocks, answers, place, pressed, small }: Props): { key: string; node: ReactNode } | null {
   const visible = visibleBlocks(blocks, answers);
   const questions = visible.filter(isQuestion);
-  // ponytail: answers carry no time, so after a reload "last" is the last on the page.
-  const asked = pressed ? questions.filter((q) => q.id === pressed) : [...questions].reverse();
+  const at = (q: Question) => answers[q.id]?.at ?? '';
+  const last = pressed ?? questions.filter(at).sort((a, b) => at(b).localeCompare(at(a)))[0]?.id;
+  // Answers from before they carried a time: the last one on the page.
+  const asked = last ? questions.filter((q) => q.id === last) : [...questions].reverse();
   const option = asked.map((q) => chosenPicture(q, answers)).find(Boolean);
   const optionDrawing = (shown: DiscussionOption) => ({
     key: shown.html ?? `${shown.design_page_id}/${shown.design_board_id}`,

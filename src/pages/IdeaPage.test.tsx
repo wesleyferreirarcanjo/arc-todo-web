@@ -39,13 +39,13 @@ const blocks: discussions.DiscussionBlock[] = [
 ];
 
 const idea = (over: Partial<api.Idea> = {}): api.Idea => ({
-  id: 'i1', organization_id: 'o1', project_id: 'p1', project_name: 'Arc Todo', title: 'One summary', summary: '',
+  id: 'i1', organization_id: 'o1', project_id: 'p1', project_name: 'Arc Todo', title: 'One summary', summary: 'All that waits, in one message.',
   state: 'open', revision: 1, counts: { for: 1, against: 0, open: 0, sources: 0, questions: 1 },
-  working_agent: 'Claude', working_at: null,
+  working_agent: 'Codex', working_at: null, comment_waits: false,
   created_at: '2026-01-01T10:00:00.000Z', updated_at: '2026-01-01T10:00:00.000Z',
   points: { for: ['Nothing waits unseen'], against: [], open: [] },
-  findings: [{ id: 'f1', text: 'Nobody wants it on Sunday.', source_label: null, source_url: null, guess: true }],
-  turns: [{ id: 't1', author_kind: 'person', author_name: 'Wesley', role: null, text: 'Tell me in the morning.', created_at: '2026-01-01T10:00:00.000Z' }],
+  findings: [{ id: 'f1', text: 'Nobody wants it on Sunday.', source_label: null, source_url: null, agent: 'Claude', guess: true }],
+  turns: [{ id: 't0', author_kind: 'ai', author_name: 'Claude', role: 'builds', text: 'I suggest it.', created_at: '2026-01-01T09:00:00.000Z' }, { id: 't1', author_kind: 'person', author_name: 'Wesley', role: null, text: 'Tell me in the morning.', created_at: '2026-01-01T10:00:00.000Z' }],
   links: [], originals: [], combined_into_id: null, goal: null,
   page: { id: 'd1', revision: 1, state: 'open', blocks, answers: {}, summary: { answers: [], open: [], stale: [], unclear: [] } },
   ...over,
@@ -90,6 +90,9 @@ describe('IdeaPage', () => {
     expect(screen.getByText('Arc Todo, from your talk with Claude on 1 Jan')).toBeVisible();
     expect(screen.getByText("Claude's own guess, no source")).toBeVisible();
     expect(screen.getByText('Nothing waits unseen')).toBeVisible();
+    expect(screen.getByText('All that waits, in one message.')).toBeVisible();
+    // Codex wrote last, but Claude found it.
+    expect(screen.getByRole('heading', { name: 'What Claude found' })).toBeVisible();
   });
 
   it('makes one goal for a double press, then opens it', async () => {
@@ -177,6 +180,16 @@ describe('IdeaPage', () => {
     expect(screen.getByText('Paste it into your AI')).toBeVisible();
   });
 
+  it('gives the text for the AI that answers a comment', async () => {
+    ideas.fetchIdea.mockResolvedValue(idea({ comment_waits: true }));
+    ideas.fetchTalkText.mockResolvedValue({ text: 'answer me' });
+    open();
+    await userEvent.click(await screen.findByRole('button', { name: 'Show the whole talk' }));
+    await press('Ask the AI to answer');
+    await userEvent.click(screen.getByRole('button', { name: 'Copy the text', hidden: true }));
+    expect(ideas.fetchTalkText).toHaveBeenCalledWith({ orgId: 'o1', projectId: 'p1' }, { tool: 'claude_code', idea_id: 'i1', go_on: true });
+  });
+
   it('gives the text for a second AI on this idea', async () => {
     ideas.fetchTalkText.mockResolvedValue({ text: 'look for what is wrong' });
     open();
@@ -194,7 +207,7 @@ describe('IdeaPage', () => {
     }));
     pages.fetchDiscussion.mockResolvedValue({ id: 'd1', state: 'open', blocks: [], answers: {} } as unknown as discussions.Discussion);
     open();
-    expect(await screen.findByText(/Claude is researching · 2\d s ago/)).toBeVisible();
+    expect(await screen.findByText(/Codex is researching · 2\d s ago/)).toBeVisible();
     expect(screen.getByText('The drawing comes next')).toBeVisible();
     expect(screen.getByText('Tell me in the morning.')).toBeVisible();
     expect(screen.getByRole('button', { name: 'Delete' })).toBeVisible();

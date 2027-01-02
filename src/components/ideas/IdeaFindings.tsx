@@ -12,18 +12,21 @@ function webAddress(url: string | null): URL | null {
 }
 
 export function IdeaFindings({ findings, agent }: { findings: IdeaFinding[]; agent: string | null }) {
+  const names = [...new Set(findings.map((finding) => finding.agent).filter(Boolean))];
+  const who = names.length > 1 ? 'the AIs' : (names[0] ?? agent ?? 'the AI');
   return (
     <section className="idea-findings">
-      <h2>What {agent ?? 'the AI'} found</h2>
+      <h2>What {who} found</h2>
       {findings.length ? (
         <ul>
           {findings.map((finding) => {
             const at = webAddress(finding.source_url);
+            const name = finding.agent ?? agent;
             return (
               <li key={finding.id}>
                 <p>{finding.text}</p>
                 {finding.guess ? (
-                  <p className="idea-guess">{agent ? `${agent}'s` : "The AI's"} own guess, no source</p>
+                  <p className="idea-guess">{name ? `${name}'s` : "The AI's"} own guess, no source</p>
                 ) : at ? (
                   <a className="idea-link" href={at.href} target="_blank" rel="noopener noreferrer">
                     {finding.source_label || at.host + at.pathname.replace(/\/$/, '')}

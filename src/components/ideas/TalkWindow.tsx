@@ -4,7 +4,7 @@ import { Button, Dialog, Field, Segmented, Select } from 'arc-frontend/react';
 import { loadProjectStates, useProjectStates } from '../../hooks/useProjectStates';
 import type { StartTool } from '../../lib/api/goals';
 import { fetchTalkText } from '../../lib/api/ideas';
-import { catalogMessage, userMessage, WEB_ERROR } from '../../lib/errors/messages';
+import { userMessage, WEB_ERROR } from '../../lib/errors/messages';
 import { copyStartText, useStartChoice } from '../../lib/goals/start';
 import { StartTextByHand } from '../goals/now/ReadyStart';
 
@@ -16,18 +16,18 @@ const TOOLS: { value: StartTool; label: string; paste: string }[] = [
 /** The most the API takes. */
 const THEME_MAX = 1000;
 
-/** The browser's own words for a lost connection ("Failed to fetch") mean nothing to a person. */
-const words = (error: unknown, thing: string) =>
-  error instanceof TypeError ? catalogMessage(WEB_ERROR.NET) : userMessage(error, WEB_ERROR.LOAD, { thing });
+const words = (error: unknown, thing: string) => userMessage(error, WEB_ERROR.LOAD, { thing });
 
 interface Props {
   open: boolean;
   onClose: () => void;
   projectId?: string;
   idea?: { id: string; title: string; orgId: string; projectId: string };
+  /** With `idea`: for the AI that answers what the person wrote, not for one that doubts. */
+  answer?: boolean;
 }
 
-export function TalkWindow({ open, onClose, projectId, idea }: Props) {
+export function TalkWindow({ open, onClose, projectId, idea, answer }: Props) {
   const projects = useProjectStates();
   const [chosen, setChosen] = useState('');
   const [theme, setTheme] = useState('');
@@ -47,7 +47,7 @@ export function TalkWindow({ open, onClose, projectId, idea }: Props) {
     : project && { orgId: project.organizationId, projectId: project.projectId };
   const [choice, setChoice] = useStartChoice(place?.projectId ?? '');
   const tool = TOOLS.find((row) => row.value === choice.tool) ?? TOOLS[0];
-  const key = JSON.stringify([place?.projectId, idea?.id, theme, tool.value]);
+  const key = JSON.stringify([place?.projectId, idea?.id, answer, theme, tool.value]);
   const shown = result?.key === key ? result : null;
 
   // A new window starts empty; a closing one keeps its words while it fades out.
@@ -79,7 +79,7 @@ export function TalkWindow({ open, onClose, projectId, idea }: Props) {
     setFailure('');
     setResult(null);
     try {
-      const about = idea ? { idea_id: idea.id } : theme.trim() ? { theme: theme.trim() } : {};
+      const about = idea ? { idea_id: idea.id, ...(answer && { go_on: true }) } : theme.trim() ? { theme: theme.trim() } : {};
       const { text } = await fetchTalkText(place, { tool: tool.value, ...about });
       if (mine !== opening.current) return;
       const copied = await copyStartText(text);
@@ -101,8 +101,8 @@ export function TalkWindow({ open, onClose, projectId, idea }: Props) {
       onClose={onClose}
       size="sm"
       className="idea-talk"
-      title={idea ? 'Ask a second AI' : 'Talk about an idea'}
-      description={idea ? `It looks for what is wrong with “${idea.title}”.` : undefined}
+      title={!idea ? 'Talk about an idea' : answer ? 'Ask the AI to answer' : 'Ask a second AI'}
+      description={idea && (answer ? `It reads what you wrote on “${idea.title}” and answers.` : `It looks for what is wrong with “${idea.title}”.`)}
       footer={
         <>
           <Button onClick={onClose}>Cancel</Button>

@@ -14,7 +14,14 @@ interface TalkProps {
 }
 
 export function IdeaTalk({ idea, open, fixed, onToggle }: TalkProps) {
-  const [asking, setAsking] = useState(false);
+  /** Whom to ask: the AI that answers the person, or a second one that doubts. */
+  const [asking, setAsking] = useState<'answer' | 'doubt' | null>(null);
+  /** Stays while the window closes. */
+  const [asked, setAsked] = useState<'answer' | 'doubt'>('doubt');
+  const ask = (whom: 'answer' | 'doubt') => {
+    setAsked(whom);
+    setAsking(whom);
+  };
   const { turns } = idea;
   const second = idea.state === 'open' && !fixed;
   if (!turns.length && !second) return null;
@@ -41,8 +48,11 @@ export function IdeaTalk({ idea, open, fixed, onToggle }: TalkProps) {
       </div>
       {second && (open || !turns.length) && (
         <>
-          <Button variant="quiet" className="idea-second" onClick={() => setAsking(true)}>Ask a second AI</Button>
-          <TalkWindow open={asking} onClose={() => setAsking(false)}
+          <div className="idea-ask">
+            {idea.comment_waits && <Button onClick={() => ask('answer')}>Ask the AI to answer</Button>}
+            <Button variant="quiet" onClick={() => ask('doubt')}>Ask a second AI</Button>
+          </div>
+          <TalkWindow open={asking !== null} onClose={() => setAsking(null)} answer={asked === 'answer'}
             idea={{ id: idea.id, title: idea.title, orgId: idea.organization_id, projectId: idea.project_id }} />
         </>
       )}

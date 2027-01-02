@@ -28,6 +28,11 @@ describe('MainDrawing', () => {
     expect(picture()).toBe('grid');
   });
 
+  it('follows the newest answer after a reload', () => {
+    draw({ answers: { look: { value: 'grid', at: '2027-01-02T10:00:00.000Z' }, time: { value: 'late', at: '2027-01-02T09:00:00.000Z' } } });
+    expect(picture()).toBe('grid');
+  });
+
   it('shows the first visible drawing when the pressed choice has no picture', () => {
     draw({ answers: { look: { value: 'grid' }, time: { value: 'never' } }, pressed: 'time' });
     expect(picture()).toBe('Hidden');
