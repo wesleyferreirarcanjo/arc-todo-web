@@ -14,6 +14,8 @@ export function Amount({ block, answer, onAnswer, readOnly }: AnswerProps & { bl
   const slider = useRef<HTMLInputElement>(null);
   /** What is being typed, which may not be a number yet. */
   const [draft, setDraft] = useState<string | null>(null);
+  /** The answer before typing began, once a number on the way was sent: 99 on the way to 999 is not what was meant. */
+  const before = useRef<{ value?: number } | null>(null);
   const stored = typeof answer?.value === 'number' ? answer.value : undefined;
   const shown = Math.min(max, Math.max(min, stored ?? block.suggested ?? min));
   const typed = (text: string) => (text.trim() && fits(block, Number(text)) ? Number(text) : undefined);
@@ -21,6 +23,23 @@ export function Amount({ block, answer, onAnswer, readOnly }: AnswerProps & { bl
 
   const send = (value: number | undefined, comment = answer?.comment) =>
     onAnswer(value !== undefined || comment ? { value, comment } : null);
+
+  function type(text: string) {
+    setDraft(text);
+    const value = typed(text);
+    if (value !== undefined) {
+      before.current ??= { value: answer?.stale ? undefined : stored };
+      send(value);
+    } else if (before.current) {
+      send(before.current.value);
+      before.current = null;
+    }
+  }
+
+  function settle() {
+    setDraft(null);
+    before.current = null;
+  }
 
   return (
     <fieldset className="question" disabled={readOnly}>
@@ -31,16 +50,11 @@ export function Amount({ block, answer, onAnswer, readOnly }: AnswerProps & { bl
         <div className="amount-pick">
           <Input ref={slider} id={`${id}-slider`} type="range" className="amount-slider" min={min} max={max} step={step} value={shown}
             aria-label={question} aria-valuetext={measure(shown, unit)}
-            onChange={(e) => { setDraft(null); send(Number(e.target.value)); }} />
+            onChange={(e) => { settle(); send(Number(e.target.value)); }} />
           <Field className="amount-number" id={`${id}-number`} label={question} hideLabel type="number" inputMode="decimal" min={min} max={max} step={step}
             end={unit} value={draft ?? String(shown)}
             error={bad ? `From ${number.format(min)} to ${measure(max, unit)}` : undefined}
-            onChange={(e) => {
-              setDraft(e.target.value);
-              const value = typed(e.target.value);
-              if (value !== undefined) send(value);
-            }}
-            onBlur={() => setDraft(null)} />
+            onChange={(e) => type(e.target.value)} onBlur={settle} />
         </div>
         {results.length > 0 && (
           <output className="amount-results" htmlFor={`${id}-slider ${id}-number`} aria-live="off">
@@ -54,7 +68,7 @@ export function Amount({ block, answer, onAnswer, readOnly }: AnswerProps & { bl
         )}
         {!readOnly && (stored === undefined || answer?.stale) && (
           // The button goes away once used, so the slider takes the focus.
-          <Button className="amount-use" onClick={() => { setDraft(null); send(shown); slider.current?.focus(); }}>Use this amount</Button>
+          <Button className="amount-use" onClick={() => { settle(); send(shown); slider.current?.focus(); }}>Use this amount</Button>
         )}
       </div>
       <CommentField about={question} value={answer?.comment ?? ''} disabled={readOnly}

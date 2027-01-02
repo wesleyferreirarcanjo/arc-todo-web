@@ -40,7 +40,9 @@ export function fits(block: DiscussionBlock, value: Value): boolean {
     case 'compare': return typeof value === 'string';
     case 'several': return Array.isArray(value);
     case 'amount': return typeof value === 'number' && value >= block.min && value <= block.max;
-    default: return true;
+    case 'steps': return typeof value === 'object' && !Array.isArray(value);
+    case 'note': return typeof value === 'string';
+    default: return false;
   }
 }
 

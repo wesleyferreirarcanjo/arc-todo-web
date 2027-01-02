@@ -474,6 +474,17 @@ describe('questions that follow, several picks and amounts', () => {
     expect(server.answers.posts).toEqual({ value: 30 });
   });
 
+  it('keeps the earlier answer when the typed number ends outside the limits', async () => {
+    await open();
+    fireEvent.change(slider(), { target: { value: '40' } });
+    for (const value of ['9', '99', '999']) fireEvent.change(field(), { target: { value } });
+    expect(result()).toHaveTextContent('Monthly cost80 R$');
+    fireEvent.blur(field());
+    expect(field()).toHaveValue(40);
+    await wait(600);
+    expect(server.answers.posts).toEqual({ value: 40 });
+  });
+
   it('never sends back a value the block no longer takes', async () => {
     server.answers = { posts: { value: 500, stale: true }, tell: { value: 'me', stale: true } };
     await open();
