@@ -4,6 +4,7 @@ import { motion } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
 import { Badge, Checkbox, Icon, Menu, Pressable, type IconProps } from 'arc-frontend/react';
 import type { GoalCard as Goal, GoalStage } from '../../lib/api/goals';
+import { kindOf } from '../../lib/goals/kinds';
 import { BOARD_STAGES } from '../../lib/goals/model';
 import { useMotionTransition } from '../../lib/motion/useMotionTransition';
 import { EntityScatterLights } from '../EntityScatterLights';
@@ -74,6 +75,7 @@ export function GoalCard({ goal, where, color, picked, onPick, onOpen, onMove, d
   const still = overlay || reducedMotion;
   const text = statusText(goal);
   const done = goal.stage === 'done';
+  const kind = goal.kind === 'bug' ? undefined : kindOf(goal.kind);
   const working = goal.stage === 'running' && !goal.need;
   const page = done ? undefined : goal.discussionId;
   const design = done ? undefined : goal.design;
@@ -115,6 +117,12 @@ export function GoalCard({ goal, where, color, picked, onPick, onOpen, onMove, d
             <Icon name="bug" />
             Bug by {goal.foundBy === 'ai' ? 'AI' : 'you'}
           </span>
+        ) : null}
+        {kind ? (
+          <Badge className="goal-card-kind">
+            <Icon name={kind.icon} />
+            {kind.label}
+          </Badge>
         ) : null}
         {working ? (
           <AgentLine goal={goal} onOpen={() => onOpen(goal)} />

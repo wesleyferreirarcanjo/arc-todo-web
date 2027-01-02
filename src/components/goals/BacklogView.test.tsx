@@ -123,9 +123,18 @@ describe('BacklogView', () => {
     expect(screen.getByRole('button', { name: 'Accept for one-1: Next, small' })).toBeInTheDocument();
   });
 
+  const choose = (name: string) =>
+    fireEvent.click(within(screen.getByRole('listbox', { name: 'Kind', hidden: true })).getByRole('option', { name, hidden: true }));
+
+  it('says when no goal has the chosen kind', async () => {
+    await open([goal(1)]);
+    choose('Rewrite');
+    expect(await screen.findByText('No goals of this kind here')).toBeInTheDocument();
+  });
+
   it('shows only bugs on request', async () => {
     await open([goal(1), goal(2, { kind: 'bug' })]);
-    await userEvent.click(screen.getByRole('button', { name: 'Bugs only' }));
+    choose('Bug');
     await waitFor(() => expect(screen.queryByText('Item 1')).not.toBeInTheDocument());
     expect(screen.getByText('Item 2')).toBeInTheDocument();
   });

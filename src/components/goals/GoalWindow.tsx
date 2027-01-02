@@ -1,18 +1,20 @@
 /** One goal (#arc-1319). Always built the same way: only "Now" changes with the stage. */
 import { useCallback, useContext, useEffect, useRef, useState, type ComponentType } from 'react';
 import { motion } from 'framer-motion';
-import { Button, Dialog, IconButton, Notice, Skeleton } from 'arc-frontend/react';
+import { Button, Dialog, IconButton, Notice, Select, Skeleton } from 'arc-frontend/react';
 import { useGoalsLive, type GoalProject } from '../../hooks/useGoalsLive';
 import {
   fetchGoal,
   fetchGoals,
   type Goal,
   type GoalCard,
+  type GoalKind,
   type GoalStage,
   type HandoffNote,
   fetchGoalSystems, patchGoal, type GoalSystem, type SaveGoal,
 } from '../../lib/api/goals';
 import { getProjectColor } from '../../lib/color/entityColor';
+import { KINDS, kindOf } from '../../lib/goals/kinds';
 import { useMotionTransition } from '../../lib/motion/useMotionTransition';
 import { entityAccentStyle } from '../WorkspaceChrome';
 import { DesignPiece } from './DesignPiece';
@@ -173,6 +175,9 @@ export function GoalWindow({ goalId, list, onClose, onMove, markedJob, onMap }: 
 
   const shownId = goal?.id;
   useEffect(() => setProblem(''), [shownId]);
+  /** The kind just chosen, shown until the goal read again has it. */
+  const [picked, setPicked] = useState<GoalKind | null>(null);
+  useEffect(() => setPicked(null), [shownId, goal?.kind]);
   const nowKey = goal ? `${goal.need?.kind ?? goal.stage}-${goal.stopped}` : '';
   /** The same for "Now": it fades only when its kind changes under the person's eyes. */
   const nowSeen = useRef<{ id?: string; key: string; changed: boolean }>({ key: '', changed: false });
@@ -240,6 +245,20 @@ export function GoalWindow({ goalId, list, onClose, onMove, markedJob, onMap }: 
       header={
         <>
           {needs?.position}
+          {goal && (goal.kind === 'goal' || kindOf(goal.kind)) ? (
+            <Select
+              className="goal-kind-select"
+              label="Kind"
+              hideLabel
+              placeholder="No kind yet"
+              options={KINDS}
+              value={picked ?? goal.kind}
+              onSelect={async (value) => {
+                setPicked(value as GoalKind);
+                if (!(await save({ kind: value as GoalKind }))) setPicked(null);
+              }}
+            />
+          ) : null}
           {goal && project && onMap && !needs?.position ? (
             <Button size="sm" variant="quiet" icon="workflows" onClick={() => onMap(goal as unknown as GoalCard, project)}>
               Map

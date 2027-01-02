@@ -16,7 +16,7 @@ import { BoardColumnShowMore } from '../BoardColumnShowMore';
 import { FeatureRow } from './FeatureRow';
 import { GoalCard, HAND_STAGES } from './GoalCard';
 import type { GoalsSlotProps } from './slots';
-import { BugsOnly, StartAllReady, SystemTabs } from './SystemTabs';
+import { KindFilter, StartAllReady, SystemTabs, type KindChoice } from './SystemTabs';
 
 /** How many cards a column shows at first: on a plain board, of the backlog, and of a row's backlog. */
 const MOST = 12;
@@ -52,7 +52,7 @@ export function GoalsBoard({
   const { base, reducedMotion } = useMotionTransition();
   const isPhone = useMediaQuery(BOARD_MOBILE_QUERY);
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 8 } }));
-  const [bugsOnly, setBugsOnly] = useState(false);
+  const [kind, setKind] = useState<KindChoice>('all');
   const [whole, setWhole] = useState<GoalStage[]>([]);
   const [dragged, setDragged] = useState<Goal | null>(null);
   const [asking, setAsking] = useState<{ goal: Goal; stage: GoalStage } | null>(null);
@@ -92,7 +92,7 @@ export function GoalsBoard({
   const tabs = projectSystems.filter((row) => !row.parentId);
   const systemRow = route.system ? tabs.find((row) => row.id === route.system) : undefined;
   const scope = systemRow ? inProject.filter((goal) => goal.systemId === systemRow.id) : inProject;
-  const shown = bugsOnly ? scope.filter((goal) => goal.kind === 'bug') : scope;
+  const shown = kind === 'all' ? scope : scope.filter((goal) => goal.kind === kind);
 
   const foldKey = project && systemRow ? `${project.projectId}:${systemRow.id}` : null;
   const [folded, setFolded] = useState<{ key: string | null; ids: string[] }>({ key: null, ids: [] });
@@ -232,7 +232,7 @@ export function GoalsBoard({
     );
   }
 
-  const bugsButton = <BugsOnly pressed={bugsOnly} onToggle={() => setBugsOnly((current) => !current)} />;
+  const kindFilter = <KindFilter value={kind} onSelect={setKind} />;
 
   function featureRows() {
     const features = projectSystems.filter((row) => row.parentId === systemRow!.id);
@@ -301,7 +301,7 @@ export function GoalsBoard({
       >
         <header className="goals-list-head">
           <h2>{label}</h2>
-          {bugsButton}
+          {kindFilter}
           {headAction(stage)}
         </header>
         {systemRow ? (
@@ -364,7 +364,7 @@ export function GoalsBoard({
         {systemRow && readyGoals.length ? (
           <StartAllReady onStart={() => addPicked(readyGoals.map((goal) => goal.id))} />
         ) : null}
-        {only ? null : bugsButton}
+        {only ? null : kindFilter}
         <Button variant="quiet" icon="clock" pressed={Boolean(older)} onClick={() => void toggleEarlier()}>
           Show earlier
         </Button>

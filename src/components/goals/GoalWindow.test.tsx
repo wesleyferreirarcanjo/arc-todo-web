@@ -215,3 +215,24 @@ it('lists the steps of the module with the planned agents', async () => {
   expect(within(window).getByText('3 agents planned')).toBeInTheDocument();
   expect(within(window).getByRole('list', { name: 'Working now' })).toHaveTextContent('Check the phone');
 });
+
+it('changes the kind, also of a done goal, and goes back when the save fails', async () => {
+  vi.spyOn(console, 'error').mockImplementationOnce(() => undefined);
+  fake.full.set('g1', { ...full(1), stage: 'done' } as Goal);
+  render(<Page start="1" />);
+  await settle();
+  const kind = screen.getByRole('combobox', { name: 'Kind' });
+  const choose = (name: string) =>
+    click(within(screen.getByRole('listbox', { name: 'Kind', hidden: true })).getByRole('option', { name, hidden: true }));
+  expect(kind).toHaveTextContent('No kind yet');
+  expect(screen.queryByRole('option', { name: 'No kind yet', hidden: true })).toBeNull();
+
+  await choose('Rewrite');
+  expect(fake.patch).toHaveBeenCalledWith('o', 'p', 'g1', { kind: 'rewrite' });
+  expect(kind).toHaveTextContent('Rewrite');
+
+  fake.patch.mockRejectedValueOnce(new Error('Could not save that.'));
+  await choose('Upkeep');
+  expect(screen.getByText('Could not save that.')).toBeInTheDocument();
+  expect(kind).toHaveTextContent('No kind yet');
+});

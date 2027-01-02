@@ -145,7 +145,8 @@ describe('GoalsBoard', () => {
     await screen.findByText('Goal 1');
     fireEvent.click(screen.getByRole('button', { name: 'Pick all' }));
     expect(onStart).toHaveBeenLastCalledWith(['4']);
-    fireEvent.click(screen.getByRole('button', { name: 'Bugs only' }));
+    const kinds = screen.getByRole('listbox', { name: 'Kind', hidden: true });
+    fireEvent.click(within(kinds).getByRole('option', { name: 'Bug', hidden: true }));
     expect(screen.queryByText('Goal 4')).not.toBeInTheDocument();
     expect(screen.getByText('Goal 2')).toBeInTheDocument();
   });

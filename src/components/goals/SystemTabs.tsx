@@ -1,9 +1,10 @@
-import { Button, Tabs } from 'arc-frontend/react';
-import type { GoalCard, GoalSystem } from '../../lib/api/goals';
+import { Button, Select, Tabs } from 'arc-frontend/react';
+import type { GoalCard, GoalKind, GoalSystem } from '../../lib/api/goals';
+import { KINDS } from '../../lib/goals/kinds';
 
 interface SystemTabsProps {
   systems: GoalSystem[];
-  /** Every goal of the project, so the counts do not change with "Bugs only". */
+  /** Every goal of the project, so the counts do not change with the kind filter. */
   goals: GoalCard[];
   selected: string | null;
   onSelect: (systemId: string | null) => void;
@@ -34,10 +35,17 @@ export function StartAllReady({ onStart }: { onStart: () => void }) {
   );
 }
 
-export function BugsOnly({ pressed, onToggle }: { pressed: boolean; onToggle: () => void }) {
+export type KindChoice = GoalKind | 'all';
+
+export function KindFilter({ value, onSelect }: { value: KindChoice; onSelect: (value: KindChoice) => void }) {
   return (
-    <Button variant="quiet" icon="bug" pressed={pressed} onClick={onToggle}>
-      Bugs only
-    </Button>
+    <Select
+      className="goal-kind-select"
+      label="Kind"
+      hideLabel
+      options={[{ value: 'all', label: 'All kinds' }, ...KINDS]}
+      value={value}
+      onSelect={(next) => onSelect(next as KindChoice)}
+    />
   );
 }

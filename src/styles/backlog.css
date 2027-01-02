@@ -50,7 +50,8 @@
 .backlog-num .backlog-handle { flex: none; width: 1.5rem; min-width: 0; padding: 0; cursor: grab; touch-action: none; color: var(--text-muted); }
 .backlog-text { display: flex; flex-direction: column; min-width: 0; }
 .backlog-name { display: flex; align-items: center; gap: 0.4rem; min-width: 0; --arc-icon-size: 1rem; }
-.backlog-name > svg { flex: none; color: var(--danger-text); }
+.backlog-kind { position: relative; z-index: 2; display: flex; flex: none; color: var(--text-muted); }
+.backlog-kind[data-kind='bug'] { color: var(--danger-text); }
 .backlog-title { min-width: 0; color: var(--text-primary); font-size: var(--type-body); text-align: left; }
 .backlog-title > span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* The whole row opens the item. */

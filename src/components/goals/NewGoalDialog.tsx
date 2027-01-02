@@ -2,9 +2,10 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Button, Dialog, Field, Segmented, Select, Toast } from 'arc-frontend/react';
 import { useGoalsLive } from '../../hooks/useGoalsLive';
-import { fetchGoalSystems, patchGoal, type GoalSystem } from '../../lib/api/goals';
+import { fetchGoalSystems, patchGoal, type GoalKind, type GoalSystem } from '../../lib/api/goals';
 import { saveGoals } from '../../lib/api/goalWindow';
 import { getProjectColor } from '../../lib/color/entityColor';
+import { KINDS } from '../../lib/goals/kinds';
 
 type NewKind = 'goal' | 'bug' | 'features';
 
@@ -14,6 +15,8 @@ const COPY: Record<NewKind, { button: string; field: string }> = {
   features: { button: 'Add features', field: 'One feature on each line' },
 };
 const NO_SYSTEM = 'none';
+/** `goal` sends no kind: the AI picks one. A bug has its own choice above. */
+const WORK = [{ value: 'goal', label: 'Let the AI decide' }, ...KINDS.filter((entry) => entry.value !== 'bug')];
 
 export interface NewGoalDialogProps {
   open: boolean;
@@ -37,6 +40,7 @@ export function NewGoalDialog({ open, onClose, projectId, systemId, onCreated }:
   const { projects } = useGoalsLive();
   const [chosen, setChosen] = useState('');
   const [kind, setKind] = useState<NewKind>('goal');
+  const [work, setWork] = useState<GoalKind>('goal');
   const [system, setSystem] = useState(NO_SYSTEM);
   const [systems, setSystems] = useState<GoalSystem[]>([]);
   const [text, setText] = useState('');
@@ -55,6 +59,7 @@ export function NewGoalDialog({ open, onClose, projectId, systemId, onCreated }:
   useEffect(() => {
     if (open && !wasOpen.current) {
       setKind('goal');
+      setWork('goal');
       setText('');
       setError('');
       setSystem(systemId ?? NO_SYSTEM);
@@ -95,7 +100,7 @@ export function NewGoalDialog({ open, onClose, projectId, systemId, onCreated }:
         target,
         (kind === 'features' ? lines : [lines.join(' ')]).map((title) => ({
           title,
-          kind: kind === 'bug' ? 'bug' : 'goal',
+          kind: kind === 'bug' ? 'bug' : kind === 'features' ? 'feature' : work,
           place: 'new',
           ...(system !== NO_SYSTEM && systems.some((s) => s.id === system) ? { systemId: system } : {}),
         })),
@@ -164,6 +169,9 @@ export function NewGoalDialog({ open, onClose, projectId, systemId, onCreated }:
             value={kind}
             onSelect={(value) => setKind(value as NewKind)}
           />
+          {kind === 'goal' ? (
+            <Select label="Kind of work" options={WORK} value={work} onSelect={(value) => setWork(value as GoalKind)} />
+          ) : null}
           {systems.length ? (
             <Select
               label="System"

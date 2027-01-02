@@ -4,6 +4,7 @@ import { motion } from 'framer-motion';
 import { Badge, Button, Checkbox, Icon, IconButton, Menu, Pressable } from 'arc-frontend/react';
 import type { GoalCard, GoalPlace, GoalSystem } from '../../lib/api/goals';
 import { placeOf, readiness, SIZE, suggestionText, whereText, type Level } from '../../lib/goals/backlog';
+import { kindOf } from '../../lib/goals/kinds';
 import { useMotionTransition } from '../../lib/motion/useMotionTransition';
 
 export type Step = 'up' | 'down' | 'top';
@@ -41,6 +42,7 @@ export function BacklogRow({ goal, level, systems, color, picked, actions, at, t
   const id = goal.displayId.replace(/^#/, '');
   const suggestion = place === 'new' ? goal.suggestion : null;
   const where = whereText(goal, level, systems);
+  const kind = kindOf(goal.kind);
 
   const to = (value: GoalPlace, label: string) =>
     place === value
@@ -122,7 +124,11 @@ export function BacklogRow({ goal, level, systems, color, picked, actions, at, t
           ) : null}
           <span className="backlog-text">
             <span className="backlog-name">
-              {goal.kind === 'bug' ? <Icon name="bug" label="Bug" /> : null}
+              {kind ? (
+                <span className="backlog-kind" data-kind={kind.value} title={kind.label}>
+                  <Icon name={kind.icon} label={kind.label} />
+                </span>
+              ) : null}
               <Pressable className="backlog-title" title={goal.title} onClick={() => actions.open(goal)}>
                 <span>{goal.title}</span>
               </Pressable>

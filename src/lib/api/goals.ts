@@ -3,7 +3,8 @@ import type { AgentModelSettings } from './agentModels';
 import { apiRequest, streamSse } from './client';
 
 export type GoalStage = 'backlog' | 'discuss' | 'ready' | 'running' | 'done';
-export type GoalKind = 'goal' | 'bug';
+/** `goal` means no kind yet. An older API sends only `goal` or `bug`. */
+export type GoalKind = 'goal' | 'bug' | 'module' | 'feature' | 'improvement' | 'design' | 'rewrite' | 'upkeep';
 export type GoalPlace = 'new' | 'next' | 'later' | 'dropped';
 export type GoalSize = 'small' | 'medium' | 'large';
 export type NeedKind = 'decide' | 'approve';

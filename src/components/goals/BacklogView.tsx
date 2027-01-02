@@ -15,7 +15,7 @@ import { AddLine } from './AddLine';
 import { BacklogRow, type RowActions } from './BacklogRow';
 import { BacklogTips } from './BacklogTips';
 import type { GoalsSlotProps } from './slots';
-import { BugsOnly, SystemTabs } from './SystemTabs';
+import { KindFilter, SystemTabs, type KindChoice } from './SystemTabs';
 
 type Said = { message: string; undo?: () => void };
 
@@ -76,7 +76,7 @@ export function BacklogView({ route, go, projects, project, openGoal }: GoalsSlo
   const { tips, readTips } = useTips(inScope);
 
   const [picked, setPicked] = useState<string[]>([]);
-  const [bugsOnly, setBugsOnly] = useState(false);
+  const [kind, setKind] = useState<KindChoice>('all');
   const [shut, setShut] = useState<string[]>([]);
   const [more, setMore] = useState<string[]>([]);
   const [droppedOpen, setDroppedOpen] = useState(false);
@@ -101,7 +101,7 @@ export function BacklogView({ route, go, projects, project, openGoal }: GoalsSlo
   const tabs = projectSystems.filter((row) => !row.parentId);
   const systemId = project ? route.system : null;
   const scope = (items ?? []).filter(
-    (goal) => (!systemId || goal.systemId === systemId) && (!bugsOnly || goal.kind === 'bug'),
+    (goal) => (!systemId || goal.systemId === systemId) && (kind === 'all' || goal.kind === kind),
   );
   const names = { projects, systems: projectSystems };
   // The features of another system would only be empty groups.
@@ -434,7 +434,7 @@ export function BacklogView({ route, go, projects, project, openGoal }: GoalsSlo
         {project ? (
           <SystemTabs systems={tabs} goals={items ?? []} selected={systemId} onSelect={(system) => go({ system })} />
         ) : null}
-        <BugsOnly pressed={bugsOnly} onToggle={() => setBugsOnly((now) => !now)} />
+        <KindFilter value={kind} onSelect={setKind} />
       </div>
       <AddLine
         projects={level === 'all' ? projects : []}
@@ -476,7 +476,7 @@ export function BacklogView({ route, go, projects, project, openGoal }: GoalsSlo
         )
       ) : !scope.length ? (
         <p className="empty-column">
-          {bugsOnly ? 'No bugs here' : 'Nothing in the backlog. Add the first item above.'}
+          {kind === 'all' ? 'Nothing in the backlog. Add the first item above.' : 'No goals of this kind here'}
         </p>
       ) : null}
       {section(

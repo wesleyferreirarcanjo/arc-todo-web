@@ -60,11 +60,17 @@ describe('GoalCard', () => {
     ['an approval', { stage: 'running', need: { id: 'n', kind: 'approve', question: 'q' } }, 'Needs your OK'],
     ['a bug found by the AI', { kind: 'bug', foundBy: 'ai' }, 'Bug by AI'],
     ['a bug found by the person', { kind: 'bug', foundBy: 'person' }, 'Bug by you'],
+    ['the kind', { kind: 'feature' }, 'New feature'],
     ['the steps done', { jobs: { done: 2, total: 6 } }, '2 of 6 steps'],
     ['a single step', { jobs: { done: 0, total: 1 } }, '0 of 1 step'],
   ])('shows %s', (_name, over, text) => {
     show(over);
     expect(screen.getByText(text)).toBeInTheDocument();
+  });
+
+  it.each(['goal', 'spike'])('shows no kind mark for %s', (kind) => {
+    const { container } = show({ kind: kind as Goal['kind'] });
+    expect(container.querySelector('.goal-card-kind, .goal-card-bug')).toBeNull();
   });
 
   it('shows who works, then no news, then that nobody does', () => {
