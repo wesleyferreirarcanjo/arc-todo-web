@@ -18,6 +18,9 @@ export function matches(rule: When | undefined, visible: Set<string>, answers: A
   });
 }
 
+/** The same count as the goal window and the copied text. */
+export const isDecided = (answer?: Answer) => answer?.value !== undefined && !answer.stale && !answer.unclear;
+
 /** The blocks the person sees, in page order. */
 export function visibleBlocks(blocks: DiscussionBlock[], answers: Answers): DiscussionBlock[] {
   const visible = new Set<string>();
