@@ -77,6 +77,7 @@ describe('questions', () => {
 
   it('writes out characters that hide or turn text around, and keeps lines and tabs', () => {
     expect(visible('a\u202Eb\u200Bc\u2066\uFEFF\u0007\rd\r\n\te')).toBe('a\\u202Eb\\u200Bc\\u2066\\uFEFF\\u0007\\u000Dd\n\te');
+    expect(visible('x\u{E0072}\u00AD\u3164\u115F\u00A0\u2800 ção 😀')).toBe('x\\u{E0072}\\u00AD\\u3164\\u115F\\u00A0\\u2800 ção 😀');
   });
 
   it('names what the AI wants to do', () => {

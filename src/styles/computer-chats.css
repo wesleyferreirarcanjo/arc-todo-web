@@ -250,7 +250,14 @@ p.chat-work,
   padding: 0.5rem 0.75rem;
   overflow: auto;
   border-radius: var(--radius-sm);
-  background: var(--bg-work);
+  /* A shade at an edge where the text goes on: a cover of its own colour moves with the text. */
+  --shade: color-mix(in srgb, var(--text) 32%, transparent);
+  background:
+    linear-gradient(var(--bg-work) 40%, transparent) top / 100% 2.5rem no-repeat local,
+    linear-gradient(transparent, var(--bg-work) 60%) bottom / 100% 2.5rem no-repeat local,
+    linear-gradient(var(--shade), transparent) top / 100% 1rem no-repeat scroll,
+    linear-gradient(transparent, var(--shade)) bottom / 100% 1rem no-repeat scroll,
+    var(--bg-work);
   color: var(--text);
   font-family: var(--font-mono, monospace);
   font-size: var(--type-label);

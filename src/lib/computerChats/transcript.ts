@@ -162,12 +162,15 @@ export function stepWords(step: Step, running: boolean): string {
   return `${verbs[running ? 0 : 1]} ${name}`.trim();
 }
 
-/** Characters that hide text or turn it around, written out so the person sees them. */
-const HIDDEN = /[\u0000-\u0008\u000B-\u001F\u007F-\u009F\u061C\u200B-\u200F\u202A-\u202E\u2060-\u2069\uFEFF]/g;
+/** Characters that show nothing, look like a space or turn text around, written out so the person sees them. */
+const HIDDEN = /(?![\n\t ])[\p{Cc}\p{Cf}\p{Z}\p{Default_Ignorable_Code_Point}\u2800]/gu;
 export const visible = (text: string) =>
   text
     .replace(/\r\n/g, '\n')
-    .replace(HIDDEN, (char) => `\\u${char.charCodeAt(0).toString(16).toUpperCase().padStart(4, '0')}`);
+    .replace(HIDDEN, (char) => {
+      const code = char.codePointAt(0)!.toString(16).toUpperCase().padStart(4, '0');
+      return code.length > 4 ? `\\u{${code}}` : `\\u${code}`;
+    });
 
 const ACTIONS: Record<string, [one: string, many?: string]> = {
   execute: ['run a command'],
