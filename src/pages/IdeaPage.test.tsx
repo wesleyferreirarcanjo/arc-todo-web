@@ -5,7 +5,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as discussions from '../lib/api/discussions';
 import { ApiError } from '../lib/api/client';
 import { streamGoals } from '../lib/api/goals';
+import * as designs from '../lib/api/design';
 import * as api from '../lib/api/ideas';
+import { fetchProjectWireframe } from '../lib/api/wireframes';
 import { IdeaPage } from './IdeaPage';
 import { IdeasPage } from './IdeasPage';
 
@@ -16,6 +18,8 @@ vi.mock('../lib/api/ideas', () => ({
 vi.mock('../lib/api/discussions', () => ({
   PAGE_KEY: 'page', fetchDiscussion: vi.fn(), fetchDiscussionById: vi.fn(), saveDiscussionAnswers: vi.fn(),
 }));
+vi.mock('../lib/api/design', () => ({ fetchDesignBoards: vi.fn(), fetchDesignBoardImage: vi.fn() }));
+vi.mock('../lib/api/wireframes', () => ({ fetchProjectWireframe: vi.fn() }));
 vi.mock('../lib/api/goals', () => ({
   streamGoals: vi.fn(),
   fetchGoalsSummary: () => Promise.resolve([]),
@@ -178,6 +182,45 @@ describe('IdeaPage', () => {
     expect(text).toContain('get_idea(idea_id="i1")');
     expect(text).toContain('pass idea_id="i1"');
     expect(screen.getByText('Paste it into your AI')).toBeVisible();
+  });
+
+  it('shows the wireframe itself, and loads it again after a failure', async () => {
+    const url = '/organizations/o1/projects/p2/wireframes/w1';
+    ideas.fetchIdea.mockResolvedValue(idea({ links: [{ kind: 'wireframe', ref_id: 'w1', title: 'Search box', url }] }));
+    vi.mocked(fetchProjectWireframe).mockRejectedValueOnce(new TypeError('offline')).mockResolvedValue({ html: '<h1>Hi</h1>' } as never);
+    open();
+    await userEvent.click(await screen.findByRole('radio', { name: 'Wireframe' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Try again' }));
+    const frame = await screen.findByTitle('Search box');
+    expect(frame).toHaveAttribute('srcdoc', '<h1>Hi</h1>');
+    expect(frame).toHaveAttribute('sandbox', 'allow-scripts');
+    expect(fetchProjectWireframe).toHaveBeenCalledWith('o1', 'p2', 'w1');
+    expect(screen.getByRole('link', { name: 'Open the wireframe' })).toHaveAttribute('href', url);
+  });
+
+  it('shows one design screen large, the others small, and keeps the screen when the size changes', async () => {
+    const url = '/organizations/o1/projects/p2/design?page=d1';
+    ideas.fetchIdea.mockResolvedValue(idea({ links: [
+      { kind: 'design', ref_id: 'd1', title: 'App', url },
+      { kind: 'design', ref_id: 'gone', title: 'Gone', url },
+    ] }));
+    vi.mocked(designs.fetchDesignBoards).mockImplementation(async (_o, _p, page) => {
+      if (page === 'gone') throw new ApiError('gone', 404);
+      return [
+        { id: 'a', name: 'Search · 1440', width: 1440, height: 900 }, { id: 'b', name: 'Search · 1440 · Empty', width: 1440, height: 900 },
+        { id: 'c', name: 'Search · 375', width: 375, height: 812 }, { id: 'd', name: 'Search · 375 · Empty', width: 375, height: 812 },
+      ];
+    });
+    vi.mocked(designs.fetchDesignBoardImage).mockImplementation(async (_o, _p, _page, board) => `data:image/png;base64,${board}`);
+    open();
+    await userEvent.click(await screen.findByRole('radio', { name: 'Design' }));
+    expect(await screen.findByRole('img', { name: 'Search' })).toHaveAttribute('src', 'data:image/png;base64,a');
+    await userEvent.click(screen.getByRole('button', { name: 'Search · Empty' }));
+    expect(await screen.findByRole('img', { name: 'Search · Empty' })).toHaveAttribute('src', 'data:image/png;base64,b');
+    await userEvent.click(screen.getByRole('radio', { name: 'Phone' }));
+    expect(await screen.findByRole('img', { name: 'Search · Empty' })).toHaveAttribute('src', 'data:image/png;base64,d');
+    expect(screen.getByRole('link', { name: 'Open the design' })).toHaveAttribute('href', `${url}&board=d`);
+    await waitFor(() => expect(designs.fetchDesignBoardImage).toHaveBeenCalledTimes(4));
   });
 
   it('gives the text for the AI that answers a comment', async () => {

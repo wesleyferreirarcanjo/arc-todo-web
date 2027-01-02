@@ -64,7 +64,7 @@ export function fetchDesignLook(orgId: string, projectId: string): Promise<Desig
   return apiRequest<DesignLook | null>(`${basePath(orgId, projectId)}/look`);
 }
 
-export interface DesignBoardRef { id: string; name: string; width: number }
+export interface DesignBoardRef { id: string; name: string; width: number; height: number }
 
 /** The boards of one page, without their layers. */
 export async function fetchDesignBoards(orgId: string, projectId: string, pageId: string): Promise<DesignBoardRef[]> {
@@ -73,7 +73,7 @@ export async function fetchDesignBoards(orgId: string, projectId: string, pageId
   );
   return nodes
     .filter((node) => node.type === 'board' || node.type === 'instance')
-    .map((node) => ({ id: node.id, name: node.name, width: node.box[2] }));
+    .map((node) => ({ id: node.id, name: node.name, width: node.box[2], height: node.box[3] }));
 }
 
 export async function fetchDesignPageName(orgId: string, projectId: string, pageId: string): Promise<string> {

@@ -1,12 +1,12 @@
 /** What the idea looks like (drawing, wireframe, design) and what speaks for and against it. */
 import { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
 import { Button, Segmented, Textarea } from 'arc-frontend/react';
 import type { Answer, DiscussionBlock } from '../../lib/api/discussions';
 import type { Idea, IdeaLink, IdeaPoints } from '../../lib/api/ideas';
 import { copyTextToClipboard } from '../../lib/taskCopy';
 import { MainDrawing } from '../discussion/MainDrawing';
-import { OptionPicture } from '../discussion/blocks/OptionPicture';
+import { SHELL_MOBILE_QUERY, useMediaQuery } from '../../hooks/useMediaQuery';
+import { DesignPreview, WireframePreview, type Device } from './IdeaPreview';
 
 type View = 'drawing' | 'wireframe' | 'design';
 
@@ -35,6 +35,8 @@ interface Props {
 
 export function IdeaStage({ idea, blocks, answers, pressed, bare }: Props) {
   const [view, setView] = useState<View>('drawing');
+  const phone = useMediaQuery(SHELL_MOBILE_QUERY);
+  const [device, setDevice] = useState<Device>(phone ? 'phone' : 'computer');
   const place = { orgId: idea.organization_id, projectId: idea.project_id };
   return (
     <section className="idea-stage" aria-label="How it looks">
@@ -44,7 +46,7 @@ export function IdeaStage({ idea, blocks, answers, pressed, bare }: Props) {
           <MainDrawing blocks={blocks} answers={answers} place={place} pressed={pressed} />
         </div>
       ) : (
-        <Made key={view} idea={idea} kind={view} />
+        <MadeFor key={view} idea={idea} kind={view} device={device} onDevice={setDevice} />
       )}
       {!bare && (
         <div className="idea-points">
@@ -71,23 +73,13 @@ function homeOf(link: IdeaLink, idea: Idea) {
 }
 
 /** The wireframes or design pages made for the idea, or the text that asks for one. */
-function Made({ idea, kind }: { idea: Idea; kind: 'wireframe' | 'design' }) {
-  const links = idea.links.filter((link) => link.kind === kind);
-  if (links.length) {
-    return (
-      <div className="idea-made discussion-in">
-        {links.map((link) => (
-          <figure key={link.ref_id}>
-            {kind === 'design' && (
-              <OptionPicture option={{ id: link.ref_id, label: link.title, design_page_id: link.ref_id }} place={homeOf(link, idea)} />
-            )}
-            <figcaption>
-              <Link className="idea-link" to={link.url}>{`Open the ${kind}: ${link.title}`}</Link>
-            </figcaption>
-          </figure>
-        ))}
-      </div>
-    );
+function MadeFor({ idea, kind, device, onDevice }: {
+  idea: Idea; kind: 'wireframe' | 'design'; device: Device; onDevice: (device: Device) => void;
+}) {
+  const made = idea.links.filter((link) => link.kind === kind).map((link) => ({ link, place: homeOf(link, idea) }));
+  if (made.length) {
+    const Preview = kind === 'wireframe' ? WireframePreview : DesignPreview;
+    return <Preview key={made.map((one) => one.link.ref_id).join()} made={made} device={device} onDevice={onDevice} />;
   }
   return (
     <div className="idea-made idea-missing discussion-in">
