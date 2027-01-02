@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from 'react';
+import { useEffect, useRef, useSyncExternalStore } from 'react';
 import { fetchRecentRuns, type AgentRun } from '../lib/api/agentRuns';
 import {
   fetchGoals,
@@ -6,6 +6,7 @@ import {
   streamGoals,
   type GoalCard,
   type GoalProjectSummary,
+  type IdeaStreamEvent,
 } from '../lib/api/goals';
 import { AGENT_RUN_ACTIVE_MS } from './useAgentRuns';
 
@@ -38,6 +39,10 @@ export interface GoalsLive {
 
 const EMPTY: GoalsLive = { goals: new Map(), runs: [], needs: 0, connected: false, projects: new Map() };
 
+/** Null: the connection came back, so anything may have changed meanwhile. */
+type IdeaListener = (change: IdeaStreamEvent | null) => void;
+const ideaListeners = new Set<IdeaListener>();
+
 /** One connection for the whole app, shared by every caller. */
 function createStore() {
   const listeners = new Set<() => void>();
@@ -51,6 +56,8 @@ function createStore() {
   let closed = false;
   let generation = 0;
   let lastFrame = 0;
+  /** A connection was lost, and ideas may have changed since. */
+  let dropped = false;
   let close: () => void = () => undefined;
   let retry: ReturnType<typeof setTimeout> | undefined;
   /** Ids the stream changed while the list was being read: the list is older than they are. */
@@ -83,6 +90,7 @@ function createStore() {
     close();
     open = false;
     loaded = false;
+    dropped = true;
     // Every list is read again after this, and one of these may be a card again by then.
     gone = new Set();
     window.dispatchEvent(new CustomEvent('arc-todo:api-unreachable'));
@@ -155,8 +163,14 @@ function createStore() {
             window.dispatchEvent(new CustomEvent('arc-todo:api-reachable'));
             emit();
           }
+          if (dropped) {
+            dropped = false;
+            ideaListeners.forEach((listener) => listener(null));
+          }
         }
-        if (event === 'goal') {
+        if (event === 'idea') {
+          ideaListeners.forEach((listener) => listener(data as IdeaStreamEvent));
+        } else if (event === 'goal') {
           const card = data as GoalCard;
           touched.add(card.id);
           goals = new Map(goals).set(card.id, card);
@@ -230,4 +244,19 @@ function subscribe(listener: () => void) {
 
 export function useGoalsLive(): GoalsLive {
   return useSyncExternalStore(subscribe, () => store?.get() ?? EMPTY);
+}
+
+/** Tells a page that an idea changed, over the same connection as the goals. */
+export function useIdeaChanges(onChange: IdeaListener): void {
+  const latest = useRef(onChange);
+  latest.current = onChange;
+  useEffect(() => {
+    const listener: IdeaListener = (change) => latest.current(change);
+    ideaListeners.add(listener);
+    const off = subscribe(() => undefined);
+    return () => {
+      ideaListeners.delete(listener);
+      off();
+    };
+  }, []);
 }
