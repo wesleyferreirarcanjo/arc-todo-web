@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Badge, Button, EmptyState, GroupLabel, Icon, ListRow, Notice, PageHeading, Pressable, Skeleton } from 'arc-frontend/react';
 import type { IconName } from 'arc-frontend/icons';
@@ -150,7 +150,7 @@ interface Props {
   onOpen: Open;
 }
 
-function AppView({ projectId, product, app, summaries, onOpen }: Omit<Props, 'apps' | 'orgId' | 'app'> & { app: AppCoverage; product: string }) {
+function AppView({ projectId, product, app, summaries, onOpen, onRetried }: Omit<Props, 'apps' | 'orgId' | 'app'> & { app: AppCoverage; product: string; onRetried: () => void }) {
   const [retry, setRetry] = useState(0);
   const [loaded, setLoaded] = useState<{ data?: MapCoverage }>();
   useEffect(() => {
@@ -163,7 +163,7 @@ function AppView({ projectId, product, app, summaries, onOpen }: Omit<Props, 'ap
   }, [projectId, app.mapId, retry]);
   if (!loaded) return <Loading />;
   const { data } = loaded;
-  if (!data) return <LoadFailure onRetry={() => setRetry(retry + 1)} />;
+  if (!data) return <LoadFailure onRetry={() => { onRetried(); setRetry(retry + 1); }} />;
   if (data.percent === null && !data.skipped)
     return <Unknown body="This Product map has no features yet." to={product + '/' + encodeURIComponent(app.mapId)} />;
   return <div className="cov-content">
@@ -184,10 +184,13 @@ function AppView({ projectId, product, app, summaries, onOpen }: Omit<Props, 'ap
 
 export function Coverage({ apps, app, orgId, ...props }: Props) {
   const product = `/organizations/${orgId}/projects/${props.projectId}/product`;
-  return <section className="cov" aria-label="Coverage">
-    {apps.failed ? <LoadFailure onRetry={apps.retry} />
+  const section = useRef<HTMLElement>(null);
+  // Retry removes its own button, so the section keeps the focus.
+  const keepFocus = () => section.current?.focus({ preventScroll: true });
+  return <section className="cov" aria-label="Coverage" ref={section} tabIndex={-1}>
+    {apps.failed ? <LoadFailure onRetry={() => { keepFocus(); apps.retry(); }} />
       : !apps.apps ? <Loading />
       : !app ? <Unknown body="This project has no Product map." to={product} />
-      : <AppView key={app.mapId} app={app} product={product} {...props} />}
+      : <AppView key={app.mapId} app={app} product={product} onRetried={keepFocus} {...props} />}
   </section>;
 }

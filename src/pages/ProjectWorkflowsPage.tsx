@@ -250,7 +250,7 @@ function Workspace({ projectId, orgId }: { projectId: string; orgId: string }) {
   const screens = map && new Set(map.states.map(s => s.title)).size;
   const meta = map && (selected ? 'Showing 1 of ' + total + (runPanel && environment ? ', ' + environment : '') : total + ', ' + (screens === 1 ? '1 screen' : screens + ' screens'));
   const inlineHeader = !mobile && !coverage && panel !== 'offline' && !failed && !!anchor;
-  const viewRow = !workflow && panel === 'list' && <div className="wf-view">
+  const viewRow = (coverage || (!workflow && panel === 'list')) && <div className="wf-view">
     <Segmented label="View" options={views} value={coverage ? 'coverage' : 'map'} onSelect={showView} />
     {coverage && apps.apps && apps.apps.length > 1 && <Select className="cov-app" aria-label="App" value={app!.mapId}
       options={apps.apps.map(a => ({ value: a.mapId, label: a.name }))} onSelect={id => showApp(id)} />}
@@ -265,7 +265,8 @@ function Workspace({ projectId, orgId }: { projectId: string; orgId: string }) {
         {summaries.error && <Notice tone="danger" title={summaries.error} actions={retryButton} />}
       </div>
       {mobile && viewRow}
-      {(!selected || mobile) && <><EvidenceSettings project={projectId} />
+      {/* The phone coverage board has only the title, the view and the app. */}
+      {(!selected || mobile) && !(mobile && coverage) && <><EvidenceSettings project={projectId} />
       <Select className="wf-project" aria-label="Project" value={projectId} options={projects.map(p => ({ value: p.id, label: p.name }))}
         onSelect={id => navigate('/organizations/' + orgId + '/projects/' + id + '/workflows')} />
       {canCreate && <Link data-variant="primary" className="arc-btn" to={'/workflows?new=' + encodeURIComponent(projectId)}>New workflow</Link>}</>}
