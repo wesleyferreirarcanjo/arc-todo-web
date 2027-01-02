@@ -37,6 +37,8 @@ export interface GoalCard {
   canStart: boolean;
   /** Its discussion page, while that is open. */
   discussionId?: string;
+  /** Questions of that page still open: 0 when all are answered, absent when it asks nothing. */
+  toAnswer?: number;
   /** The design page to open for it: one that waits for a review, else the newest. */
   design?: { url: string; toReview: boolean };
 }
