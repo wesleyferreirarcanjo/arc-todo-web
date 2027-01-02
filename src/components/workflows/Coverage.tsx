@@ -72,6 +72,13 @@ function FlowRow({ flow, onOpen }: { flow: CoverageFlow; onOpen: Open }) {
 
 function ModuleRow({ module, onOpen }: { module: CoverageModule; onOpen: Open }) {
   const [open, setOpen] = useState(false);
+  if (!module.features.length) return <li className="cov-module">
+    <h3 className="cov-module-head">
+      <span className="cov-icon"><span className="cov-missing" /></span>
+      <span className="cov-title">{module.title}</span>
+      <span className="cov-count">No features</span>
+    </h3>
+  </li>;
   const counts = countStates(module.features);
   const flag = counts.failed ? ['danger', counts.failed + ' failed']
     : counts.blocked ? ['warning', counts.blocked + ' stopped'] : undefined;

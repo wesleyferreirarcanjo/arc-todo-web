@@ -36,9 +36,9 @@ export function readCoverage(projectId: string, mapId: string, signal: AbortSign
   return apiRequest<MapCoverage>(path(projectId) + '?mapId=' + encodeURIComponent(mapId), { signal });
 }
 
-/** Lowest share first; a module with nothing to test comes last. */
+/** A module without features first, as its flows are not known; then lowest share; nothing to test last. */
 export function orderModules(modules: CoverageModule[]) {
-  const share = (m: CoverageModule) => m.total ? m.covered / m.total : 2;
+  const share = (m: CoverageModule) => m.total ? m.covered / m.total : m.features.length ? 2 : -1;
   return [...modules].sort((a, b) => share(a) - share(b) || a.title.localeCompare(b.title));
 }
 

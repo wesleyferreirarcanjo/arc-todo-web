@@ -80,6 +80,15 @@ it('lists a module at 0 first, in view beside a 90% total', async () => {
   expect(first).toBeVisible();
 });
 
+it('lists a module without features first, in words, even when every counted flow passed', async () => {
+  apps = [app('shop', 'Shop', 100, [module('Sign-in', 100, 100), { ...module('Billing', 0, 0), features: [] }])];
+  open();
+  await percent(100);
+  const first = screen.getAllByRole('heading', { level: 3 })[0];
+  expect(first).toHaveTextContent(/^Billing.*No features$/);
+  expect(within(first).queryByRole('button')).toBeNull();
+});
+
 it('says "No workflow" in text on a flow without one, which is not a button', async () => {
   open();
   await openModule('Videos');

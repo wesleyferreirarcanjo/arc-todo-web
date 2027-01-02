@@ -34,8 +34,8 @@
   color: var(--text);
   font: 700 var(--type-card)/1.4 var(--font-body);
   text-align: start;
-  cursor: pointer;
 }
+button.cov-module-head { cursor: pointer; }
 .cov-module-head > svg { color: var(--text-muted); transition: transform var(--transition-fast); }
 .cov-module-head[aria-expanded=true] > svg { transform: rotate(90deg); }
 .cov-module-head .cov-flag { grid-column: 3; font-weight: 600; }
@@ -82,9 +82,9 @@ button.cov-flow { cursor: pointer; }
 .cov:focus { outline: none; }
 .cov :is(.cov-module-head, button.cov-flow):focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
 @media (hover:hover) and (pointer:fine) {
-  .cov-module-head:hover, button.cov-flow:hover { background: var(--bg-control); }
+  button.cov-module-head:hover, button.cov-flow:hover { background: var(--bg-control); }
 }
-.cov-module-head:active, button.cov-flow:active { background: var(--bg-selected); }
+button.cov-module-head:active, button.cov-flow:active { background: var(--bg-selected); }
 @media (prefers-reduced-motion: no-preference) {
   .cov-features { animation: wm-in var(--duration-overlay) var(--ease-out); }
 }
