@@ -52,6 +52,8 @@ export interface ChatOption {
 
 export interface ChatList {
   projects: string[];
+  /** A chat may be without a project. Missing from an older Arc Windows. */
+  noProject?: boolean;
   ais: string[];
   chats: Chat[];
 }
@@ -70,7 +72,7 @@ export const readMachines = () => apiRequest<ConnectedMachine[]>('/machines', NO
 
 export const listChats = (machineId: string) => apiRequest<ChatList>(chatsPath(machineId), NO_STORE);
 
-export const openChat = (machineId: string, body: { chatId: string; project: string; ai: string }) =>
+export const openChat = (machineId: string, body: { chatId: string; project?: string; ai: string }) =>
   apiRequest<{ chat: Chat }>(chatsPath(machineId), { method: 'POST', body });
 
 export const sendMessage = (machineId: string, chatId: string, body: { messageId: string; text: string }) =>

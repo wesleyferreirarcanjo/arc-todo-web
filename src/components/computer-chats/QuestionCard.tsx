@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { Button, Notice } from 'arc-frontend/react';
 import type { Answering } from '../../hooks/useComputerChats';
-import { askWords, visible, type Question } from '../../lib/computerChats/transcript';
+import { askWords, chatPlace, visible, type Question } from '../../lib/computerChats/transcript';
 
 /** A card may slide in under a finger that is already coming down. */
 export const ARM_MS = 500;
@@ -65,7 +65,7 @@ export function QuestionCard({ question, waiting, who, pcName, project, answer, 
         </pre>
       ) : null}
       <p className="chat-ask-where">
-        {pcName} · {project}
+        {chatPlace(pcName, project)}
       </p>
       {question.cut ? <p className="chat-ask-warning">Part of this is missing, so you can only refuse it here.</p> : null}
       {answer?.problem ? (

@@ -23,6 +23,8 @@ interface NewChatDialogProps {
 }
 
 const usable = (pc: Pc) => pc.state === 'ready' && pc.listRead;
+/** The value of the choice without a project: no acronym is empty. */
+const NO_PROJECT = '';
 const pick = (all: string[], wanted?: string) => (wanted && all.includes(wanted) ? wanted : (all[0] ?? ''));
 
 export function NewChatDialog({ open, pcs, last, projectName, onClose, onOpened }: NewChatDialogProps) {
@@ -34,7 +36,8 @@ export function NewChatDialog({ open, pcs, last, projectName, onClose, onOpened 
 
   const wanted = { ...last, ...chosen };
   const pc = pcs.find((item) => item.id === wanted.pcId && (usable(item) || chosen.pcId)) ?? pcs.find(usable) ?? pcs[0];
-  const project = pc && usable(pc) ? pick(pc.projects, wanted.project) : '';
+  const projects = pc && usable(pc) ? [...pc.projects, ...(pc.noProject ? [NO_PROJECT] : [])] : [];
+  const project = projects.find((value) => value === wanted.project) ?? projects[0];
   const ai = pc && usable(pc) ? pick(pc.ais, wanted.ai) : '';
   const choose = (part: Choice) => {
     setError(null);
@@ -43,13 +46,13 @@ export function NewChatDialog({ open, pcs, last, projectName, onClose, onOpened 
 
   async function start(event: FormEvent) {
     event.preventDefault();
-    if (busy || !pc || !project || !ai) return;
+    if (busy || !pc || project === undefined || !ai) return;
     const choice = `${pc.id} ${project} ${ai}`;
     if (attempt.current.choice !== choice) attempt.current = { choice, id: crypto.randomUUID() };
     setBusy(true);
     setError(null);
     try {
-      const { chat } = await openChat(pc.id, { chatId: attempt.current.id, project, ai });
+      const { chat } = await openChat(pc.id, { chatId: attempt.current.id, ...(project && { project }), ai });
       onOpened(pc.id, chat);
     } catch (failure) {
       setError(userMessage(failure, WEB_ERROR.SAVE, { thing: 'the new chat' }));
@@ -68,7 +71,7 @@ export function NewChatDialog({ open, pcs, last, projectName, onClose, onOpened 
       title="New chat"
       size="sm"
       footer={
-        <Button type="submit" form="new-chat" variant="primary" busy={busy} disabled={!project || !ai}>
+        <Button type="submit" form="new-chat" variant="primary" busy={busy} disabled={project === undefined || !ai}>
           Start chat
         </Button>
       }
@@ -89,10 +92,10 @@ export function NewChatDialog({ open, pcs, last, projectName, onClose, onOpened 
         {pc ? <PcNotice pc={pc} /> : null}
         {pc && usable(pc) ? (
           <>
-            {pc.projects.length ? (
+            {project !== undefined ? (
               <Select
                 label="Project"
-                options={pc.projects.map((acronym) => ({ value: acronym, label: projectName(acronym) }))}
+                options={projects.map((value) => ({ value, label: value ? projectName(value) : 'No project' }))}
                 value={project}
                 onSelect={(value) => choose({ project: value })}
               />

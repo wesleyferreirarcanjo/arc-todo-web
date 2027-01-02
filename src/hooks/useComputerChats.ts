@@ -25,6 +25,7 @@ export interface Pc {
   name: string;
   state: PcState;
   projects: string[];
+  noProject: boolean;
   ais: string[];
   chats: Chat[];
   /** True once the PC's list came in. */
@@ -99,6 +100,7 @@ interface Conn {
   name: string;
   line: PcLine | null;
   projects: string[];
+  noProject: boolean;
   ais: string[];
   chats: Map<string, Chat>;
   listRead: boolean;
@@ -143,6 +145,7 @@ export function createChatsStore(userId: string) {
           name: conn.name,
           state: pcState(conn.line),
           projects: conn.projects,
+          noProject: conn.noProject,
           ais: conn.ais,
           chats: [...conn.chats.values()],
           listRead: conn.listRead,
@@ -213,7 +216,7 @@ export function createChatsStore(userId: string) {
         const changed = conn.chats.get(id);
         if (changed && changed.lastSeq >= (chats.get(id)?.lastSeq ?? 0)) chats.set(id, changed);
       }
-      Object.assign(conn, { chats, projects: list.projects, ais: list.ais, listRead: true });
+      Object.assign(conn, { chats, projects: list.projects, noProject: list.noProject === true, ais: list.ais, listRead: true });
       emit();
     } catch {
       // The page keeps showing that it is loading, and the list is asked again.
@@ -291,6 +294,7 @@ export function createChatsStore(userId: string) {
             name: machine.name,
             line: null,
             projects: [],
+            noProject: false,
             ais: [],
             chats: new Map(),
             listRead: false,

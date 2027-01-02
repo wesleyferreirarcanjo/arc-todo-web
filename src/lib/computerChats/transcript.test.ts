@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyEvent, askWords, chatStatus, EMPTY_TRANSCRIPT, pcState, stepWords, visible } from './transcript';
+import { applyEvent, askWords, chatPlace, chatStatus, EMPTY_TRANSCRIPT, pcState, stepWords, visible } from './transcript';
 
 const build = (events: Record<string, unknown>[]) =>
   events.reduce((all, event) => applyEvent(all, { at: 0, ...event } as never), EMPTY_TRANSCRIPT);
@@ -87,5 +87,12 @@ describe('questions', () => {
     expect(words('edit', 'a\nb\nc\n')).toBe('Codex wants to change 3 files');
     expect(words('delete', 'a\nb')).toBe('Codex wants to delete 2 files');
     expect(words('other')).toBe('Codex wants to use a tool');
+  });
+});
+
+describe('chatPlace', () => {
+  it('leaves out the project of a chat without one', () => {
+    expect(chatPlace('Notebook', 'Shop', 'Claude')).toBe('Notebook · Shop · Claude');
+    expect(chatPlace('Notebook', '', 'Claude')).toBe('Notebook · Claude');
   });
 });

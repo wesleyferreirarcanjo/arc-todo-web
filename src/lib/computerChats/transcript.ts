@@ -198,3 +198,6 @@ export function askedWords(asked: Asked, pcName: string): string {
 
 const AI_NAMES: Record<string, string> = { claude: 'Claude', codex: 'Codex' };
 export const aiName = (ai: string) => AI_NAMES[ai] ?? ai;
+
+/** Where a chat is, such as `Notebook · Shop · Claude`. A chat without a project leaves it out. */
+export const chatPlace = (...parts: string[]) => parts.filter(Boolean).join(' · ');

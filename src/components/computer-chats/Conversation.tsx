@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { Button, Composer, EmptyState, IconButton, Notice, Skeleton } from 'arc-frontend/react';
 import type { ChatsStore, ComputerChats, Pc, Visit } from '../../hooks/useComputerChats';
 import type { Chat } from '../../lib/api/computerChats';
-import { aiName } from '../../lib/computerChats/transcript';
+import { aiName, chatPlace } from '../../lib/computerChats/transcript';
 import { ModeChoice } from './ModeChoice';
 import { OpenedAtPc, PcNotice } from './parts';
 import { QuestionCard } from './QuestionCard';
@@ -181,7 +181,7 @@ export function Conversation({ store, data, pc, chatId, projectName, visit, full
         {full ? <IconButton ref={back} icon="chevron-left" label="Back to chats" variant="quiet" onClick={onBack} /> : null}
         <div>
           <Title>{chat ? chat.name || 'New chat' : 'Chat'}</Title>
-          {pc ? <p>{chat ? `${pc.name} · ${projectName(chat.project)} · ${aiName(chat.ai)}` : pc.name}</p> : null}
+          {pc ? <p>{chat ? chatPlace(pc.name, projectName(chat.project), aiName(chat.ai)) : pc.name}</p> : null}
         </div>
         {atPc ? <OpenedAtPc /> : null}
         {working && pc && !atPc ? (
@@ -259,7 +259,7 @@ export function Conversation({ store, data, pc, chatId, projectName, visit, full
                     {working && !turns.length ? <WorkLine steps={[]} working /> : null}
                     {ready && chat && !readOnly && loaded && !turns.length && !working ? (
                       <p className="chat-start">
-                        What should {aiName(chat.ai)} do in {projectName(chat.project)}?
+                        What should {aiName(chat.ai)} do{chat.project ? ` in ${projectName(chat.project)}` : ''}?
                       </p>
                     ) : null}
                   </>

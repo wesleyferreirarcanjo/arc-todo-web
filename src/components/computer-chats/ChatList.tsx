@@ -4,7 +4,7 @@ import { Button, EmptyState, ListRow, Skeleton } from 'arc-frontend/react';
 import type { Pc } from '../../hooks/useComputerChats';
 import { formatAnalyticsRelativeTime } from '../../lib/analytics/formatRelative';
 import type { Chat } from '../../lib/api/computerChats';
-import { aiName, chatStatus } from '../../lib/computerChats/transcript';
+import { aiName, chatPlace, chatStatus } from '../../lib/computerChats/transcript';
 import { OpenedAtPc, PcNotice, StatusMark } from './parts';
 
 export const chatHref = (machineId: string, chatId: string) =>
@@ -32,7 +32,7 @@ function ChatRow({ pc, chat, selected }: { pc: Pc; chat: Chat; selected: boolean
         onClick={open}
         selected={selected}
         title={chat.name || 'New chat'}
-        detail={`${pc.name} · ${chat.project.toUpperCase()} · ${aiName(chat.ai)}`}
+        detail={chatPlace(pc.name, chat.project.toUpperCase(), aiName(chat.ai))}
         meta={formatAnalyticsRelativeTime(new Date(chat.lastActivityAt).toISOString())}
         end={
           <>
