@@ -1,5 +1,5 @@
 import { useId } from 'react';
-import { Badge, Checkbox } from 'arc-frontend/react';
+import { Checkbox } from 'arc-frontend/react';
 import type { DiscussionPlace } from '../../../lib/api/discussions';
 import { CommentField } from '../../goals/CommentField';
 import { layoutOf, Points } from '../../goals/QuestionBlock';
@@ -25,7 +25,6 @@ export function Several({ block, place, answer, onAnswer, readOnly }: AnswerProp
     <fieldset className="question" disabled={readOnly}>
       <legend>{block.question}</legend>
       {block.why && <p className="question-why">{block.why}</p>}
-      {answer?.stale && <Badge tone="warning" className="question-stale">Changed, look again</Badge>}
       <div className="question-options" data-layout={pictured ? 'pictures' : layoutOf(block.options)}>
         {block.options.map((option) => {
           const more = `${id}-${option.id}`;

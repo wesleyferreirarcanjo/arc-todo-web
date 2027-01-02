@@ -254,6 +254,19 @@ describe('discussion page', () => {
     expect(radio('Which page?', /^Message/)).toBeChecked();
   });
 
+  it('says above each question whether it is answered, in step with the counter', async () => {
+    await open();
+    const stateOf = (question: string) => screen.getByRole('group', { name: question }).closest('section')!.querySelector('.question-state')!.textContent;
+    expect(stateOf('How many agents?')).toBe('To answer');
+    fireEvent.click(radio('How many agents?', /^6/));
+    expect(stateOf('How many agents?')).toBe('Answered');
+    expect(stateOf('When one needs you?')).toBe('To answer');
+    expect(screen.getByText(/^1 of 3/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Not clear: How many agents?' }));
+    expect(stateOf('How many agents?')).toBe('Not clear');
+    expect(screen.getByText(/^0 of 3/)).toBeInTheDocument();
+  });
+
   it('keeps what is not clear, without deciding it', async () => {
     await open();
     fireEvent.click(screen.getByRole('button', { name: 'Not clear: Mock' }));

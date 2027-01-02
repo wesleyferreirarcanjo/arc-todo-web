@@ -1,5 +1,5 @@
 import { useId, useRef, useState } from 'react';
-import { Badge, Button, Field, Input } from 'arc-frontend/react';
+import { Button, Field, Input } from 'arc-frontend/react';
 import { fits, resultOf } from '../../../lib/discussions/visible';
 import { CommentField } from '../../goals/CommentField';
 import type { AnswerProps, BlockOf } from './types';
@@ -45,7 +45,6 @@ export function Amount({ block, answer, onAnswer, readOnly }: AnswerProps & { bl
     <fieldset className="question" disabled={readOnly}>
       <legend>{question}</legend>
       {block.why && <p className="question-why">{block.why}</p>}
-      {answer?.stale && <Badge tone="warning" className="question-stale">Changed, look again</Badge>}
       <div className="amount-box" data-answered={stored !== undefined && !answer?.stale}>
         <div className="amount-pick">
           <Input ref={slider} id={`${id}-slider`} type="range" className="amount-slider" min={min} max={max} step={step} value={shown}

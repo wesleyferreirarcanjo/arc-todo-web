@@ -1,5 +1,6 @@
-import type { Discussion, DiscussionBlock, DiscussionPlace, When } from '../../lib/api/discussions';
-import { activeOptions, isQuestion, matches } from '../../lib/discussions/visible';
+import { Badge, Icon } from 'arc-frontend/react';
+import type { Answer, Discussion, DiscussionBlock, DiscussionPlace, When } from '../../lib/api/discussions';
+import { activeOptions, isDecided, isQuestion, matches } from '../../lib/discussions/visible';
 import { Amount } from './blocks/Amount';
 import { Choice } from './blocks/Choice';
 import { Flow } from './blocks/Flow';
@@ -25,25 +26,35 @@ export function conditions(block: DiscussionBlock): When[] {
   return parts.flatMap((p) => (p.when ? [p.when] : []));
 }
 
+/** Says above a question whether the person answered it. */
+function QuestionState({ answer }: { answer?: Answer }) {
+  const [tone, icon, text] = isDecided(answer) ? (['success', 'check', 'Answered'] as const)
+    : answer?.unclear ? (['warning', 'question', 'Not clear'] as const)
+    : answer?.stale ? (['warning', 'retry', 'Changed, look again'] as const)
+    : (['attention', 'question', 'To answer'] as const);
+  return <p key={text} className="question-state"><Badge tone={tone}><Icon name={icon} />{text}</Badge></p>;
+}
+
 export function Block({ block, visible, discussion, place, ...answering }: {
   block: DiscussionBlock; visible: DiscussionBlock[]; discussion: Discussion; place: DiscussionPlace;
 } & AnswerProps) {
   const title = block.title && <h2>{block.title}</h2>;
+  const state = isQuestion(block) && <QuestionState answer={answering.answer} />;
   switch (block.kind) {
     case 'text': return <>{title}<Text block={block} /></>;
     case 'steps': return <Steps block={block} {...answering} />;
     case 'choice':
     case 'compare': {
       const heading = block.title !== block.question && block.question ? title : null;
-      return <>{heading}<Choice block={block} place={place} {...answering} /></>;
+      return <>{state}{heading}<Choice block={block} place={place} {...answering} /></>;
     }
     case 'several':
     case 'amount': {
       const heading = block.title !== block.question && title;
-      if (block.kind === 'several') return <>{heading}<Several block={block} place={place} {...answering} /></>;
+      if (block.kind === 'several') return <>{state}{heading}<Several block={block} place={place} {...answering} /></>;
       const ids = new Set(visible.map((b) => b.id));
       const results = block.results?.filter((r) => matches(r.when, ids, discussion.answers));
-      return <>{heading}<Amount block={{ ...block, results }} {...answering} /></>;
+      return <>{state}{heading}<Amount block={{ ...block, results }} {...answering} /></>;
     }
     case 'flow':
     case 'lanes': {

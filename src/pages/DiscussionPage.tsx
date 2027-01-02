@@ -15,7 +15,7 @@ import { getProjectColor } from '../lib/color/entityColor';
 import { useDesignFonts } from '../lib/design/fonts';
 import { designFamily, fontStack } from '../lib/design/nodeDefaults';
 import { pageLook } from '../lib/discussions/look';
-import { acceptAll, fits, isQuestion, visibleBlocks } from '../lib/discussions/visible';
+import { acceptAll, fits, isDecided, isQuestion, visibleBlocks } from '../lib/discussions/visible';
 import type { DesignFont } from '../types/design';
 import { GoalChip } from '../components/goals/GoalChip';
 
@@ -139,11 +139,6 @@ function DiscussionView({ id, org, project }: { id: string; org: string | null; 
   const lead = first?.kind === 'text' && !first.title ? first : undefined;
   const body = lead ? visible.slice(1) : visible;
   const choiceOf = (blockId: string) => discussion.answers[blockId]?.value;
-  // The same count as the goal window and the copied text.
-  const isDecided = (blockId: string) => {
-    const given = discussion.answers[blockId];
-    return given?.value !== undefined && !given.stale && !given.unclear;
-  };
   const acceptable = acceptAll(discussion.blocks, discussion.answers);
   // Also the ones hidden since. Lists compare by content.
   const undoable = filled.filter((f) => JSON.stringify(choiceOf(f.id)) === JSON.stringify(f.value));
@@ -234,7 +229,7 @@ function DiscussionView({ id, org, project }: { id: string; org: string | null; 
       </main>
 
       <DiscussionBar
-        decided={questions.map((q) => isDecided(q.id))}
+        decided={questions.map((q) => isDecided(discussion.answers[q.id]))}
         canAccept={acceptable.length > 0}
         canUndo={undoable.length > 0}
         copied={copied}

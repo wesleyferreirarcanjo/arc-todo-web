@@ -56,6 +56,7 @@ main.discussion-wrap:focus { outline: none; }
 .question legend + * { clear: both; }
 .discussion-block > h2 + .question legend { font-family: var(--font-body); font-size: var(--type-card); font-weight: 600; }
 .question-stale { margin-bottom: 0.75rem; }
+.question-state { margin: 0 0 0.5rem; animation: discussion-in var(--duration-overlay) var(--ease-out); --arc-icon-size: 14px; }
 .question-options { display: grid; }
 .question-options[data-layout='rows'] { gap: 0.5rem; }
 .question-options[data-layout='columns'] { grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: 0.75rem; }

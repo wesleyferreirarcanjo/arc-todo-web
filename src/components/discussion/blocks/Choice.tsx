@@ -16,7 +16,6 @@ export function Choice({ block, place, answer, onAnswer, readOnly }: AnswerProps
         ? (o) => (o.html || o.design_page_id ? <OptionPicture option={o} place={place} /> : null) : undefined}
       value={value}
       comment={answer?.comment}
-      stale={answer?.stale}
       disabled={readOnly}
       onSelect={(id) => send({ value: id, comment: answer?.comment })}
       onComment={(comment) => send({ value, comment })}
