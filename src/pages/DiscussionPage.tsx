@@ -1,175 +1,23 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom';
 import { Button, ConfirmDialog, Dialog, Field, Icon, Notice, PageHeading, Textarea } from 'arc-frontend/react';
 import { DiscussionBar } from '../components/discussion/DiscussionBar';
 import { NotClear } from '../components/discussion/NotClear';
 import { PageTurn } from '../components/discussion/PageTurn';
-import { Choice } from '../components/discussion/blocks/Choice';
-import { Flow } from '../components/discussion/blocks/Flow';
-import { Lanes } from '../components/discussion/blocks/Lanes';
-import { Note } from '../components/discussion/blocks/Note';
-import { Picture } from '../components/discussion/blocks/Picture';
-import { Sketch } from '../components/discussion/blocks/Sketch';
-import { Steps } from '../components/discussion/blocks/Steps';
-import { Table } from '../components/discussion/blocks/Table';
+import { Block, nameOf } from '../components/discussion/DiscussionBlocks';
+import { useDiscussion } from '../components/discussion/useDiscussion';
+import { useMoreQuestions } from '../components/discussion/useMoreQuestions';
 import { Text } from '../components/discussion/blocks/Text';
-import type { Active, AnswerProps } from '../components/discussion/blocks/types';
-import { ApiError } from '../lib/api/client';
 import { fetchDesign, fetchDesignLook, type DesignLook } from '../lib/api/design';
-import {
-  fetchDiscussion, fetchDiscussionById, PAGE_KEY, saveDiscussionAnswers,
-  type Answer, type AnswerInput, type AnswerPatch, type Discussion, type DiscussionBlock, type DiscussionPlace,
-  type When,
-} from '../lib/api/discussions';
+import { PAGE_KEY, type AnswerInput, type DiscussionPlace } from '../lib/api/discussions';
 import { fetchProject } from '../lib/api/projects';
 import { getProjectColor } from '../lib/color/entityColor';
 import { useDesignFonts } from '../lib/design/fonts';
 import { designFamily, fontStack } from '../lib/design/nodeDefaults';
 import { pageLook } from '../lib/discussions/look';
-import { userMessage, WEB_ERROR } from '../lib/errors/messages';
+import { acceptAll, fits, isQuestion, visibleBlocks } from '../lib/discussions/visible';
 import type { DesignFont } from '../types/design';
 import { GoalChip } from '../components/goals/GoalChip';
-
-const SAVE_DELAY = 600;
-// ponytail: another device's answer arrives by polling; a live stream would replace this.
-const POLL = 5000;
-const storageKey = (id: string) => `arc-todo-discussion:${id}`;
-
-function readPending(id: string): AnswerPatch {
-  try {
-    return JSON.parse(localStorage.getItem(storageKey(id)) ?? '{}') as AnswerPatch;
-  } catch {
-    return {};
-  }
-}
-
-function writePending(id: string, pending: AnswerPatch) {
-  try {
-    if (Object.keys(pending).length) localStorage.setItem(storageKey(id), JSON.stringify(pending));
-    else localStorage.removeItem(storageKey(id));
-  } catch {
-    // Storage is blocked: unsent answers live only while the page is open.
-  }
-}
-
-/** The saved answers with the unsent ones on top. */
-function overlay(answers: Record<string, Answer>, pending: AnswerPatch): Record<string, Answer> {
-  const merged = { ...answers };
-  for (const [blockId, next] of Object.entries(pending)) {
-    if (next) merged[blockId] = next;
-    else delete merged[blockId];
-  }
-  return merged;
-}
-
-function useDiscussion(id: string, queryOrg: string | null, queryProject: string | null) {
-  const [place, setPlace] = useState<DiscussionPlace | null>(null);
-  const [server, setServer] = useState<Discussion | null>(null);
-  const [pending, setPending] = useState<AnswerPatch>(() => readPending(id));
-  const [error, setError] = useState<string | null>(null);
-  /** A next page was written while this one is open. */
-  const [arrived, setArrived] = useState(false);
-  const [unsent, setUnsent] = useState<'offline' | 'refused' | null>(null);
-  const pendingRef = useRef(pending);
-  const serverRef = useRef(server);
-  const placeRef = useRef(place);
-  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  const sending = useRef<Promise<void>>(Promise.resolve());
-  // A read that started before the latest save must not bring old answers back.
-  const generation = useRef(0);
-
-  const keep = useCallback((next: AnswerPatch) => {
-    pendingRef.current = next;
-    writePending(id, next);
-    setPending(next);
-  }, [id]);
-
-  const show = useCallback((next: Discussion) => {
-    serverRef.current = next;
-    setServer(next);
-  }, []);
-
-  const reload = useCallback(async () => {
-    const mine = ++generation.current;
-    try {
-      let at = placeRef.current;
-      if (!at && queryOrg && queryProject) at = { orgId: queryOrg, projectId: queryProject };
-      const next = at ? await fetchDiscussion(at, id) : await fetchDiscussionById(id);
-      if (!placeRef.current) {
-        at ??= { orgId: next.organization_id, projectId: next.project_id };
-        placeRef.current = at;
-        setPlace(at);
-      }
-      if (mine !== generation.current) return;
-      if (serverRef.current && (next.pages?.length ?? 1) > (serverRef.current.pages?.length ?? 1)) setArrived(true);
-      show(next);
-      // An unsent answer for a part the page no longer has would be refused with all the others.
-      const ids = new Set([PAGE_KEY, ...next.blocks.map((b) => b.id)]);
-      const kept = Object.entries(pendingRef.current).filter(([blockId]) => ids.has(blockId));
-      if (kept.length !== Object.keys(pendingRef.current).length) keep(Object.fromEntries(kept));
-      setError(null);
-    } catch (err) {
-      if (!serverRef.current) setError(userMessage(err, WEB_ERROR.LOAD, { thing: 'this page' }));
-    }
-  }, [id, keep, queryOrg, queryProject, show]);
-
-  const send = useCallback(async (keepalive = false) => {
-    const at = placeRef.current;
-    const snapshot = pendingRef.current;
-    if (!at || !Object.keys(snapshot).length) return;
-    try {
-      await saveDiscussionAnswers(at, id, snapshot, keepalive);
-    } catch (err) {
-      // The answers stay and the next poll or `online` sends them again.
-      setUnsent(err instanceof ApiError ? 'refused' : 'offline');
-      return;
-    }
-    setUnsent(null);
-    generation.current += 1;
-    if (serverRef.current) show({ ...serverRef.current, answers: overlay(serverRef.current.answers, snapshot) });
-    keep(Object.fromEntries(Object.entries(pendingRef.current).filter(([key, value]) => snapshot[key] !== value)));
-    await reload();
-  }, [id, keep, reload, show]);
-
-  const flush = useCallback(() => {
-    clearTimeout(timer.current);
-    timer.current = undefined;
-    sending.current = sending.current.then(() => send());
-    return sending.current;
-  }, [send]);
-
-  const answer = useCallback((blockId: string, next: AnswerInput | null) => {
-    keep({ ...pendingRef.current, [blockId]: next && { value: next.value, comment: next.comment, unclear: next.unclear } });
-    clearTimeout(timer.current);
-    timer.current = setTimeout(() => void flush(), SAVE_DELAY);
-  }, [flush, keep]);
-
-  useEffect(() => {
-    void reload().then(flush);
-    const sync = () => {
-      if (document.visibilityState === 'hidden' || timer.current) return;
-      void (Object.keys(pendingRef.current).length && placeRef.current ? flush() : reload());
-    };
-    // The page is closing: send once more, past the life of the page.
-    const close = () => void send(true);
-    const poll = setInterval(sync, POLL);
-    window.addEventListener('online', sync);
-    window.addEventListener('pagehide', close);
-    document.addEventListener('visibilitychange', sync);
-    return () => {
-      clearInterval(poll);
-      clearTimeout(timer.current);
-      timer.current = undefined;
-      window.removeEventListener('online', sync);
-      window.removeEventListener('pagehide', close);
-      document.removeEventListener('visibilitychange', sync);
-      close();
-    };
-  }, [flush, reload, send]);
-
-  const discussion = server && { ...server, answers: overlay(server.answers, pending) };
-  return { place, discussion, error, arrived, unsent, answer, flush, reload, latest: () => serverRef.current };
-}
 
 const lookKey = (projectId: string) => `arc-todo-look:${projectId}`;
 
@@ -223,70 +71,6 @@ function useProjectLook(place: DiscussionPlace | null) {
   return { name: look?.name, color: look?.color, theme, style: style as CSSProperties };
 }
 
-type Question = Extract<DiscussionBlock, { kind: 'choice' | 'compare' }>;
-const isQuestion = (b: DiscussionBlock): b is Question => b.kind === 'choice' || b.kind === 'compare';
-
-/** What a part is called where its "Not clear" button is read aloud. */
-const nameOf = (b: DiscussionBlock) =>
-  (isQuestion(b) && b.question) || b.title || (b.kind === 'text' ? b.text.slice(0, 60) : 'This part');
-
-/** Every `when` of a drawing, one entry for each part that has it. */
-function conditions(block: DiscussionBlock): When[] {
-  const parts: { when?: When }[] = block.kind === 'flow' ? [...block.nodes, ...block.edges]
-    : block.kind === 'lanes' ? [...block.lanes, ...block.lanes.flatMap((l) => l.items), ...(block.summary ?? [])]
-    : [];
-  return parts.flatMap((p) => (p.when ? [p.when] : []));
-}
-
-/** What the drawings follow: the choice, or the recommendation while a question is open. */
-function activeOptions(discussion: Discussion): Active {
-  return Object.fromEntries(discussion.blocks.filter(isQuestion).map((q) => {
-    const value = discussion.answers[q.id]?.value;
-    return [q.id, typeof value === 'string' ? value : q.options.find((o) => o.recommended)?.id];
-  }));
-}
-
-function Block({ block, discussion, place, ...answering }: {
-  block: DiscussionBlock; discussion: Discussion; place: DiscussionPlace;
-} & AnswerProps) {
-  const title = block.title && <h2>{block.title}</h2>;
-  switch (block.kind) {
-    case 'text': return <>{title}<Text block={block} /></>;
-    case 'steps': return <Steps block={block} {...answering} />;
-    case 'choice':
-    case 'compare': {
-      const heading = block.title !== block.question && block.question ? title : null;
-      return <>{heading}<Choice block={block} place={place} {...answering} /></>;
-    }
-    case 'flow':
-    case 'lanes': {
-      const active = activeOptions(discussion);
-      const open = conditions(block).flatMap(Object.keys)
-        .some((key) => discussion.answers[key]?.value === undefined && active[key]);
-      return (
-        <>
-          {title}
-          {block.kind === 'flow' ? <Flow block={block} active={active} /> : <Lanes block={block} active={active} />}
-          {open && <p className="discussion-quiet">Showing the recommended choice</p>}
-        </>
-      );
-    }
-    case 'table': return <>{title}<Table block={block} /></>;
-    case 'picture': return <>{title}<Picture block={block} place={place} taskIds={discussion.task_ids} /></>;
-    case 'sketch': return <>{title}<Sketch block={block} /></>;
-    case 'note': return <Note block={block} {...answering} />;
-    default: {
-      const unknown = block as { title?: string };
-      return (
-        <>
-          <h2>{unknown.title ?? 'New part'}</h2>
-          <p className="discussion-quiet">This part needs a newer version</p>
-        </>
-      );
-    }
-  }
-}
-
 export function DiscussionPage() {
   const { id = '' } = useParams();
   const [params] = useSearchParams();
@@ -295,12 +79,13 @@ export function DiscussionPage() {
 
 function DiscussionView({ id, org, project }: { id: string; org: string | null; project: string | null }) {
   const { place, discussion, error, arrived, unsent, answer, flush, reload, latest } = useDiscussion(id, org, project);
+  const more = useMoreQuestions(discussion);
   const asked = useMemo(() => (org && project ? { orgId: org, projectId: project } : null), [org, project]);
   const { name, color, theme, style } = useProjectLook(asked ?? place);
   /** Null while closed; `blocked` when the browser refused to copy. */
   const [preview, setPreview] = useState<{ blocked: boolean } | null>(null);
   const [copied, setCopied] = useState(false);
-  const [filled, setFilled] = useState<{ id: string; value: string }[]>([]);
+  const [filled, setFilled] = useState<ReturnType<typeof acceptAll>>([]);
   const [clearing, setClearing] = useState(false);
   const [improving, setImproving] = useState(false);
   const textRef = useRef<HTMLTextAreaElement>(null);
@@ -333,6 +118,8 @@ function DiscussionView({ id, org, project }: { id: string; org: string | null; 
     if (preview?.blocked) textRef.current?.select();
   }, [preview, text]);
 
+  const visible = discussion ? visibleBlocks(discussion.blocks, discussion.answers) : [];
+  const questions = visible.filter(isQuestion);
   if (!discussion || !place) {
     return (
       <div className="discussion" data-theme={theme} style={style}><main className="discussion-wrap">
@@ -347,14 +134,19 @@ function DiscussionView({ id, org, project }: { id: string; org: string | null; 
 
   const readOnly = discussion.state === 'closed';
   const newest = discussion.pages?.[discussion.pages.length - 1];
-  const questions = discussion.blocks.filter(isQuestion);
   // A first paragraph without a title introduces the page, so it sits under the page title.
-  const first = discussion.blocks[0];
+  const first = visible[0];
   const lead = first?.kind === 'text' && !first.title ? first : undefined;
-  const body = lead ? discussion.blocks.slice(1) : discussion.blocks;
+  const body = lead ? visible.slice(1) : visible;
   const choiceOf = (blockId: string) => discussion.answers[blockId]?.value;
-  const open = questions.filter((q) => !choiceOf(q.id) && !discussion.answers[q.id]?.unclear && q.options.some((o) => o.recommended));
-  const undoable = filled.filter((f) => choiceOf(f.id) === f.value);
+  // The same count as the goal window and the copied text.
+  const isDecided = (blockId: string) => {
+    const given = discussion.answers[blockId];
+    return given?.value !== undefined && !given.stale && !given.unclear;
+  };
+  const acceptable = acceptAll(discussion.blocks, discussion.answers);
+  // Also the ones hidden since. Lists compare by content.
+  const undoable = filled.filter((f) => JSON.stringify(choiceOf(f.id)) === JSON.stringify(f.value));
 
   /** A choice, an order or a text of one part. What the person marked as not clear stays. */
   function edit(blockId: string, next: AnswerInput | null) {
@@ -367,13 +159,13 @@ function DiscussionView({ id, org, project }: { id: string; org: string | null; 
     const block = discussion!.blocks.find((b) => b.id === blockId)!;
     // Words about what was not clear go with the mark, except on a question, where they are its comment.
     const words = unclear || isQuestion(block) ? comment : undefined;
-    answer(blockId, value || words || unclear ? { value, comment: words, unclear: unclear || undefined } : null);
+    const kept = value !== undefined && fits(block, value) ? value : undefined;
+    answer(blockId, kept !== undefined || words || unclear ? { value: kept, comment: words, unclear: unclear || undefined } : null);
   }
 
-  function acceptAll() {
-    const next = open.map((q) => ({ id: q.id, value: q.options.find((o) => o.recommended)!.id }));
-    next.forEach((f) => answer(f.id, { value: f.value, comment: discussion!.answers[f.id]?.comment }));
-    setFilled(next);
+  function accept() {
+    acceptable.forEach((f) => answer(f.id, { value: f.value, comment: discussion!.answers[f.id]?.comment }));
+    setFilled(acceptable);
   }
 
   function undoAll() {
@@ -421,7 +213,7 @@ function DiscussionView({ id, org, project }: { id: string; org: string | null; 
         )}
         {body.map((block) => (
           <section key={block.id} className="discussion-block discussion-in" data-kind={block.kind}>
-            <Block block={block} discussion={discussion} place={place} readOnly={readOnly}
+            <Block block={block} visible={visible} discussion={discussion} place={place} readOnly={readOnly}
               answer={discussion.answers[block.id]} onAnswer={(next) => edit(block.id, next)} />
             {!readOnly && block.kind !== 'note' && (
               <NotClear about={nameOf(block)} answer={discussion.answers[block.id]} ownComment={isQuestion(block)}
@@ -437,16 +229,17 @@ function DiscussionView({ id, org, project }: { id: string; org: string | null; 
             <Notice icon="check" title="The next page is ready" actions={<Link to={{ pathname: `/discuss/${newest.id}`, search }} state={{ turned: true }}>Open it</Link>} />
           </div>
         )}
+        <p className="sr-only" aria-live="polite"><span key={more.at}>{more.text}</span></p>
         <PageTurn id={id} pages={discussion.pages} label="Pages of this discussion, end of page" />
       </main>
 
       <DiscussionBar
-        decided={questions.map((q) => !!choiceOf(q.id))}
-        canAccept={open.length > 0}
+        decided={questions.map((q) => isDecided(q.id))}
+        canAccept={acceptable.length > 0}
         canUndo={undoable.length > 0}
         copied={copied}
         readOnly={readOnly}
-        onAccept={acceptAll}
+        onAccept={accept}
         onUndo={undoAll}
         onImprove={() => setImproving(true)}
         onPreview={() => { setPreview({ blocked: false }); void flush(); }}

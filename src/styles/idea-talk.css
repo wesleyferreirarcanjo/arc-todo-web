@@ -1,0 +1,48 @@
+/* What is inside the window that copies the text to talk about an idea. The dialog is the shared one. */
+
+.idea-talk-form,
+.idea-talk-tool {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.idea-talk-tool {
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.idea-talk-done,
+.idea-talk-failed {
+  margin: 0;
+  font-weight: 600;
+  animation: idea-talk-in var(--duration-overlay) var(--ease-out);
+}
+
+.idea-talk-done {
+  padding-top: 0.5rem;
+  color: var(--success-text);
+}
+
+.idea-talk-failed {
+  color: var(--danger-text);
+}
+
+.idea-talk .goals-start-hand {
+  animation: idea-talk-in var(--duration-overlay) var(--ease-out);
+}
+
+@keyframes idea-talk-in {
+  from {
+    opacity: 0;
+    translate: 0 0.35rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .idea-talk-done,
+  .idea-talk-failed,
+  .idea-talk .goals-start-hand {
+    animation: none;
+  }
+}

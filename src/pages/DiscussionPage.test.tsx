@@ -211,6 +211,7 @@ describe('discussion page', () => {
     Object.assign(navigator, { clipboard: { writeText: vi.fn().mockRejectedValue(new Error('no')) } });
     await open();
     expect(screen.getByText('Changed, look again')).toBeInTheDocument();
+    expect(screen.getByText(/^0 of \d+/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Copy for the AI' }));
     await wait(0);
     const text = screen.getByRole('textbox', { name: 'What will be copied' }) as HTMLTextAreaElement;
@@ -344,5 +345,154 @@ describe('discussion page', () => {
     expect((radio('How many agents?', /^6/) as HTMLInputElement).checked).toBe(true);
     expect(api.fetchDiscussion.mock.lastCall?.[0]).toEqual({ orgId: 'o', projectId: 'p' });
     vi.unstubAllGlobals();
+  });
+});
+
+const follow: DiscussionBlock[] = [
+  { id: 'late', kind: 'choice', question: 'Late posts?', options: [{ id: 'send', label: 'Send late posts', recommended: true }, { id: 'skip', label: 'Skip them' }] },
+  { id: 'how', kind: 'choice', question: 'How late is still OK?', when: { late: ['send'] }, options: [{ id: 'hour', label: 'An hour', recommended: true }, { id: 'day', label: 'A day' }] },
+  {
+    id: 'tell', kind: 'several', question: 'Tell who?',
+    options: [{ id: 'me', label: 'Me', recommended: true }, { id: 'team', label: 'Team', recommended: true }, { id: 'boss', label: 'Boss' }],
+  },
+  {
+    id: 'posts', kind: 'amount', question: 'How many posts?', min: 0, max: 100, step: 1, suggested: 30, unit: 'posts',
+    results: [{ id: 'cost', label: 'Monthly cost', per: 2, unit: 'R$' }, { id: 'fee', label: 'Late fee', per: 1, plus: 5, when: { late: ['send'] } }],
+  },
+];
+
+describe('questions that follow, several picks and amounts', () => {
+  beforeEach(() => { server.blocks = follow; });
+
+  const box = (name: string) => within(screen.getByRole('group', { name: 'Tell who?' })).getByRole('checkbox', { name: new RegExp(`^${name}`) });
+  const slider = () => screen.getByRole('slider', { name: 'How many posts?' });
+  const field = () => screen.getByRole('spinbutton', { name: 'How many posts?' });
+  const result = () => document.querySelector('output')!;
+  const how = () => screen.queryByRole('group', { name: 'How late is still OK?' });
+  const said = () => document.querySelector('[aria-live="polite"]')!.textContent;
+
+  it('shows and hides the follow-up, brings its answer back and does not count it while hidden', async () => {
+    await open();
+    expect(how()).toBeNull();
+    expect(said()).toBe('');
+    expect(screen.getByText('0 of 3', { exact: false })).toBeInTheDocument();
+    const late = screen.getByRole('group', { name: 'Late posts?' });
+    fireEvent.click(radio('Late posts?', /^Send late/));
+    expect(said()).toBe('1 more question');
+    expect(screen.getByRole('group', { name: 'Late posts?' })).toBe(late);
+    fireEvent.click(radio('How late is still OK?', /^A day/));
+    expect(screen.getByText('2 of 4', { exact: false })).toBeInTheDocument();
+    await wait(5000);
+    expect(said()).toBe('1 more question');
+    fireEvent.click(radio('Late posts?', /^Skip/));
+    expect(how()).toBeNull();
+    expect(said()).toBe('');
+    expect(screen.getByText('1 of 3', { exact: false })).toBeInTheDocument();
+    fireEvent.click(radio('Late posts?', /^Send late/));
+    expect(radio('How late is still OK?', /^A day/)).toBeChecked();
+  });
+
+  it('accepts all recommendations, the follow-up too, and takes all of them back', async () => {
+    await open();
+    fireEvent.click(screen.getByRole('button', { name: 'Accept all recommendations' }));
+    expect(radio('How late is still OK?', /^An hour/)).toBeChecked();
+    expect(box('Me')).toBeChecked();
+    expect(box('Team')).toBeChecked();
+    expect(screen.getByText('4 of 4', { exact: false })).toBeInTheDocument();
+    await wait(600);
+    expect(sent().at(-1)).toEqual({
+      late: { value: 'send' }, how: { value: 'hour' }, tell: { value: ['me', 'team'] }, posts: { value: 30 },
+    });
+    fireEvent.click(radio('Late posts?', /^Skip/));
+    fireEvent.click(screen.getByRole('button', { name: 'Undo accept all' }));
+    await wait(600);
+    expect(server.answers).toEqual({ late: { value: 'skip' } });
+  });
+
+  it('takes several picks in page order, and "None of these" on purpose only', async () => {
+    const view = await open();
+    fireEvent.click(box('Boss'));
+    fireEvent.click(box('Me'));
+    await wait(600);
+    expect(server.answers.tell).toEqual({ value: ['me', 'boss'] });
+    fireEvent.click(box('None of these'));
+    expect(box('Me')).not.toBeChecked();
+    fireEvent.click(box('Team'));
+    expect(box('None of these')).not.toBeChecked();
+    fireEvent.click(box('Team'));
+    await wait(600);
+    expect(server.answers.tell).toBeUndefined();
+    fireEvent.click(box('None of these'));
+    fireEvent.click(box('None of these'));
+    await wait(600);
+    expect(server.answers.tell).toBeUndefined();
+    fireEvent.click(box('None of these'));
+    await wait(600);
+    view.unmount();
+    await open();
+    expect(box('None of these')).toBeChecked();
+    expect(screen.getByText('1 of 3', { exact: false })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Add comment: Tell who?' }));
+    fireEvent.change(screen.getByRole('textbox', { name: 'Comment' }), { target: { value: 'nobody' } });
+    await wait(600);
+    expect(server.answers.tell).toEqual({ value: [], comment: 'nobody' });
+  });
+
+  it('shows what an amount leads to at once, and keeps 0 as an answer', async () => {
+    await open();
+    expect(result()).toHaveTextContent('Monthly cost60 R$');
+    expect(result()).not.toHaveTextContent('Late fee');
+    expect(slider()).toHaveAttribute('aria-valuetext', '30 posts');
+    fireEvent.change(slider(), { target: { value: '40' } });
+    expect(result()).toHaveTextContent('Monthly cost80 R$');
+    expect(sent()).toEqual([]);
+    expect(screen.queryByRole('button', { name: 'Use this amount' })).toBeNull();
+    fireEvent.change(field(), { target: { value: '0' } });
+    await wait(600);
+    expect(server.answers.posts).toEqual({ value: 0 });
+    expect(screen.getByText('1 of 3', { exact: false })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Add comment: How many posts?' }));
+    fireEvent.change(screen.getByRole('textbox', { name: 'Comment' }), { target: { value: 'none yet' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Not clear: How many posts?' }));
+    await wait(600);
+    expect(server.answers.posts).toEqual({ value: 0, comment: 'none yet', unclear: true });
+    fireEvent.click(radio('Late posts?', /^Send late/));
+    expect(result()).toHaveTextContent('Late fee5');
+  });
+
+  it('does not save a number outside the limits', async () => {
+    await open();
+    fireEvent.change(field(), { target: { value: '101' } });
+    expect(screen.getByText('From 0 to 100 posts')).toBeInTheDocument();
+    await wait(600);
+    expect(sent()).toEqual([]);
+    fireEvent.blur(field());
+    expect(field()).toHaveValue(30);
+    expect(screen.queryByText('From 0 to 100 posts')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Use this amount' }));
+    expect(slider()).toHaveFocus();
+    await wait(600);
+    expect(server.answers.posts).toEqual({ value: 30 });
+  });
+
+  it('keeps the earlier answer when the typed number ends outside the limits', async () => {
+    await open();
+    fireEvent.change(slider(), { target: { value: '40' } });
+    for (const value of ['9', '99', '999']) fireEvent.change(field(), { target: { value } });
+    expect(result()).toHaveTextContent('Monthly cost80 R$');
+    fireEvent.blur(field());
+    expect(field()).toHaveValue(40);
+    await wait(600);
+    expect(server.answers.posts).toEqual({ value: 40 });
+  });
+
+  it('never sends back a value the block no longer takes', async () => {
+    server.answers = { posts: { value: 500, stale: true }, tell: { value: 'me', stale: true } };
+    await open();
+    expect(field()).toHaveValue(100);
+    expect(box('Me')).not.toBeChecked();
+    fireEvent.click(screen.getByRole('button', { name: 'Not clear: How many posts?' }));
+    await wait(600);
+    expect(sent().at(-1)).toEqual({ posts: { unclear: true } });
   });
 });

@@ -95,12 +95,16 @@ export async function copyTextToClipboard(text: string): Promise<void> {
   textarea.style.position = 'fixed';
   textarea.style.left = '-9999px';
   textarea.style.top = '0';
-  document.body.appendChild(textarea);
+  // A modal dialog makes the rest of the page inert: a field outside it cannot be selected,
+  // and the browser still answers that it copied.
+  const focused = document.activeElement as HTMLElement | null;
+  (focused?.closest('dialog') ?? document.body).appendChild(textarea);
   textarea.select();
   textarea.setSelectionRange(0, text.length);
 
   const copied = document.execCommand('copy');
-  document.body.removeChild(textarea);
+  textarea.remove();
+  focused?.focus?.();
 
   if (!copied) {
     throw new Error('Copy failed');

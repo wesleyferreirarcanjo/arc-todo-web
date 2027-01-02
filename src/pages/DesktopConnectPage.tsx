@@ -31,23 +31,72 @@ export function desktopCallbackTarget(callbackUrl: string): string {
   return url.toString();
 }
 
+/**
+ * The Arc Hub live page callback: `/live/callback` with `code` and our own `state`,
+ * over https (http only on this computer). The Hub's host comes from the API's settings.
+ */
+export function liveCallbackTarget(callbackUrl: string, state: string): string {
+  const url = new URL(callbackUrl);
+  const local = url.hostname === 'localhost' || url.hostname === '127.0.0.1';
+  if (
+    !(url.protocol === 'https:' || (url.protocol === 'http:' && local)) ||
+    url.pathname !== '/live/callback' ||
+    url.username ||
+    url.password ||
+    callbackUrl.includes('#') ||
+    [...url.searchParams.keys()].sort().join() !== 'code,state' ||
+    !url.searchParams.get('code') ||
+    url.searchParams.get('state') !== state
+  ) {
+    throw new Error('Live chat callback did not match the expected link.');
+  }
+  return url.toString();
+}
+
+const IDE_COPY = {
+  title: 'Connect Arc IDE',
+  subtitle: 'Continue only if you just started this from Arc IDE on this computer.',
+  action: 'Continue to Arc IDE',
+  opening: 'Opening Arc IDE…',
+  thing: 'Arc IDE',
+  incomplete: 'This Arc IDE connection link is incomplete. Start it again from Arc IDE.',
+};
+
+const LIVE_COPY: typeof IDE_COPY = {
+  title: 'Open your live chat',
+  subtitle: 'Continue only if you just pressed Sign in on your live chat.',
+  action: 'Continue',
+  opening: 'Opening your live chat…',
+  thing: 'your live chat',
+  incomplete: 'This sign-in link is incomplete. Start it again from your live chat.',
+};
+
 export function DesktopConnectPage() {
   const [params] = useSearchParams();
+  const target = params.get('for');
+  const live = target === 'live';
+  const copy = live ? LIVE_COPY : IDE_COPY;
   const state = params.get('state') ?? '';
   const codeChallenge = params.get('code_challenge') ?? '';
-  const ready = /^[A-Za-z0-9_-]{16,128}$/.test(state) && /^[A-Za-z0-9_-]{43,128}$/.test(codeChallenge);
-  const [error, setError] = useState<string | null>(
-    ready ? null : 'This Arc IDE connection link is incomplete. Start it again from Arc IDE.',
-  );
+  const ready =
+    (target === null || live) &&
+    /^[A-Za-z0-9_-]{16,128}$/.test(state) &&
+    /^[A-Za-z0-9_-]{43,128}$/.test(codeChallenge);
+  const [error, setError] = useState<string | null>(ready ? null : copy.incomplete);
   const [busy, setBusy] = useState(false);
   const continueRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
-    document.title = 'Connect Arc IDE · Arc Todo';
+    document.title = `${copy.title} · Arc Todo`;
     return () => {
       document.title = 'Arc Todo';
     };
-  }, []);
+  }, [copy]);
+
+  // An expired session reloads at /login without this address; LoginPage reads it back from here.
+  useEffect(() => {
+    if (live && ready) sessionStorage.setItem('arc-desktop-connect', `?${params}`);
+  }, [live, ready, params]);
 
   // Disabled-while-busy drops focus to body; a retryable error hands it back.
   useEffect(() => {
@@ -58,12 +107,19 @@ export function DesktopConnectPage() {
     setBusy(true);
     setError(null);
     try {
-      const result = await authorizeDesktop({ state, codeChallenge });
-      window.location.assign(desktopCallbackTarget(result.callbackUrl));
+      if (live) {
+        const result = await authorizeDesktop({ state, codeChallenge, target: 'live' });
+        const callback = liveCallbackTarget(result.callbackUrl, state);
+        sessionStorage.removeItem('arc-desktop-connect');
+        window.location.assign(callback);
+      } else {
+        const result = await authorizeDesktop({ state, codeChallenge });
+        window.location.assign(desktopCallbackTarget(result.callbackUrl));
+      }
     } catch {
       // ponytail: userMessage prefers Error.message, so ENOENT from authorizeDesktop would leak.
       // Pairing always uses the LOAD catalog; upgrade: treat errno-style copy as generic in userMessage.
-      setError(catalogMessage(WEB_ERROR.LOAD, { thing: 'Arc IDE' }));
+      setError(catalogMessage(WEB_ERROR.LOAD, { thing: copy.thing }));
       setBusy(false);
     }
   }
@@ -73,10 +129,8 @@ export function DesktopConnectPage() {
       <div className="login-stage">
         <div className="login-card">
           <Icon name="brand" className="login-mark" />
-          <h1>Connect Arc IDE</h1>
-          <p className="subtitle">
-            Continue only if you just started this from Arc IDE on this computer.
-          </p>
+          <h1>{copy.title}</h1>
+          <p className="subtitle">{copy.subtitle}</p>
           {error && (
             <Notice
               tone="danger"
@@ -86,7 +140,7 @@ export function DesktopConnectPage() {
           )}
           {busy ? (
             <p className="status-message" aria-live="polite">
-              Opening Arc IDE…
+              {copy.opening}
             </p>
           ) : null}
           <Button
@@ -97,7 +151,7 @@ export function DesktopConnectPage() {
             disabled={!ready || busy}
             onClick={() => void continueToIde()}
           >
-            Continue to Arc IDE
+            {copy.action}
           </Button>
         </div>
       </div>

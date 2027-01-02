@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { IconButton } from 'arc-frontend/react';
-import { SKETCH_FIT, SKETCH_TELL, sketchFaces, sketchStyle } from '../../../lib/discussions/sketch';
+import { SKETCH_FIT, SKETCH_STILL, SKETCH_TELL, sketchFaces, sketchStyle } from '../../../lib/discussions/sketch';
 import type { BlockOf } from './types';
 
 // Scripts run in an opaque origin (no `allow-same-origin`), and the policy blocks every request.
@@ -13,8 +13,11 @@ const attribute = (text: string) => text.replace(/&/g, '&amp;').replace(/"/g, '&
  * navigates, so a sketch cannot send itself to an address. It is written in the look of the page around it.
  * It is drawn when it comes into view, so a scene that plays once is not over before the person gets there.
  * With `fit` all of it shows in the height it is given; without, the frame takes the height of the drawing.
+ * `still` shows the end of its animations and offers no way to play them.
  */
-export function SketchFrame({ html, title, className, fit = false }: { html: string; title: string; className: string; fit?: boolean }) {
+export function SketchFrame({ html, title, className, fit = false, still = false }: {
+  html: string; title: string; className: string; fit?: boolean; still?: boolean;
+}) {
   const frame = useRef<HTMLIFrameElement>(null);
   const [style, setStyle] = useState('');
   const [seen, setSeen] = useState(typeof IntersectionObserver === 'undefined');
@@ -34,6 +37,8 @@ export function SketchFrame({ html, title, className, fit = false }: { html: str
     // The look of the project arrives after the page.
     const watch = new MutationObserver(() => void read());
     watch.observe(page, { attributes: true, attributeFilter: ['style', 'data-theme'] });
+    // A drawing inside a normal page follows the light or dark choice of the app.
+    watch.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
     return () => { stopped = true; watch.disconnect(); };
   }, []);
   useEffect(() => {
@@ -55,11 +60,13 @@ export function SketchFrame({ html, title, className, fit = false }: { html: str
     window.addEventListener('message', hear);
     return () => window.removeEventListener('message', hear);
   }, [fit]);
+  const doc = seen && style ? `${policy("frame-src 'none'; ")}<style>html,body,iframe{margin:0;border:0;width:100%;height:100%;display:block}</style><script>addEventListener('message',(e)=>parent.postMessage(e.data,'*'))</script><iframe sandbox="allow-scripts" title="Sketch content" srcdoc="${attribute(policy('') + style + (fit ? SKETCH_FIT : SKETCH_TELL) + (still ? SKETCH_STILL : '') + html)}"></iframe>` : '';
   return (
     <>
-      <iframe key={plays} ref={frame} className={className} title={title} sandbox="allow-scripts" style={{ height }}
-        srcDoc={seen && style ? `${policy("frame-src 'none'; ")}<style>html,body,iframe{margin:0;border:0;width:100%;height:100%;display:block}</style><script>addEventListener('message',(e)=>parent.postMessage(e.data,'*'))</script><iframe sandbox="allow-scripts" title="Sketch content" srcdoc="${attribute(policy('') + style + (fit ? SKETCH_FIT : SKETCH_TELL) + html)}"></iframe>` : ''} />
-      {moves && (
+      {/* A new frame for each content: one that changes its content adds a step to the Back button. */}
+      <iframe key={`${plays} ${doc}`} ref={frame} className={className} title={title} sandbox="allow-scripts" style={{ height }}
+        srcDoc={doc} />
+      {moves && !still && (
         <IconButton className="sketch-again" size="sm" icon="play" variant="secondary" label={`Play again: ${title}`} onClick={() => setPlays((n) => n + 1)} />
       )}
     </>

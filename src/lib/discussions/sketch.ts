@@ -8,6 +8,8 @@ const NAMES: [string, string, string][] = [
   ['--title-font', '--font-display', 'Georgia, serif'], ['--text-font', '--font-body', 'system-ui, sans-serif'],
 ];
 
+const AT_THE_END = '*,*::before,*::after{animation-duration:.01ms!important;animation-delay:0s!important;animation-iteration-count:1!important;animation-fill-mode:both!important;transition:none!important}';
+
 /**
  * Plain parts an AI can use without writing colors: .card .button .chip .row .stack .muted.
  * With less motion asked for, a scene shows its last picture at once.
@@ -21,7 +23,7 @@ h1,h2,h3,p{margin:0}h1,h2,h3{font-family:var(--title-font);line-height:1.2}h1{fo
 .button.quiet{background:var(--control);color:var(--text)}
 .chip{display:inline-block;padding:3px 10px;border-radius:999px;background:var(--selected);color:var(--text);font-size:13px;white-space:nowrap}
 .row{display:flex;align-items:center;gap:10px}.row>.chip,.row>.button{flex:none}.stack{display:grid;gap:10px}.muted{color:var(--muted);font-size:13px}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-delay:0s!important;animation-iteration-count:1!important;animation-fill-mode:both!important;transition:none!important}}`;
+@media (prefers-reduced-motion:reduce){${AT_THE_END}}`;
 
 /** `read` gives the value of a token where the drawing sits. */
 export function sketchStyle(read: (token: string) => string, faces = ''): string {
@@ -37,6 +39,10 @@ export function sketchStyle(read: (token: string) => string, faces = ''): string
 export const SKETCH_FIT = `<style>html{height:100%;overflow:hidden;display:grid;align-content:safe center;background:var(--page)}</style>
 <script>{const fit=()=>{const b=document.body,z=Math.min(1,innerWidth/300);b.style.zoom=z;const h=b.getBoundingClientRect().height;if(h>innerHeight)b.style.zoom=Math.max(.5,z*innerHeight/h)};
 addEventListener('DOMContentLoaded',()=>{fit();document.fonts.ready.then(fit)});addEventListener('resize',fit)}</script>`;
+
+/** A still picture for a card: every animation stands at its end. Movement a script of the drawing makes goes on. */
+export const SKETCH_STILL = `<style>${AT_THE_END}</style>
+<script>addEventListener('DOMContentLoaded',()=>{for(const s of document.querySelectorAll('svg')){s.setCurrentTime(1e4);s.pauseAnimations()}})</script>`;
 
 /** A drawing of its own says how tall it is. Only a new width asks again, so one sized by its frame cannot grow forever. */
 export const SKETCH_TELL = `<script>{let w=0;const tell=()=>{w=innerWidth;parent.postMessage({sketchHeight:document.body.getBoundingClientRect().height},'*')};

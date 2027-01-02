@@ -20,7 +20,7 @@ export interface QuestionBlockProps {
   picture?: (option: DiscussionOption) => ReactNode;
 }
 
-function Points({ label, icon, points }: { label: 'Good' | 'Bad'; icon: 'check' | 'close'; points?: string[] }) {
+export function Points({ label, icon, points }: { label: 'Good' | 'Bad'; icon: 'check' | 'close'; points?: string[] }) {
   const written = points?.filter(Boolean);
   if (!written?.length) return null;
   return (
@@ -31,7 +31,7 @@ function Points({ label, icon, points }: { label: 'Good' | 'Bad'; icon: 'check' 
 }
 
 /** Numbers and single words sit in one line, options with good and bad side by side, the rest as rows. */
-function layoutOf(options: DiscussionOption[]) {
+export function layoutOf(options: DiscussionOption[]) {
   if (options.some((o) => o.good?.length || o.bad?.length)) return 'columns';
   return options.every((o) => o.label.length <= 12 && !o.what) ? 'inline' : 'rows';
 }

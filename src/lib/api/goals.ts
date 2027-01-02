@@ -188,6 +188,13 @@ export function fetchGoal(orgId: string, projectId: string, goalId: string): Pro
   );
 }
 
+/** The `idea` event of the stream: an idea changed. It carries no text. */
+export interface IdeaStreamEvent {
+  type: 'idea';
+  projectId: string;
+  ideaId: string;
+}
+
 /** `GET /goals/stream`: every change of every project the person can read. Returns a close function. */
 export function streamGoals(
   onEvent: (event: string, data: unknown) => void,

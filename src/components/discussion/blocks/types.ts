@@ -9,8 +9,8 @@ export interface AnswerProps {
   readOnly?: boolean;
 }
 
-/** Per question block: the chosen option, or the recommended one while nothing is chosen. */
-export type Active = Record<string, string | undefined>;
+/** Per question block: the chosen options, or the recommended ones while nothing is chosen. */
+export type Active = Record<string, string | string[] | undefined>;
 
 export const shows = ({ when }: { when?: When }, active: Active) =>
-  Object.entries(when ?? {}).every(([blockId, options]) => options.includes(active[blockId] ?? ''));
+  Object.entries(when ?? {}).every(([blockId, options]) => [active[blockId] ?? []].flat().some((id) => options.includes(id)));

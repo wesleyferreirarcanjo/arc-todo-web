@@ -109,6 +109,8 @@ export function userMessage(
   fallbackCode: string = WEB_ERROR.LOAD,
   vars?: { thing?: string },
 ): string {
+  // The browser's own words for a lost connection ("Failed to fetch") mean nothing to a person.
+  if (error instanceof TypeError) return catalogMessage(WEB_ERROR.NET);
   if (error && typeof error === 'object' && 'message' in error) {
     const message = (error as { message?: unknown }).message;
     const status = (error as { status?: unknown }).status;
@@ -118,9 +120,6 @@ export function userMessage(
       }
       return message;
     }
-  }
-  if (error instanceof TypeError) {
-    return catalogMessage(WEB_ERROR.NET);
   }
   return catalogMessage(fallbackCode, vars);
 }

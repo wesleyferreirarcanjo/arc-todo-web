@@ -8,14 +8,20 @@ import {
   MODEL_NAME,
   saveAgentModels,
   type AgentModel,
+  type AgentModelKey,
   type AgentModelSettings,
   type AgentModelsPatch,
-  type AgentTool,
   type Effort,
   type ProjectRef,
 } from '../lib/api/agentModels';
 import { userMessage, WEB_ERROR } from '../lib/errors/messages';
 import { useMotionTransition } from '../lib/motion/useMotionTransition';
+
+/** The two rows of a tool, as its keys end. */
+const ROLES = [
+  { suffix: '_lead', title: 'Goal lead' },
+  { suffix: '', title: 'Helpers' },
+] as const;
 
 /** No model name starts with "+". */
 const OTHER = '+other';
@@ -31,9 +37,9 @@ export function AgentModelFields({ project, heading: Heading = 'h2' }: { project
   const [error, setError] = useState<string | null>(null);
   /** Choices on the screen that the API has not answered yet. */
   const [pending, setPending] = useState<AgentModelsPatch>({});
-  const [savedTool, setSavedTool] = useState<AgentTool | null>(null);
+  const [savedKey, setSavedKey] = useState<AgentModelKey | null>(null);
   const queue = useRef(Promise.resolve());
-  const turns = useRef<Partial<Record<AgentTool, number>>>({});
+  const turns = useRef<Partial<Record<AgentModelKey, number>>>({});
   const { organizationId, projectId } = project ?? {};
   const target = organizationId && projectId ? { organizationId, projectId } : undefined;
 
@@ -51,25 +57,25 @@ export function AgentModelFields({ project, heading: Heading = 'h2' }: { project
   useEffect(load, [load]);
 
   /** One save at a time, so each answer holds the ones before it. */
-  function save(tool: AgentTool, name: string, value: AgentModel | null) {
-    const turn = (turns.current[tool] ?? 0) + 1;
-    turns.current[tool] = turn;
+  function save(key: AgentModelKey, name: string, value: AgentModel | null) {
+    const turn = (turns.current[key] ?? 0) + 1;
+    turns.current[key] = turn;
     setError(null);
-    setSavedTool(null);
-    setPending((now) => ({ ...now, [tool]: value }));
+    setSavedKey(null);
+    setPending((now) => ({ ...now, [key]: value }));
     queue.current = queue.current.then(async () => {
       try {
-        setSettings(await saveAgentModels({ [tool]: value }, target));
-        setSavedTool(tool);
+        setSettings(await saveAgentModels({ [key]: value }, target));
+        setSavedKey(key);
       } catch (failure) {
         console.error('Could not save the agent model', failure);
         setError(userMessage(failure, WEB_ERROR.SAVE, { thing: `the ${name} model` }));
       } finally {
         // Without the choice on top, the field shows what the API has.
-        if (turns.current[tool] === turn) {
+        if (turns.current[key] === turn) {
           setPending((now) => {
             const next = { ...now };
-            delete next[tool];
+            delete next[key];
             return next;
           });
         }
@@ -90,40 +96,65 @@ export function AgentModelFields({ project, heading: Heading = 'h2' }: { project
     );
   }
 
+  // An API from before goal leads does not answer their keys: their rows stay away.
+  const leads = AGENT_TOOLS.some(({ tool }) => settings.effective[`${tool}_lead`]);
+
   return (
     <motion.div className="agent-models" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={base}>
       {error ? <Notice tone="danger" title={error} /> : null}
+      {leads ? <p className="agent-models-note">The goal lead is used when several goals run together.</p> : null}
       {AGENT_TOOLS.map(({ tool, name, models }) => {
-        const choice = pending[tool];
-        const own = choice !== undefined ? choice !== null : Boolean(settings.own[tool]);
-        const where = project
-          ? own
-            ? 'Only in this project'
-            : 'Same as everywhere'
-          : own
-            ? 'Your choice'
-            : 'Default';
-        const state = tool in pending ? 'Saving...' : savedTool === tool ? 'Saved' : null;
+        const headingId = `agent-models-${tool}`;
         return (
-          <ToolFields
-            key={tool}
-            heading={Heading}
-            name={name}
-            models={models}
-            value={choice ?? settings.effective[tool]}
-            where={where}
-            state={state}
-            reset={own ? (project ? 'Same as everywhere' : 'Use the default') : null}
-            onChange={(value) => save(tool, name, value)}
-          />
+          <section key={tool} className="agent-models-tool" aria-labelledby={headingId}>
+            <div className="group-label">
+              <Heading id={headingId}>{name}</Heading>
+            </div>
+            {ROLES.map(({ suffix, title }) => {
+              const key: AgentModelKey = `${tool}${suffix}`;
+              const inForce = settings.effective[key];
+              if (!inForce) return null;
+              const choice = pending[key];
+              const own = choice !== undefined ? choice !== null : Boolean(settings.own[key]);
+              const where = project
+                ? own
+                  ? 'Only in this project'
+                  : 'Same as everywhere'
+                : own
+                  ? 'Your choice'
+                  : 'Default';
+              const state = key in pending ? 'Saving...' : savedKey === key ? 'Saved' : null;
+              return (
+                <RoleFields
+                  key={key}
+                  id={`agent-models-${key}`}
+                  toolHeadingId={headingId}
+                  heading={Heading === 'h2' ? 'h3' : 'h4'}
+                  title={title}
+                  name={`${name} ${title.toLowerCase()}`}
+                  models={models}
+                  value={choice ?? inForce}
+                  where={where}
+                  state={state}
+                  reset={own ? (project ? 'Same as everywhere' : 'Use the default') : null}
+                  onChange={(value) => save(key, `${name} ${title.toLowerCase()}`, value)}
+                />
+              );
+            })}
+          </section>
         );
       })}
     </motion.div>
   );
 }
 
-interface ToolFieldsProps {
-  heading: 'h2' | 'h3';
+interface RoleFieldsProps {
+  /** Prefix of the ids inside the row. */
+  id: string;
+  toolHeadingId: string;
+  heading: 'h3' | 'h4';
+  title: string;
+  /** Tool and role, for the names of buttons that repeat in every row. */
   name: string;
   models: { value: string; label: string }[];
   value: AgentModel;
@@ -135,12 +166,29 @@ interface ToolFieldsProps {
   onChange: (value: AgentModel | null) => void;
 }
 
-function ToolFields({ heading: Heading, name, models, value, where, state, reset, onChange }: ToolFieldsProps) {
+function RoleFields({
+  id,
+  toolHeadingId,
+  heading: Heading,
+  title,
+  name,
+  models,
+  value,
+  where,
+  state,
+  reset,
+  onChange,
+}: RoleFieldsProps) {
   const { base } = useMotionTransition();
   const [typed, setTyped] = useState<string | null>(null);
   const [invalid, setInvalid] = useState(false);
-  const root = useRef<HTMLElement>(null);
-  const headingId = `agent-models-${name.toLowerCase()}`;
+  const root = useRef<HTMLDivElement>(null);
+  const titleId = `${id}-title`;
+  /** "Model" is in all four rows, so each control is named by its tool and row too. */
+  const labelled = (control: string) => ({
+    id: `${id}-${control}`,
+    'aria-labelledby': `${id}-${control}-label ${toolHeadingId} ${titleId}`,
+  });
   const known = models.some((model) => model.value === value.model);
 
   /** The control that had the focus is gone, so the model takes it. */
@@ -161,9 +209,9 @@ function ToolFields({ heading: Heading, name, models, value, where, state, reset
   };
 
   return (
-    <section ref={root} className="agent-models-tool" aria-labelledby={headingId}>
+    <div ref={root} className="agent-models-role" role="group" aria-labelledby={`${toolHeadingId} ${titleId}`}>
       <div className="group-label">
-        <Heading id={headingId}>{name}</Heading>
+        <Heading id={titleId}>{title}</Heading>
         <p className="group-label-count" role="status">
           <span>{where}</span>
           {state ? (
@@ -175,6 +223,7 @@ function ToolFields({ heading: Heading, name, models, value, where, state, reset
       </div>
       <div className="agent-models-row">
         <Select
+          {...labelled('model')}
           label="Model"
           value={typed === null ? value.model : OTHER}
           options={[
@@ -193,6 +242,7 @@ function ToolFields({ heading: Heading, name, models, value, where, state, reset
           }}
         />
         <Select
+          {...labelled('effort')}
           label="Effort"
           value={value.effort}
           options={EFFORTS}
@@ -210,6 +260,7 @@ function ToolFields({ heading: Heading, name, models, value, where, state, reset
             transition={base}
           >
             <Field
+              {...labelled('name')}
               label="Model name"
               value={typed}
               maxLength={80}
@@ -234,8 +285,10 @@ function ToolFields({ heading: Heading, name, models, value, where, state, reset
               }}
             />
             <div className="agent-models-actions">
-              <Button onClick={useTyped}>Use this name</Button>
-              <Button variant="quiet" onClick={closeTyped}>
+              <Button aria-label={`Use this name: ${name}`} onClick={useTyped}>
+                Use this name
+              </Button>
+              <Button aria-label={`Cancel: ${name}`} variant="quiet" onClick={closeTyped}>
                 Cancel
               </Button>
             </div>
@@ -252,6 +305,7 @@ function ToolFields({ heading: Heading, name, models, value, where, state, reset
             transition={base}
           >
             <Button
+              aria-label={`${reset}: ${name}`}
               variant="link"
               onClick={() => {
                 setTyped(null);
@@ -265,6 +319,6 @@ function ToolFields({ heading: Heading, name, models, value, where, state, reset
           </motion.div>
         ) : null}
       </AnimatePresence>
-    </section>
+    </div>
   );
 }
