@@ -3,17 +3,19 @@ import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom'
 import { Button, ConfirmDialog, Dialog, Field, Icon, Notice, PageHeading, Textarea } from 'arc-frontend/react';
 import { DiscussionBar } from '../components/discussion/DiscussionBar';
 import { NotClear } from '../components/discussion/NotClear';
+import { Amount } from '../components/discussion/blocks/Amount';
 import { PageTurn } from '../components/discussion/PageTurn';
 import { Choice } from '../components/discussion/blocks/Choice';
 import { Flow } from '../components/discussion/blocks/Flow';
 import { Lanes } from '../components/discussion/blocks/Lanes';
 import { Note } from '../components/discussion/blocks/Note';
 import { Picture } from '../components/discussion/blocks/Picture';
+import { Several } from '../components/discussion/blocks/Several';
 import { Sketch } from '../components/discussion/blocks/Sketch';
 import { Steps } from '../components/discussion/blocks/Steps';
 import { Table } from '../components/discussion/blocks/Table';
 import { Text } from '../components/discussion/blocks/Text';
-import type { Active, AnswerProps } from '../components/discussion/blocks/types';
+import type { AnswerProps } from '../components/discussion/blocks/types';
 import { ApiError } from '../lib/api/client';
 import { fetchDesign, fetchDesignLook, type DesignLook } from '../lib/api/design';
 import {
@@ -26,6 +28,7 @@ import { getProjectColor } from '../lib/color/entityColor';
 import { useDesignFonts } from '../lib/design/fonts';
 import { designFamily, fontStack } from '../lib/design/nodeDefaults';
 import { pageLook } from '../lib/discussions/look';
+import { acceptAll, activeOptions, fits, isQuestion, matches, visibleBlocks } from '../lib/discussions/visible';
 import { userMessage, WEB_ERROR } from '../lib/errors/messages';
 import type { DesignFont } from '../types/design';
 import { GoalChip } from '../components/goals/GoalChip';
@@ -223,9 +226,6 @@ function useProjectLook(place: DiscussionPlace | null) {
   return { name: look?.name, color: look?.color, theme, style: style as CSSProperties };
 }
 
-type Question = Extract<DiscussionBlock, { kind: 'choice' | 'compare' }>;
-const isQuestion = (b: DiscussionBlock): b is Question => b.kind === 'choice' || b.kind === 'compare';
-
 /** What a part is called where its "Not clear" button is read aloud. */
 const nameOf = (b: DiscussionBlock) =>
   (isQuestion(b) && b.question) || b.title || (b.kind === 'text' ? b.text.slice(0, 60) : 'This part');
@@ -238,16 +238,8 @@ function conditions(block: DiscussionBlock): When[] {
   return parts.flatMap((p) => (p.when ? [p.when] : []));
 }
 
-/** What the drawings follow: the choice, or the recommendation while a question is open. */
-function activeOptions(discussion: Discussion): Active {
-  return Object.fromEntries(discussion.blocks.filter(isQuestion).map((q) => {
-    const value = discussion.answers[q.id]?.value;
-    return [q.id, typeof value === 'string' ? value : q.options.find((o) => o.recommended)?.id];
-  }));
-}
-
-function Block({ block, discussion, place, ...answering }: {
-  block: DiscussionBlock; discussion: Discussion; place: DiscussionPlace;
+function Block({ block, visible, discussion, place, ...answering }: {
+  block: DiscussionBlock; visible: DiscussionBlock[]; discussion: Discussion; place: DiscussionPlace;
 } & AnswerProps) {
   const title = block.title && <h2>{block.title}</h2>;
   switch (block.kind) {
@@ -258,9 +250,17 @@ function Block({ block, discussion, place, ...answering }: {
       const heading = block.title !== block.question && block.question ? title : null;
       return <>{heading}<Choice block={block} place={place} {...answering} /></>;
     }
+    case 'several':
+    case 'amount': {
+      const heading = block.title !== block.question && title;
+      if (block.kind === 'several') return <>{heading}<Several block={block} place={place} {...answering} /></>;
+      const ids = new Set(visible.map((b) => b.id));
+      const results = block.results?.filter((r) => matches(r.when, ids, discussion.answers));
+      return <>{heading}<Amount block={{ ...block, results }} {...answering} /></>;
+    }
     case 'flow':
     case 'lanes': {
-      const active = activeOptions(discussion);
+      const active = activeOptions(visible, discussion.answers);
       const open = conditions(block).flatMap(Object.keys)
         .some((key) => discussion.answers[key]?.value === undefined && active[key]);
       return (
@@ -300,9 +300,12 @@ function DiscussionView({ id, org, project }: { id: string; org: string | null; 
   /** Null while closed; `blocked` when the browser refused to copy. */
   const [preview, setPreview] = useState<{ blocked: boolean } | null>(null);
   const [copied, setCopied] = useState(false);
-  const [filled, setFilled] = useState<{ id: string; value: string }[]>([]);
+  const [filled, setFilled] = useState<ReturnType<typeof acceptAll>>([]);
   const [clearing, setClearing] = useState(false);
   const [improving, setImproving] = useState(false);
+  /** What a screen reader hears when an answer brings questions. `at` makes the same words count again. */
+  const [more, setMore] = useState({ text: '', at: 0 });
+  const seen = useRef<{ all: string[]; shown: string[] }>(undefined);
   const textRef = useRef<HTMLTextAreaElement>(null);
   const mainRef = useRef<HTMLElement>(null);
   const { state, search } = useLocation();
@@ -333,6 +336,23 @@ function DiscussionView({ id, org, project }: { id: string; org: string | null; 
     if (preview?.blocked) textRef.current?.select();
   }, [preview, text]);
 
+  const visible = discussion ? visibleBlocks(discussion.blocks, discussion.answers) : [];
+  const questions = visible.filter(isQuestion);
+  const shownKey = discussion ? questions.map((q) => q.id).join() : undefined;
+  useEffect(() => {
+    if (!discussion) return;
+    const before = seen.current;
+    const shown = questions.map((q) => q.id);
+    seen.current = { all: discussion.blocks.map((b) => b.id), shown };
+    if (!before) return;
+    // A question a newer version adds did not appear because of an answer.
+    const added = shown.filter((q) => before.all.includes(q) && !before.shown.includes(q)).length;
+    if (added) setMore((m) => ({ text: `${added} more question${added > 1 ? 's' : ''}`, at: m.at + 1 }));
+    else if (before.shown.some((q) => !shown.includes(q))) setMore((m) => ({ ...m, text: '' }));
+    // Only a change of what is shown speaks, not each read of the page.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [shownKey]);
+
   if (!discussion || !place) {
     return (
       <div className="discussion" data-theme={theme} style={style}><main className="discussion-wrap">
@@ -347,14 +367,14 @@ function DiscussionView({ id, org, project }: { id: string; org: string | null; 
 
   const readOnly = discussion.state === 'closed';
   const newest = discussion.pages?.[discussion.pages.length - 1];
-  const questions = discussion.blocks.filter(isQuestion);
   // A first paragraph without a title introduces the page, so it sits under the page title.
-  const first = discussion.blocks[0];
+  const first = visible[0];
   const lead = first?.kind === 'text' && !first.title ? first : undefined;
-  const body = lead ? discussion.blocks.slice(1) : discussion.blocks;
+  const body = lead ? visible.slice(1) : visible;
   const choiceOf = (blockId: string) => discussion.answers[blockId]?.value;
-  const open = questions.filter((q) => !choiceOf(q.id) && !discussion.answers[q.id]?.unclear && q.options.some((o) => o.recommended));
-  const undoable = filled.filter((f) => choiceOf(f.id) === f.value);
+  const acceptable = acceptAll(discussion.blocks, discussion.answers);
+  // Also the ones hidden since. Lists compare by content.
+  const undoable = filled.filter((f) => JSON.stringify(choiceOf(f.id)) === JSON.stringify(f.value));
 
   /** A choice, an order or a text of one part. What the person marked as not clear stays. */
   function edit(blockId: string, next: AnswerInput | null) {
@@ -367,13 +387,13 @@ function DiscussionView({ id, org, project }: { id: string; org: string | null; 
     const block = discussion!.blocks.find((b) => b.id === blockId)!;
     // Words about what was not clear go with the mark, except on a question, where they are its comment.
     const words = unclear || isQuestion(block) ? comment : undefined;
-    answer(blockId, value || words || unclear ? { value, comment: words, unclear: unclear || undefined } : null);
+    const kept = value !== undefined && fits(block, value) ? value : undefined;
+    answer(blockId, kept !== undefined || words || unclear ? { value: kept, comment: words, unclear: unclear || undefined } : null);
   }
 
-  function acceptAll() {
-    const next = open.map((q) => ({ id: q.id, value: q.options.find((o) => o.recommended)!.id }));
-    next.forEach((f) => answer(f.id, { value: f.value, comment: discussion!.answers[f.id]?.comment }));
-    setFilled(next);
+  function accept() {
+    acceptable.forEach((f) => answer(f.id, { value: f.value, comment: discussion!.answers[f.id]?.comment }));
+    setFilled(acceptable);
   }
 
   function undoAll() {
@@ -421,7 +441,7 @@ function DiscussionView({ id, org, project }: { id: string; org: string | null; 
         )}
         {body.map((block) => (
           <section key={block.id} className="discussion-block discussion-in" data-kind={block.kind}>
-            <Block block={block} discussion={discussion} place={place} readOnly={readOnly}
+            <Block block={block} visible={visible} discussion={discussion} place={place} readOnly={readOnly}
               answer={discussion.answers[block.id]} onAnswer={(next) => edit(block.id, next)} />
             {!readOnly && block.kind !== 'note' && (
               <NotClear about={nameOf(block)} answer={discussion.answers[block.id]} ownComment={isQuestion(block)}
@@ -437,16 +457,17 @@ function DiscussionView({ id, org, project }: { id: string; org: string | null; 
             <Notice icon="check" title="The next page is ready" actions={<Link to={{ pathname: `/discuss/${newest.id}`, search }} state={{ turned: true }}>Open it</Link>} />
           </div>
         )}
+        <p className="sr-only" aria-live="polite"><span key={more.at}>{more.text}</span></p>
         <PageTurn id={id} pages={discussion.pages} label="Pages of this discussion, end of page" />
       </main>
 
       <DiscussionBar
-        decided={questions.map((q) => !!choiceOf(q.id))}
-        canAccept={open.length > 0}
+        decided={questions.map((q) => choiceOf(q.id) !== undefined)}
+        canAccept={acceptable.length > 0}
         canUndo={undoable.length > 0}
         copied={copied}
         readOnly={readOnly}
-        onAccept={acceptAll}
+        onAccept={accept}
         onUndo={undoAll}
         onImprove={() => setImproving(true)}
         onPreview={() => { setPreview({ blocked: false }); void flush(); }}

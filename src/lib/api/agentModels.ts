@@ -2,6 +2,8 @@
 import { apiRequest } from './client';
 
 export type AgentTool = 'claude_code' | 'codex';
+/** The tool's own key is the model of its helpers; `_lead` is the model of its goal leads (#arc-1450). */
+export type AgentModelKey = AgentTool | `${AgentTool}_lead`;
 export type Effort = 'low' | 'medium' | 'high' | 'xhigh' | 'max';
 
 export interface AgentModel {
@@ -11,13 +13,13 @@ export interface AgentModel {
 
 export interface AgentModelSettings {
   /** What was chosen at this level. */
-  own: Partial<Record<AgentTool, AgentModel | null>>;
+  own: Partial<Record<AgentModelKey, AgentModel | null>>;
   /** What is in force: project, then person, then default. */
-  effective: Record<AgentTool, AgentModel>;
+  effective: Record<AgentTool, AgentModel> & Partial<Record<AgentModelKey, AgentModel>>;
 }
 
-/** `null` returns to the level above. A tool left out does not change. */
-export type AgentModelsPatch = Partial<Record<AgentTool, AgentModel | null>>;
+/** `null` returns to the level above. A key left out does not change. */
+export type AgentModelsPatch = Partial<Record<AgentModelKey, AgentModel | null>>;
 
 export const AGENT_TOOLS: { tool: AgentTool; name: string; models: { value: string; label: string }[] }[] = [
   {

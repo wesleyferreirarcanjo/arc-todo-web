@@ -23,7 +23,10 @@ export interface DiscussionStep {
   built?: boolean;
 }
 
-/** Shows while every `choice` or `compare` block named here has one of its options chosen (or recommended, while open). */
+/**
+ * Every `choice`, `compare` or `several` block named here has one of these options. On a block or a result it needs a
+ * real answer; a part of a drawing also follows the recommendation while the question is open.
+ */
 export type When = Record<string, string[]>;
 
 export interface FlowNode { id: string; label: string; when?: When }
@@ -32,13 +35,21 @@ export interface LaneItem { id: string; label: string; state?: 'working' | 'wait
 export interface Lane { id: string; label: string; items: LaneItem[]; when?: When }
 export interface SummaryLine { text: string; when?: When }
 
-type Base<K extends string> = { id: string; kind: K; title?: string };
+/** One line worked out from an amount: amount * per + plus. */
+export interface AmountResult { id: string; label: string; per: number; plus?: number; unit?: string; when?: When }
+
+type Base<K extends string> = { id: string; kind: K; title?: string; when?: When };
 
 export type DiscussionBlock =
   | (Base<'text'> & { text: string })
   | (Base<'steps'> & { steps: DiscussionStep[] })
   | (Base<'choice'> & { question: string; why?: string; options: DiscussionOption[] })
   | (Base<'compare'> & { question?: string; options: DiscussionOption[] })
+  | (Base<'several'> & { question: string; why?: string; options: DiscussionOption[] })
+  | (Base<'amount'> & {
+    question: string; why?: string; min: number; max: number; step: number;
+    suggested?: number; unit?: string; results?: AmountResult[];
+  })
   | (Base<'flow'> & { nodes: FlowNode[]; edges: FlowEdge[] })
   | (Base<'lanes'> & { lanes: Lane[]; summary?: SummaryLine[] })
   | (Base<'table'> & { columns: string[]; rows: string[][] })
@@ -52,9 +63,9 @@ export interface StepsValue {
   comments: Record<string, string>;
 }
 
-/** `value`: option id (choice, compare), StepsValue (steps) or text (note). */
+/** `value`: option id (choice, compare), option ids (several), number (amount), StepsValue (steps) or text (note). */
 export interface AnswerInput {
-  value?: string | StepsValue;
+  value?: string | string[] | number | StepsValue;
   comment?: string;
   /** The person does not understand this part. */
   unclear?: boolean;

@@ -3,7 +3,8 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { EvidenceSettings } from '../components/workflows/EvidenceSettings';
 import { useWorkspace } from '../context/WorkspaceContext';
 import { useMediaQuery, SHELL_MOBILE_QUERY } from '../hooks/useMediaQuery';
-import { Button, EmptyState, Notice, Select } from 'arc-frontend/react';
+import { Button, EmptyState, Notice, Segmented, Select } from 'arc-frontend/react';
+import { Coverage, useApps } from '../components/workflows/Coverage';
 import { useImpact } from '../components/workflows/Impact';
 import { StepPanel, useSummaries, WorkflowHead } from '../components/workflows/Panel';
 import { SystemMap, type MapLook } from '../components/workflows/SystemMap';
@@ -34,6 +35,7 @@ export function panelFor(view: string, workflow: string | null): PanelState {
 const panelLabels: Record<PanelState, string> = {
   list: 'Workflows', path: 'Workflow', run: 'Run', failure: 'Failed run', offline: 'Offline run',
 };
+const views = [{ value: 'map', label: 'Map' }, { value: 'coverage', label: 'Coverage' }];
 const transient = ['screen', 'state', 'run', 'step', 'visit', 'player', 'guided', 'branch', 'finding', 'width', 'persona', 'frame'];
 
 export default function ProjectWorkflowsPage() {
@@ -53,6 +55,12 @@ function Workspace({ projectId, orgId }: { projectId: string; orgId: string }) {
   const panel = panelFor(view, workflow);
   const look: MapLook = params.get('map') === 'areas' ? 'areas' : 'pages';
   const detail = view === 'workflow' || view === 'impact';
+  const coverage = view === 'coverage';
+  const apps = useApps(projectId, coverage);
+  const appId = params.get('app');
+  const app = apps.apps?.find(a => a.mapId === appId)
+    ?? apps.apps?.find(a => a.percent !== null) ?? apps.apps?.[0];
+  const switched = useRef(false);
   const [projectMap, setProjectMap] = useState<WorkflowMap>();
   const [historical, setHistorical] = useState<{ key: string; map: WorkflowMap }>();
   const buildRef = params.get('buildRef');
@@ -96,6 +104,17 @@ function Workspace({ projectId, orgId }: { projectId: string; orgId: string }) {
     });
     return () => cancelAnimationFrame(frame);
   }, [focusKey, detail]);
+
+  // The header moves between the map and the page, so the switch mounts again and loses focus.
+  useEffect(() => {
+    if (!switched.current) return;
+    switched.current = false;
+    pageRef.current?.querySelector<HTMLElement>('.wf-view input:checked')?.focus();
+  }, [coverage]);
+  // The chosen app stays in the address, so a copied link or a reload opens it again.
+  useEffect(() => {
+    if (coverage && app && app.mapId !== appId) showApp(app.mapId, true);
+  }, [coverage, app?.mapId, appId]);
 
   const showRun = view === 'live' && !!params.get('run');
   const [runEnvironment, setRunEnvironment] = useState<string>();
@@ -153,6 +172,18 @@ function Workspace({ projectId, orgId }: { projectId: string; orgId: string }) {
     for (const key of transient) search.delete(key);
     for (const [key, value] of Object.entries(values)) search.set(key, value);
     setParams(search);
+  }
+  function showView(next: string) {
+    const search = new URLSearchParams(params);
+    for (const key of ['workflow', 'revision', ...transient]) search.delete(key);
+    search.set('view', next);
+    switched.current = true;
+    setParams(search);
+  }
+  function showApp(id: string, replace = false) {
+    const search = new URLSearchParams(params);
+    search.set('app', id);
+    setParams(search, { replace });
   }
   function openWorkflow(id: string, version: number, step?: string) {
     go('map', { workflow: id, revision: String(version), ...(step && { step }) });
@@ -218,7 +249,12 @@ function Workspace({ projectId, orgId }: { projectId: string; orgId: string }) {
   const total = map && (map.groups.length === 1 ? '1 workflow' : map.groups.length + ' workflows');
   const screens = map && new Set(map.states.map(s => s.title)).size;
   const meta = map && (selected ? 'Showing 1 of ' + total + (runPanel && environment ? ', ' + environment : '') : total + ', ' + (screens === 1 ? '1 screen' : screens + ' screens'));
-  const inlineHeader = !mobile && panel !== 'offline' && !failed && !!anchor;
+  const inlineHeader = !mobile && !coverage && panel !== 'offline' && !failed && !!anchor;
+  const viewRow = (coverage || (!workflow && panel === 'list')) && <div className="wf-view">
+    <Segmented label="View" options={views} value={coverage ? 'coverage' : 'map'} onSelect={showView} />
+    {coverage && apps.apps && apps.apps.length > 1 && <Select className="cov-app" aria-label="App" value={app!.mapId}
+      options={apps.apps.map(a => ({ value: a.mapId, label: a.name }))} onSelect={id => showApp(id)} />}
+  </div>;
   const header = (
     <header className="page-header wf-head">
       <div>
@@ -228,13 +264,18 @@ function Workspace({ projectId, orgId }: { projectId: string; orgId: string }) {
         {projectsError && <Notice tone="danger" title={projectsError} />}
         {summaries.error && <Notice tone="danger" title={summaries.error} actions={retryButton} />}
       </div>
-      {(!selected || mobile) && <><EvidenceSettings project={projectId} />
+      {mobile && viewRow}
+      {/* The phone coverage board has only the title, the view and the app. */}
+      {(!selected || mobile) && !(mobile && coverage) && <><EvidenceSettings project={projectId} />
       <Select className="wf-project" aria-label="Project" value={projectId} options={projects.map(p => ({ value: p.id, label: p.name }))}
         onSelect={id => navigate('/organizations/' + orgId + '/projects/' + id + '/workflows')} />
       {canCreate && <Link data-variant="primary" className="arc-btn" to={'/workflows?new=' + encodeURIComponent(projectId)}>New workflow</Link>}</>}
+      {!mobile && viewRow}
     </header>
   );
-  const body = panel === 'offline'
+  const body = coverage
+    ? <Coverage {...{ projectId, orgId, apps, app }} summaries={summaries.rows} onOpen={openWorkflow} />
+    : panel === 'offline'
     ? <section className="wf-offline-page">
         <Button variant="link" className="wf-back" onClick={() => go('map')}>‹ {group?.title ?? 'Workflows'}</Button>
         {failed ? <Notice tone="danger" title="Could not load workflows." actions={retryButton} />
@@ -266,7 +307,7 @@ function Workspace({ projectId, orgId }: { projectId: string; orgId: string }) {
           </div>
         </aside>}
       </>;
-  return <div className="wf-page" ref={pageRef} data-panel={panel} data-inline={inlineHeader || undefined}>
+  return <div className="wf-page" ref={pageRef} data-panel={panel} data-view={coverage ? 'coverage' : undefined} data-inline={inlineHeader || undefined}>
     {mobile && selected && panel !== 'offline' && <Button className="wf-show-all" variant="link" onClick={showList}>← Show all</Button>}
     {mobile && head}
     {!inlineHeader && !(mobile && head) && header}

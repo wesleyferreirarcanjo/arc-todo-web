@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Button } from 'arc-frontend/react';
 import { fetchGoalDiscussion, type GoalDiscussion } from '../../../lib/api/goalWindow';
+import { isQuestion, visibleBlocks } from '../../../lib/discussions/visible';
 import { NowPiece, type NowProps } from '../NowPiece';
 
 export function Discuss({ goal, orgId, save }: NowProps) {
@@ -26,7 +27,7 @@ export function Discuss({ goal, orgId, save }: NowProps) {
     };
   }, [orgId, goal.projectId, goal.id]);
 
-  const questions = page?.blocks.filter((b) => b.kind === 'choice' || b.kind === 'compare') ?? [];
+  const questions = page ? visibleBlocks(page.blocks, page.answers).filter(isQuestion) : [];
   const open = questions.filter((q) => {
     const answer = page?.answers[q.id];
     return answer?.value === undefined || answer.stale || answer.unclear;
