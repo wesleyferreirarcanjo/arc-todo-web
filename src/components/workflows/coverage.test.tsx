@@ -89,6 +89,13 @@ it('lists a module without features first, in words, even when every counted flo
   expect(within(first).queryByRole('button')).toBeNull();
 });
 
+it('lists a module without a workflow before one that only failed, at the same share', async () => {
+  apps = [app('shop', 'Shop', 99, [module('Ads', 0, 1, [flow('Show an ad', 'failed')]), module('Zones', 0, 1, [flow('Add a zone', 'missing')])])];
+  open();
+  await percent(99);
+  expect(screen.getAllByRole('heading', { level: 3 })[0]).toHaveTextContent(/^Zones/);
+});
+
 it('says "No workflow" in text on a flow without one, which is not a button', async () => {
   open();
   await openModule('Videos');

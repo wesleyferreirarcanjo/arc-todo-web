@@ -1,0 +1,247 @@
+/* Ideas: a grid of cards, each with its drawing on top. */
+
+.ideas-count {
+  margin: 0.35rem 0 0;
+  color: var(--text-muted);
+  font-size: var(--type-body);
+}
+
+.ideas-filters {
+  display: flex;
+}
+
+/* One column, then as many as fit, never more than five. */
+.ideas-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, max(22rem, (100% - 4rem) / 5)), 1fr));
+  gap: 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ideas-grid li {
+  display: grid;
+  min-width: 0;
+}
+
+.idea-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+  border-radius: var(--radius-blob);
+  background: var(--bg-panel);
+  animation: idea-in var(--duration-overlay) var(--ease-out);
+}
+
+.idea-card:has(.idea-card-link:focus-visible) {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+/* A drawing in a frame paints the page color, so the drawing area gives that name its own color. */
+.idea-card .discussion-inline.main-drawing {
+  --bg-page: var(--bg-control);
+  flex: none;
+  background: var(--bg-control);
+}
+
+.idea-card-text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.5rem;
+  padding: 1rem 1.125rem 1.5rem;
+}
+
+.idea-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  align-self: stretch;
+  justify-content: space-between;
+  gap: 0.35rem 0.5rem;
+  min-height: 1.5rem;
+}
+
+.idea-card-project {
+  min-width: 0;
+  color: var(--text-secondary);
+  font-size: var(--type-label);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.idea-card h2 {
+  margin: 0;
+  color: var(--text-primary);
+  font-family: var(--font-body);
+  font-size: var(--type-section);
+  font-weight: 600;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.idea-card-link {
+  color: inherit;
+  text-decoration: none;
+}
+
+.idea-card-link:focus-visible {
+  outline: none;
+}
+
+.idea-card-link::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+
+.idea-card p {
+  margin: 0;
+}
+
+.idea-card-summary {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  color: var(--text-secondary);
+  font-size: var(--type-body);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.idea-card-counts {
+  color: var(--text-muted);
+  font-size: var(--type-label);
+  font-variant-numeric: tabular-nums;
+}
+
+.idea-card-working {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  color: var(--info-text);
+  font-size: var(--type-label);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.idea-card-working::before {
+  content: '';
+  flex: none;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .idea-card:hover h2 {
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+}
+
+/* A change that just arrived. */
+.idea-card-changed {
+  position: absolute;
+  inset: 0;
+  border: 2px solid var(--info-text);
+  border-radius: inherit;
+  opacity: 0;
+  pointer-events: none;
+  animation: idea-changed calc(var(--duration-overlay) * 6) var(--ease-out);
+}
+
+.idea-deleted {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.35rem 0.5rem 0.35rem 1.125rem;
+  border: 1px dashed var(--link);
+  border-radius: var(--radius-blob);
+  color: var(--text-primary);
+  font-size: var(--type-body);
+  animation: idea-in var(--duration-overlay) var(--ease-out);
+}
+
+.idea-deleted-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.5rem;
+  min-height: 2.5rem;
+}
+
+.idea-deleted-row p {
+  flex: 1 1 12rem;
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.idea-deleted-saved {
+  color: var(--text-muted);
+  font-size: var(--type-label);
+}
+
+.idea-deleted-reason {
+  display: flex;
+  gap: 0.5rem;
+  padding-bottom: 0.35rem;
+  animation: idea-in var(--duration-overlay) var(--ease-out);
+}
+
+.idea-deleted-reason > :first-child {
+  flex: 1;
+  min-width: 0;
+}
+
+.idea-deleted-problem {
+  margin: 0;
+  padding-bottom: 0.35rem;
+  color: var(--danger-text);
+  font-size: var(--type-label);
+}
+
+.ideas-message {
+  margin: clamp(2rem, 18vh, 11rem) auto 0;
+}
+
+@keyframes idea-in {
+  from {
+    opacity: 0;
+    translate: 0 0.35rem;
+  }
+}
+
+@keyframes idea-changed {
+  from {
+    opacity: 1;
+  }
+}
+
+/* The phone: full-size targets, and room under the list for the bar of the app. */
+@media (max-width: 1023px) {
+  .ideas-page {
+    padding-bottom: 5rem;
+  }
+
+  .ideas-filters button,
+  .idea-deleted button {
+    min-height: 2.75rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .idea-card,
+  .idea-card-changed,
+  .idea-deleted,
+  .idea-deleted-reason {
+    animation: none;
+  }
+}

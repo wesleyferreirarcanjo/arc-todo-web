@@ -159,6 +159,7 @@ describe('Layout flat sidebar', () => {
     expect(navLinkLabels()).toEqual([
       'All tasks',
       'Goals',
+      'Ideas',
       'Organizations',
       'News',
       'Diagrams',
@@ -171,6 +172,7 @@ describe('Layout flat sidebar', () => {
       'Documentation',
       'Workflows',
       'Skill library',
+      'Computer chats',
       'Devices',
       'Download',
       ...ADMIN_ONLY,

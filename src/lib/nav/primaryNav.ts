@@ -50,6 +50,7 @@ export const primaryNav: PrimaryNavEntry[] = [
     icon: 'tool-board',
     adminOnly: true,
   }),
+  link({ to: '/ideas', label: 'Ideas', icon: 'idea' }),
   link({
     to: '/organizations',
     label: 'Organizations',
@@ -137,6 +138,7 @@ export const primaryNav: PrimaryNavEntry[] = [
     label: 'Devices',
     icon: 'devices',
     children: [
+      link({ to: '/computer-chats', label: 'Computer chats', icon: 'chat' }),
       link({ to: '/devices', label: 'Devices', icon: 'devices' }),
       link({ to: '/download', label: 'Download', icon: 'download' }),
     ],

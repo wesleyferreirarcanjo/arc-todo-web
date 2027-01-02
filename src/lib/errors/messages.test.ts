@@ -3,6 +3,10 @@ import { ApiError } from '../api/client';
 import { catalogMessage, userMessage, WEB_ERROR } from './messages';
 
 describe('userMessage', () => {
+  it('says in plain words that the connection is lost', () => {
+    expect(userMessage(new TypeError('Failed to fetch'), WEB_ERROR.SAVE)).toBe(catalogMessage(WEB_ERROR.NET));
+  });
+
   it('prefers a specific API message over the fallback', () => {
     const error = new ApiError(
       'No Arc Todo user is assigned to this Google account. Ask an administrator to add your email, then try again.',
