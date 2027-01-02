@@ -195,6 +195,19 @@ describe('GoalCard', () => {
     expect(screen.queryByRole('button', { name: /discussion/ })).toBeNull();
   });
 
+  it('says whether the questions of its discussion are answered', () => {
+    show({ stage: 'discuss', discussionId: 'd1', toAnswer: 2 });
+    expect(screen.getByText('2 to answer')).toBeInTheDocument();
+    cleanup();
+    show({ stage: 'ready', discussionId: 'd1', toAnswer: 0 });
+    expect(screen.getByText('Answered')).toBeInTheDocument();
+    cleanup();
+    // A page that asks nothing, an API that does not say it, and a goal that is done.
+    show({ stage: 'discuss', discussionId: 'd1' });
+    show({ stage: 'done', discussionId: 'd1', toAnswer: 0 });
+    expect(screen.queryByText(/nswer/)).toBeNull();
+  });
+
   it('opens the design page from the card, until the goal is done', () => {
     const design = { url: '/organizations/o/projects/p/design?page=d', toReview: true };
     show({ stage: 'discuss', design });

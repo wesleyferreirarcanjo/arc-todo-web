@@ -18,7 +18,8 @@ function detail(job: Job, jobs: Job[], runs: AgentRun[], seenAt: Map<string, num
   if (job.state === 'done') return null;
   if (job.state === 'waiting') {
     const titles = (job.waitsFor ?? []).map((number) => jobs.find((other) => other.displayId === number)?.title ?? number);
-    return titles.length ? `Waits for ${titles.join(', ')}` : null;
+    if (titles.length) return `Waits for ${titles.join(', ')}`;
+    return job.ruleWait ? `Waits: ${job.ruleWait.goal} is changing ${job.ruleWait.rule}` : null;
   }
   const run = runs.find((r) => r.id === job.runId);
   const step = run?.step ?? (job.stepAt === null ? null : job.steps[job.stepAt]);

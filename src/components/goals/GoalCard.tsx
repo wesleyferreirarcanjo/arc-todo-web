@@ -141,6 +141,12 @@ export function GoalCard({ goal, where, color, picked, onPick, onOpen, onMove, d
         ) : null}
         {page || design || goal.need ? (
           <div className="goal-card-actions" onPointerDown={stop}>
+            {page && goal.toAnswer !== undefined ? (
+              <Badge key={String(!goal.toAnswer)} tone={goal.toAnswer ? 'warning' : 'success'} className="goal-card-answers">
+                <Icon name={goal.toAnswer ? 'question' : 'check'} />
+                {goal.toAnswer ? `${goal.toAnswer} to answer` : 'Answered'}
+              </Badge>
+            ) : null}
             {page ? (
               <CardAction icon="chat" tip="Discussion" label={`Open the discussion of ${goal.displayId}`}
                 onClick={() => navigate(`/discuss/${encodeURIComponent(page)}`)} />
