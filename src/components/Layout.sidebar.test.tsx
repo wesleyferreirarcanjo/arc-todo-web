@@ -172,6 +172,7 @@ describe('Layout flat sidebar', () => {
       'Documentation',
       'Workflows',
       'Skill library',
+      'Computer chats',
       'Devices',
       'Download',
       ...ADMIN_ONLY,
