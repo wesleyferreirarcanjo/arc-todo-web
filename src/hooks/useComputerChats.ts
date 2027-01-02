@@ -1,9 +1,11 @@
 /** The owner's PCs with their chats, the one open chat and what is being sent. One stream per PC. */
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import {
+  answerQuestion,
   listChats,
   readMachines,
   sendMessage,
+  setChatMode,
   stopChat,
   streamChats,
   type Chat,
@@ -33,7 +35,17 @@ export interface Problem {
   /** True: it is unknown whether the PC got it. */
   noAnswer: boolean;
   message: string;
-  of: 'send' | 'stop';
+  of: 'send' | 'stop' | 'mode';
+  /** The mode that was asked for. */
+  mode?: 'normal' | 'full';
+}
+
+/** The answer to one question. It stays `sending` once taken, until the question ends. */
+export interface Answering {
+  requestId: string;
+  optionId: string;
+  sending: boolean;
+  problem?: Pick<Problem, 'noAnswer' | 'message'>;
 }
 
 export interface Box {
@@ -42,6 +54,8 @@ export interface Box {
   pending?: { id: string; text: string };
   sending: boolean;
   stopping: boolean;
+  changingMode?: boolean;
+  answer?: Answering;
   problem?: Problem;
 }
 
@@ -179,6 +193,9 @@ export function createChatsStore(userId: string) {
       if (event.type === 'name' && event.name !== undefined) changed.name = event.name;
       if (event.type === 'mode' && event.mode) changed.mode = event.mode;
       put(conn, changed);
+    }
+    if (event.type === 'mode' && box(chatId).problem?.of === 'mode') {
+      boxes.set(chatId, { ...box(chatId), problem: undefined });
     }
     emit();
   };
@@ -372,7 +389,7 @@ export function createChatsStore(userId: string) {
       // A retry of the same message is safe while the chat works; a new one is not taken.
       if (!same && isBusy(chat)) return;
       const message = same ? pending : { id: crypto.randomUUID(), text };
-      patch(chatId, { pending: message, sending: true, problem: undefined });
+      patch(chatId, { pending: message, sending: true, problem: undefined, answer: undefined });
       try {
         await sendMessage(machineId, chatId, { messageId: message.id, text });
         accepted(chatId, message.id);
@@ -381,6 +398,36 @@ export function createChatsStore(userId: string) {
         // The chat may have shown the message although the call failed.
         const waiting = box(chatId).pending?.id === message.id;
         patch(chatId, { sending: false, problem: waiting ? problemOf(error, 'send') : undefined });
+      }
+    },
+    /** One press, one request: nothing here sends an answer again by itself. */
+    async answer(machineId: string, chatId: string, requestId: string, optionId: string) {
+      const conn = conns.get(machineId);
+      const current = box(chatId).answer;
+      const asked = transcript.open.find((question) => question.requestId === requestId);
+      if (current?.sending && current.requestId === requestId) return;
+      if (!conn || pcState(conn.line) !== 'ready' || open?.chatId !== chatId) return;
+      if (!asked?.options.some((option) => option.id === optionId)) return;
+      const answer = { requestId, optionId, sending: true };
+      patch(chatId, { answer });
+      try {
+        await answerQuestion(machineId, chatId, { requestId, optionId });
+      } catch (error) {
+        if (box(chatId).answer?.requestId !== requestId) return;
+        const { noAnswer, message } = problemOf(error, 'send');
+        patch(chatId, { answer: { ...answer, sending: false, problem: { noAnswer, message } } });
+      }
+    },
+    async setMode(machineId: string, chatId: string, mode: 'normal' | 'full') {
+      const conn = conns.get(machineId);
+      if (box(chatId).changingMode || !conn || pcState(conn.line) !== 'ready') return;
+      patch(chatId, { changingMode: true, problem: undefined });
+      try {
+        const { chat } = await setChatMode(machineId, chatId, mode);
+        if (chat) put(conn, chat);
+        patch(chatId, { changingMode: false });
+      } catch (error) {
+        patch(chatId, { changingMode: false, problem: { ...problemOf(error, 'mode'), mode } });
       }
     },
     async stopAnswer(machineId: string, chatId: string) {

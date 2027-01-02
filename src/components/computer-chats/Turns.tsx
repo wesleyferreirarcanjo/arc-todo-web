@@ -1,6 +1,15 @@
 import { memo } from 'react';
 import { Button, ChatMessage, Icon, Notice } from 'arc-frontend/react';
-import { aiName, stepWords, type Message, type Step, type Turn } from '../../lib/computerChats/transcript';
+import {
+  aiName,
+  askedWords,
+  stepWords,
+  visible,
+  type Asked,
+  type Message,
+  type Step,
+  type Turn,
+} from '../../lib/computerChats/transcript';
 import { MarkdownContent } from '../MarkdownContent';
 
 const Own = memo(function Own({ message }: { message: Message }) {
@@ -19,11 +28,25 @@ const Answer = memo(function Answer({ message, ai }: { message: Message; ai: str
   );
 });
 
+const count = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
+
 /** The one line about what the AI does: replaced while it works, never added to. */
-export function WorkLine({ steps, working, waiting }: { steps: Step[]; working: boolean; waiting?: string }) {
-  const finished = steps.filter((step) => step.state !== 'running');
+interface WorkLineProps {
+  steps: Step[];
+  asked?: Asked[];
+  pcName?: string;
+  working: boolean;
+  waiting?: string;
+}
+
+export function WorkLine({ steps, asked = [], pcName = '', working, waiting }: WorkLineProps) {
+  const over = asked.filter((item) => item.outcome);
+  // A step that failed only because it was not allowed is already told by its question.
+  const denied = new Set(over.filter((item) => item.outcome !== 'allowed').map((item) => item.stepId));
+  const finished = steps.filter((step) => step.state !== 'running' && !(step.state === 'failed' && denied.has(step.id)));
   const running = working && !waiting ? steps.filter((step) => step.state === 'running').pop() : undefined;
-  if (!working && !finished.length) return null;
+  const folds = finished.length > 0 || over.length > 0;
+  if (!working && !folds) return null;
 
   const words = waiting ?? (running ? stepWords(running, true) : 'Working');
   const head = working ? (
@@ -35,10 +58,10 @@ export function WorkLine({ steps, working, waiting }: { steps: Step[]; working: 
       {finished.length ? <span className="chat-work-done">· {finished.length} done</span> : null}
     </>
   ) : (
-    <span>{finished.length === 1 ? '1 step' : `${finished.length} steps`}</span>
+    <span>{finished.length ? count(finished.length, 'step') : count(over.length, 'question')}</span>
   );
 
-  if (!finished.length) return <p className="chat-work">{head}</p>;
+  if (!folds) return <p className="chat-work">{head}</p>;
   return (
     <details className="chat-work">
       <summary>
@@ -57,6 +80,14 @@ export function WorkLine({ steps, working, waiting }: { steps: Step[]; working: 
             {stepWords(step, false)}
           </li>
         ))}
+        {over.map((item) => {
+          const line = `${askedWords(item, pcName)}: ${visible(item.title)}`;
+          return (
+            <li key={item.requestId} title={line}>
+              {line}
+            </li>
+          );
+        })}
       </ul>
     </details>
   );
@@ -82,7 +113,7 @@ export function TurnView({ turn, ai, pcName, working, waiting, onAgain, againBus
       {turn.answers.map((answer) => (
         <Answer key={answer.id} message={answer} ai={ai} />
       ))}
-      <WorkLine steps={turn.steps} working={working} waiting={waiting} />
+      <WorkLine steps={turn.steps} asked={turn.asked} pcName={pcName} working={working} waiting={waiting} />
       {end?.state === 'stopped' ? <p className="chats-quiet">Stopped. {end.reason}</p> : null}
       {end?.state === 'failed' ? (
         <Notice

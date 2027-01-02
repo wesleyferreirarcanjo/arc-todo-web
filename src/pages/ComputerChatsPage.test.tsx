@@ -374,3 +374,210 @@ describe('Computer chats', () => {
     expect(screen.getByRole('link', { name: /Chat b/ })).toHaveFocus();
   });
 });
+
+const OPTIONS = [
+  { id: 'yes', name: 'Allow', kind: 'allow_once' },
+  { id: 'no', name: 'Reject', kind: 'reject_once' },
+];
+const ask = (seq: number, requestId: string, extra = {}) => ({
+  seq,
+  type: 'permission',
+  requestId,
+  stepId: `step-${requestId}`,
+  kind: 'execute',
+  title: `run ${requestId}`,
+  options: OPTIONS,
+  ...extra,
+});
+const ended = (seq: number, requestId: string, outcome: string, by: string) => ({ seq, type: 'permissionEnd', requestId, outcome, by });
+const card = () => screen.queryByRole('group', { name: 'Claude wants to run a command' });
+const allow = () => screen.getByRole('button', { name: 'Allow' });
+const refuse = () => screen.getByRole('button', { name: 'Refuse' });
+const answers = () => posts('/answer').map(([, options]) => options.body);
+
+describe('permission questions', () => {
+  beforeEach(() => vi.useFakeTimers({ toFake: ['Date'] }));
+  /** Past the moment a new card ignores presses. */
+  const arm = () => vi.setSystemTime(Date.now() + 600);
+  const waiting = () => openChat({ state: 'waiting' });
+
+  it('shows the exact command and answers from here', async () => {
+    const user = userEvent.setup();
+    await waiting();
+    const title = `git commit -m "first line\nsecond line"\n${'x'.repeat(900)}\u202Etxt`;
+    await events(ask(1, 'r', { title, detail: 'in C:/work' }));
+    const exact = screen.getByRole('group', { name: 'Exact action' });
+    expect(exact.textContent).toBe(title.replace('\u202E', '\\u202E'));
+    expect(screen.getByRole('group', { name: 'Details' })).toHaveTextContent('in C:/work');
+    expect(card()).toHaveTextContent('Desk PC · Arc Todo');
+    expect(card()).not.toHaveFocus();
+    expect(document.activeElement?.closest('.chat-ask')).toBeNull();
+
+    await user.click(allow());
+    expect(answers()).toEqual([]);
+    arm();
+    await user.click(allow());
+    await user.click(allow());
+    expect(answers()).toEqual([{ requestId: 'r', optionId: 'yes' }]);
+    expect(posts('/answer')[0][0]).toBe('/machines/p1/chats/c1/answer');
+    expect(refuse()).toBeDisabled();
+
+    await events(ended(2, 'r', 'allowed', 'arc'));
+    expect(card()).toBeNull();
+    expect(box()).toHaveFocus();
+    expect(screen.getByText(/^You allowed: git commit/)).toBeInTheDocument();
+    expect(screen.queryByText('Answered on Desk PC')).toBeNull();
+  });
+
+  it('refuses, and does not show the refused step as failed too', async () => {
+    const user = userEvent.setup();
+    await waiting();
+    await events(ask(1, 'r'));
+    arm();
+    await user.click(refuse());
+    expect(answers()).toEqual([{ requestId: 'r', optionId: 'no' }]);
+    await events(
+      ended(2, 'r', 'refused', 'arc'),
+      { seq: 3, type: 'step', stepId: 'step-r', kind: 'execute', title: 'run r', state: 'failed' },
+      { seq: 4, type: 'state', state: 'idle' },
+    );
+    expect(screen.getByText('You refused: run r')).toBeInTheDocument();
+    expect(screen.getByText('1 question')).toBeInTheDocument();
+    expect(screen.queryByText(/Failed:/)).toBeNull();
+  });
+
+  it('goes when the PC answers, and says so', async () => {
+    await waiting();
+    await events(ask(1, 'r'));
+    await events(ended(2, 'r', 'allowed', 'pc'));
+    expect(card()).toBeNull();
+    expect(screen.getByText('Allowed on Desk PC: run r')).toBeInTheDocument();
+    expect(screen.getByText('Answered on Desk PC')).toHaveAttribute('role', 'status');
+    await events(ask(3, 's'), ended(4, 's', 'cancelled', 'nobody'), ask(5, 't'), ended(6, 't', 'refused', 'nobody'));
+    expect(screen.getByText('Not answered: run s')).toBeInTheDocument();
+    expect(screen.getByText('Not allowed: run t')).toBeInTheDocument();
+  });
+
+  it('says when the answer is too late', async () => {
+    const user = userEvent.setup();
+    post = () => {
+      throw new ApiError('This question is already answered or over.', 409, 'ERR-ARC-CTRL-32');
+    };
+    await waiting();
+    await events(ask(1, 'r'));
+    arm();
+    await user.click(allow());
+    expect(within(card()!).getByRole('alert')).toHaveTextContent('This question is already answered or over.');
+    await events(ended(2, 'r', 'refused', 'pc'));
+    expect(card()).toBeNull();
+    expect(screen.getByText('This question is already answered or over.')).toBeInTheDocument();
+    expect(answers()).toHaveLength(1);
+  });
+
+  it('keeps the card when no answer came, and sends again only on a press', async () => {
+    const user = userEvent.setup();
+    post = () => {
+      throw new ApiError('no answer', 504, 'ERR-ARC-CTRL-18');
+    };
+    await waiting();
+    await events(ask(1, 'r'));
+    arm();
+    await user.click(allow());
+    expect(within(card()!).getByRole('alert')).toHaveTextContent('No answer from Desk PC yet');
+    expect(answers()).toHaveLength(1);
+    await user.click(refuse());
+    expect(answers()[1]).toEqual({ requestId: 'r', optionId: 'no' });
+  });
+
+  it('only lets a cut question be refused', async () => {
+    await waiting();
+    await events(ask(1, 'r', { cut: true }));
+    expect(card()).toHaveTextContent('Part of this is missing, so you can only refuse it here.');
+    expect(screen.queryByRole('button', { name: 'Allow' })).toBeNull();
+    expect(refuse()).toBeInTheDocument();
+  });
+
+  it('answers only the first of two questions on a fast double click', async () => {
+    const user = userEvent.setup();
+    post = () => ({});
+    await waiting();
+    await events(ask(1, 'a'), ask(2, 'b'));
+    expect(card()).toHaveTextContent('1 of 2');
+    expect(screen.getByRole('group', { name: 'Exact action' })).toHaveTextContent('run a');
+    arm();
+    await user.click(allow());
+    // The next card slides in under the second click.
+    await events(ended(3, 'a', 'allowed', 'arc'));
+    expect(screen.getByRole('group', { name: 'Exact action' })).toHaveTextContent('run b');
+    await user.click(allow());
+    expect(answers()).toEqual([{ requestId: 'a', optionId: 'yes' }]);
+    expect(allow()).not.toBeDisabled();
+    arm();
+    await user.click(allow());
+    expect(answers()[1]).toEqual({ requestId: 'b', optionId: 'yes' });
+  });
+
+  it('shows no card while the PC is away', async () => {
+    await waiting();
+    await events(ask(1, 'r'));
+    await push('p1', 'pc', { online: false, chats: null });
+    expect(card()).toBeNull();
+    expect(screen.getByText('Turn it on to continue. Your text stays here.')).toBeInTheDocument();
+    await online('p1');
+    expect(card()).toBeInTheDocument();
+  });
+});
+
+describe('full mode', () => {
+  const modes = () => posts('/mode').map(([, options]) => options.body);
+  const full = () => screen.getByRole<HTMLInputElement>('radio', { name: 'Full mode' });
+  const normal = () => screen.getByRole<HTMLInputElement>('radio', { name: 'Asks first' });
+
+  it('is not offered without the right to it', async () => {
+    await openChat();
+    expect(screen.queryByRole('radio', { name: 'Full mode' })).toBeNull();
+    cleanup();
+    await openChat({ canFull: true, canSend: false });
+    expect(screen.queryByRole('radio', { name: 'Full mode' })).toBeNull();
+  });
+
+  it('asks before it is turned on, and shows what the PC says', async () => {
+    const user = userEvent.setup();
+    post = () => ({});
+    await openChat({ canFull: true });
+    await user.click(full());
+    const dialog = screen.getByRole('dialog');
+    expect(dialog).toHaveTextContent('Claude can then delete, send and publish without asking.');
+    expect(within(dialog).getByRole('button', { name: 'Cancel' })).toHaveFocus();
+    await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    expect(modes()).toEqual([]);
+    expect(normal()).toBeChecked();
+
+    await user.click(full());
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Turn on full mode' }));
+    expect(modes()).toEqual([{ mode: 'full' }]);
+    expect(normal()).toBeChecked();
+    await events({ seq: 1, type: 'mode', mode: 'full' });
+    expect(full()).toBeChecked();
+
+    await user.click(normal());
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(modes()[1]).toEqual({ mode: 'normal' });
+    expect(full()).toBeChecked();
+  });
+
+  it('shows a refusal and does nothing while the PC is away', async () => {
+    const user = userEvent.setup();
+    post = () => {
+      throw new ApiError('The AI could not change the mode. It stays as it was.', 409, 'ERR-ARC-CTRL-33');
+    };
+    await openChat({ canFull: true, mode: 'full' });
+    await user.click(normal());
+    expect(screen.getByText('The AI could not change the mode. It stays as it was.')).toBeInTheDocument();
+    expect(full()).toBeChecked();
+    await push('p1', 'pc', { online: false, chats: null });
+    expect(screen.getByRole('group', { name: 'Mode' })).toHaveAttribute('aria-disabled', 'true');
+    await user.click(normal());
+    expect(modes()).toHaveLength(1);
+  });
+});

@@ -13,6 +13,8 @@ export interface Chat {
   mode: string;
   origin: string;
   canSend: boolean;
+  /** True when the owner may turn on full mode here. */
+  canFull?: boolean;
   /** Milliseconds since 1970. */
   createdAt: number;
   lastActivityAt: number;
@@ -33,6 +35,19 @@ export interface ChatEvent {
   reason?: string;
   name?: string;
   mode?: string;
+  requestId?: string;
+  detail?: string;
+  /** Part of the question did not fit. */
+  cut?: boolean;
+  options?: ChatOption[];
+  outcome?: string;
+  by?: string;
+}
+
+export interface ChatOption {
+  id: string;
+  name: string;
+  kind: string;
 }
 
 export interface ChatList {
@@ -63,6 +78,12 @@ export const sendMessage = (machineId: string, chatId: string, body: { messageId
 
 export const stopChat = (machineId: string, chatId: string) =>
   apiRequest<{ chat: Chat }>(`${chatPath(machineId, chatId)}/stop`, { method: 'POST', body: {} });
+
+export const answerQuestion = (machineId: string, chatId: string, body: { requestId: string; optionId: string }) =>
+  apiRequest<unknown>(`${chatPath(machineId, chatId)}/answer`, { method: 'POST', body });
+
+export const setChatMode = (machineId: string, chatId: string, mode: 'normal' | 'full') =>
+  apiRequest<{ chat?: Chat }>(`${chatPath(machineId, chatId)}/mode`, { method: 'POST', body: { mode } });
 
 /** `onFrame` also runs for heartbeats, with whatever they carry. */
 export function streamChats(

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyEvent, chatStatus, EMPTY_TRANSCRIPT, pcState, stepWords } from './transcript';
+import { applyEvent, askWords, chatStatus, EMPTY_TRANSCRIPT, pcState, stepWords, visible } from './transcript';
 
 const build = (events: Record<string, unknown>[]) =>
   events.reduce((all, event) => applyEvent(all, { at: 0, ...event } as never), EMPTY_TRANSCRIPT);
@@ -47,5 +47,44 @@ describe('words', () => {
     expect(stepWords({ ...step, kind: 'edit', title: 'C:\\work\\App.tsx' }, true)).toBe('Editing App.tsx');
     expect(stepWords({ ...step, kind: 'execute', title: 'git status' }, false)).toBe('Ran git status');
     expect(stepWords({ ...step, kind: 'switch_mode', title: 'Plan ready' }, false)).toBe('Plan ready');
+  });
+});
+
+describe('questions', () => {
+  const ask = (seq: number, requestId: string, extra = {}) => ({ seq, type: 'permission', requestId, stepId: 's', kind: 'execute', title: 'ls', options: [], ...extra });
+
+  it('keeps them in order of asking and removes only the one that ended', () => {
+    const asked = build([{ seq: 1, type: 'message', messageId: 'm', text: 'Go' }, ask(2, 'a'), ask(3, 'b'), ask(4, 'c')]);
+    expect(asked.open.map((item) => item.requestId)).toEqual(['a', 'b', 'c']);
+    const after = applyEvent(asked, { at: 0, seq: 5, type: 'permissionEnd', requestId: 'b', outcome: 'refused', by: 'pc' });
+    expect(after.open.map((item) => item.requestId)).toEqual(['a', 'c']);
+    expect(after.turns[0].asked[1]).toMatchObject({ requestId: 'b', outcome: 'refused', by: 'pc' });
+    expect(after.turns[0].asked[0].outcome).toBeUndefined();
+  });
+
+  it.each([
+    { type: 'message', messageId: 'n', text: 'Next' },
+    { type: 'state', state: 'idle' },
+    { type: 'state', state: 'stopped' },
+    { type: 'state', state: 'failed' },
+  ])('leaves none open after %o', (event) => {
+    expect(build([ask(1, 'a'), { seq: 2, ...event }]).open).toEqual([]);
+  });
+
+  it('keeps them through waiting and an unknown event', () => {
+    expect(build([ask(1, 'a'), { seq: 2, type: 'state', state: 'waiting' }, { seq: 3, type: 'new' }]).open).toHaveLength(1);
+  });
+
+  it('writes out characters that hide or turn text around, and keeps lines and tabs', () => {
+    expect(visible('a\u202Eb\u200Bc\u2066\uFEFF\u0007\rd\r\n\te')).toBe('a\\u202Eb\\u200Bc\\u2066\\uFEFF\\u0007\\u000Dd\n\te');
+  });
+
+  it('names what the AI wants to do', () => {
+    const words = (kind: string, title = 'x') => askWords({ kind, title } as never, 'Codex');
+    expect(words('execute', 'a\nb')).toBe('Codex wants to run a command');
+    expect(words('edit')).toBe('Codex wants to change a file');
+    expect(words('edit', 'a\nb\nc\n')).toBe('Codex wants to change 3 files');
+    expect(words('delete', 'a\nb')).toBe('Codex wants to delete 2 files');
+    expect(words('other')).toBe('Codex wants to use a tool');
   });
 });
