@@ -13,13 +13,14 @@ const NAMES: [string, string, string][] = [
  * With less motion asked for, a scene shows its last picture at once.
  */
 const PARTS = `*{box-sizing:border-box}
+html{scrollbar-width:thin;scrollbar-color:var(--line) transparent}
 body{margin:0;padding:16px;background:var(--page);color:var(--text);font:15px/1.45 var(--text-font)}
-h1,h2,h3,p{margin:0}h1,h2,h3{font-family:var(--title-font);line-height:1.2}
+h1,h2,h3,p{margin:0}h1,h2,h3{font-family:var(--title-font);line-height:1.2}h1{font-size:22px}h2{font-size:19px}h3{font-size:16px}
 .card{padding:14px;border:1px solid var(--line);border-radius:var(--card-radius);background:var(--surface)}
 .button{display:inline-block;padding:10px 16px;border-radius:var(--radius);background:var(--accent);color:var(--on-accent);font-weight:600;text-align:center}
 .button.quiet{background:var(--control);color:var(--text)}
-.chip{display:inline-block;padding:3px 10px;border-radius:999px;background:var(--selected);color:var(--text);font-size:13px}
-.row{display:flex;align-items:center;gap:10px}.stack{display:grid;gap:10px}.muted{color:var(--muted);font-size:13px}
+.chip{display:inline-block;padding:3px 10px;border-radius:999px;background:var(--selected);color:var(--text);font-size:13px;white-space:nowrap}
+.row{display:flex;align-items:center;gap:10px}.row>.chip,.row>.button{flex:none}.stack{display:grid;gap:10px}.muted{color:var(--muted);font-size:13px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-delay:0s!important;animation-iteration-count:1!important;animation-fill-mode:both!important;transition:none!important}}`;
 
 /** `read` gives the value of a token where the drawing sits. */
@@ -28,6 +29,18 @@ export function sketchStyle(read: (token: string) => string, faces = ''): string
   const root = NAMES.map(([name, token, other]) => `${name}:${(read(token).trim() || other).replace(/[<;{}]/g, '')}`).join(';');
   return `<style>${faces}:root{${root}}${PARTS}</style>`;
 }
+
+/**
+ * The picture of an option: laid out at least 300 px wide, then made smaller until all of it shows. Never scrolls.
+ * ponytail: stops at half size, so a drawing far too tall is cut at the bottom.
+ */
+export const SKETCH_FIT = `<style>html{height:100%;overflow:hidden;display:grid;align-content:safe center;background:var(--page)}</style>
+<script>{const fit=()=>{const b=document.body,z=Math.min(1,innerWidth/300);b.style.zoom=z;const h=b.getBoundingClientRect().height;if(h>innerHeight)b.style.zoom=Math.max(.5,z*innerHeight/h)};
+addEventListener('DOMContentLoaded',()=>{fit();document.fonts.ready.then(fit)});addEventListener('resize',fit)}</script>`;
+
+/** A drawing of its own says how tall it is. Only a new width asks again, so one sized by its frame cannot grow forever. */
+export const SKETCH_TELL = `<script>{let w=0;const tell=()=>{w=innerWidth;parent.postMessage({sketchHeight:document.body.getBoundingClientRect().height},'*')};
+addEventListener('DOMContentLoaded',()=>{tell();document.fonts.ready.then(tell)});addEventListener('resize',()=>{if(innerWidth!==w)tell()})}</script>`;
 
 const asData = (blob: Blob) => new Promise<string>((done, fail) => {
   const reader = new FileReader();

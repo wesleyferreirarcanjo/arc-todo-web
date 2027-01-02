@@ -28,7 +28,7 @@ export function OptionPicture({ option, place }: { option: DiscussionOption; pla
     return () => { stopped = true; };
   }, [orgId, projectId, page, board]);
 
-  if (html) return <div className="option-picture"><SketchFrame className="option-sketch" title={label} html={html} /></div>;
+  if (html) return <div className="option-picture"><SketchFrame fit className="option-sketch" title={label} html={html} /></div>;
   if (failed) return <div className="option-picture"><p className="discussion-quiet">This picture could not be loaded.</p></div>;
   if (!image) return <div className="option-picture"><Skeleton height="100%" /></div>;
   return (

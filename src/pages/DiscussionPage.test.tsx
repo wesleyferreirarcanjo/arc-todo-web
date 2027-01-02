@@ -304,6 +304,20 @@ describe('discussion page', () => {
     }
   });
 
+  it('takes the height a drawing asks for, within limits, and only from that drawing', async () => {
+    await open();
+    const frame = screen.getByTitle('Mock') as HTMLIFrameElement;
+    const say = (sketchHeight: unknown, source: Window | null) =>
+      act(() => { window.dispatchEvent(new MessageEvent('message', { data: { sketchHeight }, source })); });
+    say(300, window);
+    say('300', frame.contentWindow);
+    expect(frame.style.height).toBe('');
+    say(300, frame.contentWindow);
+    expect(frame.style.height).toBe('302px');
+    say(99999, frame.contentWindow);
+    expect(frame.style.height).toBe('960px');
+  });
+
   it('goes back and forward between pages and keeps each one\'s answers', async () => {
     vi.stubGlobal('scrollTo', vi.fn());
     const pages = [{ id: 'd1', title: 'The new Arc Todo' }];

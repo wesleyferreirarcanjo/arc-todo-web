@@ -88,8 +88,10 @@ main.discussion-wrap:focus { outline: none; }
 .question-more { display: grid; gap: 0.5rem; }
 
 /* What the option looks like, edge to edge above its words. */
-.option-picture { position: relative; height: 15rem; margin: -0.625rem -1rem 0.5rem; overflow: hidden; border-radius: var(--radius-md) var(--radius-md) 0 0; background: var(--bg-control); border: 1px solid var(--divider); }
+.option-picture { position: relative; height: 15rem; margin: -0.625rem -1rem 0.5rem; overflow: hidden; border-radius: var(--radius-md) var(--radius-md) 0 0; background: var(--bg-page); border: 1px solid var(--divider); }
 .option-picture > img { display: block; width: 100%; height: 100%; object-fit: contain; object-position: top center; }
+/* A drawing is a light document: in a dark page the browser would paint its frame white until it is drawn. */
+.option-sketch, .discussion-sketch { color-scheme: light; }
 .option-sketch { display: block; width: 100%; height: 100%; border: 0; pointer-events: none; }
 .sketch-box { position: relative; }
 .sketch-again { position: absolute; right: 0.5rem; bottom: 0.5rem; z-index: 1; }
@@ -163,7 +165,7 @@ main.discussion-wrap:focus { outline: none; }
 .design-picture-bar .text-link { display: inline-flex; align-items: center; gap: 0.35rem; min-height: 2.25rem; margin-left: auto; color: var(--link); --arc-icon-size: 14px; }
 .design-picture-frame { max-height: min(38rem, 80vh); overflow: auto; border: 1px solid var(--divider); border-radius: var(--radius-md); background: var(--bg-control); scrollbar-width: thin; }
 .design-picture-frame img { display: block; width: 100%; height: auto; margin-inline: auto; }
-.discussion-sketch { display: block; width: 100%; height: 26rem; border: 1px solid var(--divider); border-radius: var(--radius-md); background: var(--bg-surface); }
+.discussion-sketch { display: block; width: 100%; height: 26rem; border: 1px solid var(--divider); border-radius: var(--radius-md); background: var(--bg-page); }
 .discussion-copy-text { width: 100%; font-family: ui-monospace, Consolas, monospace; font-size: var(--type-label); }
 
 /* Bar. */
