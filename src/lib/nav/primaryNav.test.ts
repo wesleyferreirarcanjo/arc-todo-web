@@ -100,3 +100,11 @@ describe('Organizations current page', () => {
     expect(isLinkActive(organizations, '/board')).toBe(false);
   });
 });
+
+it('lists Computer chats directly above Devices', () => {
+  const devices = visibleNav(false).find((entry) => entry.kind === 'group' && entry.id === 'devices');
+  expect(devices?.kind === 'group' && devices.children.map((child) => child.label).slice(0, 2)).toEqual([
+    'Computer chats',
+    'Devices',
+  ]);
+});
