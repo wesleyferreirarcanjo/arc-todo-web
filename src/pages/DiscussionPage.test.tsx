@@ -223,7 +223,7 @@ describe('discussion page', () => {
   it('wears the look of the project and shows its drawn designs', async () => {
     design.fetchDesignLook.mockResolvedValueOnce({ background: '#FFFFFF', surface: '#F5F7FA', text: '#06111F', accent: '#0866D6', radius: 10 });
     design.fetchDesignPageName.mockResolvedValue('Checkout');
-    design.fetchDesignBoards.mockResolvedValue([{ id: 'w', name: 'Wide', width: 1280 }, { id: 'n', name: 'Phone', width: 390 }]);
+    design.fetchDesignBoards.mockResolvedValue([{ id: 'w', name: 'Wide', width: 1280, height: 800 }, { id: 'n', name: 'Phone', width: 390, height: 800 }]);
     design.fetchDesignBoardImage.mockImplementation(async (_o: string, _p: string, _d: string, board: string) => `data:image/png;base64,${board}`);
     server.blocks = [{ id: 'pic', kind: 'picture', title: 'New checkout', design_page_id: 'd1', design_board_id: 'n' }];
     await open();
@@ -236,7 +236,7 @@ describe('discussion page', () => {
   });
 
   it('draws each option and keeps the choice on the whole option', async () => {
-    design.fetchDesignBoards.mockResolvedValue([{ id: 'w', name: 'Wide', width: 1280 }, { id: 'n', name: 'Phone', width: 390 }]);
+    design.fetchDesignBoards.mockResolvedValue([{ id: 'w', name: 'Wide', width: 1280, height: 800 }, { id: 'n', name: 'Phone', width: 390, height: 800 }]);
     design.fetchDesignBoardImage.mockImplementation(async (_o: string, _p: string, _d: string, board: string) => `data:image/png;base64,${board}`);
     server.blocks = [{ id: 'q', kind: 'choice', question: 'Which page?', options: [
       { id: 'a', label: 'Steps', html: '<h2>Your order</h2>' }, { id: 'b', label: 'Message', design_page_id: 'd1' },
