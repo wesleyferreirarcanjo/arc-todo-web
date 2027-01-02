@@ -223,7 +223,11 @@ export async function apiDownload(
   return { blob, filename };
 }
 
-export function authorizeDesktop(body: { state: string; codeChallenge: string }) {
+export function authorizeDesktop(body: {
+  state: string;
+  codeChallenge: string;
+  target?: 'live';
+}) {
   return apiRequest<{ callbackUrl: string }>('/auth/desktop/authorize', {
     method: 'POST',
     body,
