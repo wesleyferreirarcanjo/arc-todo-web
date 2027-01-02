@@ -19,6 +19,17 @@ export interface AgentRun {
   /** The goal job the run holds. */
   job_id?: string | null;
   step?: string | null;
+  /** The helper's own name, and the title of the job it holds. An older API sends neither, nor what follows. */
+  label?: string;
+  job_title?: string | null;
+  /** The computer of the agent sends signs of life, so silence means it is gone. */
+  signal?: boolean;
+  ended_at?: string | null;
+  end_kind?: 'ended' | 'lost' | null;
+  /** A Stop was sent and the agent has not heard it yet. */
+  stopping?: boolean;
+  /** It heard the Stop. An older API does not say. */
+  stopped?: boolean;
 }
 
 export type AgentRunMessageKind = 'stop' | 'redirect';
