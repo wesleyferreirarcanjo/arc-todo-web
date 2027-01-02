@@ -8,7 +8,9 @@
 
 .goal-agent-line {
   display: flex;
-  align-items: center;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
   justify-self: start;
   max-width: 100%;
   min-height: 1.6rem;
@@ -19,6 +21,7 @@
   font: inherit;
   font-size: var(--type-meta);
   font-variant-numeric: tabular-nums;
+  text-align: left;
   cursor: pointer;
 }
 
@@ -28,34 +31,67 @@
   border-radius: var(--radius-sm);
 }
 
-/* A long name gives way, never the time. */
-.goal-agent-line span {
-  flex: none;
+.goal-agent-row {
+  display: flex;
+  align-items: baseline;
+  max-width: 100%;
+  min-height: 1.4rem;
+}
+
+.goal-agent-row .goal-agent-shape {
+  margin-right: 0.4rem;
+}
+
+/* In a narrow card the state goes under the name, so the name is cut only when it alone is too long. */
+.goal-agent-text {
+  display: flex;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.goal-agent-text > span {
   white-space: pre;
 }
 
-.goal-agent-line .goal-agent-name {
-  flex: 0 1 auto;
+.goal-agent-name {
   overflow: hidden;
-  min-width: 0;
+  max-width: 100%;
   text-overflow: ellipsis;
 }
 
-/* Blue, because amber means the card needs the person. It lights up once with each news. */
-.goal-agent-dot {
+/* Full dot working (blue, because amber means the card needs the person), empty dot no news,
+   square stopped, hollow square stopping, broken ring lost. */
+.goal-agent-shape {
+  box-sizing: border-box;
   flex: none;
   width: 0.5rem;
   height: 0.5rem;
-  margin-right: 0.4rem;
-  border: 2px solid var(--info-text);
   border-radius: 50%;
-  background: var(--info-text);
-  animation: agent-run-fade var(--duration-overlay) var(--ease-out);
 }
 
-.goal-agent-dot[data-quiet] {
-  border-color: var(--text-muted);
-  background: none;
+.goal-agent-shape[data-state] {
+  border: 2px solid var(--text-muted);
+}
+
+.goal-agent-shape[data-state='working'] {
+  border-color: var(--info-text);
+  background: var(--info-text);
+}
+
+.goal-agent-shape[data-state='stopped'] {
+  border-radius: 1px;
+  background: var(--text-muted);
+}
+
+.goal-agent-shape[data-state='stopping'] {
+  border-radius: 1px;
+}
+
+.goal-agent-shape[data-state='lost'] {
+  width: 0.625rem;
+  height: 0.625rem;
+  border-right-color: transparent;
+  border-left-color: transparent;
 }
 
 .goal-agent-gone {
@@ -79,8 +115,29 @@
 }
 
 .agent-run-pop.goal-agent-pop {
-  width: min(20rem, calc(100vw - 2rem));
+  width: min(22rem, calc(100vw - 2rem));
+  max-height: 70dvh;
+  overflow-y: auto;
   gap: 0.6rem;
+}
+
+.goal-agents-pop > section {
+  min-width: 0;
+}
+
+.goal-agent-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  margin: -0.5rem;
+  padding: 0;
+  list-style: none;
+}
+
+.goal-agent-back {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: var(--text-soft);
 }
 
 /* The small parts inside one step of a module. */
@@ -148,6 +205,7 @@
 
 .goal-agents-pop {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.5rem;
   width: min(22rem, calc(100vw - 2rem));
   max-height: 70dvh;

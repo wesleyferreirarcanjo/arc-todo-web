@@ -7,7 +7,7 @@ import {
   type GoalCard,
   type GoalProjectSummary,
 } from '../lib/api/goals';
-import { AGENT_RUN_ACTIVE_MS } from './useAgentRuns';
+import { isOver, runState } from '../lib/goals/runState';
 
 export const GOALS_RECONNECT_MS = 5_000;
 /** The API sends a heartbeat every 15 s: this much silence means the connection is dead. */
@@ -23,9 +23,9 @@ export interface GoalsLive {
   goals: Map<string, GoalCard>;
   /** Cards that are no card any more: they became steps of a module, or were taken back. */
   gone?: ReadonlySet<string>;
-  /** Agents at work now, on a goal or not. */
+  /** Agents at work now, on a goal or not (`runState`). */
   runs: AgentRun[];
-  /** Agents not heard of for a moment, and when they last were. */
+  /** Agents without news, lost or stopped, and when they were last heard. */
   quiet?: { run: AgentRun; seenAt: number }[];
   /** When each agent was last heard, by this browser's clock. */
   seenAt?: Map<string, number>;
@@ -56,16 +56,28 @@ function createStore() {
   /** Ids the stream changed while the list was being read: the list is older than they are. */
   let touched = new Set<string>();
 
-  const isQuiet = (seen: { seenAt: number }) => Date.now() - seen.seenAt > AGENT_RUN_ACTIVE_MS;
-  let quiet = 0;
+  type Seen = { run: AgentRun; seenAt: number };
+  const stateOf = (seen: Seen) => runState(seen.run, seen.seenAt, Date.now());
+  const atWork = (seen: Seen) => ['working', 'stopping'].includes(stateOf(seen));
+  const signature = () => [...runs].map(([id, seen]) => `${id}:${stateOf(seen)}`).join();
+  let states = '';
+
+  /** A stopped or lost agent leaves once another one holds its job. */
+  const drop = (jobId: string, but?: string) => {
+    for (const [id, seen] of runs) if (id !== but && seen.run.job_id === jobId && isOver(stateOf(seen))) runs.delete(id);
+  };
 
   const emit = () => {
+    for (const seen of [...runs.values()]) {
+      if (seen.run.job_id && !isOver(stateOf(seen))) drop(seen.run.job_id, seen.run.id);
+    }
+    states = signature();
     snapshot = {
       goals,
       gone,
       projects,
-      runs: [...runs.values()].filter((seen) => !isQuiet(seen)).map((seen) => seen.run),
-      quiet: [...runs.values()].filter(isQuiet),
+      runs: [...runs.values()].filter(atWork).map((seen) => seen.run),
+      quiet: [...runs.values()].filter((seen) => !atWork(seen)),
       seenAt: new Map([...runs].map(([id, seen]) => [id, seen.seenAt])),
       needs: [...goals.values()].filter((goal) => goal.need).length,
       connected: open && loaded,
@@ -74,6 +86,10 @@ function createStore() {
   };
 
   const setRun = (run: AgentRun, seenAt: number) => {
+    const old = runs.get(run.id);
+    // A frame without news (a message, an end) does not count as hearing from the agent.
+    if (old && run.last_seen_at && old.run.last_seen_at === run.last_seen_at) seenAt = old.seenAt;
+    if (run.state === 'done' && run.job_id) drop(run.job_id, run.id);
     // A finished job leaves its agent free, not gone.
     runs.set(run.id, { run: run.state === 'done' ? { ...run, task_id: null, job_id: null, step: null } : run, seenAt });
   };
@@ -129,7 +145,8 @@ function createStore() {
       const now = Date.now();
       for (const run of recent.runs) {
         const seenAt = Math.min(now, Date.parse(run.last_seen_at) || now);
-        if (!touched.has(run.id) && now - seenAt <= RECENT_MS) setRun(run, seenAt);
+        // A stopped or lost agent stays as long as the API lists it.
+        if (!touched.has(run.id) && (now - seenAt <= RECENT_MS || isOver(runState(run, seenAt, now)))) setRun(run, seenAt);
       }
 
       loaded = true;
@@ -192,13 +209,10 @@ function createStore() {
       lost();
       return;
     }
-    let changed = false;
     for (const [id, seen] of runs) {
-      if (now - seen.seenAt > RECENT_MS) changed = runs.delete(id);
+      if (now - seen.seenAt > RECENT_MS && !isOver(stateOf(seen))) runs.delete(id);
     }
-    const before = quiet;
-    quiet = [...runs.values()].filter(isQuiet).length;
-    if (changed || quiet !== before) emit();
+    if (signature() !== states) emit();
   }, TICK_MS);
   connect();
 

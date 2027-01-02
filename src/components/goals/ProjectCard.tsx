@@ -5,6 +5,7 @@ import { fetchGoals, type GoalCard, type GoalProjectSummary, type GoalStage } fr
 import type { AgentRun } from '../../lib/api/agentRuns';
 import { userMessage, WEB_ERROR } from '../../lib/errors/messages';
 import { needFirst } from '../../lib/goals/model';
+import { agentName } from '../../lib/goals/runState';
 import { useMotionTransition } from '../../lib/motion/useMotionTransition';
 import { EntityScatterLights } from '../EntityScatterLights';
 import type { GoalsSlotProps } from './slots';
@@ -122,7 +123,7 @@ function Now(props: Props & { working: ReturnType<typeof agentsOf> }) {
         <ul className="goal-now-agents">
           {working.slice(0, room).map(({ run, goal }) => (
             <li key={run.id}>
-              <strong>{run.agent_name}</strong>
+              <strong>{agentName(run)}</strong>
               <motion.span
                 key={run.step ?? goal?.title ?? 'none'}
                 initial={reducedMotion ? false : { opacity: 0 }}

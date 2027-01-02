@@ -1,113 +1,133 @@
-import { useEffect, useRef, useState, type SyntheticEvent } from 'react';
-import { Popover, Pressable } from 'arc-frontend/react';
+import { useRef, useState, type SyntheticEvent } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
+import { IconButton, ListRow, Popover, Pressable } from 'arc-frontend/react';
 import { useGoalsLive } from '../../hooks/useGoalsLive';
+import { useNow } from '../../hooks/useNow';
 import type { AgentRun } from '../../lib/api/agentRuns';
 import type { GoalCard } from '../../lib/api/goals';
-import { AgentPanel } from './AgentPanel';
+import { agentName, isOver, runState, stateWords, type RunState } from '../../lib/goals/runState';
+import { useMotionTransition } from '../../lib/motion/useMotionTransition';
+import { AgentPanel, useStopping } from './AgentPanel';
+import { AgentShape, returnFocus } from './AgentShape';
 
-/** Without news for this long the card no longer says that it works. */
-export const NO_NEWS_MS = 2 * 60_000;
-/** Lines a card shows; the other agents are behind "and N more". */
+/** Lines for agents that are not working; the others are behind "N more". */
 const MOST_LINES = 3;
-const TICK_MS = 10_000;
-const NAMES: [RegExp, string][] = [[/^claude[- ]code\b/i, 'Claude'], [/^codex\b/i, 'Codex']];
 
 /** Clicks and drags inside the line and its popover must not reach the card. */
 const stop = (event: SyntheticEvent) => event.stopPropagation();
 
-const nameOf = (run: AgentRun) => NAMES.reduce((name, [from, to]) => name.replace(from, to), run.agent_name);
-
-/** "just now", "20 s ago": in steps of ten, as often as the line is drawn again. */
-function ago(ms: number): string {
-  const seconds = Math.floor(ms / TICK_MS) * 10;
-  return seconds < 10 ? 'just now' : seconds < 60 ? `${seconds} s ago` : `${Math.floor(seconds / 60)} min ago`;
-}
-
-interface LineProps {
-  goal: GoalCard;
+interface Agent {
   run: AgentRun;
   seenAt: number;
-  now: number;
-  orgId: string;
-  open: boolean;
-  onToggle: (open: boolean) => void;
+  state: RunState;
+  words: string;
 }
 
-function Line({ goal, run, seenAt, now, orgId, open, onToggle }: LineProps) {
-  const trigger = useRef<HTMLButtonElement>(null);
-  const silent = Math.max(0, now - seenAt);
-  const quiet = silent >= NO_NEWS_MS;
-  const name = nameOf(run);
+/** All agents of the goal, and behind each one its panel. */
+function Agents({ goal, agents, orgId }: { goal: GoalCard; agents: Agent[]; orgId: string }) {
+  const [openId, setOpenId] = useState<string | null>(null);
+  /** The row the person came back from, which takes the focus again. */
+  const [from, setFrom] = useState<string | null>(null);
+  const open = agents.find((agent) => agent.run.id === openId);
+  if (open) {
+    return (
+      <>
+        <div className="goal-agent-back">
+          <IconButton autoFocus icon="chevron-left" label="Back to all agents" variant="quiet"
+            onClick={() => { setFrom(open.run.id); setOpenId(null); }} />
+          <AgentShape state={open.state} />
+          <span>{open.words}</span>
+        </div>
+        <AgentPanel goal={goal} run={open.run} orgId={orgId} over={isOver(open.state)} />
+      </>
+    );
+  }
   return (
-    <>
-      <Pressable ref={trigger} className="goal-agent-line" aria-expanded={open} onClick={() => onToggle(!open)}>
-        <i key={seenAt} className="goal-agent-dot" data-quiet={quiet || undefined} aria-hidden="true" />
-        <span className="goal-agent-name">{quiet ? `No news from ${name}` : name}</span>
-        <span>{quiet ? ` · ${Math.floor(silent / 60_000)} min` : ` is working · ${ago(silent)}`}</span>
-      </Pressable>
-      <Popover open={open} label={`${name} on ${goal.displayId}`} anchor={trigger} onClose={() => onToggle(false)}
-        className="agent-run-pop goal-agent-pop">
-        <AgentPanel goal={goal} run={run} orgId={orgId} />
-      </Popover>
-    </>
+    <ul className="goal-agent-list">
+      {agents.map(({ run, state, words }) => (
+        <li key={run.id}>
+          <ListRow
+            autoFocus={run.id === from}
+            leading={<AgentShape state={state} />}
+            title={agentName(run)}
+            detail={run.step ?? undefined}
+            meta={words}
+            onClick={() => setOpenId(run.id)}
+          />
+        </li>
+      ))}
+    </ul>
   );
 }
 
-/** Under the title of a running card: who works on it and when it was last heard, or that nobody does. */
-export function AgentLine({ goal, onOpen }: { goal: GoalCard; onOpen: () => void }) {
+/** Under the title of a running card: how many agents work on it and which do not, or that nobody does. */
+export function AgentLine({ goal }: { goal: GoalCard }) {
   const { runs, quiet = [], seenAt, projects, connected } = useGoalsLive();
-  const [now, setNow] = useState(Date.now);
-  /** The run whose panel is open. */
-  const [openId, setOpenId] = useState<string | null>(null);
+  const isStopping = useStopping();
+  const { fast, reducedMotion } = useMotionTransition();
+  const trigger = useRef<HTMLButtonElement>(null);
+  const [open, setOpen] = useState(false);
   const orgId = projects.get(goal.projectId)?.organizationId;
   // An agent that only read the goal holds no job of it and does not work on it.
   // A stopped goal keeps the line until the agent has heard the stop.
-  const agents = [...runs, ...quiet.map((seen) => seen.run)].filter(
+  const listed = [...runs, ...quiet.map((seen) => seen.run)].filter(
     (run) => run.task_id === goal.id && run.job_id && !(goal.stopped && run.pending === 0),
   );
-  const any = agents.length > 0;
-
-  useEffect(() => {
-    if (!any) return;
-    const timer = setInterval(() => setNow(Date.now()), TICK_MS);
-    return () => clearInterval(timer);
-  }, [any]);
+  const any = listed.length > 0;
+  const now = useNow(any);
 
   if (orgId && any) {
-    const heardAt = (run: AgentRun) => seenAt?.get(run.id) ?? Date.parse(run.last_seen_at);
-    let shown = agents;
-    if (agents.length > MOST_LINES) {
-      // The longest without news first, so that a silent agent is never among the hidden ones.
-      const oldest = [...agents].sort((a, b) => heardAt(a) - heardAt(b));
-      shown = oldest.slice(0, MOST_LINES);
-      // An open panel keeps its line, whatever the others report.
-      const opened = oldest.find((run) => run.id === openId);
-      if (opened && !shown.includes(opened)) shown[MOST_LINES - 1] = opened;
+    const agents: Agent[] = listed.map((run) => {
+      const heard = seenAt?.get(run.id) ?? Date.parse(run.last_seen_at);
+      // News can be newer than the last tick.
+      const at = Math.max(now, heard || 0);
+      const state = runState(run, heard, at, isStopping(run));
+      return { run, seenAt: heard, state, words: stateWords(state, run, heard, at) };
+    });
+    const line = ({ run, state, words }: Agent) => ({ key: run.id, state, name: agentName(run), rest: ` · ${words}` });
+    let lines: { key: string; state?: RunState; name: string; rest?: string }[];
+    if (agents.length === 1) lines = [line(agents[0])];
+    else {
+      const working = agents.filter((agent) => agent.state === 'working').length;
+      // The longest without news first.
+      const others = agents.filter((agent) => agent.state !== 'working').sort((a, b) => a.seenAt - b.seenAt);
+      lines = [
+        {
+          key: 'count',
+          state: working ? 'working' : undefined,
+          name: `${working} working${goal.jobs.done ? ` · ${goal.jobs.done} finished` : ''}`,
+        },
+        ...others.slice(0, MOST_LINES).map(line),
+        ...(others.length > MOST_LINES ? [{ key: 'more', name: `${others.length - MOST_LINES} more` }] : []),
+      ];
     }
-    const more = agents.length - shown.length;
+    const fade = reducedMotion ? {} : { initial: { opacity: 0 }, animate: { opacity: 1 }, exit: { opacity: 0 }, transition: fast };
     return (
       <div className="goal-agent-lines" data-guide="agent" onPointerDown={stop} onClick={stop} onKeyDown={stop}>
-        {shown.map((run) => {
-          const seen = heardAt(run);
-          return (
-            <Line
-              key={run.id}
-              goal={goal}
-              run={run}
-              seenAt={seen}
-              // News can be newer than the last tick.
-              now={Math.max(now, seen)}
-              orgId={orgId}
-              open={run.id === openId}
-              onToggle={(open) => setOpenId(open ? run.id : null)}
-            />
-          );
-        })}
-        {more ? (
-          <Pressable className="goal-agent-line" aria-label={`and ${more} more agents on ${goal.displayId}`} onClick={onOpen}>
-            and {more} more
-          </Pressable>
-        ) : null}
+        <Pressable
+          ref={trigger}
+          className="goal-agent-line"
+          aria-expanded={open}
+          aria-label={`Agents on ${goal.displayId}: ${lines.map((l) => `${l.name}${l.rest ?? ''}`).join(', ')}`}
+          onClick={() => setOpen(!open)}
+        >
+          <AnimatePresence initial={false}>
+            {lines.map((l) => (
+              <motion.span key={l.key} className="goal-agent-row" {...fade}>
+                {l.state ? <AgentShape state={l.state} /> : <i className="goal-agent-shape" aria-hidden="true" />}
+                <span className="goal-agent-text">
+                  <span className="goal-agent-name">{l.name}</span>
+                  {l.rest ? <span>{l.rest}</span> : null}
+                </span>
+              </motion.span>
+            ))}
+          </AnimatePresence>
+        </Pressable>
+        <Popover open={open} label={`Agents on ${goal.displayId}`} anchor={trigger}
+          onClose={() => { returnFocus(trigger.current); setOpen(false); }}
+          className="agent-run-pop goal-agent-pop">
+          <Agents goal={goal} agents={agents} orgId={orgId} />
+        </Popover>
       </div>
     );
   }

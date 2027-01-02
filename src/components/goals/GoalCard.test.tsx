@@ -76,11 +76,11 @@ describe('GoalCard', () => {
     };
     heard(25_000);
     show({ stage: 'running' });
-    expect(screen.getByRole('button', { name: 'Claude (two) is working · 20 s ago' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Agents on #pos-1: Claude (two) · working' })).toBeInTheDocument();
     cleanup();
     heard(4 * 60_000);
     show({ stage: 'running' });
-    expect(screen.getByRole('button', { name: 'No news from Claude (two) · 4 min' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Agents on #pos-1: Claude (two) · no news for 4 min' })).toBeInTheDocument();
     cleanup();
     // It only read the goal.
     heard(0, null);
@@ -97,23 +97,67 @@ describe('GoalCard', () => {
     live.value.connected = true;
   });
 
-  it('shows three agents, the longest without news first, and opens the goal for the rest', () => {
+  const team = (overs: (Partial<AgentRun> & { silent?: number })[]) => {
     live.value.projects = new Map([['p1', { projectId: 'p1', organizationId: 'o1', name: 'P', acronym: 'P', color: null }]]);
-    const ages = [10_000, 30_000, 4 * 60_000, 50_000, 20_000];
-    live.value.runs = ages.map((_, i) => ({ id: `r${i}`, task_id: 'g1', agent_name: `A${i}`, job_id: 'j', pending: 0 }) as AgentRun);
-    live.value.seenAt = new Map(ages.map((ms, i) => [`r${i}`, Date.now() - ms]));
-    const onOpen = vi.fn();
-    show({ stage: 'running' }, onOpen);
-    const lines = screen.getAllByRole('button').filter((button) => button.classList.contains('goal-agent-line'));
-    expect(lines.map((line) => line.textContent)).toEqual([
-      'No news from A2 · 4 min', 'A3 is working · 50 s ago', 'A1 is working · 30 s ago', 'and 2 more',
-    ]);
-    fireEvent.click(screen.getByRole('button', { name: 'and 2 more agents on #pos-1' }));
-    expect(onOpen).toHaveBeenCalledOnce();
-    cleanup();
-    live.value.runs = live.value.runs.slice(0, 3);
+    live.value.runs = overs.map(({ silent: _silent, ...over }, i) =>
+      ({ id: `r${i}`, task_id: 'g1', agent_name: 'claude-code', job_title: `A${i}`, job_id: `j${i}`, pending: 0, signal: true, is_mine: true, ...over }) as AgentRun);
+    live.value.seenAt = new Map(overs.map((over, i) => [`r${i}`, Date.now() - (over.silent ?? 10_000)]));
+  };
+  const six = (...overs: (Partial<AgentRun> & { silent?: number })[]) => Array.from({ length: 6 }, (_, i) => overs[i] ?? {});
+  const time = (ms: number) => new Date(ms).toLocaleTimeString(undefined, { timeStyle: 'short' });
+  const line = () => screen.getByRole('button', { name: /^Agents on/ });
+  const says = () => [...line().querySelectorAll('.goal-agent-row')].map((row) => row.textContent);
+  const running = { stage: 'running' as const, jobs: { done: 1, total: 7 } };
+
+  it('counts six working agents in one line, and lists them all on a press', () => {
+    team(six());
+    show(running);
+    expect(says()).toEqual(['6 working · 1 finished']);
+    expect(line()).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(line());
+    expect(screen.getAllByRole('listitem').map((row) => row.textContent)).toEqual(
+      [0, 1, 2, 3, 4, 5].map((i) => `A${i}working`),
+    );
+  });
+
+  it('gives one stopped among six its own line', () => {
+    const at = Date.now() - 60_000;
+    team(six({ end_kind: 'ended', ended_at: new Date(at).toISOString() }));
+    show(running);
+    expect(says()).toEqual(['5 working · 1 finished', `A0 · stopped ${time(at)}`]);
+    fireEvent.click(line());
+    fireEvent.click(screen.getByRole('button', { name: /^A0/ }));
+    expect(screen.queryByRole('button', { name: 'Stop' })).toBeNull();
+    expect(screen.queryByLabelText('Tell it something')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Back to all agents' }));
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: /^A0/ }));
+  });
+
+  it('says that contact was lost after 3 minutes of silence, and that one is stopping', () => {
+    team(six({ silent: 4 * 60_000 }, { stopping: true }));
+    const heard = live.value.seenAt!.get('r0')!;
+    show(running);
+    expect(says()).toEqual(['4 working · 1 finished', `A0 · lost contact ${time(heard)}`, 'A1 · stopping']);
+  });
+
+  it('says no news for an agent that sends no signs', () => {
+    team(six({ signal: false, silent: 4 * 60_000 }));
+    show(running);
+    expect(says()).toEqual(['5 working · 1 finished', 'A0 · no news for 4 min']);
+  });
+
+  it('shows at most three agents that do not work, and how many more there are', () => {
+    team(six(...Array.from({ length: 5 }, (_, i) => ({ signal: false, silent: (9 - i) * 60_000 }))));
     show({ stage: 'running' });
-    expect(screen.queryByText(/more$/)).toBeNull();
+    expect(says()).toEqual(['1 working', 'A0 · no news for 9 min', 'A1 · no news for 8 min', 'A2 · no news for 7 min', '2 more']);
+  });
+
+  it('shows a single agent by its name, with its step in the list', () => {
+    team([{ step: 'Writing' }]);
+    show(running);
+    expect(says()).toEqual(['A0 · working']);
+    fireEvent.click(line());
+    expect(screen.getByRole('listitem')).toHaveTextContent('A0Writingworking');
   });
 
   it('counts the finished steps of the module, also while one runs', () => {
