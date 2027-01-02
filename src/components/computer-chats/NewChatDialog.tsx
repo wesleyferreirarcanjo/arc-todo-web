@@ -63,6 +63,8 @@ export function NewChatDialog({ open, pcs, last, projectName, onClose, onOpened 
       open={open}
       onClose={onClose}
       dismissible={!busy}
+      // On a phone the button that opened this is gone once the chat shows.
+      returnFocus={() => document.querySelector<HTMLElement>('.chat-foot textarea')}
       title="New chat"
       size="sm"
       footer={

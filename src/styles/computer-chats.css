@@ -11,10 +11,6 @@
   min-width: 0;
 }
 
-.chats-list > h1 {
-  margin: 0;
-}
-
 .chats-list ul {
   margin: 0;
   padding: 0;
@@ -51,6 +47,10 @@
   margin-inline-start: auto;
   color: var(--text-muted);
   font-size: var(--type-meta);
+}
+
+.chats-failed {
+  margin-inline-start: auto;
 }
 
 .chats-skeleton {
@@ -144,6 +144,11 @@
 
 .chat-foot {
   padding-block: 0.5rem 1rem;
+}
+
+/* The box around it already shows the focus. */
+.chat-foot textarea:focus-visible {
+  outline: none;
 }
 
 .chat-jump {
@@ -298,10 +303,6 @@ p.chat-work,
 }
 
 @media (max-width: 1023px) {
-  .chats-list > h1 {
-    margin-inline-end: var(--shell-menu-clearance);
-  }
-
   /* Over the whole screen, above the bar and the round button. */
   .chat-view.is-full {
     position: fixed;

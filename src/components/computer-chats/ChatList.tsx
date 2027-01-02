@@ -68,13 +68,16 @@ export function ChatList({ pcs, openId, focusId, showEmpty, onNew }: ChatListPro
 
   return (
     <div className="chats-list" ref={pane}>
-      <h1>Computer chats</h1>
+      <header className="page-header">
+        <h1>Computer chats</h1>
+      </header>
       <div>
         <Button variant="primary" icon="plus" onClick={onNew}>
           New chat
         </Button>
       </div>
-      {pcs?.map((pc) => <PcNotice key={pc.id} pc={pc} />)}
+      {/* Rows that are still here say it themselves. */}
+      {pcs?.map((pc) => (pc.chats.length ? null : <PcNotice key={pc.id} pc={pc} />))}
       {rows.length ? (
         <ul>
           {rows.map(({ pc, chat }) => (

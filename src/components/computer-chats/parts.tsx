@@ -36,7 +36,7 @@ export function PcNotice({ pc, inChat }: { pc: Pc; inChat?: boolean }) {
 
 export function StatusMark({ status }: { status: Status | null }) {
   if (!status) return null;
-  if (status.kind === 'failed') return <Badge tone="danger">{status.label}</Badge>;
+  if (status.kind === 'failed') return <Badge className="chats-failed" tone="danger">{status.label}</Badge>;
   return (
     <span className="chats-status">
       {status.kind === 'working' ? <Icon name="spinner" className="arc-spinner" /> : null}

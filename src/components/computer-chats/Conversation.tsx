@@ -37,7 +37,8 @@ function useAnnouncement(state: string | null, words: Record<string, string>) {
     if (!last || last === state) return;
     setSaid(state === 'idle' ? (last === 'working' ? words.idle : '') : (words[state] ?? ''));
   });
-  return said;
+  // Nothing may sound at work while the connection is gone.
+  return state === 'connecting' ? '' : said;
 }
 
 interface ConversationProps {
@@ -101,6 +102,18 @@ export function Conversation({ store, data, pc, chatId, projectName, visit, full
     } else if (atEnd.current) toEnd();
     measure();
   });
+
+  // The steps open, or the message box grows: whoever was at the end stays there.
+  useEffect(() => {
+    const view = scroller.current;
+    if (!view || typeof ResizeObserver === 'undefined') return;
+    const sizes = new ResizeObserver(() => {
+      if (placed.current && atEnd.current) toEnd();
+    });
+    sizes.observe(view);
+    if (view.firstElementChild) sizes.observe(view.firstElementChild);
+    return () => sizes.disconnect();
+  }, [missing]);
 
   useEffect(() => {
     if (startWriting) composer.current?.focus();
@@ -197,6 +210,7 @@ export function Conversation({ store, data, pc, chatId, projectName, visit, full
                           ai={ai}
                           pcName={pc?.name ?? ''}
                           working={last && working}
+                          waiting={chat?.state === 'waiting' ? `${who} needs you` : undefined}
                           onAgain={last && ready && lastOwn ? () => send(lastOwn.text) : undefined}
                           againBusy={box.sending}
                         />

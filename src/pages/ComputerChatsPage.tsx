@@ -24,7 +24,7 @@ function Chats({ userId }: { userId: string }) {
   const [dialog, setDialog] = useState({ open: false, turn: 0 });
   /** The chat the phone came back from. */
   const from = useRef<string | undefined>(undefined);
-  /** A chat made here, which starts in the message box. */
+  /** A chat made just now starts in the message box. Opened again later, it does not. */
   const made = useRef<string | undefined>(undefined);
   const { pcs } = data;
 
@@ -38,8 +38,9 @@ function Chats({ userId }: { userId: string }) {
   }, [store, machineId, chatId]);
 
   useEffect(() => {
+    // It was shown and left.
+    if (made.current === from.current && chatId !== made.current) made.current = undefined;
     if (chatId) from.current = chatId;
-    if (chatId && chatId !== made.current) made.current = undefined;
     if (machineId && chatId && openPc?.chats.some((chat) => chat.id === chatId)) visit.last = { machineId, chatId };
     if (narrow || chatId || !pcs) return;
     // The last chat of this visit, else the newest one.

@@ -1,4 +1,4 @@
-import { act, cleanup, render, screen, within } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -212,6 +212,27 @@ describe('Computer chats', () => {
     expect(screen.getByRole('link', { name: /Chat u/ })).toHaveTextContent('Desk PC · ARC · other');
   });
 
+  it('shows in the chat that the AI waits, without a working look', async () => {
+    await openChat({ state: 'waiting', lastSeq: 1 });
+    await events({ seq: 1, type: 'message', messageId: 'm', text: 'Go' });
+    expect(within(screen.getByRole('log')).getByText('Claude needs you')).toBeInTheDocument();
+    expect(document.querySelector('.arc-spinner')).toBeNull();
+  });
+
+  it('does not open the keyboard of a phone when a new chat is opened again', async () => {
+    const user = userEvent.setup();
+    media.narrow = true;
+    post = (_, body) => ({ chat: chat(body.chatId, { name: 'Made' }) });
+    await show();
+    await online('p1');
+    await user.click(screen.getAllByRole('button', { name: 'New chat' })[0]);
+    await user.click(screen.getByRole('button', { name: 'Start chat' }));
+    await waitFor(() => expect(box()).toHaveFocus());
+    await user.click(screen.getByRole('button', { name: 'Back to chats' }));
+    await user.click(screen.getByRole('link', { name: /Made/ }));
+    expect(box()).not.toHaveFocus();
+  });
+
   it('shows why an answer stopped', async () => {
     await openChat({ state: 'stopped' });
     await events({ seq: 1, type: 'state', state: 'stopped', reason: 'You stopped it.' });
@@ -336,7 +357,7 @@ describe('Computer chats', () => {
     expect(sent[1]).toEqual(sent[0]);
     expect(sent[0]).toMatchObject({ project: 'arc', ai: 'claude' });
     expect(await screen.findByText('What should Claude do in Arc Todo?')).toBeInTheDocument();
-    expect(box()).toHaveFocus();
+    await waitFor(() => expect(box()).toHaveFocus());
     expect(stored).not.toHaveBeenCalled();
     stored.mockRestore();
   });

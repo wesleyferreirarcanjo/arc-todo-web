@@ -20,15 +20,15 @@ const Answer = memo(function Answer({ message, ai }: { message: Message; ai: str
 });
 
 /** The one line about what the AI does: replaced while it works, never added to. */
-export function WorkLine({ steps, working }: { steps: Step[]; working: boolean }) {
+export function WorkLine({ steps, working, waiting }: { steps: Step[]; working: boolean; waiting?: string }) {
   const finished = steps.filter((step) => step.state !== 'running');
-  const running = working ? steps.filter((step) => step.state === 'running').pop() : undefined;
+  const running = working && !waiting ? steps.filter((step) => step.state === 'running').pop() : undefined;
   if (!working && !finished.length) return null;
 
-  const words = running ? stepWords(running, true) : 'Working';
+  const words = waiting ?? (running ? stepWords(running, true) : 'Working');
   const head = working ? (
     <>
-      <Icon name="spinner" className="arc-spinner" />
+      {waiting ? <span className="arc-dot" aria-hidden="true" /> : <Icon name="spinner" className="arc-spinner" />}
       <span key={words} className="chat-work-now" title={running?.title}>
         {words}
       </span>
@@ -67,12 +67,14 @@ interface TurnViewProps {
   ai: string;
   pcName: string;
   working: boolean;
+  /** Said in place of the step while the AI cannot go on without the person. */
+  waiting?: string;
   /** Present on the failed turn that can be sent again. */
   onAgain?: () => void;
   againBusy?: boolean;
 }
 
-export function TurnView({ turn, ai, pcName, working, onAgain, againBusy }: TurnViewProps) {
+export function TurnView({ turn, ai, pcName, working, waiting, onAgain, againBusy }: TurnViewProps) {
   const end = working ? undefined : turn.end;
   return (
     <>
@@ -80,7 +82,7 @@ export function TurnView({ turn, ai, pcName, working, onAgain, againBusy }: Turn
       {turn.answers.map((answer) => (
         <Answer key={answer.id} message={answer} ai={ai} />
       ))}
-      <WorkLine steps={turn.steps} working={working} />
+      <WorkLine steps={turn.steps} working={working} waiting={waiting} />
       {end?.state === 'stopped' ? <p className="chats-quiet">Stopped. {end.reason}</p> : null}
       {end?.state === 'failed' ? (
         <Notice
