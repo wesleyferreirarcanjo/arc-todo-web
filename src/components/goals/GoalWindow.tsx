@@ -245,20 +245,6 @@ export function GoalWindow({ goalId, list, onClose, onMove, markedJob, onMap }: 
       header={
         <>
           {needs?.position}
-          {goal && (goal.kind === 'goal' || kindOf(goal.kind)) ? (
-            <Select
-              className="goal-kind-select"
-              label="Kind"
-              hideLabel
-              placeholder="No kind yet"
-              options={KINDS}
-              value={picked ?? goal.kind}
-              onSelect={async (value) => {
-                setPicked(value as GoalKind);
-                if (!(await save({ kind: value as GoalKind }))) setPicked(null);
-              }}
-            />
-          ) : null}
           {goal && project && onMap && !needs?.position ? (
             <Button size="sm" variant="quiet" icon="workflows" onClick={() => onMap(goal as unknown as GoalCard, project)}>
               Map
@@ -298,6 +284,21 @@ export function GoalWindow({ goalId, list, onClose, onMove, markedJob, onMap }: 
           transition={base}
         >
           <div className="goal-window-main">
+            {/* Not in the title row: on a phone it leaves the title no width. */}
+            {goal.kind === 'goal' || kindOf(goal.kind) ? (
+              <Select
+                className="goal-kind-select"
+                label="Kind"
+                hideLabel
+                placeholder="No kind yet"
+                options={KINDS}
+                value={picked ?? goal.kind}
+                onSelect={async (value) => {
+                  setPicked(value as GoalKind);
+                  if (!(await save({ kind: value as GoalKind }))) setPicked(null);
+                }}
+              />
+            ) : null}
             <NowFooter.Provider value={footer}>
               <motion.div
                 key={nowKey}

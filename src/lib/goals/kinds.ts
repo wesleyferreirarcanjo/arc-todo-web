@@ -6,7 +6,7 @@ export const KINDS: { value: Exclude<GoalKind, 'goal'>; label: string; icon: Ico
   { value: 'module', label: 'New module', icon: 'product' },
   { value: 'feature', label: 'New feature', icon: 'plus' },
   { value: 'improvement', label: 'Improvement', icon: 'arrow-up' },
-  { value: 'design', label: 'Design change', icon: 'draw' },
+  { value: 'design', label: 'Design change', icon: 'pencil' },
   { value: 'rewrite', label: 'Rewrite', icon: 'retry' },
   { value: 'upkeep', label: 'Upkeep', icon: 'wrench' },
   { value: 'bug', label: 'Bug', icon: 'bug' },
