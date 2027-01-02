@@ -4,9 +4,10 @@ import {
   getPushPreferences,
   updatePushPreferences,
 } from '../lib/api/push';
-import { subscribeUser, unsubscribeUser } from '../lib/pwa/pushSubscribe';
+import { isDeviceSubscribed, subscribeUser, unsubscribeUser } from '../lib/pwa/pushSubscribe';
 
 export function usePushNotifications() {
+  /** About this device: the account may have alerts on for another one only. */
   const [optedIn, setOptedIn] = useState(false);
   const [needsYou, setNeedsYou] = useState(true);
   const [loading, setLoading] = useState(false);
@@ -15,10 +16,10 @@ export function usePushNotifications() {
   useEffect(() => {
     let cancelled = false;
 
-    void getPushPreferences()
-      .then((prefs) => {
+    void Promise.all([getPushPreferences(), isDeviceSubscribed()])
+      .then(([prefs, subscribed]) => {
         if (!cancelled) {
-          setOptedIn(prefs.optedIn);
+          setOptedIn(prefs.optedIn && subscribed);
           setNeedsYou(prefs.notifyNeedsYou);
           setError(null);
         }
@@ -55,9 +56,9 @@ export function usePushNotifications() {
     setLoading(true);
     setError(null);
     try {
+      // The API turns the account off when its last device is gone.
       await unsubscribeUser();
-      const prefs = await updatePushPreferences({ optedIn: false });
-      setOptedIn(prefs.optedIn);
+      setOptedIn(false);
     } catch (err) {
       const message =
         userMessage(err, WEB_ERROR.SAVE, { thing: 'notifications' });
