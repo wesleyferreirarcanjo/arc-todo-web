@@ -26,7 +26,7 @@ interface Stream {
 }
 let streams: Stream[] = [];
 let machines: Record<string, unknown>[] = [];
-let lists: Record<string, { projects: string[]; ais: string[]; chats: Chat[] }> = {};
+let lists: Record<string, { projects: string[]; ais: string[]; signedOut?: string[]; chats: Chat[] }> = {};
 /** What the next POST does. */
 let post: (path: string, body: Record<string, string>) => unknown;
 let users = 0;
@@ -246,7 +246,7 @@ describe('Computer chats', () => {
       { seq: 1, type: 'message', messageId: 'old', text: 'Do it' },
       { seq: 2, type: 'state', state: 'failed', reason: 'Claude is not signed in.' },
     );
-    expect(screen.getByText('Sign in to Claude on Desk PC, then send again.')).toBeInTheDocument();
+    expect(screen.getByText('On Desk PC, sign in on the Computer chats page of Arc Windows, then send again.')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Send again' }));
     const body = posts('/messages')[0][1].body;
     expect(body.text).toBe('Do it');
@@ -406,6 +406,106 @@ describe('Computer chats', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Chat b' })).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Back to chats' }));
     expect(screen.getByRole('link', { name: /Chat b/ })).toHaveFocus();
+  });
+});
+
+describe('New chat with a signed out AI', () => {
+  const both = ['claude', 'codex'];
+  const line = (ai: string, name = 'Desk PC') =>
+    `${ai} is not signed in on ${name}. Sign in on the Computer chats page of Arc Windows.`;
+  const offered = () => {
+    const group = within(screen.getByRole('dialog')).queryByRole('group', { name: 'AI' });
+    return group ? within(group).getAllByRole<HTMLInputElement>('radio').map((radio) => radio.parentElement!.textContent) : [];
+  };
+  const chosen = (name: string) => within(screen.getByRole('dialog')).getByRole('radio', { name });
+  const start = () => screen.getByRole('button', { name: 'Start chat' });
+  const reads = (machine = 'p1') => api.apiRequest.mock.calls.filter(([path]) => path === `/machines/${machine}/chats`).length;
+
+  async function openNew(signedOut?: string[], chats: Chat[] = []) {
+    const user = userEvent.setup();
+    lists.p1 = { projects: ['arc'], ais: both, signedOut, chats };
+    await show();
+    await online('p1');
+    await user.click(screen.getAllByRole('button', { name: 'New chat' })[0]);
+    return user;
+  }
+
+  it('offers only the other AI and says how to sign in', async () => {
+    const user = await openNew(['claude']);
+    expect(offered()).toEqual(['Codex']);
+    expect(chosen('Codex')).toBeChecked();
+    expect(screen.getByText(line('Claude'))).toBeInTheDocument();
+    post = (_, body) => ({ chat: chat(body.chatId, { ai: 'codex' }) });
+    await user.click(start());
+    expect(posts('/chats')[0][1].body.ai).toBe('codex');
+  });
+
+  it('cannot start when both are signed out', async () => {
+    await openNew(both);
+    expect(offered()).toEqual([]);
+    expect(screen.getByText(line('Claude'))).toBeInTheDocument();
+    expect(screen.getByText(line('Codex'))).toBeInTheDocument();
+    expect(screen.queryByText(/Install Claude or Codex/)).toBeNull();
+    expect(start()).toBeDisabled();
+  });
+
+  it.each([[[]], [undefined]])('offers both when none is known to be signed out: %o', async (signedOut) => {
+    await openNew(signedOut);
+    expect(offered()).toEqual(['Claude', 'Codex']);
+    expect(screen.queryByText(/is not signed in/)).toBeNull();
+    expect(start()).toBeEnabled();
+  });
+
+  it('selects the ready AI when the last used one is signed out', async () => {
+    media.narrow = true;
+    await openNew(['codex'], [chat('a', { ai: 'codex' })]);
+    expect(chosen('Claude')).toBeChecked();
+  });
+
+  it('reads the list again on opening and on coming back, and keeps the choice', async () => {
+    media.narrow = true;
+    const user = userEvent.setup();
+    lists.p1 = { projects: ['arc', 'web'], ais: both, signedOut: ['claude'], chats: [] };
+    await show();
+    await online('p1');
+    const before = reads();
+    await user.click(screen.getAllByRole('button', { name: 'New chat' })[0]);
+    expect(reads()).toBe(before + 1);
+    await user.click(screen.getByRole('combobox', { name: /Project/ }));
+    await user.click(screen.getByRole('option', { name: 'WEB' }));
+
+    // A failed read keeps what was there.
+    api.apiRequest.mockImplementationOnce(() => Promise.reject(new Error('down')));
+    await act(async () => void window.dispatchEvent(new Event('focus')));
+    expect(screen.getByText(line('Claude'))).toBeInTheDocument();
+    expect(offered()).toEqual(['Codex']);
+
+    lists.p1 = { ...lists.p1, signedOut: [] };
+    await act(async () => void document.dispatchEvent(new Event('visibilitychange')));
+    expect(offered()).toEqual(['Claude', 'Codex']);
+    expect(screen.queryByText(/is not signed in/)).toBeNull();
+    expect(screen.getByRole('combobox', { name: /Project/ })).toHaveTextContent('WEB');
+    // The line is gone: coming back reads nothing more.
+    const after = reads();
+    await act(async () => void window.dispatchEvent(new Event('focus')));
+    expect(reads()).toBe(after);
+  });
+
+  it('reads the list of another PC when it is chosen', async () => {
+    machines = [pc('p1', 'Desk PC'), pc('p2', 'Laptop')];
+    lists.p2 = { projects: ['arc'], ais: both, signedOut: ['claude'], chats: [] };
+    const user = userEvent.setup();
+    await show();
+    await online('p1');
+    await online('p2');
+    await user.click(screen.getAllByRole('button', { name: 'New chat' })[0]);
+    const before = reads('p2');
+    lists.p2 = { ...lists.p2, signedOut: ['codex'] };
+    await user.click(screen.getByRole('combobox', { name: /PC/ }));
+    await user.click(screen.getByRole('option', { name: 'Laptop' }));
+    expect(reads('p2')).toBe(before + 1);
+    expect(screen.getByText(line('Codex', 'Laptop'))).toBeInTheDocument();
+    expect(offered()).toEqual(['Claude']);
   });
 });
 

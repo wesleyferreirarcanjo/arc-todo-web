@@ -55,6 +55,8 @@ export interface ChatList {
   /** A chat may be without a project. Missing from an older Arc Windows. */
   noProject?: boolean;
   ais: string[];
+  /** Installed AIs known to be signed out, all of them also in `ais`. Missing when nothing is known. */
+  signedOut?: string[];
   chats: Chat[];
 }
 

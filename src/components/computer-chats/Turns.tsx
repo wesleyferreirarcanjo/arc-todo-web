@@ -128,7 +128,7 @@ export function TurnView({ turn, ai, pcName, working, waiting, onAgain, againBus
             ) : undefined
           }
         >
-          {/not signed in/i.test(end.reason) ? `Sign in to ${aiName(ai)} on ${pcName}, then send again.` : null}
+          {/not signed in/i.test(end.reason) ? `On ${pcName}, sign in on the Computer chats page of Arc Windows, then send again.` : null}
         </Notice>
       ) : null}
     </>

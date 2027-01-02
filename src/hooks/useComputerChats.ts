@@ -27,6 +27,7 @@ export interface Pc {
   projects: string[];
   noProject: boolean;
   ais: string[];
+  signedOut: string[];
   chats: Chat[];
   /** True once the PC's list came in. */
   listRead: boolean;
@@ -102,8 +103,11 @@ interface Conn {
   projects: string[];
   noProject: boolean;
   ais: string[];
+  signedOut: string[];
   chats: Map<string, Chat>;
   listRead: boolean;
+  /** A list that is already in is being read once more. */
+  rereading?: boolean;
   /** Chats the stream changed while the list was being read. */
   touched: Set<string>;
   stream: number;
@@ -147,6 +151,7 @@ export function createChatsStore(userId: string) {
           projects: conn.projects,
           noProject: conn.noProject,
           ais: conn.ais,
+          signedOut: conn.signedOut,
           chats: [...conn.chats.values()],
           listRead: conn.listRead,
         })),
@@ -203,7 +208,8 @@ export function createChatsStore(userId: string) {
     emit();
   };
 
-  const readList = async (conn: Conn) => {
+  /** `again`: a list is already in, so a failure keeps it and asks no more. */
+  const readList = async (conn: Conn, again = false) => {
     const mine = ++conn.read;
     const stream = conn.stream;
     const stale = () => stopped || mine !== conn.read || stream !== conn.stream;
@@ -216,9 +222,11 @@ export function createChatsStore(userId: string) {
         const changed = conn.chats.get(id);
         if (changed && changed.lastSeq >= (chats.get(id)?.lastSeq ?? 0)) chats.set(id, changed);
       }
-      Object.assign(conn, { chats, projects: list.projects, noProject: list.noProject === true, ais: list.ais, listRead: true });
+      const { projects, ais, signedOut = [] } = list;
+      Object.assign(conn, { chats, projects, noProject: list.noProject === true, ais, signedOut, listRead: true });
       emit();
     } catch {
+      if (again) return;
       // The page keeps showing that it is loading, and the list is asked again.
       setTimeout(() => {
         if (!stale()) void readList(conn);
@@ -296,6 +304,7 @@ export function createChatsStore(userId: string) {
             projects: [],
             noProject: false,
             ais: [],
+            signedOut: [],
             chats: new Map(),
             listRead: false,
             touched: new Set(),
@@ -362,6 +371,13 @@ export function createChatsStore(userId: string) {
       [...conns.values()].forEach(drop);
     },
     retryMachines: () => void refresh(),
+    /** Reads the list of a PC once more, quietly: a sign-in made a moment ago counts. */
+    readAgain(machineId: string) {
+      const conn = conns.get(machineId);
+      if (!conn?.listRead || conn.rereading || pcState(conn.line) !== 'ready') return;
+      conn.rereading = true;
+      void readList(conn, true).finally(() => (conn.rereading = false));
+    },
     setOpen(next: OpenChat | null) {
       if (next?.chatId === open?.chatId && next?.machineId === open?.machineId) return;
       const before = open;

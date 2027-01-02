@@ -128,6 +128,7 @@ function Chats({ userId }: { userId: string }) {
           last={newest ? { pcId: newest.pc.id, project: newest.chat.project, ai: newest.chat.ai } : {}}
           projectName={projectName}
           onClose={closeNew}
+          onRead={store.readAgain}
           onOpened={(id, chat) => {
             // Before the list changes: the redirect below may run ahead of the navigation.
             made.current = chat.id;

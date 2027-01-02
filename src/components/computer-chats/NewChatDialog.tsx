@@ -1,4 +1,4 @@
-import { useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Button, Dialog, Notice, Segmented, Select } from 'arc-frontend/react';
 import type { Pc } from '../../hooks/useComputerChats';
 import { openChat, type Chat } from '../../lib/api/computerChats';
@@ -19,6 +19,8 @@ interface NewChatDialogProps {
   last: Choice;
   projectName: (acronym: string) => string;
   onClose: () => void;
+  /** Reads the list of one PC once more. */
+  onRead: (machineId: string) => void;
   onOpened: (machineId: string, chat: Chat) => void;
 }
 
@@ -27,7 +29,7 @@ const usable = (pc: Pc) => pc.state === 'ready' && pc.listRead;
 const NO_PROJECT = '';
 const pick = (all: string[], wanted?: string) => (wanted && all.includes(wanted) ? wanted : (all[0] ?? ''));
 
-export function NewChatDialog({ open, pcs, last, projectName, onClose, onOpened }: NewChatDialogProps) {
+export function NewChatDialog({ open, pcs, last, projectName, onClose, onRead, onOpened }: NewChatDialogProps) {
   const [chosen, setChosen] = useState<Choice>({});
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -38,7 +40,31 @@ export function NewChatDialog({ open, pcs, last, projectName, onClose, onOpened 
   const pc = pcs.find((item) => item.id === wanted.pcId && (usable(item) || chosen.pcId)) ?? pcs.find(usable) ?? pcs[0];
   const projects = pc && usable(pc) ? [...pc.projects, ...(pc.noProject ? [NO_PROJECT] : [])] : [];
   const project = projects.find((value) => value === wanted.project) ?? projects[0];
-  const ai = pc && usable(pc) ? pick(pc.ais, wanted.ai) : '';
+  const ready = pc && usable(pc) ? pc.ais.filter((value) => !pc.signedOut.includes(value)) : [];
+  const signedOut = pc && usable(pc) ? pc.ais.filter((value) => pc.signedOut.includes(value)) : [];
+  const ai = pick(ready, wanted.ai);
+  /** The PC whose AIs are on screen. */
+  const shown = open && pc && usable(pc) ? pc.id : undefined;
+  const missing = signedOut.length > 0;
+
+  useEffect(() => {
+    if (shown) onRead(shown);
+  }, [shown, onRead]);
+
+  // The person may be back from signing in.
+  useEffect(() => {
+    if (!shown || !missing) return;
+    const back = () => {
+      if (document.visibilityState === 'visible') onRead(shown);
+    };
+    window.addEventListener('focus', back);
+    document.addEventListener('visibilitychange', back);
+    return () => {
+      window.removeEventListener('focus', back);
+      document.removeEventListener('visibilitychange', back);
+    };
+  }, [shown, missing, onRead]);
+
   const choose = (part: Choice) => {
     setError(null);
     setChosen((before) => ({ ...before, ...part }));
@@ -105,16 +131,23 @@ export function NewChatDialog({ open, pcs, last, projectName, onClose, onOpened 
                 title={`No project is allowed on ${pc.name}. Allow one on the Goals page of Arc Windows.`}
               />
             )}
-            {pc.ais.length ? (
+            {ready.length ? (
               <Segmented
                 label="AI"
-                options={pc.ais.map((value) => ({ value, label: aiName(value) }))}
+                options={ready.map((value) => ({ value, label: aiName(value) }))}
                 value={ai}
                 onSelect={(value) => choose({ ai: value })}
               />
-            ) : (
+            ) : pc.ais.length ? null : (
               <Notice className="chats-notice" title={`Install Claude or Codex on ${pc.name}.`} />
             )}
+            {signedOut.map((value) => (
+              <Notice
+                key={value}
+                className="chats-notice"
+                title={`${aiName(value)} is not signed in on ${pc.name}. Sign in on the Computer chats page of Arc Windows.`}
+              />
+            ))}
           </>
         ) : null}
         {error ? <Notice className="chats-notice" tone="danger" title={error} /> : null}
