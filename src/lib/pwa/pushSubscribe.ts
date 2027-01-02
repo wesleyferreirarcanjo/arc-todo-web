@@ -15,6 +15,13 @@ export function urlBase64ToUint8Array(base64String: string): Uint8Array {
   return outputArray;
 }
 
+/** True when this browser on this device can receive push messages now. */
+export async function isDeviceSubscribed(): Promise<boolean> {
+  if (!('Notification' in window) || Notification.permission !== 'granted') return false;
+  const registration = await navigator.serviceWorker?.getRegistration();
+  return Boolean(await registration?.pushManager?.getSubscription());
+}
+
 export async function subscribeUser(): Promise<PushSubscription> {
   if (!('Notification' in window) || !('serviceWorker' in navigator)) {
     throw new Error('Push notifications are not supported in this browser.');
